@@ -3,6 +3,7 @@
 Ferramenta de consulta que roda **só no seu navegador**: não tem servidor, não salva nada (sem cookies, sem localStorage) e uma política de segurança (CSP) dentro do `index.html` impede a página de enviar dados para qualquer site.
 
 ## Como abrir
+- **Online:** https://kaio-zunarelli-tramario.github.io/DETECTOR-DE-PHISHING/ (a análise continua rodando só no seu navegador)
 - **Duplo clique em `index.html`**, ou
 - **`Abrir ISCA.bat`** (recomendado se tiver Python): sobe um servidor só em `127.0.0.1:8765` e abre o navegador. Feche a janela preta para encerrar.
 
