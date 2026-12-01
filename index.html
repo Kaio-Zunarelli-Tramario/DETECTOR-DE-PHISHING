@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- Política de segurança: o navegador só pode BAIXAR bibliotecas dos CDNs listados.
+       Não há nenhum destino permitido para ENVIAR o conteúdo do e-mail (exceto o Ollama no seu próprio PC). -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file: 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com; worker-src blob: https://cdn.jsdelivr.net; connect-src https://cdn.jsdelivr.net https://tessdata.projectnaptha.com http://localhost:11434 http://127.0.0.1:11434 blob: data:; img-src 'self' file: blob: data:; style-src 'self' file: 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'" />
+  <meta name="referrer" content="no-referrer" />
+  <title>ISCA · Detector Local de Phishing</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232ee6a6'/%3E%3Cpath d='M18 6v12a5 5 0 1 1-10 0v-2' fill='none' stroke='%2304130d' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M8 16l-3 3' stroke='%2304130d' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="assets/styles.css" />
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script>
+    // Tema: segue o sistema (não é salvo em lugar nenhum)
+    if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches) document.documentElement.setAttribute("data-theme", "light");
+  </script>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v10.5a4.5 4.5 0 1 1-9 0V12"/><path d="M5 12l-2.5 2.5"/><circle cx="14" cy="3" r="1"/></svg>
+        </div>
+        <div>
+          <div class="brand-name">ISCA</div>
+          <div class="brand-sub">Detector local de phishing</div>
+        </div>
+      </div>
+
+      <nav class="nav" id="nav">
+        <button data-view="analyze" class="active"><i data-lucide="search" class="i"></i>Análise</button>
+        <button data-view="library"><i data-lucide="book-open-text" class="i"></i>Biblioteca de golpes</button>
+        <button data-view="protect"><i data-lucide="shield-check" class="i"></i>Sobre</button>
+      </nav>
+
+      <div class="top-right">
+        <button class="pill" id="btn-privacy" title="Ver como seus dados são tratados"><span class="dot"></span>100% Local · Nada é salvo</button>
+        <div class="settings">
+          <button class="icon-btn" id="btn-settings" title="Configurações"><i data-lucide="settings" class="i" style="width:22px;height:22px"></i></button>
+          <div class="settings-menu hidden" id="settings-menu">
+            <div class="item"><span>Tema</span><span class="seg" id="theme-seg"><button data-t="dark">Escuro</button><button data-t="light">Claro</button></span></div>
+            <div class="item"><label class="switch" style="width:100%;justify-content:space-between;color:var(--text)">IA local <input type="checkbox" id="toggle-ml" checked /></label></div>
+            <div class="item faint" id="model-info"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============================ ANÁLISE ============================ -->
+    <section id="view-analyze" class="view">
+      <div class="layout">
+
+        <!-- Entrada -->
+        <div class="col input-col">
+          <div class="panel">
+            <div class="panel-head">
+              <h2 class="panel-title"><span class="idx">01</span> Entrada</h2>
+              <button class="btn ghost" id="btn-clear" type="button" style="font-size:14px"><i data-lucide="trash-2" class="i" style="width:18px;height:18px"></i>Limpar</button>
+            </div>
+
+            <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Enviar print ou arquivo .eml">
+              <input id="file-input" type="file" accept="image/*,.eml,.txt,message/rfc822" class="hidden" />
+              <div id="dz-idle">
+                <div class="dz-icon"><i data-lucide="file-up" class="i"></i></div>
+                <div class="dz-title">Cole ou arraste um e-mail</div>
+                <div class="dz-sub">ou selecione um arquivo .eml ou .txt — prints com <kbd>Ctrl</kbd>+<kbd>V</kbd></div>
+              </div>
+              <div id="dz-busy" class="hidden">
+                <div class="ocr-wrap">
+                  <img id="ocr-thumb" class="ocr-thumb" alt="Prévia do print" />
+                  <div style="flex:1;min-width:0">
+                    <div class="row" style="justify-content:space-between">
+                      <div id="ocr-status" class="ocr-status">Lendo o print…</div>
+                      <button class="btn ghost sm" id="btn-remove-print" type="button" title="Remover"><i data-lucide="x" class="i"></i></button>
+                    </div>
+                    <div class="progress" id="ocr-progress"><div></div></div>
+                    <div id="ocr-sub" class="ocr-sub">OCR no seu navegador — a imagem não sai do computador</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div id="ocr-error" class="alert err hidden"><i data-lucide="alert-triangle" class="i"></i><span id="ocr-error-msg"></span></div>
+
+            <form id="email-form" autocomplete="off">
+              <div class="field">
+                <label class="label" for="sender"><span class="lt"><i data-lucide="mail" class="i"></i>Remetente</span></label>
+                <input id="sender" class="input" type="text" placeholder="Ex: usuario@empresa.com" spellcheck="false" />
+              </div>
+              <div class="field">
+                <label class="label" for="subject"><span class="lt"><i data-lucide="message-square-more" class="i"></i>Assunto</span></label>
+                <input id="subject" class="input" type="text" placeholder="Ex: Acesso será bloqueado hoje" />
+              </div>
+              <div class="field">
+                <label class="label" for="body"><span class="lt"><i data-lucide="align-left" class="i"></i>Corpo do e-mail</span> <span id="char-count" class="faint">0 caracteres</span></label>
+                <textarea id="body" class="textarea" placeholder="Cole aqui o texto do e-mail. Se colar o e-mail completo (com De:/Assunto: ou cabeçalhos), os campos são preenchidos sozinhos."></textarea>
+              </div>
+
+              <div class="field">
+                <label class="label" for="platform"><span class="lt"><i data-lucide="inbox" class="i"></i>Onde você recebeu?</span> <span class="faint">automático</span></label>
+                <select id="platform" class="select">
+                  <option value="auto">Detectar automaticamente</option>
+                  <option value="gmail">Gmail</option>
+                  <option value="outlook">Outlook / Hotmail / Microsoft 365</option>
+                  <option value="yahoo">Yahoo Mail</option>
+                  <option value="apple">Apple Mail / iCloud</option>
+                  <option value="proton">Proton Mail</option>
+                  <option value="br">UOL / BOL / Terra</option>
+                  <option value="other">Outro</option>
+                </select>
+              </div>
+
+              <details class="adv" id="adv-headers">
+                <summary><i data-lucide="file-code-2" class="i"></i>Cabeçalhos técnicos (opcional, mais precisão)</summary>
+                <div class="adv-body">
+                  <textarea id="headers" class="textarea mono" spellcheck="false" placeholder="Authentication-Results: spf=fail ... dkim=fail ... dmarc=fail&#10;Reply-To: ...&#10;Return-Path: ..."></textarea>
+                  <div class="hint">Gmail: ⋮ → “Mostrar original”. Outlook: … → Exibir → “Exibir detalhes da mensagem”. Revela SPF/DKIM/DMARC e Reply-To.</div>
+                </div>
+              </details>
+
+              <div id="form-error" class="alert err hidden"><i data-lucide="alert-circle" class="i"></i><span>Cole um print, um arquivo .eml ou preencha ao menos o assunto ou o corpo.</span></div>
+
+              <button class="btn primary block scan" type="submit" style="margin-top:22px"><i data-lucide="search" class="i"></i>Escanear e-mail</button>
+            </form>
+
+            <div class="sub-h">Testar com exemplos</div>
+            <div class="chips" id="presets"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h2 class="panel-title"><i data-lucide="history" class="i" style="color:var(--muted)"></i> Sessão atual</h2>
+              <button class="btn ghost sm hidden" id="btn-clear-history" type="button">Limpar</button>
+            </div>
+            <div class="hist" id="history"><p class="faint" style="margin:0">Nada analisado ainda. O histórico some ao fechar a aba.</p></div>
+          </div>
+        </div>
+
+        <!-- Resultado -->
+        <div class="col" id="result-col">
+          <div class="panel empty" id="result-empty">
+            <div class="empty-shield"><i data-lucide="shield-check" class="i"></i></div>
+            <h2>Pronto para analisar</h2>
+            <p>Envie um e-mail para verificar possíveis ameaças de phishing.</p>
+            <div class="tips"><span>Print com Ctrl+V</span><span>Arquivo .eml</span><span>Texto colado</span><span>IA local · offline</span></div>
+          </div>
+
+          <div id="result" class="col hidden">
+            <!-- Veredito -->
+            <div class="panel verdict" id="verdict">
+              <div>
+                <div class="gauge">
+                  <svg viewBox="0 0 240 132" aria-hidden="true">
+                    <path d="M 20 120 A 100 100 0 0 1 49.3 49.3" stroke="var(--low)" stroke-width="14" fill="none" stroke-linecap="butt" opacity=".9"/>
+                    <path d="M 51.2 47.6 A 100 100 0 0 1 118 20" stroke="var(--med)" stroke-width="14" fill="none" opacity=".9"/>
+                    <path d="M 122 20 A 100 100 0 0 1 188.8 47.6" stroke="var(--high)" stroke-width="14" fill="none" opacity=".9"/>
+                    <path d="M 190.7 49.3 A 100 100 0 0 1 220 120" stroke="var(--extreme)" stroke-width="14" fill="none" opacity=".9"/>
+                    <g class="needle" id="needle" style="transform: rotate(-90deg)">
+                      <line x1="120" y1="120" x2="120" y2="34" stroke="var(--text-strong)" stroke-width="3" stroke-linecap="round"/>
+                    </g>
+                    <circle cx="120" cy="120" r="7" fill="var(--surface)" stroke="var(--text-strong)" stroke-width="3"/>
+                  </svg>
+                  <div class="gauge-val"><div class="num" id="pct">0<small>%</small></div></div>
+                </div>
+                <div class="cap faint" style="text-align:center;letter-spacing:.14em;font-size:10.5px;margin-top:4px">CHANCE DE PHISHING</div>
+              </div>
+              <div style="min-width:0">
+                <span class="lv-badge" id="lv-badge"><span class="dot"></span><span id="lv-text">BAIXO</span></span>
+                <h2 id="verdict-title">—</h2>
+                <div class="muted" id="verdict-sub" style="font-size:13px"></div>
+                <div class="scale" id="scale">
+                  <div style="border-color:var(--low)">BAIXO<br><span class="mono">0–24</span></div>
+                  <div style="border-color:var(--med)">MÉDIO<br><span class="mono">25–49</span></div>
+                  <div style="border-color:var(--high)">ALTO<br><span class="mono">50–74</span></div>
+                  <div style="border-color:var(--extreme)">EXTREMO<br><span class="mono">75–100</span></div>
+                </div>
+                <div class="meta-chips" id="meta-chips"></div>
+              </div>
+              <div class="verdict-actions">
+                <button class="btn primary" id="btn-pdf" type="button"><i data-lucide="file-down" class="i"></i>Baixar laudo PDF</button>
+                <button class="btn" id="btn-ask" type="button"><i data-lucide="message-circle-question" class="i"></i>Perguntar à IA</button>
+                <button class="btn" id="btn-copy" type="button"><i data-lucide="copy" class="i"></i>Copiar resumo</button>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="panel">
+                <div class="panel-head"><h3 class="panel-title"><span class="idx">02</span> Motor de decisão</h3><span class="panel-note">como o % foi calculado</span></div>
+                <div id="engine"></div>
+              </div>
+              <div class="panel">
+                <div class="panel-head"><h3 class="panel-title"><span class="idx">03</span> Tipo de ataque provável</h3></div>
+                <div id="vectors"></div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head"><h3 class="panel-title"><span class="idx">04</span> Sinais encontrados <span class="mono muted" id="sig-count"></span></h3><span class="panel-note">ordenados por gravidade</span></div>
+              <ul class="sig-list" id="signals"></ul>
+            </div>
+
+            <div class="grid-2">
+              <div class="panel">
+                <div class="panel-head"><h3 class="panel-title"><span class="idx">05</span> Remetente & plataforma</h3></div>
+                <dl class="kv" id="sender-info"></dl>
+              </div>
+              <div class="panel">
+                <div class="panel-head"><h3 class="panel-title"><span class="idx">06</span> Links <span class="mono muted" id="link-count"></span></h3><span class="panel-note">desarmados — não clicáveis</span></div>
+                <div id="links"></div>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="panel">
+                <div class="panel-head"><h3 class="panel-title"><span class="idx">07</span> Golpes parecidos</h3><span class="panel-note">similaridade com campanhas conhecidas</span></div>
+                <div id="campaigns"></div>
+              </div>
+              <div class="panel">
+                <div class="panel-head"><h3 class="panel-title"><span class="idx">08</span> Checklist Microsoft</h3><span class="panel-note mono" id="ms-score"></span></div>
+                <div id="ms-check"></div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <h3 class="panel-title"><span class="idx">09</span> Plano de ação</h3>
+                <div class="tabs" id="plan-tabs">
+                  <button data-tab="now" class="active">Agora</button>
+                  <button data-tab="report">Denunciar</button>
+                  <button data-tab="safe">Acessar com segurança</button>
+                  <button data-tab="clicked">Já cliquei / informei dados</button>
+                </div>
+              </div>
+              <div id="plan"></div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <h3 class="panel-title"><span class="idx">10</span> Inspeção do texto</h3>
+                <div class="tabs" id="text-tabs">
+                  <button data-tab="hl" class="active">Trechos destacados</button>
+                  <button data-tab="raw">Texto bruto / OCR</button>
+                </div>
+              </div>
+              <div id="text-hl" class="text-view"></div>
+              <div id="text-raw" class="text-view mono hidden"></div>
+              <div class="legend"><span><i style="background:var(--mark-hi);box-shadow:inset 0 -2px 0 var(--extreme)"></i>sinal grave</span><span><i style="background:var(--mark-md);box-shadow:inset 0 -2px 0 var(--med)"></i>sinal de atenção</span></div>
+            </div>
+
+            <div class="panel disclaimer"><i data-lucide="info" class="i" style="margin-top:2px"></i><div>Resultado indicativo: a análise não comprova fraude nem garante segurança absoluta. Na dúvida, confirme pelo canal oficial da empresa. Baseado nas orientações da Microsoft, Fortinet e Access Security (veja “Como se proteger”).</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================ BIBLIOTECA ============================ -->
+    <section id="view-library" class="view hidden">
+      <div class="lib-head">
+        <div>
+          <h2>Biblioteca de golpes</h2>
+          <p>Os tipos de phishing que a ISCA procura, reunidos a partir da Fortinet, da Access Security (Top 20) e da Microsoft. Cada sinal do detector está ligado a um destes tipos.</p>
+        </div>
+        <input id="lib-search" class="input" style="max-width:280px" placeholder="Buscar: BEC, QR Code, SMS…" />
+      </div>
+      <div class="lib-grid" id="lib-grid"></div>
+    </section>
+
+    <!-- ============================ PROTEÇÃO ============================ -->
+    <section id="view-protect" class="view hidden">
+      <div class="lib-head">
+        <div>
+          <h2>Como se proteger</h2>
+          <p>Resumo prático das recomendações da Microsoft e das defesas citadas pelas outras fontes.</p>
+        </div>
+      </div>
+      <div class="protect-grid" id="protect-grid"></div>
+    </section>
+  </main>
+
+  <!-- ============================ CHAT ============================ -->
+  <button class="chat-fab" id="chat-fab"><i data-lucide="bot" class="i"></i>Assistente local</button>
+  <aside class="chat-panel hidden" id="chat-panel" aria-label="Assistente local">
+    <div class="chat-head">
+      <div class="av"><i data-lucide="bot" class="i"></i></div>
+      <div style="flex:1;min-width:0">
+        <b>Assistente ISCA</b>
+        <small><span class="dot"></span><span id="chat-engine">Motor local (offline)</span></small>
+      </div>
+      <button class="btn ghost sm" id="chat-clear" title="Limpar conversa"><i data-lucide="trash-2" class="i"></i></button>
+      <button class="btn ghost sm" id="chat-close" title="Fechar"><i data-lucide="x" class="i"></i></button>
+    </div>
+    <div class="chat-body" id="chat-body"></div>
+    <div class="chat-sugs" id="chat-sugs"></div>
+    <form class="chat-input" id="chat-form" autocomplete="off">
+      <input class="input" id="chat-input" placeholder="Pergunte: posso clicar no link?" />
+      <button class="btn primary" type="submit" title="Enviar"><i data-lucide="send" class="i"></i></button>
+    </form>
+    <div class="chat-foot">
+      <span>A conversa não é salva.</span>
+      <span id="ollama-wrap" class="hidden">LLM: <select id="ollama-model"></select></span>
+    </div>
+  </aside>
+
+  <!-- Privacidade -->
+  <div class="modal-bg hidden" id="privacy-modal">
+    <div class="panel modal">
+      <div class="panel-head"><h3><i data-lucide="lock" class="i"></i> Como a ISCA trata seus dados</h3><button class="btn ghost sm" data-close>&times;</button></div>
+      <ul>
+        <li><b>Nada é enviado.</b> Texto, prints e arquivos .eml são processados só no seu navegador. Não existe servidor da ISCA.</li>
+        <li><b>Nada é salvo.</b> Sem cookies, sem localStorage, sem banco de dados. O histórico vive na memória da aba e some ao fechar.</li>
+        <li><b>Política de segurança (CSP)</b> no arquivo impede a página de enviar dados para qualquer site. Ela só pode <i>baixar</i> bibliotecas dos CDNs (OCR, PDF, ícones) e falar com o Ollama no seu próprio PC (opcional).</li>
+        <li><b>OCR local:</b> o Tesseract roda em WebAssembly; na primeira vez baixa o modelo de idioma (~10 MB) — a imagem nunca sai daqui.</li>
+        <li><b>Links desarmados:</b> nenhum link do e-mail é clicável dentro da ISCA.</li>
+        <li><b>PDF</b> é gerado no seu PC e baixado direto para a sua pasta de Downloads.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast"><i data-lucide="check-circle-2" class="i"></i><span id="toast-msg"></span></div>
+
+  <script src="js/knowledge.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/parsers.js"></script>
+  <script src="js/chat.js"></script>
+  <script src="js/pdf.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

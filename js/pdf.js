@@ -1,0 +1,310 @@
+/* =====================================================================
+   ISCA — Laudo PDF "threat report" (gerado 100% no navegador com jsPDF)
+   ===================================================================== */
+(function () {
+  const K = window.ISCA;
+
+  // jsPDF (fontes padrão) só entende Latin-1: troca o resto por equivalentes
+  function safe(s) {
+    return String(s ?? "")
+      .replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/[–—]/g, "-").replace(/…/g, "...")
+      .replace(/[•·]/g, "-").replace(/→/g, "->").replace(/≠/g, "!=").replace(/⋮/g, "(...)").replace(/×/g, "x")
+      .replace(/[^\x09\x0A\x0D\x20-\x7E -ÿ]/g, "");
+  }
+  const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+
+  const C = {
+    ink: [7, 12, 18], panel: [13, 21, 29], grid: [22, 36, 48], neon: [46, 230, 166], cyan: [56, 189, 248],
+    text: [24, 34, 42], muted: [96, 112, 124], line: [218, 225, 230], soft: [244, 247, 248], white: [255, 255, 255]
+  };
+  const SEV = { critical: ["CRITICO", "#ff3d6e"], high: ["ALTO", "#fb7a3c"], med: ["MEDIO", "#d99a06"], low: ["BAIXO", "#0c9a6c"] };
+
+  function generate(r, extra) {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ unit: "mm", format: "a4" });
+    const W = 210, H = 297, M = 14, CW = W - 2 * M;
+    const lv = hex(r.level.color === "#2ee6a6" ? "#0c9a6c" : r.level.color === "#fbbf24" ? "#d99a06" : r.level.color);
+    const date = extra.date || new Date();
+    const id = "ISCA-" + date.toISOString().slice(0, 10).replace(/-/g, "") + "-" + Math.abs(hashCode(r.content + r.sender.raw)).toString(36).toUpperCase().slice(0, 6).padStart(6, "0");
+    let y = 0;
+
+    const font = (size, style = "normal", color = C.text, face = "helvetica") => { doc.setFont(face, style); doc.setFontSize(size); doc.setTextColor(...color); };
+    const text = (s, x, yy, o) => doc.text(safe(s), x, yy, o);
+    const lines = (s, w) => doc.splitTextToSize(safe(s), w);
+
+    function gridBg(x, yy, w, h, step = 6) {
+      doc.setDrawColor(...C.grid); doc.setLineWidth(0.1);
+      for (let gx = x; gx <= x + w; gx += step) doc.line(gx, yy, gx, yy + h);
+      for (let gy = yy; gy <= yy + h; gy += step) doc.line(x, gy, x + w, gy);
+    }
+
+    function pageChrome(first) {
+      if (!first) {
+        doc.setFillColor(...C.ink); doc.rect(0, 0, W, 14, "F");
+        gridBg(0, 0, W, 14, 5);
+        doc.setFillColor(...lv); doc.rect(0, 14, W, 0.8, "F");
+        font(8, "bold", C.neon, "courier"); text("ISCA // THREAT REPORT", M, 9);
+        font(8, "normal", [150, 165, 175], "courier"); text(id + "  |  RISCO " + r.level.label + " " + r.percent + "%", W - M, 9, { align: "right" });
+        y = 24;
+      }
+    }
+    function footer() {
+      const n = doc.getNumberOfPages();
+      for (let i = 1; i <= n; i++) {
+        doc.setPage(i);
+        doc.setFillColor(...C.ink); doc.rect(0, H - 10, W, 10, "F");
+        doc.setFillColor(...C.neon); doc.rect(0, H - 10, 28, 10, "F");
+        font(7, "bold", C.ink, "courier"); text("ISCA", 7, H - 3.8);
+        font(7, "normal", [150, 165, 175], "courier");
+        text("Processado localmente no navegador - nenhum dado foi enviado ou armazenado", 32, H - 3.8);
+        text(`PAG ${String(i).padStart(2, "0")}/${String(n).padStart(2, "0")}`, W - M, H - 3.8, { align: "right" });
+      }
+    }
+    function ensure(h) { if (y + h > H - 16) { doc.addPage(); pageChrome(false); } }
+    function section(num, title) {
+      ensure(34);
+      y += 3;
+      doc.setFillColor(...C.ink); doc.rect(M, y, 11, 6.5, "F");
+      font(8.5, "bold", C.neon, "courier"); text(num, M + 5.5, y + 4.6, { align: "center" });
+      font(10, "bold", C.text); text(title.toUpperCase(), M + 14, y + 4.7);
+      doc.setDrawColor(...C.line); doc.setLineWidth(0.3); doc.line(M + 14 + doc.getTextWidth(safe(title.toUpperCase())) + 3, y + 3.3, W - M, y + 3.3);
+      y += 11;
+    }
+    function para(s, size = 9, color = C.text, indent = 0, style = "normal", face = "helvetica") {
+      font(size, style, color, face);
+      lines(s, CW - indent).forEach(l => { ensure(size * 0.45 + 1); text(l, M + indent, y); y += size * 0.43; });
+    }
+    function bullet(s, color = C.text, mark = C.neon) {
+      font(9, "normal", color);
+      const ls = lines(s, CW - 6);
+      ensure(ls.length * 4 + 1);
+      doc.setFillColor(...mark); doc.rect(M + 1, y - 2.2, 1.6, 1.6, "F");
+      ls.forEach(l => { text(l, M + 5, y); y += 4; });
+      y += 0.8;
+    }
+
+    /* ------------------------------ CAPA ------------------------------ */
+    doc.setFillColor(...C.ink); doc.rect(0, 0, W, 78, "F");
+    gridBg(0, 0, W, 78);
+    // circuito decorativo
+    doc.setDrawColor(...C.neon); doc.setLineWidth(0.25);
+    [[118, 10, 140, 10, 146, 16], [112, 70, 132, 70, 138, 64], [150, 4, 150, 12]].forEach(p => { for (let i = 0; i < p.length - 2; i += 2) doc.line(p[i], p[i + 1], p[i + 2], p[i + 3]); });
+    doc.setFillColor(...C.neon); doc.circle(146, 16, 0.9, "F"); doc.circle(138, 64, 0.9, "F");
+    doc.setFillColor(...lv); doc.rect(0, 78, W, 1.4, "F");
+
+    // logo
+    doc.setFillColor(...C.neon); doc.roundedRect(M, 12, 10, 10, 2, 2, "F");
+    doc.setDrawColor(...C.ink); doc.setLineWidth(0.9);
+    doc.line(M + 6.2, 14, M + 6.2, 18.5); doc.lines([[0, 1.8, -1.6, 2.6, -2.6, 1.2]], M + 6.2, 18.5, [1, 1], "S");
+    font(15, "bold", C.white); text("ISCA", M + 13, 19.5);
+    font(7.5, "normal", [140, 160, 172], "courier"); text("DETECTOR LOCAL DE PHISHING", M + 13, 23.5);
+
+    font(8, "bold", C.neon, "courier"); text("// RELATORIO DE ANALISE DE AMEACA", M, 36);
+    font(20, "bold", C.white); text("Laudo de Phishing", M, 46);
+    font(8.5, "normal", [170, 185, 195], "courier");
+    text("ID      " + id, M, 55);
+    text("DATA    " + date.toLocaleString("pt-BR"), M, 60);
+    text("ORIGEM  " + safe(r.meta.source).toUpperCase() + "  |  CONFIANCA " + r.confidence.toUpperCase(), M, 65);
+    text("MOTOR   HEURISTICA + IA LOCAL (" + K.engine.AI_INFO.docs + " AMOSTRAS)", M, 70);
+
+    // gauge semicircular
+    const gx = 166, gy = 52, gr = 22;
+    const segs = [["#0c9a6c", 180, 135], ["#d99a06", 135, 90], ["#fb7a3c", 90, 45], ["#ff3d6e", 45, 0]];
+    segs.forEach(([c, a0, a1]) => {
+      doc.setDrawColor(...hex(c)); doc.setLineWidth(3.2);
+      for (let a = a0; a > a1 + 1; a -= 3) {
+        const r0 = a * Math.PI / 180, r1 = Math.max(a1 + 1, a - 3) * Math.PI / 180;
+        doc.line(gx + gr * Math.cos(r0), gy - gr * Math.sin(r0), gx + gr * Math.cos(r1), gy - gr * Math.sin(r1));
+      }
+    });
+    const ang = (180 - r.percent * 1.8) * Math.PI / 180;
+    doc.setDrawColor(...C.white); doc.setLineWidth(0.9);
+    doc.line(gx, gy, gx + (gr - 5) * Math.cos(ang), gy - (gr - 5) * Math.sin(ang));
+    doc.setFillColor(...C.white); doc.circle(gx, gy, 1.6, "F");
+    font(22, "bold", C.white, "courier"); text(r.percent + "%", gx, gy + 11, { align: "center" });
+    doc.setFillColor(...lv); doc.roundedRect(gx - 17, gy + 14, 34, 7, 1.5, 1.5, "F");
+    font(8.5, "bold", C.ink, "courier"); text("RISCO " + r.level.label, gx, gy + 18.9, { align: "center" });
+    font(6.5, "normal", [140, 160, 172], "courier"); text("CHANCE DE PHISHING", gx, gy - gr - 3, { align: "center" });
+
+    y = 88;
+    // Veredito
+    doc.setFillColor(...C.soft); doc.setDrawColor(...lv); doc.setLineWidth(0.6);
+    const vLines = lines(r.level.summary, CW - 12);
+    const vh = 12 + vLines.length * 4.4;
+    doc.rect(M, y, CW, vh, "F"); doc.setFillColor(...lv); doc.rect(M, y, 2, vh, "F");
+    font(8, "bold", lv, "courier"); text("VEREDITO", M + 7, y + 6);
+    font(10.5, "bold", C.text); vLines.forEach((l, i) => text(l, M + 7, y + 11.5 + i * 4.4));
+    y += vh + 6;
+
+    // Cards de métricas
+    const cards = [
+      ["SINAIS", String(r.signals.length), r.signals.filter(s => s.sev === "critical").length + " criticos"],
+      ["LINKS", String(r.urls.length), r.urls.filter(u => u.flags.length).length + " com alerta"],
+      ["IA LOCAL", Math.round(r.parts.ml * 100) + "%", r.useML ? "LR + Naive Bayes" : "desativada"],
+      ["PLATAFORMA", r.platform.id === "unknown" ? "?" : r.platform.name.split(" ")[0], r.platform.id === "unknown" ? "nao identificada" : "detectada"]
+    ];
+    const cw = (CW - 9) / 4;
+    cards.forEach((c, i) => {
+      const x = M + i * (cw + 3);
+      doc.setFillColor(...C.ink); doc.rect(x, y, cw, 20, "F");
+      doc.setFillColor(...(i === 0 ? lv : C.neon)); doc.rect(x, y, cw, 0.8, "F");
+      font(6.5, "bold", [140, 160, 172], "courier"); text(c[0], x + 3, y + 5.5);
+      font(14, "bold", C.white, c[1].length > 6 ? "helvetica" : "courier"); text(c[1].slice(0, 12), x + 3, y + 13);
+      font(6.5, "normal", [140, 160, 172]); text(c[2], x + 3, y + 17.5);
+    });
+    y += 26;
+
+    /* ------------------------------ 01 ALVO ------------------------------ */
+    section("01", "Alvo analisado");
+    const kv = [
+      ["Remetente", r.sender.raw || "(nao informado)"],
+      ["Dominio real", (r.sender.reg || "-") + "  (" + r.sender.provider.name + ")"],
+      ["Assunto", r.subject || "(nao informado)"],
+      ["Plataforma", r.platform.name + (r.platform.evidence.length ? "  - " + r.platform.evidence.slice(0, 2).join("; ") : "")],
+      ["Marcas citadas", r.brandsMentioned.join(", ") || "-"],
+      ["Autenticacao", r.headers.present ? `SPF=${r.headers.auth.spf || "?"}  DKIM=${r.headers.auth.dkim || "?"}  DMARC=${r.headers.auth.dmarc || "?"}` : "cabecalhos nao fornecidos"]
+    ];
+    if (r.headers.replyTo) kv.push(["Reply-To", r.headers.replyTo]);
+    kv.forEach(([k, v], i) => {
+      const vl = lines(v, CW - 40);
+      const h = Math.max(6.5, vl.length * 4 + 2.5);
+      ensure(h);
+      if (i % 2 === 0) { doc.setFillColor(...C.soft); doc.rect(M, y - 4.3, CW, h, "F"); }
+      font(7.5, "bold", C.muted, "courier"); text(k.toUpperCase(), M + 2, y);
+      font(9, "normal", C.text); vl.forEach((l, j) => text(l, M + 38, y + j * 4));
+      y += h;
+    });
+    y += 2;
+
+    /* ------------------------------ 02 MOTOR ------------------------------ */
+    section("02", "Motor de decisao");
+    const bars = [
+      ["Heuristica (regras) - peso 55%", r.parts.heuristic, r.parts.heuristicPoints + " pontos de sinais"],
+      ["IA local (TF-IDF + LR + NB) - peso 30%", r.useML ? r.parts.ml : 0, r.useML ? `LR ${Math.round(r.parts.lr * 100)}% | NB ${Math.round(r.parts.nb * 100)}%` : "desativada"],
+      ["Similaridade com campanhas - peso 15%", r.parts.similarity, r.campaigns[0] ? r.campaigns[0].campaign : "-"],
+      ["RESULTADO FINAL", r.percent / 100, "nivel " + r.level.label]
+    ];
+    bars.forEach(([lab, v, sub], i) => {
+      ensure(12);
+      font(8.5, i === 3 ? "bold" : "normal", C.text); text(lab, M, y);
+      font(8.5, "bold", C.text, "courier"); text(Math.round(v * 100) + "%", W - M, y, { align: "right" });
+      y += 2;
+      doc.setFillColor(...C.line); doc.rect(M, y, CW, 2.4, "F");
+      doc.setFillColor(...(i === 3 ? lv : C.cyan)); doc.rect(M, y, Math.max(0.5, CW * v), 2.4, "F");
+      for (let t = 1; t < 10; t++) { doc.setDrawColor(255, 255, 255); doc.setLineWidth(0.2); doc.line(M + CW * t / 10, y, M + CW * t / 10, y + 2.4); }
+      y += 5.5; font(7, "normal", C.muted); text(sub, M, y); y += 4.5;
+    });
+    if (r.aiTerms.length && r.useML) { para("Termos que mais pesaram para a IA: " + r.aiTerms.slice(0, 8).join(", "), 8, C.muted, 0, "normal", "courier"); y += 1; }
+
+    /* ------------------------------ 03 VETORES ------------------------------ */
+    section("03", "Vetores de ataque identificados");
+    if (!r.attackTypes.length) para("Nenhum vetor de ataque dominante identificado.", 9, C.muted);
+    r.attackTypes.forEach(t => {
+      const dl = lines(t.desc, CW - 30);
+      ensure(10 + dl.length * 3.8);
+      font(9.5, "bold", C.text); text(t.name, M, y);
+      font(8, "bold", C.cyan, "courier"); text(Math.round(t.share * 100) + "%", W - M, y, { align: "right" });
+      y += 1.6; doc.setFillColor(...C.line); doc.rect(M, y, CW, 1, "F"); doc.setFillColor(...C.cyan); doc.rect(M, y, CW * t.share, 1, "F");
+      y += 4.5; font(8.3, "normal", C.muted); dl.forEach(l => { text(l, M, y); y += 3.8; });
+      font(7, "normal", C.muted, "courier"); text("Fontes: " + t.sources.map(s => K.SOURCES[s].name.split(" ")[0]).join(", "), M, y); y += 5;
+    });
+
+    /* ------------------------------ 04 SINAIS ------------------------------ */
+    section("04", `Sinais encontrados (${r.signals.length})`);
+    if (!r.signals.length) para("Nenhum padrao suspeito especifico identificado pelas regras.", 9, C.muted);
+    r.signals.forEach(s => {
+      const [lab, col] = SEV[s.sev] || SEV.low;
+      const tl = lines(s.label, CW - 42);
+      const ml = s.matches.length ? lines("evidencia: " + s.matches.slice(0, 4).join(" | "), CW - 42) : [];
+      const h = tl.length * 4 + ml.length * 3.5 + 3.5;
+      ensure(h);
+      doc.setFillColor(...hex(col)); doc.roundedRect(M, y - 3.6, 19, 5, 1, 1, "F");
+      font(6.8, "bold", C.white, "courier"); text(lab, M + 9.5, y - 0.2, { align: "center" });
+      font(9, "bold", C.text); tl.forEach((l, i) => text(l, M + 23, y + i * 4));
+      font(7.5, "normal", C.muted, "courier"); ml.forEach((l, i) => text(l, M + 23, y + tl.length * 4 + i * 3.5 - 0.5));
+      font(8, "bold", C.muted, "courier"); text("+" + s.pts, W - M, y, { align: "right" });
+      y += h;
+      doc.setDrawColor(...C.line); doc.setLineWidth(0.15); doc.line(M, y - 2, W - M, y - 2);
+      y += 1.2;
+    });
+
+    /* ------------------------------ 05 LINKS ------------------------------ */
+    section("05", `Links identificados (${r.urls.length}) - desarmados`);
+    if (!r.urls.length) para("Nenhum link encontrado no conteudo.", 9, C.muted);
+    r.urls.slice(0, 14).forEach(u => {
+      const ul = lines(u.defanged, CW - 6);
+      const fl = u.flags.length ? lines(u.flags.map(f => f.label).join(" | "), CW - 6) : ["sem alertas extras na URL"];
+      ensure(ul.length * 3.6 + fl.length * 3.6 + 7);
+      doc.setFillColor(...C.ink); doc.rect(M, y - 3.5, CW, ul.length * 3.6 + 2.4, "F");
+      font(7.8, "normal", C.neon, "courier"); ul.forEach((l, i) => text(l, M + 3, y + i * 3.6));
+      y += ul.length * 3.6 + 2.5;
+      font(7.5, "normal", u.flags.length ? hex("#e0335f") : C.muted); fl.forEach(l => { text(l, M + 3, y); y += 3.6; });
+      y += 2.5;
+    });
+
+    /* ------------------------------ 06 CAMPANHAS ------------------------------ */
+    section("06", "Campanhas conhecidas mais parecidas");
+    r.campaigns.forEach(c => {
+      ensure(9);
+      font(9, "bold", C.cyan, "courier"); text(Math.round(c.similarity * 100) + "%", M, y);
+      font(9, "bold", C.text); text(c.campaign, M + 14, y);
+      y += 4; font(7.8, "normal", C.muted); lines(c.sample, CW - 14).slice(0, 2).forEach(l => { text(l, M + 14, y); y += 3.5; });
+      y += 2;
+    });
+
+    /* ------------------------------ 07 CHECKLIST ------------------------------ */
+    section("07", "Checklist Microsoft - 10 sinais de phishing");
+    const found = r.msChecklist.filter(c => c.status === "found").length;
+    para(`${found} de 10 sinais presentes. (?) = depende de contexto que so voce conhece.`, 8, C.muted);
+    y += 1;
+    r.msChecklist.forEach(c => {
+      ensure(5);
+      const st = c.status === "found" ? ["X", hex("#ff3d6e")] : c.status === "clear" ? ["OK", hex("#0c9a6c")] : ["?", C.muted];
+      doc.setFillColor(...st[1]); doc.roundedRect(M, y - 3.2, 8, 4.2, 0.8, 0.8, "F");
+      font(6.8, "bold", C.white, "courier"); text(st[0], M + 4, y - 0.2, { align: "center" });
+      font(8.5, c.status === "found" ? "bold" : "normal", c.status === "found" ? C.text : C.muted); text(c.id + ". " + c.text, M + 11, y);
+      y += 5;
+    });
+
+    /* ------------------------------ 08 PLANO ------------------------------ */
+    section("08", "Plano de acao");
+    const rec = r.recommendations;
+    const sub = t => { ensure(8); font(8, "bold", C.cyan, "courier"); text("> " + t.toUpperCase(), M, y); y += 5; };
+    sub("Agora"); rec.now.forEach(s => bullet(s));
+    sub("Como denunciar - " + rec.report.platform); rec.report.steps.forEach(s => bullet(s));
+    rec.report.channels.forEach(c => bullet(c.name + ": " + c.how + (c.url ? " (" + c.url + ")" : ""), C.muted, C.cyan));
+    sub("Acessar com seguranca"); rec.safe.forEach(s => bullet(s));
+    sub("Se voce ja clicou ou informou dados"); rec.ifClicked.forEach(s => bullet(s, C.text, hex("#ff3d6e")));
+
+    /* ------------------------------ 09 CONTEUDO ------------------------------ */
+    section("09", "Conteudo analisado (trecho)");
+    const content = (r.subject ? "Assunto: " + r.subject + "\n\n" : "") + (r.body || "(vazio)");
+    const cl = lines(content.slice(0, 2600) + (content.length > 2600 ? "\n[... truncado ...]" : ""), CW - 8);
+    let i0 = 0;
+    while (i0 < cl.length) {
+      const avail = Math.max(1, Math.floor((H - 18 - y) / 3.6) - 1);
+      const chunk = cl.slice(i0, i0 + avail);
+      if (chunk.length < 2 && i0 < cl.length - 1) { doc.addPage(); pageChrome(false); continue; }
+      doc.setFillColor(...C.soft); doc.rect(M, y - 3.5, CW, chunk.length * 3.6 + 3, "F");
+      doc.setFillColor(...C.cyan); doc.rect(M, y - 3.5, 0.8, chunk.length * 3.6 + 3, "F");
+      font(7.8, "normal", C.text, "courier"); chunk.forEach((l, i) => text(l, M + 4, y + i * 3.6));
+      y += chunk.length * 3.6 + 3; i0 += chunk.length;
+      if (i0 < cl.length) { doc.addPage(); pageChrome(false); }
+    }
+
+    /* ------------------------------ FONTES ------------------------------ */
+    section("10", "Base de conhecimento e aviso");
+    Object.values(K.SOURCES).forEach(s => bullet(s.name + " - " + s.url, C.muted, C.cyan));
+    y += 1;
+    para("Este laudo e indicativo: nao comprova fraude nem garante seguranca absoluta. Gerado offline pela ISCA; o conteudo do e-mail nunca saiu deste computador.", 7.8, C.muted, 0, "italic");
+
+    footer();
+    const stamp = date.toISOString().slice(0, 16).replace(/[:T]/g, "-");
+    doc.save(`laudo-phishing-${r.level.label.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()}-${stamp}.pdf`);
+    return id;
+  }
+
+  function hashCode(s) { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h; }
+
+  K.pdf = { generate };
+})();
