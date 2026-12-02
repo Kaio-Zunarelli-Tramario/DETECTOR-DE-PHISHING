@@ -42,9 +42,9 @@
   }
 
   /* --------------------------- IA local ------------------------------ */
-  const AI = (() => {
-    const docs = K.CORPUS.map(r => tokens(r[0]));
-    const labels = K.CORPUS.map(r => r[1]);
+  function buildAI(corpus) {
+    const docs = corpus.map(r => tokens(r[0]));
+    const labels = corpus.map(r => r[1]);
     const N = docs.length;
     const vocab = new Map();
     const rev = [];
@@ -113,16 +113,25 @@
           return { i, s };
         }).sort((a, c) => c.s - a.s);
         const phish = sims.filter(o => labels[o.i] === 1).slice(0, 3).map(o => ({
-          campaign: K.CORPUS[o.i][2], type: K.CORPUS[o.i][3], sample: K.CORPUS[o.i][0], similarity: o.s
+          campaign: corpus[o.i][2], type: corpus[o.i][3], sample: corpus[o.i][0], similarity: o.s
         }));
         const legit = sims.find(o => labels[o.i] === 0);
         const terms = contrib.filter(c => c[1] > 0.02).sort((a, c) => c[1] - a[1]).slice(0, 8).map(c => c[0]);
         const coverage = toks.length ? known / toks.length : 0;
         const ml = known ? 0.6 * lr + 0.4 * nb : 0.5;
-        return { lr, nb, ml, phish, legitSim: legit ? legit.s : 0, legitSample: legit ? K.CORPUS[legit.i][2] : null, terms, coverage };
+        return { lr, nb, ml, phish, legitSim: legit ? legit.s : 0, legitSample: legit ? corpus[legit.i][2] : null, terms, coverage };
       }
     };
-  })();
+  }
+  let AI = buildAI(K.CORPUS);
+  const AI_INFO = { docs: AI.size, vocab: AI.vocabSize, personal: 0 };
+  // Retreina com exemplos pessoais (ficam só na memória desta aba)
+  function retrain(extra) {
+    const personal = (extra || []).filter(r => Array.isArray(r) && typeof r[0] === "string" && (r[1] === 0 || r[1] === 1));
+    AI = buildAI(K.CORPUS.concat(personal, personal)); // peso dobrado para o que você marcou
+    AI_INFO.docs = AI.size; AI_INFO.vocab = AI.vocabSize; AI_INFO.personal = personal.length;
+    return AI_INFO;
+  }
 
   /* --------------------------- Domínios ------------------------------ */
   // Public Suffix List (regras normais, curinga "*." e exceção "!")
@@ -759,6 +768,7 @@
     if (senderLook && !res.impersonated.some(x => x.name === senderLook.brand.name)) res.impersonated.unshift({ name: senderLook.brand.name, site: senderLook.brand.site });
     urls.forEach(u => { if (u.lookalike && !res.impersonated.some(x => x.name === u.lookalike.brand.name)) res.impersonated.push({ name: u.lookalike.brand.name, site: u.lookalike.brand.site }); });
     res.recommendations = buildRecommendations(res);
+    res.headline = buildHeadline(res);
     return res;
   }
 
@@ -785,6 +795,30 @@
     { name: "Google Safe Browsing", how: "Denuncie a URL do site falso para ela ser bloqueada nos navegadores", url: "https://safebrowsing.google.com/safebrowsing/report_phish/" },
     { name: "Microsoft Edge", how: "No site suspeito: “…” → Ajuda e comentários → Relatar site não seguro", url: null }
   ];
+
+  // Resumo de uma linha: o que é e o que fazer
+  function buildHeadline(r) {
+    const lv = r.level.id;
+    const camp = r.campaigns[0] && r.campaigns[0].similarity >= 0.18 ? r.campaigns[0].campaign.replace(/\s*\((?:RNP|EN)[^)]*\)\s*$/, "") : "";
+    const type = r.attackTypes[0] ? r.attackTypes[0].name : "";
+    const fact = r.signals.find(s => /^fact_/.test(s.id));
+    const fxKey = fact ? (fact.id === "fact_receita" ? "Receita" : fact.id === "fact_correios" ? "Correios" : fact.id === "fact_febraban" ? "Febraban" : fact.id.replace("fact_bank_", "")) : "";
+    const fx = fact ? (r.facts.find(x => x.brand.startsWith(fxKey)) || r.facts[0]) : null;
+    const factTxt = fx ? " " + fx.facts[0] : "";
+    if (lv === "extreme" || lv === "high") {
+      const what = camp || type || (r.signals[0] ? r.signals[0].label : "golpe");
+      const act = r.signals.some(s => s.id === "bank_change" || s.id === "bec") ? "Não pague nem transfira: confirme por telefone com quem você já conhece."
+        : r.signals.some(s => s.id === "callback") ? "Não ligue para o número do e-mail."
+        : r.signals.some(s => ["risky_file", "macro", "attachment"].includes(s.id)) ? "Não abra o anexo nem clique em links."
+        : "Não clique, não pague e não informe dados.";
+      return `Provável golpe: ${what}.${factTxt} ${act}`;
+    }
+    if (lv === "med") {
+      const top = r.signals[0] ? r.signals[0].label.toLowerCase() : "sinais de alerta";
+      return `Suspeito (${top}). Confirme pelo app ou site oficial antes de agir.`;
+    }
+    return "Sem sinais fortes de golpe" + (r.trust && r.trust.length ? `: ${r.trust[0].charAt(0).toLowerCase() + r.trust[0].slice(1)}.` : ".") + " Na dúvida, acesse pelo app oficial em vez do link.";
+  }
 
   function buildRecommendations(r) {
     const has = id => r.signals.some(s => s.id === id);
@@ -837,5 +871,5 @@
     return { now, report, safe, ifClicked };
   }
 
-  K.engine = { analyze, fold, escapeHtml, extractUrls, inspectUrl, parseHeaders, parseAddress, registeredDomain, lookalike, defang, detectPlatform, LEVELS, RULES, AI_INFO: { docs: AI.size, vocab: AI.vocabSize } };
+  K.engine = { analyze, fold, escapeHtml, extractUrls, inspectUrl, parseHeaders, parseAddress, registeredDomain, lookalike, defang, detectPlatform, LEVELS, RULES, AI_INFO, retrain };
 })();

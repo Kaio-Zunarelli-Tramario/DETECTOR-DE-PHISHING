@@ -16,8 +16,13 @@
   function cleanOcr(str) {
     return str
       .replace(/\s*@\s*/g, "@")
-      .replace(/(\w)\s*\.\s*(com|br|net|org|gov|io|info|xyz|me|co)\b/gi, "$1.$2")
+      // erros típicos do OCR: "@" lido como Q/©/®, ponto lido como vírgula ou espaço
+      .replace(/<([A-Za-z0-9._%+-]{2,})[Q©®]([a-z0-9-]+(?:\.[a-z0-9-]+)+)>/g, "<$1@$2>")
+      .replace(/\b([a-z0-9._%+-]{2,})[©®]([a-z0-9-]+(?:\.[a-z0-9-]+)+)\b/g, "$1@$2")
+      .replace(/(\w)\s*\.\s*(com|br|net|org|gov|io|info|xyz|me|co|online|site|top|click|shop|app|vip|store|live)\b/gi, "$1.$2")
+      .replace(/([a-z0-9-]{3,}),(com|br|net|org|online|site|top|click|shop|app)\b/gi, "$1.$2")
       .replace(/(https?)\s*:\s*\/\s*\//gi, "$1://")
+      .replace(/((?:https?:\/\/|www\.)[a-z0-9.-]+)\s(com|br|net|org|online|site|top|click|shop|app|info|xyz|vip|store|live)(?=[\/\s]|$)/gi, "$1.$2")
       .replace(/[“”]/g, "\"").replace(/[‘’]/g, "'")
       .replace(/ /g, " ");
   }

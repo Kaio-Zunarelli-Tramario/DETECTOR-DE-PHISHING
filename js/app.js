@@ -51,6 +51,7 @@
   $("privacy-modal").addEventListener("click", e => { if (e.target.id === "privacy-modal" || e.target.closest("[data-close]")) $("privacy-modal").classList.add("hidden"); });
 
   let toastT;
+  K.toast = (m) => toast(m);
   function toast(msg) { $("toast-msg").textContent = msg; $("toast").classList.remove("hidden"); clearTimeout(toastT); toastT = setTimeout(() => $("toast").classList.add("hidden"), 2600); }
 
   /* ------------------------------ Formulário ------------------------------ */
@@ -133,7 +134,8 @@
     animateNumber($("pct"), r.percent);
     const titles = { low: "Parece seguro — nenhum sinal forte de golpe", med: "Suspeito — confirme antes de qualquer ação", high: "Alta chance de phishing", extreme: "Golpe quase certo — não interaja" };
     $("verdict-title").textContent = titles[r.level.id];
-    $("verdict-sub").textContent = r.level.summary;
+    $("verdict-sub").textContent = r.headline || r.level.summary;
+    $("verdict-sub").title = r.level.summary;
     [...$("scale").children].forEach((d, i) => d.classList.toggle("on", ["low", "med", "high", "extreme"][i] === r.level.id));
     const chips = [
       ["mail", "Plataforma", r.platform.name + (r.platform.confidence && r.platform.confidence < 1 ? ` · ${Math.round(r.platform.confidence * 100)}%` : "")],
@@ -284,7 +286,7 @@
   /* ------------------------------ Exportar ------------------------------ */
   $("btn-pdf").addEventListener("click", () => {
     if (!state.last) return;
-    if (!window.jspdf) { toast("A biblioteca de PDF não carregou (verifique a conexão na primeira abertura)."); return; }
+    if (!window.jspdf) { toast("A biblioteca de PDF não carregou. Recarregue a página."); return; }
     try { const id = K.pdf.generate(state.last, { date: new Date() }); toast("Laudo " + id + " baixado"); }
     catch (err) { console.error(err); toast("Erro ao gerar o PDF — tente copiar o resumo."); }
   });
@@ -334,29 +336,85 @@
     $("dz-idle").classList.add("hidden"); $("dz-busy").classList.remove("hidden");
     setProg(6, "Procurando QR Codes…", "OCR no seu navegador — a imagem não sai do computador");
     state.qrUrls = await P.decodeQrFromFile(file);
-    if (typeof Tesseract === "undefined") { dzError("O módulo de OCR não carregou. Na primeira vez é preciso internet para baixar a biblioteca; depois preencha os campos manualmente."); return; }
+    if (typeof Tesseract === "undefined") { dzError("O módulo de OCR não carregou. Preencha os campos manualmente."); return; }
+    if (location.protocol === "file:") { dzError("Para ler prints, abra pelo “Abrir ISCA.bat”, pelo site ou pelo app instalado (o navegador bloqueia o OCR em arquivos abertos com duplo clique). Você ainda pode colar o texto."); return; }
     try {
-      setProg(12, "Carregando modelo de leitura (OCR)…");
-      const result = await Tesseract.recognize(file, "por+eng", {
-        logger: m => {
-          if (m.status === "recognizing text") setProg(Math.max(20, Math.round(m.progress * 100)), `Lendo texto do print… ${Math.round(m.progress * 100)}%`);
-          else if (/loading|initializ/.test(m.status || "")) setProg(15, "Preparando OCR local…", m.status.includes("language") ? "Baixando idioma (só na primeira vez)" : undefined);
-        }
-      });
+      setProg(10, "Melhorando a imagem para leitura…");
+      const prep = await preprocessImage(file);
+      setProg(14, "Carregando modelo de leitura (OCR)…");
+      const worker = await getOcrWorker();
+      ocrProgress = m => {
+        if (m.status === "recognizing text") setProg(Math.max(20, Math.round(m.progress * 100)), `Lendo texto do print… ${Math.round(m.progress * 100)}%`);
+      };
+      const result = await worker.recognize(prep.canvas);
+      ocrProgress = null;
       const raw = ((result && result.data && result.data.text) || "").trim();
+      state.ocrConfidence = result && result.data ? Math.round(result.data.confidence) : null;
       if (!raw && !state.qrUrls.length) { dzError("Não encontrei texto legível. Tente um print mais nítido ou cole o texto."); $("ocr-status").textContent = "Nenhum texto encontrado"; return; }
       state.ocrText = raw; state.source = "print (OCR)";
       const parsed = P.parseVisibleEmail(raw);
       $("headers").value = "";
       $("sender").value = parsed.sender; $("subject").value = parsed.subject; $("body").value = parsed.body + (state.qrUrls.length ? "\n\n[QR Code na imagem aponta para: " + state.qrUrls.join(" , ") + "]" : "");
       updateCount();
-      setProg(100, "Texto extraído e analisado ✓", state.qrUrls.length ? `${state.qrUrls.length} QR Code(s) decodificado(s) — confira os campos` : "Confira se o remetente foi lido corretamente");
+      setProg(100, "Texto extraído e analisado ✓", state.qrUrls.length ? `${state.qrUrls.length} QR Code(s) decodificado(s) — confira os campos` : (state.ocrConfidence != null && state.ocrConfidence < 70 ? `Leitura com ${state.ocrConfidence}% de confiança — confira o remetente e os links` : "Confira se o remetente foi lido corretamente") + (prep.note ? " · " + prep.note : ""));
       run(); toast("Print lido e analisado");
     } catch (err) {
       console.error(err);
       dzError("Falha ao ler a imagem localmente. Tente outro print ou preencha os campos.");
       $("ocr-status").textContent = "Falha no OCR";
     }
+  }
+
+  /* ---------- OCR: worker reaproveitado + pré-processamento da imagem ---------- */
+  let ocrWorkerP = null, ocrProgress = null;
+  function getOcrWorker() {
+    if (!ocrWorkerP) {
+      const base = new URL("vendor/tesseract/", location.href).href;
+      ocrWorkerP = Tesseract.createWorker(["por", "eng"], 1 /* só LSTM: o modelo mais preciso */, {
+        workerPath: base + "worker.min.js",
+        corePath: base + "core/",
+        langPath: base + "lang",
+        gzip: true,
+        cacheMethod: "none", // não grava nada no navegador; o service worker já guarda o modelo
+        logger: m => { if (ocrProgress) ocrProgress(m); else if (/load|initializ/.test(m.status || "")) setProg(16, "Preparando OCR local…"); }
+      }).then(async w => { await w.setParameters({ preserve_interword_spaces: "1", user_defined_dpi: "300" }); return w; })
+        .catch(err => { ocrWorkerP = null; throw err; });
+    }
+    return ocrWorkerP;
+  }
+
+  // Amplia prints pequenos, converte para tons de cinza, inverte tema escuro e aumenta o contraste
+  async function preprocessImage(file) {
+    const bmp = await createImageBitmap(file);
+    const longSide = Math.max(bmp.width, bmp.height);
+    let scale = 1;
+    if (bmp.width < 1600) scale = Math.min(3, 1600 / bmp.width);
+    if (longSide * scale > 5000) scale = 5000 / longSide;
+    const w = Math.round(bmp.width * scale), h = Math.round(bmp.height * scale);
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    const ctx = c.getContext("2d", { willReadFrequently: true });
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(bmp, 0, 0, w, h);
+    if (bmp.close) bmp.close();
+    const img = ctx.getImageData(0, 0, w, h), d = img.data;
+    const hist = new Uint32Array(256); let sum = 0;
+    for (let i = 0; i < d.length; i += 4) { const y = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000 | 0; d[i] = y; hist[y]++; sum += y; }
+    const n = d.length / 4, mean = sum / n, dark = mean < 110;
+    // limites para esticar o contraste (ignora 1% mais claro e mais escuro)
+    let lo = 0, hi = 255, acc = 0;
+    for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc > n * 0.01) { lo = v; break; } }
+    acc = 0; for (let v = 255; v >= 0; v--) { acc += hist[v]; if (acc > n * 0.01) { hi = v; break; } }
+    const range = Math.max(30, hi - lo);
+    for (let i = 0; i < d.length; i += 4) {
+      let y = (d[i] - lo) * 255 / range; y = y < 0 ? 0 : y > 255 ? 255 : y;
+      if (dark) y = 255 - y;
+      d[i] = d[i + 1] = d[i + 2] = y; d[i + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    const notes = [];
+    if (scale > 1.05) notes.push(`imagem ampliada ${scale.toFixed(1)}×`);
+    if (dark) notes.push("tema escuro invertido");
+    return { canvas: c, note: notes.join(", ") };
   }
 
   dz.addEventListener("click", e => { if (e.target.closest("#btn-remove-print")) return; $("file-input").click(); });
@@ -481,4 +539,23 @@
   }
 
   icons();
+
+  /* --------------------------- Treino pessoal --------------------------- */
+  const FB = K.feedback;
+  function teach(label) {
+    if (!state.last || !FB) return;
+    const before = state.last.percent;
+    if (!FB.add(state.last, label)) return;
+    run(false);
+    toast(`Aprendido (${FB.count()} exemplo${FB.count() === 1 ? "" : "s"} seu${FB.count() === 1 ? "" : "s"}). Risco: ${before}% → ${state.last.percent}%. Exporte em ⚙ para não perder ao fechar.`);
+  }
+  $("fb-phish").addEventListener("click", () => teach(1));
+  $("fb-legit").addEventListener("click", () => teach(0));
+  $("fb-export").addEventListener("click", () => { if (!FB.count()) { toast("Ainda não há exemplos seus para exportar."); return; } FB.exportFile(); });
+  $("fb-import").addEventListener("click", () => $("fb-file").click());
+  $("fb-file").addEventListener("change", async () => {
+    const f = $("fb-file").files[0]; $("fb-file").value = "";
+    try { const n = await FB.importFile(f); toast(`${n} exemplo(s) importado(s). A IA foi retreinada.`); if (state.last) run(false); }
+    catch (err) { toast("Não consegui importar: " + (err.message || "arquivo inválido")); }
+  });
 })();

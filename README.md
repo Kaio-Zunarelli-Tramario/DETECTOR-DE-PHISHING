@@ -7,20 +7,27 @@ Ferramenta de consulta que roda **só no seu navegador**: não tem servidor, nã
 - **Duplo clique em `index.html`**, ou
 - **`Abrir ISCA.bat`** (recomendado se tiver Python): sobe um servidor só em `127.0.0.1:8765` e abre o navegador. Feche a janela preta para encerrar.
 
-Na primeira abertura é preciso internet para baixar as bibliotecas (OCR, PDF, ícones) e o modelo de idioma do OCR (~10 MB). O conteúdo dos e-mails nunca é enviado.
+- **Instalar como app:** no site, abra ⚙ → “Instalar o ISCA como app” (ou o ícone de instalar na barra de endereço). Depois ele abre **sem internet**.
+- **Extensão para Gmail/Outlook:** veja [`extensao/LEIA-ME.md`](extensao/LEIA-ME.md). Mostra a % do e-mail aberto, sem print nem copiar e colar.
+
+Tudo (bibliotecas, fontes e o modelo de OCR) vem dentro do projeto, na pasta `vendor/`. A página não chama nenhum site externo, e o conteúdo dos e-mails nunca é enviado.
 
 ## O que faz
 - **Entrada:** print com `Ctrl+V`, arrastar imagem, arquivo `.eml`, texto colado (se colar o e-mail completo com cabeçalhos, os campos são preenchidos sozinhos).
-- **OCR local** (Tesseract) + **leitura de QR Code** dentro do print (quishing).
+- **OCR local** (Tesseract, modelo “best” de português) com tratamento automático do print: amplia imagens pequenas, inverte tema escuro, aumenta o contraste e corrige erros típicos (`@` lido como `Q`, ponto lido como espaço em links). Também lê **QR Code** dentro do print (quishing).
 - **Plataforma:** detecta Gmail, Outlook/Microsoft 365, Yahoo, Apple/iCloud, Proton, UOL/BOL/Terra (ou escolha manual).
 - **Análise:** 30+ regras baseadas na Microsoft, Fortinet e Access Security; domínios que imitam marcas (paypa1, itau-seguranca…), links com IP/encurtador/redirect, texto do link ≠ destino, SPF/DKIM/DMARC, Reply-To trocado, BEC, callback, anexos/macros etc.
 - **IA local:** TF-IDF + Regressão Logística + Naive Bayes treinados no próprio navegador com 214 exemplos: golpes reais parafraseados (a maioria registrada no Catálogo de Fraudes da RNP entre jun e out/2026: Correios/Receita, pedágio, CNH, DAS, Desenrola, pontos BB/Livelo, Claro, Netflix…) e e-mails legítimos "difíceis" (fatura, extrato, alerta de login real, NF-e, guia do contador).
 - **Listas embutidas (offline):** Public Suffix List (domínio real de qualquer endereço), Tranco top 10 mil (reputação do domínio e imitações de sites populares) e caracteres confundíveis do Unicode (detecta `аpple.com` com “а” cirílico, `itaú-…` etc.).
 - **Fatos oficiais com fonte:** quando a mensagem cita Receita, Correios, Nubank, Santander, Itaú ou Febraban, o resultado mostra o que a instituição diz que **nunca** faz, e acusa quando o e-mail pede justamente isso.
 - **Resultado:** % de chance de phishing — Baixo (0–24), Médio (25–49), Alto (50–74), Extremo (75–100) — com tipo de ataque provável, checklist dos 10 sinais da Microsoft e plano de ação (agora / denunciar na sua plataforma / acessar com segurança / se já clicou).
+- **Resumo de uma linha** no topo do resultado: o que é e o que fazer.
+- **Treino pessoal:** botões “Era golpe / Era legítimo” retreinam a IA na hora. Exporte/importe seus exemplos em ⚙ (o arquivo mascara e-mails, telefones, CPF e números).
 - **Laudo PDF** estilo “threat report” e **assistente de chat** local.
 
 ## Precisão medida
+A cada envio ao GitHub, a automação `Verificar precisão e segurança` roda os testes e falha se a precisão cair, se algum arquivo de `vendor/` for alterado ou se a página voltar a carregar algo de fora. Todo dia 3, outra automação atualiza as listas públicas (PSL, Tranco, Unicode) e publica se os testes passarem.
+
 Rode `node tests/avaliar.js` (ou `--dificeis`, `--cegos`, `--sem-ia`, `--erros`). Resultados em 02/12/2026, contando Alto/Extremo como golpe:
 
 | Conjunto | Versão anterior | Versão atual |
@@ -40,7 +47,10 @@ Se você tiver o [Ollama](https://ollama.com) instalado com algum modelo (ex.: `
 - `js/knowledge.js` — tipos de ataque, marcas, corpus base
 - `js/corpus-br.js` — golpes brasileiros 2026, fatos oficiais com fonte, legítimos difíceis (edite aqui para ensinar a IA)
 - `js/datasets.js` — listas públicas embutidas (PSL, Tranco, Unicode), geradas automaticamente
-- `tests/` — conjuntos de teste e o script `avaliar.js`
+- `tests/` — conjuntos de teste, `avaliar.js` (precisão) e `ci.js` (verificações automáticas)
+- `vendor/` — bibliotecas, fontes e modelo de OCR locais (com `CHECKSUMS.sha384`)
+- `extensao/` — extensão para Gmail/Outlook · `tools/` — geração das listas e montagem da extensão
+- `sw.js`, `manifest.webmanifest`, `js/pwa.js` — app instalável e offline · `js/feedback.js` — treino pessoal
 - `js/engine.js` — regras, IA local e cálculo do risco
 - `js/parsers.js` — OCR, `.eml`, texto colado, QR Code
 - `js/chat.js` — assistente

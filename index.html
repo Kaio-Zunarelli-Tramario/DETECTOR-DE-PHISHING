@@ -3,24 +3,29 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <!-- Política de segurança: o navegador só pode BAIXAR bibliotecas dos CDNs listados.
-       Não há nenhum destino permitido para ENVIAR o conteúdo do e-mail (exceto o Ollama no seu próprio PC). -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file: 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com; worker-src blob: https://cdn.jsdelivr.net; connect-src https://cdn.jsdelivr.net https://tessdata.projectnaptha.com http://localhost:11434 http://127.0.0.1:11434 blob: data:; img-src 'self' file: blob: data:; style-src 'self' file: 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'" />
+  <!-- Política de segurança: tudo (bibliotecas, fontes, modelo de OCR) vem do próprio ISCA.
+       Nenhum site externo pode ser chamado; a única exceção é o Ollama rodando no seu próprio PC. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file: 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:; worker-src 'self' file: blob:; connect-src 'self' blob: data: http://localhost:11434 http://127.0.0.1:11434; img-src 'self' file: blob: data:; style-src 'self' file: 'unsafe-inline'; font-src 'self' file: data:; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'" />
   <meta name="referrer" content="no-referrer" />
+  <meta name="description" content="Detector de phishing que roda só no seu navegador. Nada é enviado nem salvo." />
+  <meta name="theme-color" content="#040914" />
   <title>ISCA · Detector Local de Phishing</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232ee6a6'/%3E%3Cpath d='M18 6v12a5 5 0 1 1-10 0v-2' fill='none' stroke='%2304130d' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M8 16l-3 3' stroke='%2304130d' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="assets/icon-192.png" />
+  <link rel="stylesheet" href="vendor/fonts.css" />
   <link rel="stylesheet" href="assets/styles.css" />
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="vendor/lucide.min.js"></script>
+  <script src="vendor/tesseract/tesseract.min.js"></script>
+  <script src="vendor/jsQR.min.js"></script>
+  <script src="vendor/jspdf.umd.min.js"></script>
   <script>
     // Tema: segue o sistema (não é salvo em lugar nenhum)
     if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches) document.documentElement.setAttribute("data-theme", "light");
   </script>
 </head>
 <body>
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
 
   <header class="topbar">
     <div class="topbar-inner">
@@ -48,13 +53,22 @@
             <div class="item"><span>Tema</span><span class="seg" id="theme-seg"><button data-t="dark">Escuro</button><button data-t="light">Claro</button></span></div>
             <div class="item"><label class="switch" style="width:100%;justify-content:space-between;color:var(--text)">IA local <input type="checkbox" id="toggle-ml" checked /></label></div>
             <div class="item faint" id="model-info"></div>
+            <div class="item col-item">
+              <span>Treino pessoal <span class="faint" id="fb-count">(0 exemplos)</span></span>
+              <span class="row-btns">
+                <button class="btn ghost sm" id="fb-import" type="button" title="Carregar um arquivo de treino que você exportou antes"><i data-lucide="upload" class="i"></i>Importar</button>
+                <button class="btn ghost sm" id="fb-export" type="button" title="Baixar seus exemplos para usar de novo depois"><i data-lucide="download" class="i"></i>Exportar</button>
+              </span>
+              <input type="file" id="fb-file" accept=".json,application/json" class="hidden" />
+            </div>
+            <div class="item hidden" id="install-item"><button class="btn primary sm" id="btn-install" type="button" style="width:100%"><i data-lucide="monitor-down" class="i"></i>Instalar o ISCA como app</button></div>
           </div>
         </div>
       </div>
     </div>
   </header>
 
-  <main>
+  <main id="conteudo" tabindex="-1">
     <!-- ============================ ANÁLISE ============================ -->
     <section id="view-analyze" class="view">
       <div class="layout">
@@ -175,7 +189,7 @@
               <div style="min-width:0">
                 <span class="lv-badge" id="lv-badge"><span class="dot"></span><span id="lv-text">BAIXO</span></span>
                 <h2 id="verdict-title">—</h2>
-                <div class="muted" id="verdict-sub" style="font-size:13px"></div>
+                <div class="headline" id="verdict-sub" role="status" aria-live="polite"></div>
                 <div class="scale" id="scale">
                   <div style="border-color:var(--low)">BAIXO<br><span class="mono">0–24</span></div>
                   <div style="border-color:var(--med)">MÉDIO<br><span class="mono">25–49</span></div>
@@ -188,6 +202,11 @@
                 <button class="btn primary" id="btn-pdf" type="button"><i data-lucide="file-down" class="i"></i>Baixar laudo PDF</button>
                 <button class="btn" id="btn-ask" type="button"><i data-lucide="message-circle-question" class="i"></i>Perguntar à IA</button>
                 <button class="btn" id="btn-copy" type="button"><i data-lucide="copy" class="i"></i>Copiar resumo</button>
+              </div>
+              <div class="feedback-bar" id="feedback-bar" role="group" aria-label="Ensinar a IA">
+                <span class="faint">O resultado estava certo? Ensine a IA:</span>
+                <button class="btn sm" id="fb-phish" type="button"><i data-lucide="fish" class="i"></i>Era golpe</button>
+                <button class="btn sm" id="fb-legit" type="button"><i data-lucide="badge-check" class="i"></i>Era legítimo</button>
               </div>
             </div>
 
@@ -316,8 +335,10 @@
       <ul>
         <li><b>Nada é enviado.</b> Texto, prints e arquivos .eml são processados só no seu navegador. Não existe servidor da ISCA.</li>
         <li><b>Nada é salvo.</b> Sem cookies, sem localStorage, sem banco de dados. O histórico vive na memória da aba e some ao fechar.</li>
-        <li><b>Política de segurança (CSP)</b> no arquivo impede a página de enviar dados para qualquer site. Ela só pode <i>baixar</i> bibliotecas dos CDNs (OCR, PDF, ícones) e falar com o Ollama no seu próprio PC (opcional).</li>
-        <li><b>OCR local:</b> o Tesseract roda em WebAssembly; na primeira vez baixa o modelo de idioma (~10 MB) — a imagem nunca sai daqui.</li>
+        <li><b>Política de segurança (CSP)</b> no arquivo impede a página de enviar dados para qualquer site. Todas as bibliotecas, fontes e o modelo de OCR estão <i>dentro</i> do ISCA: a página não fala com nenhum site externo, só com o Ollama no seu próprio PC (opcional).</li>
+        <li><b>App instalável:</b> para abrir sem internet, o navegador guarda só os arquivos do próprio ISCA (código e modelo de OCR). E-mails, prints e resultados nunca são guardados.</li>
+        <li><b>OCR local:</b> o Tesseract roda em WebAssembly com o modelo “best” de português e inglês, que vem junto com o ISCA. A imagem nunca sai daqui.</li>
+        <li><b>Treino pessoal:</b> o que você marca como “era golpe / era legítimo” fica só na memória da aba. Para guardar, você mesmo exporta um arquivo (com e-mails, telefones e números mascarados).</li>
         <li><b>Links desarmados:</b> nenhum link do e-mail é clicável dentro da ISCA.</li>
         <li><b>PDF</b> é gerado no seu PC e baixado direto para a sua pasta de Downloads.</li>
       </ul>
@@ -331,8 +352,10 @@
   <script src="js/corpus-br.js"></script>
   <script src="js/engine.js"></script>
   <script src="js/parsers.js"></script>
+  <script src="js/feedback.js"></script>
   <script src="js/chat.js"></script>
   <script src="js/pdf.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/pwa.js"></script>
 </body>
 </html>

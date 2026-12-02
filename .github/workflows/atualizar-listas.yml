@@ -1,0 +1,41 @@
+name: Atualizar listas públicas (mensal)
+
+on:
+  schedule:
+    - cron: "0 9 3 * *"   # dia 3 de cada mês, 06:00 em Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Baixar Public Suffix List, Tranco e Unicode confusables
+        run: |
+          mkdir -p "$RUNNER_TEMP/listas"
+          cd "$RUNNER_TEMP/listas"
+          curl -sSfL -o psl.dat https://publicsuffix.org/list/public_suffix_list.dat
+          curl -sSfL -o confusables.txt https://www.unicode.org/Public/security/latest/confusables.txt
+          curl -sSfL -o tranco.zip https://tranco-list.eu/top-1m.csv.zip
+          unzip -o -q tranco.zip
+      - name: Gerar js/datasets.js
+        run: python -I tools/gerar-listas.py "$RUNNER_TEMP/listas" js/datasets.js
+      - name: Testar antes de publicar
+        run: node tests/ci.js
+      - name: Publicar se mudou (o site atualiza sozinho)
+        run: |
+          if git diff --quiet js/datasets.js; then echo "Sem mudanças."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add js/datasets.js
+          git commit -m "Atualiza listas públicas (PSL, Tranco, Unicode) — $(date +%Y-%m)"
+          git push

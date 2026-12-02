@@ -1,0 +1,32 @@
+name: Verificar precisão e segurança
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Precisão, arquivos de terceiros, CSP e app offline
+        run: node tests/ci.js
+      - name: Relatório de precisão
+        run: |
+          {
+            echo "## Precisão do ISCA"
+            echo '```'
+            node tests/avaliar.js
+            echo
+            node tests/avaliar.js --dificeis
+            echo
+            node tests/avaliar.js --cegos
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
