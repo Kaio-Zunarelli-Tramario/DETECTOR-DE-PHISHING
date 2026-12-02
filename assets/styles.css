@@ -455,3 +455,16 @@ mark.md { background: var(--mark-md); box-shadow: inset 0 -2px 0 var(--med); }
 .seg { display: inline-flex; background: var(--bg-2); border: 1px solid var(--border); border-radius: 8px; padding: 2px; }
 .seg button { border: 0; background: transparent; padding: 4px 10px; border-radius: 6px; font-size: 12px; cursor: pointer; color: var(--muted); }
 .seg button.on { background: var(--accent); color: #fff; }
+
+/* Fatos oficiais e evidências a favor */
+.sig.trust .t { color: var(--text); }
+.sig.trust .pts { color: var(--low); }
+.facts { margin-top: 14px; padding: 12px 14px; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 10px; background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.facts-h { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13px; margin-bottom: 6px; }
+.facts-h .i { width: 16px; height: 16px; color: var(--accent-2); }
+.fact { font-size: 12.5px; padding: 6px 0; border-top: 1px dashed var(--border); }
+.fact:first-of-type { border-top: 0; }
+.fact ul { margin: 4px 0 4px 18px; padding: 0; }
+.fact li { margin: 2px 0; }
+.fact a { font-size: 11.5px; text-decoration: none; }
+.fact a:hover { text-decoration: underline; }

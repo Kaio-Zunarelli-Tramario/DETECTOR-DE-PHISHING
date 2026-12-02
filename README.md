@@ -14,15 +14,33 @@ Na primeira abertura é preciso internet para baixar as bibliotecas (OCR, PDF, �
 - **OCR local** (Tesseract) + **leitura de QR Code** dentro do print (quishing).
 - **Plataforma:** detecta Gmail, Outlook/Microsoft 365, Yahoo, Apple/iCloud, Proton, UOL/BOL/Terra (ou escolha manual).
 - **Análise:** 30+ regras baseadas na Microsoft, Fortinet e Access Security; domínios que imitam marcas (paypa1, itau-seguranca…), links com IP/encurtador/redirect, texto do link ≠ destino, SPF/DKIM/DMARC, Reply-To trocado, BEC, callback, anexos/macros etc.
-- **IA local:** TF-IDF + Regressão Logística + Naive Bayes treinados no próprio navegador com ~60 campanhas reais conhecidas e ~40 e-mails legítimos, e busca de similaridade com essas campanhas.
+- **IA local:** TF-IDF + Regressão Logística + Naive Bayes treinados no próprio navegador com 214 exemplos: golpes reais parafraseados (a maioria registrada no Catálogo de Fraudes da RNP entre jun e out/2026: Correios/Receita, pedágio, CNH, DAS, Desenrola, pontos BB/Livelo, Claro, Netflix…) e e-mails legítimos "difíceis" (fatura, extrato, alerta de login real, NF-e, guia do contador).
+- **Listas embutidas (offline):** Public Suffix List (domínio real de qualquer endereço), Tranco top 10 mil (reputação do domínio e imitações de sites populares) e caracteres confundíveis do Unicode (detecta `аpple.com` com “а” cirílico, `itaú-…` etc.).
+- **Fatos oficiais com fonte:** quando a mensagem cita Receita, Correios, Nubank, Santander, Itaú ou Febraban, o resultado mostra o que a instituição diz que **nunca** faz, e acusa quando o e-mail pede justamente isso.
 - **Resultado:** % de chance de phishing — Baixo (0–24), Médio (25–49), Alto (50–74), Extremo (75–100) — com tipo de ataque provável, checklist dos 10 sinais da Microsoft e plano de ação (agora / denunciar na sua plataforma / acessar com segurança / se já clicou).
 - **Laudo PDF** estilo “threat report” e **assistente de chat** local.
+
+## Precisão medida
+Rode `node tests/avaliar.js` (ou `--dificeis`, `--cegos`, `--sem-ia`, `--erros`). Resultados em 02/12/2026, contando Alto/Extremo como golpe:
+
+| Conjunto | Versão anterior | Versão atual |
+|---|---|---|
+| Teste (100 casos) | 95,0% | 99,0% |
+| Difíceis (24 casos, feitos para enganar) | 45,8% | 95,8%* |
+| **Cego (30 casos, escrito depois dos ajustes e rodado uma vez)** | 93,3% | **96,7%** (0 alarmes falsos) |
+
+\* As regras foram ajustadas olhando esses casos, então esse número é otimista. O conjunto cego é o mais honesto. Todos os casos foram escritos à mão com base em golpes reais; isso não substitui um teste com e-mails reais da sua caixa.
+
+**Limites conhecidos:** mensagens curtíssimas sem link (“Está disponível?”), conta legítima invadida mandando texto normal e golpes totalmente novos podem passar como Médio ou Baixo.
 
 ## Chat com LLM local (opcional)
 Se você tiver o [Ollama](https://ollama.com) instalado com algum modelo (ex.: `ollama pull llama3.2`), o assistente detecta e mostra um seletor de modelo. Funciona direto quando aberto pelo `Abrir ISCA.bat`. Abrindo o `index.html` direto, pode ser necessário liberar a origem: defina a variável de ambiente `OLLAMA_ORIGINS=*` e reinicie o Ollama. Sem Ollama, o motor próprio offline responde.
 
 ## Arquivos
-- `js/knowledge.js` — tipos de ataque, marcas, corpus de campanhas (edite aqui para ensinar a IA)
+- `js/knowledge.js` — tipos de ataque, marcas, corpus base
+- `js/corpus-br.js` — golpes brasileiros 2026, fatos oficiais com fonte, legítimos difíceis (edite aqui para ensinar a IA)
+- `js/datasets.js` — listas públicas embutidas (PSL, Tranco, Unicode), geradas automaticamente
+- `tests/` — conjuntos de teste e o script `avaliar.js`
 - `js/engine.js` — regras, IA local e cálculo do risco
 - `js/parsers.js` — OCR, `.eml`, texto colado, QR Code
 - `js/chat.js` — assistente

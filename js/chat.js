@@ -35,7 +35,9 @@
       const top = r.signals.slice(0, 6);
       return verdictLine(r) + (top.length ? "<p>O que mais pesou:</p>" + ul(top.map(s => `<b>${esc(s.label)}</b>${s.matches.length ? " — <code>" + esc(s.matches.slice(0, 2).join(", ")) + "</code>" : ""}`)) : "<p>Não encontrei nenhum sinal específico de golpe nas regras.</p>")
         + (r.useML ? `<p>A IA local estimou <b>${Math.round(r.parts.ml * 100)}%</b>${r.aiTerms.length ? ", influenciada por termos como <code>" + esc(r.aiTerms.slice(0, 4).join("</code>, <code>")) + "</code>" : ""}.</p>` : "")
-        + (r.campaigns[0] && r.campaigns[0].similarity > 0.15 ? `<p>Ele lembra a campanha conhecida <b>“${esc(r.campaigns[0].campaign)}”</b> (${Math.round(r.campaigns[0].similarity * 100)}% de similaridade).</p>` : "");
+        + (r.campaigns[0] && r.campaigns[0].similarity > 0.15 ? `<p>Ele lembra a campanha conhecida <b>“${esc(r.campaigns[0].campaign)}”</b> (${Math.round(r.campaigns[0].similarity * 100)}% de similaridade).</p>` : "")
+        + (r.trust && r.trust.length ? "<p>Pesou <b>a favor</b> da legitimidade:</p>" + ul(r.trust.map(esc)) : "")
+        + (r.facts && r.facts.length ? `<p>Fato oficial: ${esc(r.facts[0].facts[0])}${r.facts[0].source ? ` <a href="${esc(r.facts[0].source.url)}" target="_blank" rel="noopener noreferrer">(fonte)</a>` : ""}</p>` : "");
     } },
     { id: "clicked", re: [/(ja |acabei de |eu )?(cliquei|entrei no|acessei|abri o link|toquei no link)/], answer: (r) => "<p>Calma — agir rápido resolve a maioria dos casos:</p>" + ul((r ? r.recommendations.ifClicked : K.engine.analyze({ body: "x" }).recommendations.ifClicked).map(esc)) + src("microsoft") },
     { id: "gave_pass", re: [/(informei|digitei|coloquei|passei|forneci|enviei|mandei|preenchi).{0,25}(senha|login|usuario|credencia|codigo|token)/], answer: () => "<p><b>Troque a senha agora</b>, começando pela conta afetada e por qualquer outra onde você usa a mesma senha.</p>" + ul([

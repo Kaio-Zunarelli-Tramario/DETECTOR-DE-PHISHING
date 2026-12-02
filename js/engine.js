@@ -125,15 +125,60 @@
   })();
 
   /* --------------------------- Domínios ------------------------------ */
+  // Public Suffix List (regras normais, curinga "*." e exceção "!")
+  const PSL = { rules: new Set(), wild: new Set(), except: new Set() };
+  (K.PSL_RULES || []).forEach(r => {
+    if (r.startsWith("!")) PSL.except.add(r.slice(1));
+    else if (r.startsWith("*.")) PSL.wild.add(r.slice(2));
+    else PSL.rules.add(r);
+  });
+  const hasPSL = PSL.rules.size > 0;
+  function publicSuffixLen(p) {
+    // devolve quantos rótulos finais formam o sufixo público
+    for (let i = 0; i < p.length; i++) {
+      const cand = p.slice(i).join(".");
+      if (PSL.except.has(cand)) return p.length - i - 1;
+      if (PSL.rules.has(cand)) return p.length - i;
+      if (i > 0 && PSL.wild.has(cand)) return p.length - i + 1;
+    }
+    return 1;
+  }
   function registeredDomain(host) {
     if (!host) return "";
     host = host.toLowerCase().replace(/\.$/, "");
-    if (/^\d+\.\d+\.\d+\.\d+$/.test(host)) return host;
+    if (/^\d+\.\d+\.\d+\.\d+$/.test(host) || host.includes(":")) return host;
     const p = host.split(".");
-    if (p.length <= 2) return host;
+    if (p.length <= 2 && !hasPSL) return host;
+    if (hasPSL) {
+      const n = Math.min(publicSuffixLen(p), p.length);
+      return n >= p.length ? host : p.slice(-(n + 1)).join(".");
+    }
     const last2 = p.slice(-2).join(".");
     return K.TWO_LEVEL_SUFFIXES.has(last2) ? p.slice(-3).join(".") : last2;
   }
+
+  // Reputação: ranking Tranco top 10k (domínio muito acessado = estabelecido)
+  const TOP_RANK = new Map();
+  (K.TOP_DOMAINS || []).forEach((d, i) => { const r = registeredDomain(d); if (!TOP_RANK.has(r)) TOP_RANK.set(r, i + 1); });
+  const TOP_LABELS = [];
+  TOP_RANK.forEach((rank, d) => { if (rank <= 2000 && !/\.(gov|edu|mil|ac|org)(\.[a-z]{2})?$/.test(d)) { const l = d.split(".")[0]; if (l.length >= 6) TOP_LABELS.push([l, d]); } });
+  const topRank = reg => TOP_RANK.get(reg) || 0;
+
+  // Hospedagem gratuita (qualquer pessoa publica uma página nesses endereços)
+  const FREE_HOSTING = (K.FREE_HOSTING || []).concat(K.FREE_HOSTING_EXTRA || []);
+  function freeHosting(host, path) {
+    const hp = host + (path || "");
+    return FREE_HOSTING.find(h => h.includes("/") ? hp.startsWith(h) : (host === h || host.endsWith("." + h))) || null;
+  }
+
+  // Caracteres confundíveis (Unicode UTS #39): converte para letras ASCII equivalentes
+  const CONF = K.CONFUSABLES || {};
+  function unconfuse(s) {
+    let out = "", changed = false;
+    for (const ch of s) { const m = CONF[ch]; if (m) { out += m; changed = true; } else out += ch; }
+    return { text: out, changed };
+  }
+  const nonAscii = s => /[^\x00-\x7f]/.test(s);
 
   function levenshtein(a, b) {
     if (a === b) return 0;
@@ -147,6 +192,46 @@
     }
     return prev[n];
   }
+
+  // Decodificador Punycode (RFC 3492) para ler domínios xn-- como o usuário os vê
+  function punyDecode(label) {
+    if (!label.startsWith("xn--")) return label;
+    try {
+      const input = label.slice(4);
+      const base = 36, tMin = 1, tMax = 26, skew = 38, damp = 700;
+      let n = 128, i = 0, bias = 72;
+      const d = input.lastIndexOf("-");
+      const out = d > 0 ? Array.from(input.slice(0, d)) : [];
+      let pos = d > 0 ? d + 1 : 0;
+      const adapt = (delta, num, first) => {
+        delta = first ? Math.floor(delta / damp) : delta >> 1;
+        delta += Math.floor(delta / num);
+        let k = 0;
+        while (delta > ((base - tMin) * tMax) >> 1) { delta = Math.floor(delta / (base - tMin)); k += base; }
+        return k + Math.floor(((base - tMin + 1) * delta) / (delta + skew));
+      };
+      while (pos < input.length) {
+        const oldi = i;
+        for (let w = 1, k = base; ; k += base) {
+          const c = input.charCodeAt(pos++);
+          const digit = c - 48 < 10 ? c - 22 : c - 65 < 26 ? c - 65 : c - 97 < 26 ? c - 97 : base;
+          if (digit >= base) return label;
+          i += digit * w;
+          const t = k <= bias ? tMin : k >= bias + tMax ? tMax : k - bias;
+          if (digit < t) break;
+          w *= base - t;
+        }
+        bias = adapt(i - oldi, out.length + 1, oldi === 0);
+        n += Math.floor(i / (out.length + 1));
+        i %= out.length + 1;
+        out.splice(i++, 0, String.fromCodePoint(n));
+      }
+      return out.join("");
+    } catch { return label; }
+  }
+  const unicodeHost = h => h.split(".").map(punyDecode).join(".");
+  // "Esqueleto" ASCII de um domínio: troca confundíveis (а cirílico → a) e tira acentos (ú → u)
+  const skeleton = h => unconfuse(unicodeHost(h)).text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
   const deHomoglyph = s => s.replace(/rn/g, "m").replace(/vv/g, "w").replace(/0/g, "o").replace(/1/g, "l").replace(/3/g, "e").replace(/5/g, "s").replace(/4/g, "a").replace(/7/g, "t").replace(/8/g, "b").replace(/\$/g, "s").replace(/-/g, "");
 
@@ -165,9 +250,31 @@
 
   // Detecta domínios que imitam marcas (typosquatting, homóglifos, marca embutida ou no subdomínio)
   function lookalike(host) {
-    if (!host || isKnownOfficial(host)) return null;
+    if (!host) return null;
+    const uni = unicodeHost(host);
+    const sk = skeleton(host);
+    // Domínio com letras de outros alfabetos/acentos que, "limpo", vira um domínio oficial
+    if (sk !== host && nonAscii(uni)) {
+      const skReg = registeredDomain(sk);
+      const hitBrand = K.BRANDS.find(b => b.domains.some(d => skReg === d || sk.endsWith("." + d) || registeredDomain(sk).split(".")[0] === d.split(".")[0]));
+      if (hitBrand) return { brand: hitBrand, official: hitBrand.domains[0], reason: `“${uni}” usa letras disfarçadas (acentos/outros alfabetos) para imitar “${hitBrand.domains[0]}”` };
+      if (topRank(skReg) && !topRank(registeredDomain(host))) return { brand: { name: skReg, site: skReg, domains: [skReg] }, official: skReg, reason: `“${uni}” usa letras disfarçadas para imitar “${skReg}”` };
+      host = sk;
+    }
+    if (isKnownOfficial(host)) return null;
     const reg = registeredDomain(host);
     const label = reg.split(".")[0];
+    if (topRank(reg) && topRank(reg) <= 10000) {
+      // domínio muito acessado e não é de marca monitorada: só checa o subdomínio
+      const sub0 = host.slice(0, Math.max(0, host.length - reg.length));
+      for (const brand of K.BRANDS) for (const d of brand.domains) {
+        const bl = d.split(".")[0];
+        if (bl.length >= 5 && !EMBED_EXCLUDE.has(bl) && new RegExp(`(^|[.-])${bl}([.-]|$)`).test(sub0) && !FREE_HOSTING.some(h => reg === h)) {
+          return { brand, official: d, reason: `põe “${bl}” no subdomínio, mas o domínio real é ${reg}` };
+        }
+      }
+      if (!freeHosting(host)) return null;
+    }
     const sub = host.slice(0, Math.max(0, host.length - reg.length));
     for (const brand of K.BRANDS) {
       for (const d of brand.domains) {
@@ -188,6 +295,17 @@
         }
         if (bl.length >= 4 && new RegExp(`(^|[.-])${bl}([.-]|$)`).test(sub)) {
           return { brand, official: d, reason: `põe “${bl}” no subdomínio, mas o domínio real é ${reg}` };
+        }
+      }
+    }
+    // Typosquatting de sites muito acessados (ranking Tranco), ex.: “arnazon”, “gooogle”
+    if (!topRank(reg) && label.length >= 6) {
+      const hg = deHomoglyph(label);
+      for (const [tl, td] of TOP_LABELS) {
+        if (Math.abs(tl.length - label.length) > 1 || tl === label) continue;
+        // só erros típicos de golpe: letra parecida (rn→m, 0→o, 1→l) ou letra a mais/a menos (gooogle, amazn)
+        if (hg === tl || (label.length >= 7 && label.length !== tl.length && levenshtein(label, tl) === 1)) {
+          return { brand: { name: td, site: td, domains: [td] }, official: td, reason: `“${reg}” é quase igual a “${td}”, um dos sites mais acessados do mundo` };
         }
       }
     }
@@ -252,13 +370,16 @@
     if (K.RISKY_EXT.test(path.toLowerCase())) add("Link baixa arquivo de tipo perigoso", "critical", 22, "attachment");
     if (host.split(".").length >= 5) add("Muitos subdomínios encadeados", "med", 8, "domain_spoofing");
     if (raw.length > 120) add("URL muito longa (pode esconder o destino)", "low", 4, "open_redirect");
-    if (/-{2,}|\d{4,}/.test(reg.split(".")[0]) || (reg.split(".")[0].match(/-/g) || []).length >= 2) add("Domínio com hífens/números em excesso", "med", 8, "domain_spoofing");
+    if (!reg.startsWith("xn--") && /-{2,}|\d{4,}/.test(reg.split(".")[0]) || (reg.split(".")[0].match(/-/g) || []).length >= 2) add("Domínio com hífens/números em excesso", "med", 8, "domain_spoofing");
     if (protocol === "http:") add("Sem HTTPS (conexão não cifrada)", "low", 5, "https_phishing");
     if (fromQr) add("Link escondido em QR Code", "high", 14, "quishing");
     if (!host) add("Endereço inválido ou malformado", "med", 6, "website_spoofing");
+    const fh = host ? freeHosting(host, path) : null;
+    if (fh && (!isKnownOfficial(host) || /forms|sites\.google|storage\.googleapis|firebasestorage/.test(fh))) add(`Página em hospedagem gratuita (${fh}) — qualquer pessoa cria um site assim`, "high", 12, "website_spoofing");
 
     const score = flags.reduce((s, f) => s + f.pts, 0);
-    return { url: raw, host, reg, protocol, flags, score, defanged: defang(raw), lookalike: lk, fromQr: !!fromQr, official: host ? isKnownOfficial(host) : false };
+    const rank = host ? topRank(reg) : 0;
+    return { url: raw, host, display: host ? unicodeHost(host) : "", reg, protocol, flags, score, defanged: defang(raw), lookalike: lk, fromQr: !!fromQr, official: host ? isKnownOfficial(host) : false, rank, freeHosting: fh };
   }
 
   /* --------------------------- Cabeçalhos ---------------------------- */
@@ -276,7 +397,7 @@
   function parseAddress(str) {
     if (!str) return { display: "", email: "" };
     const s = str.trim();
-    const all = s.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g) || [];
+    const all = s.match(/[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.[\p{L}]{2,}/gu) || [];
     const angle = s.match(/<\s*([^>]+@[^>]+)\s*>\s*$/);
     const email = (angle ? angle[1] : all[all.length - 1] || "").trim().toLowerCase();
     let display = s.replace(/<[^>]*>\s*$/, "").replace(/^["'\s]+|["'\s]+$/g, "").trim();
@@ -323,15 +444,16 @@
   const RULES = [
     R("urgency", "Pressão de urgência ou prazo curto", /\b(urgente|urgencia|imediatamente|imediato|agora mesmo|ultima chance|ultimo aviso|aviso final|hoje mesmo|so hoje|somente hoje|prazo final|expira(?:m|ra|rao)? (?:hoje|amanha|em \d+)|nas proximas \d+ ?h(?:oras)?|em ate \d+ ?h(?:oras)?|dentro de \d+ ?h(?:oras)?|o quanto antes|sem demora|urgent|immediately|act now|within \d+ hours|final notice|expires today)\b/g, 14, "high", ["deceptive", "social_engineering"]),
     R("threat", "Ameaça de bloqueio, suspensão ou penalidade", /\b(suspens[ao]|suspensa|suspenso|bloquead[ao]s?|bloqueio|encerrad[ao]|encerramento|desativad[ao]|desativacao|cancelad[ao]|cancelamento|restricao|restrit[ao]|irregular(?:idade)?|inativad[ao]|limitad[ao]|protesto|multa|penalidade|negativad[ao]|negativacao|acao judicial|processo judicial|mandado|intimacao|apreendid[ao]|cortad[ao]|excluid[ao]|suspended|locked|disabled|terminated|restricted|limited)\b/g, 15, "high", ["deceptive", "social_engineering"]),
-    R("credentials", "Pede senha, código ou credenciais", /\b(senhas?|password|credenciais?|login e senha|codigo de acesso|i?token|codigo de seguranca|codigo de verificacao|chave de seguranca|assinatura eletronica|frase secreta|seed phrase|autenticacao|2fa|mfa|pin|selfie)\b/g, 18, "high", ["credential_harvest", "deceptive"], 2),
+    R("credentials", "Pede senha, código ou credenciais", /\b(senhas?|password|credenciais?|login e senha|codigo de acesso|i?token|codigo de seguranca|codigo de verificacao|chave de seguranca|assinatura eletronica|frase secreta|seed phrase|mesmo login|login (?:da rede|corporativo)|e-?mail e senha|conta corporativa|autenticacao|2fa|mfa|pin|selfie)\b/g, 18, "high", ["credential_harvest", "deceptive"], 2),
     R("personal_data", "Pede dados pessoais ou bancários", /\b(cpf|rg|dados pessoais|data de nascimento|nome da mae|numero do cartao|cvv|cvc|validade do cartao|dados do cartao|dados bancarios|agencia e conta|chave pix|seus dados|social security|ssn|bank details|card number)\b/g, 16, "high", ["credential_harvest", "deceptive"], 2),
     R("financial", "Assunto financeiro / cobrança", /\b(cartao|pix|boletos?|faturas?|pagamento (?:recusado|pendente|em aberto|nao (?:aprovado|identificado|processado))|cobranca|reembolso|estorno|restituicao|taxa (?:de )?(?:liberacao|entrega|reentrega|desembaraco|envio|reativacao|administrativa)|debitos?|dividas?|pendencia financeira|valor em aberto|segunda via|renovacao automatica|assinatura (?:foi )?renovada|foi renovad[ao]|invoice|payment|refund)\b/g, 10, "med", ["deceptive", "bec"]),
     R("prize", "Promessa de prêmio, brinde ou benefício", /\b(premio|ganhou|voce foi (?:sorteado|selecionado|contemplado)|sorteio|contemplad[ao]|resgat(?:e|ar)|vale.?presente|voucher|cupom|brinde|gratis|gratuitamente|bonus|cashback|you (?:have )?won|winner|free gift)\b/g, 13, "med", ["deceptive", "seasonal", "social_engineering"]),
     R("cta", "Chamada para clicar, entrar ou validar", /\b(clique aqui|clique no (?:link|botao)|clique abaixo|acesse (?:o link|agora|aqui|o site|o portal)|toque (?:aqui|no link)|faca (?:o )?login|entre na sua conta|verifi(?:que|car) (?:sua|a) conta|regularize|atualize (?:seu|o) cadastro|atualize seus dados|confirme (?:seus|os) dados|confirme (?:sua|a) (?:conta|identidade)|valid(?:e|ar) (?:sua|seus|seu|a)|desbloqueie|reative|recadastr\w*|click here|verify your|log ?in now|update your|confirm your|sign in to)\b/g, 12, "med", ["credential_harvest", "https_phishing"]),
     R("br_baits", "Isca típica de golpe brasileiro (entrega, CPF, dívida, benefício)", /\b(encomenda (?:retida|taxada|tributada)|objeto (?:retido|taxado|tributado)|desembaraco aduaneiro|aguardando pagamento|cpf (?:irregular|suspenso|pendente|cancelado|bloqueado)|malha fina|declaracao (?:retida|pendente)|divida ativa|serasa|spc|nome (?:sujo|negativado)|cnh (?:suspensa|bloqueada|cassada)|multas? de transito|ipva (?:atrasado|em atraso|pendente)|fgts|valores a receber|auxilio|beneficio (?:liberado|bloqueado|suspenso)|pontos (?:expiram|vao expirar|expirando)|nivel ouro|conta gov)\b/g, 16, "high", ["deceptive", "seasonal"]),
     R("generic_greeting", "Saudação genérica / impessoal", /(?:^|\n)\s*(prezad[oa]s? (?:cliente|usuario|correntista|senhor|colaborador)|car[oa] (?:cliente|usuario)|ola,? cliente|estimad[oa] cliente|dear (?:customer|user|client|account holder|member|valued)|sr\.?\(a\)|cliente \w+ bank)/g, 8, "med", ["deceptive"], 9),
-    R("bec", "Pedido de transferência ou troca de dados bancários", /\b(transferencia (?:urgente|bancaria|internacional|imediata)|faca (?:um|uma) (?:pix|ted|transferencia)|wire transfer|alteracao (?:de|dos) dados bancarios|nova conta (?:bancaria|corrente|para pagamento)|(?:mudamos|alteramos) (?:de|nossa|nossos|os) (?:conta|banco|dados bancarios)|atualizamos (?:nossos )?dados bancarios|pagamento (?:ao|do) fornecedor|preciso que (?:voce|vc) (?:faca|realize|pague|compre)|cart(?:ao|oes)[ -]presente|gift ?cards?|change of bank details)\b/g, 20, "high", ["bec", "whaling"]),
-    R("secrecy", "Pedido de sigilo ou indisponibilidade suspeita", /\b(nao comente|confidencial|sigilo|sigilos[ao]|em segredo|nao conte (?:a|para) ninguem|entre nos|estou em (?:uma )?reuniao|nao posso (?:falar|atender) agora|keep this confidential|between us|i am in a meeting)\b/g, 14, "high", ["whaling", "bec"]),
+    R("bec", "Pedido de transferência ou troca de dados bancários", /\b(transferencia (?:urgente|bancaria|internacional|imediata)|faca (?:um|uma) (?:pix|ted|transferencia)|wire transfer|preciso que (?:voce|vc) (?:faca|realize|pague|compre)|cart(?:ao|oes)[ -]presente|gift ?cards?|favor (?:rapido|urgente|discreto))\b/g, 20, "high", ["bec", "whaling"]),
+    R("bank_change", "Pede para pagar numa conta bancária NOVA/alterada (fraude de fornecedor)", /\b(alteracao (?:de|dos|nos) dados bancarios|novas? contas? (?:bancaria|corrente|para pagamento)|conta nova|novos dados bancarios|mudan\w+ de banco|(?:mudamos|alteramos|trocamos) (?:de|nossa|nossos|os|o) (?:conta|banco|dados bancarios)|atualizamos (?:nossos )?dados bancarios|change of bank details|new bank account)\b/g, 24, "critical", ["bec"]),
+    R("secrecy", "Pedido de sigilo ou indisponibilidade suspeita", /\b(nao comente|confidencial|sigilo|sigilos[ao]|em segredo|nao conte (?:a|para) ninguem|entre nos|estou em (?:uma )?reuniao|discret[oa]|nao posso (?:falar|atender) agora|keep this confidential|between us|i am in a meeting)\b/g, 14, "high", ["whaling", "bec"]),
     R("macro", "Pede para habilitar macros/conteúdo", /\b(habilit(?:e|ar) (?:o )?(?:conteudo|edicao|macros?)|ativ(?:e|ar) (?:o )?(?:conteudo|macros?)|enable (?:content|editing|macros))\b/g, 22, "critical", ["attachment"], 5),
     R("risky_file", "Menciona arquivo de tipo perigoso", /\b[\w-]+\.(exe|scr|iso|img|zip|rar|7z|html?|js|vbs|docm|xlsm|apk|msi|bat|lnk|hta|one)\b/g, 16, "high", ["attachment"]),
     R("attachment", "Menciona anexo", /\b(em anexo|anexad[ao]|arquivo anexo|segue (?:o )?(?:arquivo|anexo|documento)|attached|attachment)\b/g, 3, "low", ["attachment", "clone"]),
@@ -349,8 +471,23 @@
     R("emotional", "Apelo emocional / familiar em apuros", /\b(troquei de numero|numero novo|meu celular (?:quebrou|caiu)|preciso de (?:um )?pix|ajuda urgente|emergencia|fui assaltad[ao])\b/g, 12, "high", ["social_engineering", "vishing"]),
     R("scareware", "Alerta falso de vírus", /\b(virus detectado|(?:computador|dispositivo|celular) (?:esta |foi )?infectado|ameacas? (?:detectadas?|encontradas?)|antivirus (?:expirou|vencido)|your (?:computer|device) is infected)\b/g, 18, "high", ["popup"]),
     R("too_good", "Oferta boa demais para ser verdade", /\b(\d{2}% de desconto|ate \d{2}% off|desconto de \d{2}%|liquidacao total|queima de estoque|ultimas unidades|frete gratis)\b/g, 6, "low", ["search_engine", "seasonal"]),
-    R("authority", "Invoca autoridade (diretoria, jurídico, governo)", /\b(ceo|cfo|diretor(?:ia)?|presidente|advogad[ao]|juridico|departamento financeiro|policia federal|ministerio publico|tribunal)\b/g, 4, "low", ["whaling", "social_engineering"])
+    R("authority", "Invoca autoridade (diretoria, jurídico, governo)", /\b(ceo|cfo|diretor(?:ia)?|presidente|advogad[ao]|juridico|departamento financeiro|policia federal|ministerio publico|tribunal)\b/g, 4, "low", ["whaling", "social_engineering"]),
+    // ---- Golpes brasileiros em alta (Catálogo de Fraudes RNP, jun–out/2026)
+    R("toll", "Golpe do pedágio/multa pendente (campanha ativa em 2026)", /\b(pedagios?|passage(?:m|ns) (?:eletronica|registrada|sem pagamento|vinculad)|portico|evasao de pedagio|free ?flow|pontos na (?:sua )?cnh|suspensao (?:da|de) cnh|cnh (?:em processo|sera suspensa|em suspensao)|direito de dirigir|consulte sua placa|infrac(?:ao|oes) (?:em aberto|grave|vinculad))\w*/g, 16, "high", ["deceptive", "smishing"]),
+    R("tax_doc", "Guia de imposto (DAS / Simples Nacional / IPTU) enviada por e-mail", /\b(guia (?:do )?das|das[ _-](?:\w+\/?\d{0,4})|simples nacional|pgdas|divida (?:com a|para a) uniao|divida ativa|iptu (?:\d{4} )?com desconto|cadin|gnre|difal|posto fiscal|carga retida)\b/g, 9, "med", ["attachment", "deceptive"]),
+    R("debt_deal", "Promessa de quitar dívida / limpar nome com desconto enorme", /\b(desenrola|condicao especial de quitacao|limp(?:e|ar) (?:o )?(?:seu )?nome|nome limpo|ate \d{2}% de desconto|\d{2}% de desconto (?:somente |so )?hoje|quite (?:sua|a) divida|debito renegociavel)\b/g, 14, "high", ["deceptive"]),
+    R("points", "Pontos/milhas “expirando” para resgatar agora", /\b(pontos (?:parados|acumulados|expiram|vencem hoje|vao expirar|que vencem hoje)|resgat\w+ (?:meus |seus |os )?pontos|(?:perder|perdem) (?:seus |os )?pontos|milhas expiram|pontos em dinheiro|transforme seus pontos)\b/g, 12, "high", ["deceptive", "seasonal"]),
+    R("bill_discount", "Fatura com desconto para pagar hoje via PIX copia e cola", /\b(\d{1,2}% (?:de desconto|off) pagando hoje|pagando hoje|pix copia e cola|liberacao em \d+ hora)\b/g, 10, "med", ["deceptive"]),
+    R("loan_fee", "Empréstimo/valor liberado mediante taxa antecipada", /\b(emprestimo (?:pre-?aprovado|aprovado|liberado)|sem consulta (?:ao|a|no) (?:spc|serasa)|taxa (?:de )?(?:liberacao|cadastro|saque|antecipada)|valores (?:a receber|esquecidos)|saque (?:do fgts )?(?:liberado|disponivel))\b/g, 16, "high", ["deceptive", "social_engineering"]),
+    R("bank_update", "Falsa “atualização de segurança” / chave / dispositivo do banco", /\b(atualizacao (?:dos recursos )?de seguranca|chave j|reabilit\w+ (?:o |seu )?dispositivo|dispositivo (?:nao autorizado|nao reconhecido|precisa ser)|protocolo de seguranca|procedimento de seguranca|validacao (?:digital|facial|biometrica)|reconhecimento facial|prova de vida|open finance)\b/g, 14, "high", ["credential_harvest", "deceptive"]),
+    R("upgrade_bait", "Convite “exclusivo” para segmento/cartão premium", /\b(seu perfil foi (?:selecionado|aprovado|escolhido)|segmento (?:principal|prime|exclusive|private)|cartao (?:black|infinite|platinum) (?:pre-?aprovado|liberado)|aceit(?:e|ar) o convite)\b/g, 12, "high", ["deceptive", "credential_harvest"]),
+    R("reply_bait", "Pede que você responda com telefone ou dados (sem link)", /\b(responda (?:este e-?mail |a esta mensagem )?(?:com|informando)|informe (?:seu |o )?(?:telefone|numero|melhor horario)|melhor horario (?:para|de) (?:contato|retorno)|responda com seu)\b/g, 12, "high", ["vishing", "social_engineering"]),
+    R("nfe_bait", "“Nota fiscal / documento fiscal” para baixar ou visualizar", /\b(baix(?:e|ar) (?:a )?(?:nota|nf-?e|documento)|visualiz(?:e|ar) (?:o )?pdf|baixar (?:o )?xml|download do xml|nf-?e\.(?:zip|rar|html?)|documento fiscal referente)\b/g, 10, "med", ["attachment"]),
+    R("seed", "Pede frase de recuperação/semente de carteira cripto", /\b(frase de (?:recuperacao|seguranca|semente)|seed phrase|recovery phrase|chave privada|private key)\b/g, 26, "critical", ["credential_harvest"])
   ];
+
+  // Trechos como "nunca pedimos sua senha" não devem contar como pedido de senha
+  const NEGATION = /(nunca|jamais|nao (?:pedimos|solicitamos|pede|solicita|envia|enviamos|compartilhe|informe|passe)|never (?:ask|share)|do not share|nao compartilhe)[^.!?\n]{0,40}$/;
 
   const SEV_ORDER = { critical: 4, high: 3, med: 2, low: 1 };
 
@@ -380,6 +517,7 @@
         const start = m.index + (m[0].length - m[0].trimStart().length);
         const end = m.index + m[0].length;
         if (end <= start) { rule.re.lastIndex++; continue; }
+        if ((rule.id === "credentials" || rule.id === "personal_data" || rule.id === "mfa") && (NEGATION.test(f.slice(Math.max(0, start - 60), start)) || /^\s*(?:e|:)\s*\d{4,8}/.test(f.slice(end, end + 14)))) continue;
         matches.push(content.slice(start, end));
         ranges.push({ start, end, sev: rule.sev });
       }
@@ -409,7 +547,7 @@
     const provider = senderProvider(senderReg);
     const senderLook = senderDomain ? lookalike(senderDomain) : null;
     const foldDisplay = fold(addr.display || "");
-    const senderInfo = { raw: sender || fromHeader, display: addr.display, email: senderEmail, domain: senderDomain, reg: senderReg, provider, lookalike: senderLook, notes: [] };
+    const senderInfo = { raw: sender || fromHeader, display: addr.display, email: senderEmail, domain: senderDomain, reg: senderReg, provider, lookalike: senderLook, notes: [], rank: senderReg ? topRank(senderReg) : 0 };
 
     if ((sender || fromHeader) && !senderEmail) {
       addSignal({ id: "sender_invalid", label: "Remetente sem endereço de e-mail válido", pts: 10, sev: "med", types: ["domain_spoofing"], matches: [sender] });
@@ -423,6 +561,9 @@
       const local = senderEmail.split("@")[0];
       if (/\d{4,}/.test(local) || /[a-z]\d{3,}[a-z]?$/.test(local)) {
         addSignal({ id: "sender_digits", label: "Endereço do remetente com sequência de números", pts: 5, sev: "low", types: ["domain_spoofing"], ms: 3, matches: [local] });
+      }
+      if (nonAscii(senderDomain) && !senderLook) {
+        addSignal({ id: "sender_idn", label: "Domínio do remetente com acentos ou letras de outro alfabeto", pts: 18, sev: "high", types: ["domain_spoofing"], ms: 3, matches: [senderDomain + " → " + skeleton(senderDomain)] });
       }
       if (K.SUSPICIOUS_TLDS.some(t => senderDomain.endsWith(t))) {
         addSignal({ id: "sender_tld", label: "Remetente usa extensão de domínio comum em golpes", pts: 12, sev: "high", types: ["domain_spoofing"], ms: 3, matches: [senderDomain] });
@@ -446,7 +587,7 @@
         addSignal({ id: "brand_" + b.name, label: `Fala em nome de ${b.name}, mas o remetente não é do domínio oficial`, pts: inDisplay ? 26 : 20, sev: "critical", types: ["deceptive", "domain_spoofing"], ms: 7, matches: [senderDomain + " ≠ " + b.domains[0]] });
       }
     });
-    if (provider.free && (/(suporte|atendimento|central|equipe|departamento|financeiro|banco|seguranca|administra|helpdesk|service ?desk|\bti\b|\brh\b|juridico|oficial|support|security|team|diretor|diretoria|ceo|cfo|presidente|gerente|socio)/.test(foldDisplay + "\n" + f.slice(-400)) || brandsMentioned.length)) {
+    if (provider.free && (/(suporte|atendimento|central|equipe|departamento|financeiro|banco|seguranca|administra|helpdesk|service ?desk|\bti\b|\brh\b|juridico|oficial|support|security|team|diretor|diretoria|ceo|cfo|presidente|gerente|socio)/.test(foldDisplay + "\n" + senderEmail.split("@")[0].replace(/[._-]/g, " ") + "\n" + f.slice(-400)) || brandsMentioned.length)) {
       addSignal({ id: "free_org", label: "Empresa/órgão escrevendo de e-mail gratuito pessoal", pts: 18, sev: "high", types: ["deceptive", "bec"], ms: 7, matches: [senderReg] });
     }
 
@@ -515,6 +656,38 @@
 
     // 8) Gatilho triplo de engenharia social
     const has = id => signals.some(s => s.id === id);
+
+    // 9) Fatos oficiais: a mensagem pede algo que a própria instituição diz que nunca faz
+    const factsHit = (K.OFFICIAL_FACTS || []).filter(fx => fx.re.test(brandText));
+    const senderIsFor = fx => fx.senders.some(d => senderDomain === d || senderDomain.endsWith("." + d));
+    const offSender = fx => senderDomain && !senderIsFor(fx);
+    const payAsk = /\b(pix|qr ?code|pague|pagar|pagamento|quite|quitar|taxa|tributo|boleto|guia)\b/.test(f);
+    factsHit.forEach(fx => {
+      if (fx.brand.startsWith("Receita") && payAsk && offSender(fx) && /\b(remessa|encomenda|objeto|importacao|tributad|taxad|alfandeg|aduan|desembaraco|pacote)/.test(f)) {
+        addSignal({ id: "fact_receita", label: "Cobra imposto de encomenda por e-mail — a Receita Federal diz que não faz isso", pts: 24, sev: "critical", types: ["deceptive"], ms: 7, matches: ["fonte: gov.br/receitafederal"] });
+      }
+      if (fx.brand === "Correios" && payAsk && offSender(fx) && !has("fact_receita")) {
+        addSignal({ id: "fact_correios", label: "Cobrança de taxa dos Correios fora do “Minhas Importações”", pts: 18, sev: "high", types: ["deceptive"], ms: 7, matches: ["fonte: Receita Federal"] });
+      }
+      if (fx.brand === "Febraban" && offSender(fx)) {
+        addSignal({ id: "fact_febraban", label: "Usa o nome da Febraban — ela não contata clientes nem oferece empréstimo", pts: 22, sev: "critical", types: ["deceptive"], ms: 7, matches: ["alerta Febraban, out/2026"] });
+      }
+      if (fx.senders.length && fx.brand !== "Febraban" && !fx.brand.startsWith("Receita") && fx.brand !== "Correios" && offSender(fx) && (has("credentials") || has("mfa") || has("bank_update"))) {
+        addSignal({ id: "fact_bank_" + fx.brand, label: `Pede senha/código/validação em nome de ${fx.brand} — o banco diz que não pede isso por mensagem`, pts: 20, sev: "critical", types: ["credential_harvest"], ms: 2, matches: ["fonte: " + (K.SOURCES[fx.source] || {}).name] });
+      }
+    });
+
+    // 10) Remetente confiável (domínio oficial + nada de link estranho + sem falha de autenticação)
+    const hostedLinks = urls.filter(u => u.freeHosting && !u.official);
+    if (hostedLinks.length && (has("credentials") || has("cta") || has("collab") || /\b(arquivo|documento|pasta|holerite|login|entrar|acesse|acessar|confirmar|verificar)/.test(f))) {
+      addSignal({ id: "hosted_login", label: "Leva a página em hospedagem gratuita pedindo acesso/login — empresas sérias não fazem isso", pts: 22, sev: "critical", types: ["credential_harvest", "website_spoofing"], ms: 1, matches: hostedLinks.map(u => u.host).slice(0, 3) });
+    }
+
+    const officialBrand = K.BRANDS.find(b => senderDomain && isOfficialFor(senderDomain, b)) || null;
+    const officialSender = !!(senderDomain && !senderLook && (officialBrand || isKnownOfficial(senderDomain)) && !provider.free);
+    const linksClean = urls.every(u => u.official || (u.rank && !u.flags.some(fl => fl.sev === "critical" || fl.sev === "high")));
+    const trusted = officialSender && linksClean && !has("auth_fail") && !has("reply_to") && !has("anchor_mismatch");
+    const reputableSender = !!(senderReg && topRank(senderReg) && !provider.free && !senderLook);
     if (has("urgency") && (has("threat") || has("prize")) && (has("cta") || has("credentials") || has("personal_data"))) {
       addSignal({ id: "triple", label: "Combinação clássica: urgência + ameaça/recompensa + pedido de ação", pts: 10, sev: "high", types: ["social_engineering"], matches: [] });
     }
@@ -531,6 +704,12 @@
     if (ai.legitSim > topSim + 0.12 && H < 20) raw *= 0.75;
     const crit = signals.filter(s => s.sev === "critical").length;
     const high = signals.filter(s => s.sev === "high").length;
+    // Evidência a favor: remetente do domínio oficial da própria marca e links só para sites oficiais/estabelecidos
+    const trust = [];
+    if (trusted && crit === 0) { raw *= 0.45; trust.push(officialBrand ? `Remetente do domínio oficial de ${officialBrand.name} (${senderReg})` : `Remetente de domínio oficial (${senderReg})`); }
+    else if (reputableSender && crit === 0 && linksClean && !has("auth_fail") && !has("reply_to")) { raw *= 0.75; trust.push(`Domínio do remetente é muito acessado e estabelecido (${senderReg}, top ${topRank(senderReg).toLocaleString("pt-BR")} do ranking Tranco)`); }
+    if (trust.length && headersRaw && headerInfo.auth && /pass/.test(headerInfo.auth.dmarc || "")) trust.push("DMARC=pass: o domínio do remetente foi autenticado");
+    if (urls.length && urls.every(u => u.official)) trust.push("Todos os links levam a domínios oficiais conhecidos");
     if (crit >= 1) raw = Math.max(raw, 0.62);
     if (crit >= 2 || (crit >= 1 && high >= 2)) raw = Math.max(raw, 0.8);
     if (H === 0 && (!useML || ai.ml < 0.55)) raw = Math.min(raw, 0.18);
@@ -573,7 +752,8 @@
       platform: detectPlatform(input.uiText || "", headersRaw, input.platformChoice),
       brandsMentioned: brandsMentioned.map(b => b.name), impersonated: impersonated.map(b => ({ name: b.name, site: b.site })),
       attackTypes, campaigns: ai.phish, legit: { similarity: ai.legitSim, sample: ai.legitSample }, aiTerms: ai.terms,
-      msChecklist, ranges, content, subject, body,
+      msChecklist, ranges, content, subject, body, trust,
+      facts: factsHit.map(fx => ({ brand: fx.brand, facts: fx.facts, source: K.SOURCES[fx.source] || null })),
       meta: { words: nWords, source: input.source || "texto", model: { docs: AI.size, vocab: AI.vocabSize, phishing: AI.phishingCount } }
     };
     if (senderLook && !res.impersonated.some(x => x.name === senderLook.brand.name)) res.impersonated.unshift({ name: senderLook.brand.name, site: senderLook.brand.site });

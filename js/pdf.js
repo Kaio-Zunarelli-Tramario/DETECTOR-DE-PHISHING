@@ -251,6 +251,19 @@
       y += 4; font(7.8, "normal", C.muted); lines(c.sample, CW - 14).slice(0, 2).forEach(l => { text(l, M + 14, y); y += 3.5; });
       y += 2;
     });
+    if (r.trust && r.trust.length) {
+      ensure(10); y += 1;
+      font(8.5, "bold", C.text); text("Evidencias a favor da legitimidade", M, y); y += 4.5;
+      r.trust.forEach(t => { ensure(5); font(8, "normal", C.muted); lines("+ " + t, CW - 4).forEach(l => { text(l, M + 2, y); y += 3.8; }); });
+      y += 1;
+    }
+    (r.facts || []).slice(0, 3).forEach(fx => {
+      ensure(14); y += 1;
+      font(8.5, "bold", C.text); text("Oficialmente - " + fx.brand, M, y); y += 4.5;
+      fx.facts.forEach(t => { ensure(5); font(8, "normal", C.muted); lines("- " + t, CW - 4).forEach(l => { text(l, M + 2, y); y += 3.8; }); });
+      if (fx.source) { ensure(5); font(7, "normal", C.cyan); lines("Fonte: " + fx.source.name + " - " + fx.source.url, CW - 4).forEach(l => { text(l, M + 2, y); y += 3.4; }); }
+      y += 1.5;
+    });
 
     /* ------------------------------ 07 CHECKLIST ------------------------------ */
     section("07", "Checklist Microsoft - 10 sinais de phishing");
