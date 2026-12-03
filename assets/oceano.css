@@ -405,34 +405,5 @@ body { background: var(--oc-deep); }
   border-radius: 20px;
 }
 
-/* Base para os elementos decorativos (não bloqueiam cliques) */
-.decor-peixe {
-  position: absolute;
-  pointer-events: none;
-  user-select: none;
-  z-index: 20;
-  filter: drop-shadow(0 8px 14px rgba(0, 15, 40, 0.45));
-  animation: flutuar 4.5s ease-in-out infinite;
-}
-.decor-topo-esq { top: -42px; left: 14px; width: 118px; }
-.decor-topo-dir { top: -24px; right: -18px; width: 132px; animation-delay: -1.8s; }
-.decor-baixo-esq { bottom: -22px; right: -28px; width: 96px; animation-delay: -3s; }
-@keyframes flutuar {
-  0%, 100% { transform: translateY(0px) rotate(0deg); }
-  50%      { transform: translateY(-6px) rotate(1.5deg); }
-}
-@media (max-width: 768px) {
-  .decor-topo-esq { width: 82px; top: -28px; }
-  .decor-topo-dir { width: 90px; top: -16px; right: -6px; }
-  .decor-baixo-esq { display: none; }
-}
-@media (prefers-reduced-motion: reduce) { .decor-peixe { animation: none; } }
-
-/* Os peixes ficam para fora dos cards: liberar espaço/recorte onde precisa */
-.input-col { padding-top: 48px; }
-#result-empty, .verdict, .lib-head { overflow: visible; }
-.lib-head { margin-top: 26px; }
-@media (max-width: 768px) { .input-col { padding-top: 34px; } }
-/* Peixe do canto esquerdo não cobre o título do card */
-.card-oceano:has(> .decor-topo-esq) > .panel-head .panel-title { padding-left: 104px; }
-@media (max-width: 768px) { .card-oceano:has(> .decor-topo-esq) > .panel-head .panel-title { padding-left: 72px; } }
+/* Coluna de entrada rola junto com a página (sem rolagem interna) */
+.input-col { position: static; max-height: none; overflow: visible; }
