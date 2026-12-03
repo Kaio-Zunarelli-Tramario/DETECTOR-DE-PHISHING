@@ -130,9 +130,6 @@
     $("verdict").style.setProperty("--lv", lc);
     $("lv-badge").style.setProperty("--lv", lc);
     $("lv-text").textContent = r.level.label;
-    // O Baiacu incha quando o risco é alto
-    const mv = $("m-verdict");
-    if (mv) { const alert = r.level.id === "high" || r.level.id === "extreme"; mv.src = "assets/oceano/" + (alert ? "baiacu-alerta.svg" : "baiacu.svg"); mv.title = alert ? "O Baiacu inchou: cuidado!" : "O Baiacu está tranquilo"; }
     $("needle").style.transform = `rotate(${-90 + r.percent * 1.8}deg)`;
     animateNumber($("pct"), r.percent);
     const titles = { low: "Parece seguro — nenhum sinal forte de golpe", med: "Suspeito — confirme antes de qualquer ação", high: "Alta chance de phishing", extreme: "Golpe quase certo — não interaja" };
@@ -346,6 +343,8 @@
     state.thumbUrl = URL.createObjectURL(file);
     $("ocr-thumb").src = state.thumbUrl;
     $("dz-idle").classList.add("hidden"); $("dz-busy").classList.remove("hidden");
+    busy(true);
+    try {
     setProg(6, "Procurando QR Codes…", "OCR no seu navegador — a imagem não sai do computador");
     state.qrUrls = await P.decodeQrFromFile(file);
     if (typeof Tesseract === "undefined") { dzError("O módulo de OCR não carregou. Preencha os campos manualmente."); return; }
@@ -375,6 +374,14 @@
       dzError("Falha ao ler a imagem localmente. Tente outro print ou preencha os campos.");
       $("ocr-status").textContent = "Falha no OCR";
     }
+    } finally { busy(false); }
+  }
+  // Estado "carregando" do botão de escanear enquanto o print é lido
+  function busy(on) {
+    const b = document.querySelector("button.scan");
+    if (!b) return;
+    b.classList.toggle("is-loading", on); b.disabled = on;
+    if (on) b.setAttribute("aria-busy", "true"); else b.removeAttribute("aria-busy");
   }
 
   /* ---------- OCR: worker reaproveitado + pré-processamento da imagem ---------- */
@@ -525,10 +532,11 @@
   });
   $("chat-form").addEventListener("submit", e => { e.preventDefault(); const q = $("chat-input").value.trim(); if (q) { $("chat-input").value = ""; ask(q); } });
 
+  const AI_MARK = '<svg class="ai-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 2.6v5.6c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V5.6z"/><path d="M12 7.8l1.1 2.5 2.5 1.1-2.5 1.1-1.1 2.5-1.1-2.5-2.5-1.1 2.5-1.1z"/></svg>';
   function addMsg(cls, html) {
     const d = document.createElement("div"); d.className = "msg " + cls; d.innerHTML = html;
     let node = d;
-    if (/(^| )bot( |$)/.test(cls)) { node = document.createElement("div"); node.className = "msg-row"; const av = document.createElement("img"); av.src = "assets/oceano/polvo.svg"; av.alt = ""; node.append(av, d); }
+    if (/(^| )bot( |$)/.test(cls)) { node = document.createElement("div"); node.className = "msg-row"; const av = document.createElement("span"); av.className = "msg-av"; av.setAttribute("aria-hidden", "true"); av.innerHTML = AI_MARK; node.append(av, d); }
     $("chat-body").appendChild(node); $("chat-body").scrollTop = 1e9; return d;
   }
   function botMsg(html) { return addMsg("bot", html); }

@@ -31,11 +31,14 @@ Aba para conferir um link solto (SMS, WhatsApp, rede social) sem abrir o site. M
 tamanho, IP no lugar do nome, palavras de isca, HTTPS e idade do domínio (só consulta manual, porque o ISCA não envia nada para fora), somados às checagens do motor (marca imitada com as letras trocadas destacadas, encurtador, Punycode, hospedagem gratuita, redirecionamento…).
 As checagens clássicas foram inspiradas no projeto [Phishing Link Detector, de Assia Malal](https://github.com/malalassia4-hash/phishing-link-detector-1) e reescritas aqui em JavaScript.
 
-## Visual "fundo do mar"
+## Identidade visual "oceano"
 
-Phishing é uma pescaria, então o ISCA mora num recife: raios de luz, bolhas, cardumes e corais (dá para desligar o movimento com a opção de "reduzir movimento" do sistema).
-Os mascotes são **originais do ISCA**: o **Baiacu** (guarda, que incha quando o risco é alto), o **Lupa** (cavalo-marinho detetive) e o **Pólux** (polvo do assistente).
-Todas as ilustrações são SVG geradas por `tools/gerar-oceano.py`. O laudo PDF segue o mesmo visual e abre com o quadro "o que preocupa x o que está ok x o que fazer agora".
+Phishing é uma pescaria: o ISCA usa um ambiente submarino com aparência de ferramenta profissional de segurança.
+- **Paleta única** em `assets/oceano.css` (tokens `--oc-*`): azul profundo #031B43, oceano #064A91, azul principal #087FF5, ciano #45D9FF, azul claro #8DEBFF, branco #F4FAFF; corais (#8B5CF6, #F472B6, #FF944D) só em detalhes.
+- **Fundo:** água em degradê, raios de luz suaves, bolhas discretas, silhuetas de peixes e recife apenas nas bordas.
+- **Componentes:** painéis de vidro, botões com estados normal/hover/foco/pressionado/desabilitado/carregando, campos e upload com o mesmo padrão, abas, chips, menus, modais e notificações.
+- **Assistente:** painel integrado com símbolo próprio (escudo + brilho de IA) e indicador de "digitando" em bolhas.
+- Animações respeitam "reduzir movimento" do sistema. Ilustrações em SVG geradas por `tools/gerar-oceano.py`.
 
 ## Precisão medida
 A cada envio ao GitHub, a automação `Verificar precisão e segurança` roda os testes e falha se a precisão cair, se algum arquivo de `vendor/` for alterado ou se a página voltar a carregar algo de fora. Todo dia 3, outra automação atualiza as listas públicas (PSL, Tranco, Unicode) e publica se os testes passarem.

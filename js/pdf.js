@@ -20,10 +20,10 @@
     coral: [255, 122, 61], sand: [233, 212, 160], ok: [10, 154, 104], bad: [216, 29, 82]
   };
 
-  // Mascotes em PNG (o jsPDF não lê SVG): convertidos uma vez, aqui no navegador
+  // Escudo do ISCA em PNG (o jsPDF não lê SVG): convertidos uma vez, aqui no navegador
   const IMG = {};
   function prepare() {
-    ["baiacu", "baiacu-alerta", "escudo", "cavalo"].forEach(n => {
+    ["escudo"].forEach(n => {
       if (IMG[n] || typeof Image === "undefined") return;
       const im = new Image();
       im.onload = () => {
@@ -32,7 +32,7 @@
           c.width = (im.naturalWidth || 200) * sc; c.height = (im.naturalHeight || 200) * sc;
           c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
           IMG[n] = { data: c.toDataURL("image/png"), w: c.width, h: c.height };
-        } catch { /* sem imagem: o laudo sai sem o mascote */ }
+        } catch { /* sem imagem: o laudo sai sem o escudo */ }
       };
       im.src = "assets/oceano/" + n + ".svg";
     });
@@ -67,7 +67,7 @@
       const pts = []; for (let x = 0; x <= W; x += 3) pts.push([x, yy + Math.sin(x / 9) * amp]);
       doc.lines(pts.slice(1).map((p, i) => [p[0] - pts[i][0], p[1] - pts[i][1]]).concat([[0, 30], [-W, 0]]), 0, pts[0][1], [1, 1], "F", true);
     }
-    function mascot(name, x, yy, w) { const im = IMG[name]; if (!im) return; doc.addImage(im.data, "PNG", x, yy, w, (w * im.h) / im.w); }
+    function drawImg(name, x, yy, w) { const im = IMG[name]; if (!im) return; doc.addImage(im.data, "PNG", x, yy, w, (w * im.h) / im.w); }
 
     function pageChrome(first) {
       if (!first) {
@@ -126,13 +126,12 @@
     wave(79.6, C.white, 1.6);
 
     // logo (escudo com peixe)
-    if (IMG.escudo) mascot("escudo", M, 9, 10);
+    if (IMG.escudo) drawImg("escudo", M, 9, 10);
     else { doc.setFillColor(...C.neon); doc.roundedRect(M, 12, 10, 10, 2, 2, "F"); }
     font(15, "bold", C.white); text("ISCA", M + 13, 17.5);
     font(7.5, "bold", C.neon); text("DETECTOR LOCAL DE PHISHING", M + 13, 22);
-    // mascote: tranquilo ou inchado conforme o risco
-    const alertLv = r.level.id === "high" || r.level.id === "extreme";
-    mascot(alertLv ? "baiacu-alerta" : "baiacu", 112, 34, 30);
+    // escudo grande ao fundo da capa
+    if (IMG.escudo) { doc.setGState && doc.setGState(new doc.GState({ opacity: 0.18 })); drawImg("escudo", 108, 22, 40); doc.setGState && doc.setGState(new doc.GState({ opacity: 1 })); }
 
     font(8, "bold", C.neon); text("RELATORIO DE ANALISE", M, 36);
     font(20, "bold", C.white); text("Laudo de Phishing", M, 46);

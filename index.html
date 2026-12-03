@@ -45,8 +45,8 @@
           <img src="assets/oceano/escudo.svg" alt="" />
         </div>
         <div>
-          <div class="brand-name">Detector</div>
-          <div class="brand-sub">de Phishing</div>
+          <div class="brand-name">ISCA</div>
+          <div class="brand-sub">Detector local de phishing</div>
         </div>
       </div>
 
@@ -88,7 +88,6 @@
         <!-- Entrada -->
         <div class="col input-col">
           <div class="panel">
-            <img class="mascot m-guard bob" src="assets/oceano/baiacu.svg" alt="" />
             <div class="panel-head">
               <h2 class="panel-title"><span class="idx">01</span> Entrada</h2>
               <button class="btn ghost" id="btn-clear" type="button" style="font-size:14px"><i data-lucide="trash-2" class="i" style="width:18px;height:18px"></i>Limpar</button>
@@ -174,8 +173,6 @@
         <!-- Resultado -->
         <div class="col" id="result-col">
           <div class="panel empty" id="result-empty">
-            <img class="mascot m-empty-a bob-slow" src="assets/oceano/cavalo.svg" alt="" />
-            <img class="mascot m-empty-b bob" src="assets/oceano/baiacu.svg" alt="" />
             <img class="empty-emblem" src="assets/oceano/escudo.svg" alt="" />
             <h2>Pronto para analisar</h2>
             <p>Envie um e-mail para verificar possíveis ameaças de phishing.</p>
@@ -185,7 +182,6 @@
           <div id="result" class="col hidden">
             <!-- Veredito -->
             <div class="panel verdict" id="verdict">
-              <img class="mascot m-verdict bob" id="m-verdict" src="assets/oceano/baiacu.svg" alt="" />
               <div>
                 <div class="gauge">
                   <svg viewBox="0 0 240 132" aria-hidden="true">
@@ -299,10 +295,10 @@
     <!-- ============================ DETECTOR DE LINKS ============================ -->
     <section id="view-links" class="view hidden">
       <div class="lib-head">
-        <img class="mascot bob-slow" src="assets/oceano/cavalo.svg" alt="" />
+        <div class="head-badge" aria-hidden="true"><i data-lucide="link-2" class="i"></i></div>
         <div>
           <h2>Detector de links</h2>
-          <p>Recebeu um link solto (SMS, WhatsApp, rede social)? Cole aqui. O Lupa confere item por item o que está ok e o que preocupa, sem abrir o site.</p>
+          <p>Recebeu um link solto (SMS, WhatsApp, rede social)? Cole aqui. O ISCA confere item por item o que está ok e o que preocupa, sem abrir o site.</p>
         </div>
       </div>
       <div class="links-wrap">
@@ -321,7 +317,7 @@
             reescritas para rodar 100% no navegador e somadas às checagens do ISCA.</div>
         </div>
         <div class="panel" id="ld-out">
-          <div class="ld-empty"><img src="assets/oceano/cavalo.svg" alt="" /><b>Cole um link e o Lupa examina.</b><br>Nada é aberto, nada é enviado.</div>
+          <div class="ld-empty"><img src="assets/oceano/escudo.svg" alt="" /><b>Cole um link para conferir.</b><br>Nada é aberto, nada é enviado.</div>
         </div>
       </div>
     </section>
@@ -329,7 +325,7 @@
     <!-- ============================ BIBLIOTECA ============================ -->
     <section id="view-library" class="view hidden">
       <div class="lib-head">
-        <img class="mascot bob-slow" src="assets/oceano/cavalo.svg" alt="" />
+        <div class="head-badge" aria-hidden="true"><i data-lucide="book-open-text" class="i"></i></div>
         <div>
           <h2>Biblioteca de golpes</h2>
           <p>Os tipos de phishing que a ISCA procura, reunidos a partir da Fortinet, da Access Security (Top 20) e da Microsoft. Cada sinal do detector está ligado a um destes tipos.</p>
@@ -342,7 +338,7 @@
     <!-- ============================ PROTEÇÃO ============================ -->
     <section id="view-protect" class="view hidden">
       <div class="lib-head">
-        <img class="mascot bob" src="assets/oceano/baiacu.svg" alt="" />
+        <div class="head-badge" aria-hidden="true"><i data-lucide="shield-check" class="i"></i></div>
         <div>
           <h2>Como se proteger</h2>
           <p>Resumo prático das recomendações da Microsoft e das defesas citadas pelas outras fontes.</p>
@@ -353,12 +349,12 @@
   </main>
 
   <!-- ============================ CHAT ============================ -->
-  <button class="chat-fab" id="chat-fab"><img src="assets/oceano/polvo.svg" alt="" />Assistente local</button>
+  <button class="chat-fab" id="chat-fab" aria-label="Abrir o assistente local"><svg class="ai-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 2.6v5.6c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V5.6z"/><path d="M12 7.8l1.1 2.5 2.5 1.1-2.5 1.1-1.1 2.5-1.1-2.5-2.5-1.1 2.5-1.1z"/></svg>Assistente local</button>
   <aside class="chat-panel hidden" id="chat-panel" aria-label="Assistente local">
     <div class="chat-head">
-      <div class="av"><img src="assets/oceano/polvo.svg" alt="" /></div>
+      <div class="av"><svg class="ai-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 2.6v5.6c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V5.6z"/><path d="M12 7.8l1.1 2.5 2.5 1.1-2.5 1.1-1.1 2.5-1.1-2.5-2.5-1.1 2.5-1.1z"/></svg></div>
       <div style="flex:1;min-width:0">
-        <b>Pólux, o assistente do ISCA</b>
+        <b>Assistente ISCA</b>
         <small><span class="dot"></span><span id="chat-engine">Motor local (offline)</span></small>
       </div>
       <button class="btn ghost sm" id="chat-clear" title="Limpar conversa"><i data-lucide="trash-2" class="i"></i></button>

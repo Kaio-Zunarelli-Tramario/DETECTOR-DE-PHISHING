@@ -97,15 +97,13 @@
 
   function render(res) {
     const out = $("ld-out");
-    if (!res) { out.innerHTML = `<div class="ld-empty"><img src="assets/oceano/cavalo.svg" alt="" /><b>Cole um link e o Lupa examina.</b><br>Nada é aberto, nada é enviado.</div>`; return; }
+    if (!res) { out.innerHTML = `<div class="ld-empty"><img src="assets/oceano/escudo.svg" alt="" /><b>Cole um link para conferir.</b><br>Nada é aberto, nada é enviado.</div>`; return; }
     if (res.error) { out.innerHTML = `<div class="alert err">${esc(res.error)}</div>`; return; }
     const c = `var(--${res.level.id === "low" ? "low" : res.level.id === "med" ? "med" : res.level.id === "high" ? "high" : "extreme"})`;
     const group = (title, list) => !list.length ? "" : `<div class="sub-h">${title} (${list.length})</div><ul class="ld-list">${list.map(i => `
       <li class="ld-item ${i.state}"><span class="ic" aria-hidden="true">${ICON[i.state]}</span><div><b>${esc(i.title)}</b>${i.desc ? `<span>${esc(i.desc)}</span>` : ""}${i.extra ? `<div>${i.extra}</div>` : ""}</div><span class="pts">${i.pts && i.state !== "ok" ? "+" + i.pts : i.state === "ok" ? "0" : "—"}</span></li>`).join("")}</ul>`;
-    const alert = res.level.id === "high" || res.level.id === "extreme";
     out.style.setProperty("--lv", c);
     out.innerHTML = `
-      <img class="mascot m-verdict bob" src="assets/oceano/${alert ? "baiacu-alerta" : "baiacu"}.svg" alt="" />
       <div class="ld-res fade-in">
         <div class="ld-top">
           <div style="text-align:center">${gauge(res.score, c)}<div class="faint" style="letter-spacing:.14em;font-size:10.5px">RISCO DO LINK</div></div>
