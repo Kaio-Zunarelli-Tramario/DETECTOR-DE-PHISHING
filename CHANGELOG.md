@@ -1,5 +1,13 @@
 # Mudanças do ISCA
 
+## 03/12/2026 — Janela da Biblioteca no fundo do mar
+
+- **Biblioteca de golpes, novo visual:** a janela do exemplo ficou no tema do ISCA: água em degradê com luz vindo da superfície, bolhas subindo, algas balançando e areia no fundo.
+- **Novo layout:** são quatro cartões de vidro: o exemplo, o personagem explicando, **Sinais** (com ícone de alerta) e **Como se proteger** (com ícone de escudo).
+- **O personagem** flutua no canto do cartão, que ganha a cor dele (Siba azul, Tico amarelo, Concha coral, Lumi roxa).
+- **Botões e exemplos:** os botões ficaram maiores, e os exemplos de e-mail, site e ligação passaram para o tema escuro, com os trechos suspeitos em destaque vermelho.
+- Com "reduzir movimento" ligado, o cenário fica parado.
+
 ## 03/12/2026 — Biblioteca com exemplos explicados e velocímetro clássico renovado
 
 - **Biblioteca de golpes:** clicar num golpe abre o exemplo em tamanho grande (e-mail, SMS, site, ligação, mensagem, rede social, Wi-Fi ou busca), com os trechos suspeitos destacados. Um personagem da turma explica num balão o que aconteceu. Dá para passar de golpe em golpe com os botões ou com as setas, e Esc fecha. São 27 exemplos, todos fictícios (marcas, nomes e endereços inventados).

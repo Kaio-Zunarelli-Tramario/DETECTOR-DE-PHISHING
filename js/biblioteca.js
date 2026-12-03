@@ -107,37 +107,48 @@
     else if (ex.kind === "web") inner = `<div class="lm-web"><div class="lm-bar"><i></i><i></i><i></i><span class="lm-url">${hl(ex.url)}</span></div><div class="lm-page"><b>${hl(ex.title)}</b><div class="lm-text">${hl(ex.body)}</div></div></div>`;
     else if (ex.kind === "sms" || ex.kind === "chat" || ex.kind === "social") inner = `<div class="lm-phone ${ex.kind}"><div class="lm-from">${hl(ex.from)}</div><div class="lm-msg">${hl(ex.body)}</div></div>`;
     else inner = `<div class="lm-mail"><div class="lm-row"><span>${esc(head)}</span><b>${hl(ex.from)}</b></div><div class="lm-text">${hl(ex.body)}</div></div>`;
-    return `<div class="lm-kind">${esc(head)} · exemplo fictício</div>${inner}`;
+    return `<div class="lm-kind"><span>${esc(head)}</span><em>Exemplo fictício</em></div>${inner}`;
   }
+
+  // ícones dos cartões (traço simples, herdam a cor)
+  const ICO = {
+    alerta: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 2.8 19.5h18.4L12 3.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 10v4.2M12 16.9v.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
+    escudo: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 4.5 5.6v5.6c0 4.6 3.1 8.4 7.5 10 4.4-1.6 7.5-5.4 7.5-10V5.6L12 2.8Z" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m8.8 12 2.2 2.2 4.2-4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+  };
+  // cenário do fundo do mar (decorativo): luz da superfície, bolhas subindo, areia e algas
+  const MAR = `<div class="lm-mar" aria-hidden="true"><span class="lm-raios"></span>
+    <span class="lm-bolhas">${"<i></i>".repeat(10)}</span>
+    <svg class="lm-chao" viewBox="0 0 1000 120" preserveAspectRatio="none">
+      <path class="alga a1" d="M60 120C48 92 74 76 60 50S70 18 62 0" /><path class="alga a2" d="M84 120C96 98 70 80 86 58S78 30 90 12" />
+      <path class="alga a3" d="M915 120C903 96 930 78 914 54S926 22 916 4" /><path class="alga a1" d="M944 120C956 100 932 84 946 64S936 40 948 26" />
+      <path class="areia" d="M0 98C140 84 260 108 420 96S720 80 860 94 1000 92 1000 92V120H0Z" /></svg></div>`;
 
   let root, list = [], idx = 0, prevFocus = null;
   function render() {
     const t = list[idx], ex = EX[t.id];
-    const [nome, img, papel] = WHO[ex ? ex.who : "siba"];
-    root.querySelector(".lm-card").innerHTML = `
+    const who = ex ? ex.who : "siba", [nome, img, papel] = WHO[who];
+    root.querySelector(".lm-scroll").innerHTML = `
       <header class="lm-head"><div><span class="lm-ch">${esc(t.channel)}</span><h2 id="lm-title">${esc(t.name)}</h2><p>${esc(t.desc)}</p></div>
-        <button class="icon-btn lm-x" type="button" data-lm="close" aria-label="Fechar">✕</button></header>
-      <div class="lm-body">
-        <div class="lm-ex">${ex ? mock(t, ex) : `<p class="faint">Exemplo em breve.</p>`}</div>
-        <div class="lm-side">
-          <div class="lm-talk"><span class="mascot mascot-${ex ? ex.who : "siba"}"><img src="assets/personagens/${img}.webp" alt="" /></span>
-            <div class="lm-bubble"><small>${esc(nome)} · ${esc(papel)}</small><b>O que aconteceu aqui?</b><p>${esc(ex ? ex.say : t.desc)}</p></div></div>
-          <div class="lm-cols">
-            <div><div class="sub-h">Sinais</div><ul>${t.indicators.map(i => `<li>${esc(i)}</li>`).join("")}</ul></div>
-            <div><div class="sub-h">Como se proteger</div><ul>${t.prevention.map(i => `<li>${esc(i)}</li>`).join("")}</ul></div>
-          </div>
-        </div>
+        <button class="lm-x" type="button" data-lm="close" aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></header>
+      <div class="lm-grid">
+        <section class="lm-box lm-ex">${ex ? mock(t, ex) : `<p class="faint">Exemplo em breve.</p>`}</section>
+        <section class="lm-box lm-fala who-${who}">
+          <img class="lm-pers" src="assets/personagens/${img}.webp" alt="${esc(nome)}" />
+          <small>${esc(nome)} · ${esc(papel)}</small><h3>O que aconteceu aqui?</h3><p>${esc(ex ? ex.say : t.desc)}</p></section>
+        <section class="lm-box lm-lista lm-sinais"><h3>Sinais</h3><ul>${t.indicators.map(i => `<li>${ICO.alerta}<span>${esc(i)}</span></li>`).join("")}</ul></section>
+        <section class="lm-box lm-lista lm-protege"><h3>Como se proteger</h3><ul>${t.prevention.map(i => `<li>${ICO.escudo}<span>${esc(i)}</span></li>`).join("")}</ul></section>
       </div>
-      <footer class="lm-foot"><span class="faint">${idx + 1} de ${list.length} · marcas, nomes e endereços inventados para estudo</span>
-        <button class="btn sm" type="button" data-lm="prev"${idx ? "" : " disabled"}>Anterior</button>
-        <button class="btn primary sm" type="button" data-lm="next"${idx < list.length - 1 ? "" : " disabled"}>Próximo golpe</button></footer>`;
+      <footer class="lm-foot"><span>${idx + 1} de ${list.length} · marcas, nomes e endereços inventados para estudo</span>
+        <button class="lm-btn" type="button" data-lm="prev"${idx ? "" : " disabled"}>Anterior</button>
+        <button class="lm-btn primario" type="button" data-lm="next"${idx < list.length - 1 ? "" : " disabled"}>Próximo golpe</button></footer>`;
+    root.querySelector(".lm-scroll").scrollTop = 0;
   }
   function open(id) {
     list = K.ATTACK_TYPES.filter(t => document.querySelector(`.lib-card[data-id="${t.id}"]`));
     idx = Math.max(0, list.findIndex(t => t.id === id));
     prevFocus = document.activeElement;
     root = document.createElement("div"); root.className = "lib-modal"; root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true"); root.setAttribute("aria-labelledby", "lm-title");
-    root.innerHTML = `<div class="lm-card panel card-oceano"></div>`;
+    root.innerHTML = `<div class="lm-card">${MAR}<div class="lm-scroll"></div></div>`;
     document.body.appendChild(root); document.body.classList.add("lm-open");
     render(); root.querySelector('[data-lm="close"]').focus();
     root.addEventListener("click", e => { const b = e.target.closest("[data-lm]"); if (e.target === root) return close(); if (!b) return;
