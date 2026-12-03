@@ -172,7 +172,7 @@ save("cardume.svg", f'<g fill="#06306e" fill-opacity=".55">{"".join(fish)}</g>',
 
 # --------------------------------------------------------------------------- Recife
 rnd = random.Random(42)
-W, H = 1600, 300
+W, H = 1600, 420
 parts = []
 
 
@@ -194,10 +194,11 @@ for x in range(-40, W + 80, 150):
     rocks.append(f'<ellipse cx="{f(x + rnd.uniform(-30, 30))}" cy="{f(H - 40)}" rx="{f(rx)}" ry="{f(ry)}"/>')
 
 CORAL = ["#ff5fa2", "#a768ff", "#ff8a3d", "#ff4f6d", "#ffb84d", "#e05cff", "#4fd1c5"]
-for x in list(range(30, 420, 70)) + list(range(1150, W, 70)) + list(range(520, 1100, 140)):
+for x in list(range(10, 470, 42)) + list(range(1130, W + 20, 42)) + list(range(540, 1080, 120)):
     col = rnd.choice(CORAL)
-    tall = 1.0 if (x < 420 or x > 1150) else 0.55
-    branch(x + rnd.uniform(-20, 20), H - 30, -math.pi / 2 + rnd.uniform(-0.3, 0.3), rnd.uniform(40, 70) * tall, 16 * tall + 4, 4, col)
+    edge = 1 - min(1, min(x, W - x) / 470)
+    tall = 0.55 if 470 < x < 1130 else 1.0 + edge * 0.9
+    branch(x + rnd.uniform(-20, 20), H - 30, -math.pi / 2 + rnd.uniform(-0.35, 0.35), rnd.uniform(45, 75) * tall, 14 * tall + 4, 5, col)
 coral = "".join(parts)
 parts.clear()
 
@@ -213,7 +214,7 @@ for x in [210, 1330, 760]:
 
 weeds = []
 for x in list(range(80, W, 115)):
-    h = rnd.uniform(90, 170)
+    h = rnd.uniform(110, 230) if (x < 470 or x > 1130) else rnd.uniform(70, 130)
     d = f"M{x} {H - 20}"
     y = H - 20
     side = 1

@@ -222,3 +222,62 @@ main { padding-bottom: clamp(160px, 24vh, 260px); }
   .ocean .bubbles { display: none; }
 }
 @media print { .ocean, .mascot { display: none !important; } }
+
+/* =====================================================================
+   Ajuste fino para ficar igual à referência
+   ===================================================================== */
+[data-theme="dark"], :root {
+  --water-top: #2fb3f5;
+  --water-mid: #1173d6;
+  --water-deep: #0a3d98;
+  --ray: rgba(210, 248, 255, 0.24);
+  --panel: linear-gradient(180deg, rgba(40, 130, 235, 0.42), rgba(14, 78, 175, 0.5));
+  --border-strong: rgba(130, 225, 255, 0.55);
+  --shadow: 0 0 0 1px rgba(255, 255, 255, 0.06) inset, 0 0 28px -4px rgba(90, 210, 255, 0.55), 0 24px 50px -24px rgba(0, 15, 60, 0.8);
+}
+.panel { backdrop-filter: blur(6px) saturate(1.15); -webkit-backdrop-filter: blur(6px) saturate(1.15); border-radius: 26px; }
+.ocean .rays { inset: -15% -10% 25%; opacity: 1;
+  background:
+    radial-gradient(45% 35% at 62% 0%, rgba(255, 255, 255, .45), transparent 70%),
+    linear-gradient(100deg, transparent 30%, var(--ray) 34%, transparent 40%),
+    linear-gradient(95deg, transparent 46%, var(--ray) 50%, transparent 55%),
+    linear-gradient(104deg, transparent 58%, var(--ray) 62%, transparent 67%),
+    linear-gradient(99deg, transparent 70%, var(--ray) 73%, transparent 78%); }
+.ocean .reef { height: clamp(220px, 44vh, 470px); }
+.ocean .school { opacity: .5; }
+
+/* Topo transparente sobre a água, como na referência */
+.topbar { background: linear-gradient(180deg, rgba(4, 50, 130, .78), rgba(10, 80, 170, .35)); border-bottom-color: rgba(140, 220, 255, .18); }
+.brand { border-right: 1px solid rgba(160, 225, 255, .35); }
+.brand-mark { width: 62px; height: 70px; }
+.brand-mark img { width: 62px; height: 70px; }
+.brand-name { font-size: 22px; font-weight: 800; color: #fff; line-height: 1.05; }
+.brand-sub { font-size: 22px; font-weight: 800; color: #6fe0ff; line-height: 1.05; }
+.nav button { font-size: 16px; font-weight: 700; color: #fff; }
+.nav button svg.i { width: 22px; height: 22px; }
+.nav button.active { border-bottom-color: #6fe0ff; box-shadow: 0 12px 20px -12px #6fe0ff; }
+.pill { background: rgba(6, 70, 150, .55); border: 1px solid rgba(130, 225, 255, .5); font-size: 13px; padding: 10px 18px; box-shadow: 0 0 18px -6px rgba(90, 210, 255, .6); }
+
+/* Painel de entrada */
+.panel-title { font-size: 20px; }
+.input, .textarea, .select { background: rgba(4, 40, 110, .45); border-color: rgba(130, 225, 255, .45); }
+.dropzone { border-color: rgba(150, 230, 255, .6); background: rgba(255, 255, 255, .05); }
+.dz-title { font-size: 18px; font-weight: 800; }
+.btn.scan { background: linear-gradient(180deg, #3cb8ff, #1180ec); font-size: 18px; padding: 16px; }
+
+/* Mascotes nas mesmas posições dos peixes da referência */
+.m-guard { width: 170px; left: 40px; top: -96px; }
+.input-col { padding-top: 80px; }
+#result-col .empty { overflow: visible; }
+.m-empty-a { width: 190px; right: -34px; top: -40px; }
+.m-empty-b { width: 150px; left: 44%; bottom: -40px; transform-origin: center; }
+.empty-emblem { width: 150px; }
+.empty h2 { font-size: 36px; }
+.empty p { font-size: 19px; color: #e6f5ff; }
+.empty .tips span { font-size: 14px; padding: 9px 20px; border-color: rgba(150, 230, 255, .6); }
+@media (max-width: 1020px) { .m-empty-a { right: 6px; top: 10px; width: 120px; } .m-empty-b { width: 100px; bottom: 10px; left: 12px; } .m-guard { width: 130px; top: -70px; } .input-col { padding-top: 60px; } }
+@media (max-width: 760px) { .m-empty-a { width: 90px; } .m-empty-b { width: 80px; } .brand-name, .brand-sub { font-size: 18px; } .brand-mark, .brand-mark img { width: 46px; height: 52px; } }
+.empty { min-height: calc(100vh - 150px); }
+.input-col { scrollbar-width: none; }
+.input-col::-webkit-scrollbar { display: none; }
+@media (max-width: 1020px) { .empty { min-height: 420px; } }
