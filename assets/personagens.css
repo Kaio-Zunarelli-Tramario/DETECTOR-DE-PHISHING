@@ -77,11 +77,12 @@
 /* ------------------------------------------------------------ Detector de links */
 .ld-side { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 #siba-react .mascot { width: 170px; }
-.ld-hero { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 auto 16px; }
+/* Siba fica no centro, alinhado com o texto; o balão sai para o lado (como o Tico no início) */
+.ld-hero { position: relative; display: inline-block; margin: 0 auto 16px; }
+.ld-hero .say-bubble { position: absolute; left: 100%; top: 30%; margin-left: 6px; width: 220px; }
 .ld-empty > b { display: block; margin-bottom: 4px; }
 .ld-empty .ld-hero .mascot { width: 210px; flex-shrink: 0; }
 .ld-empty .ld-hero img { width: 100%; margin: 0; filter: drop-shadow(0 14px 18px rgba(0, 12, 40, .45)); }
-.ld-hero .say-bubble { max-width: 230px; }
 
 /* ------------------------------------------------------------ Biblioteca */
 .lib-head { overflow: visible; }
@@ -132,7 +133,7 @@
   .siba-home { width: 110px; left: -10px; bottom: -16px; }
   .mascot-react { padding: 12px !important; gap: 10px; }
   .mascot-react .mascot, #siba-react .mascot { width: 90px; }
-  .ld-hero { flex-direction: column; }
+  .ld-hero .say-bubble { position: relative; left: auto; top: auto; margin: 8px auto 0; }
   .ld-hero .say-bubble::after { left: 50%; top: -8px; margin: 0 0 0 -7px; transform: rotate(135deg); }
   .ld-empty .ld-hero .mascot { width: 150px; }
   .lib-mascot { width: 110px; margin: -20px 0 -10px -6px; }
