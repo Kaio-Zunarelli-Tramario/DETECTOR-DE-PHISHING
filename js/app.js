@@ -91,7 +91,29 @@
     $("form-error").classList.add("hidden");
     $("result").classList.add("hidden"); $("result-empty").classList.remove("hidden");
     state.last = null;
+    $("siba-home").classList.remove("hide");
+    setMood(null);
   });
+
+  /* ------------------------- Personagens ------------------------- */
+  // Tico (guia), Concha (privacidade), Doutor Siba (disfarces) e Lumi (assistente)
+  const PERS = n => "assets/personagens/" + n + ".webp";
+  // O Doutor Siba sai de cena quando a pessoa começa a colar ou digitar o e-mail
+  const sibaOut = () => $("siba-home").classList.add("hide");
+  ["sender", "subject", "body", "headers"].forEach(id => $(id).addEventListener("input", sibaOut));
+  ["paste", "drop"].forEach(ev => document.addEventListener(ev, e => { if (e.target.closest && e.target.closest("#view-analyze")) sibaOut(); }, true));
+  // Humor da turma conforme o último resultado: tranquila, desconfiada ou em alerta
+  function mood(r) { return !r ? "ok" : r.level.id === "low" ? "ok" : r.level.id === "med" ? "warn" : "bad"; }
+  function setMood(r) {
+    const m = mood(r), alert = m !== "ok";
+    $("concha-pill").src = PERS(alert ? "concha-alerta" : "concha-feliz");
+    document.querySelectorAll(".lumi-img").forEach(im => { im.src = PERS(alert ? "lumi-alerta" : "lumi-feliz"); });
+  }
+  const TICO = {
+    ok: ["Tico aprovou", "Tudo tranquilo por aqui! Mesmo assim, nunca passe senha ou código por e-mail."],
+    warn: ["Tico ficou desconfiado", "Hmm, tem algo estranho aqui. Confirme com a empresa por outro canal antes de clicar ou responder."],
+    bad: ["Tico está em alerta", "Opa! Isso tem cara de isca. Não clique em links, não responda e apague a mensagem."]
+  };
 
   $("email-form").addEventListener("submit", e => { e.preventDefault(); run(); });
   $("toggle-ml").addEventListener("change", () => { if (state.last) run(false); });
@@ -136,6 +158,11 @@
     $("verdict-title").textContent = titles[r.level.id];
     $("verdict-sub").textContent = r.headline || r.level.summary;
     $("verdict-sub").title = r.level.summary;
+    const m = mood(r);
+    $("tico-react").className = "panel card-oceano mascot-react " + m;
+    $("tico-react-img").src = PERS(m === "ok" ? "tico-feliz" : "tico-alerta");
+    $("tico-react-title").textContent = TICO[m][0]; $("tico-react-msg").textContent = TICO[m][1];
+    setMood(r);
     [...$("scale").children].forEach((d, i) => d.classList.toggle("on", ["low", "med", "high", "extreme"][i] === r.level.id));
     const chips = [
       ["mail", "Plataforma", r.platform.name + (r.platform.confidence && r.platform.confidence < 1 ? ` · ${Math.round(r.platform.confidence * 100)}%` : "")],
@@ -532,11 +559,10 @@
   });
   $("chat-form").addEventListener("submit", e => { e.preventDefault(); const q = $("chat-input").value.trim(); if (q) { $("chat-input").value = ""; ask(q); } });
 
-  const AI_MARK = '<svg class="ai-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 2.6v5.6c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V5.6z"/><path d="M12 7.8l1.1 2.5 2.5 1.1-2.5 1.1-1.1 2.5-1.1-2.5-2.5-1.1 2.5-1.1z"/></svg>';
   function addMsg(cls, html) {
     const d = document.createElement("div"); d.className = "msg " + cls; d.innerHTML = html;
     let node = d;
-    if (/(^| )bot( |$)/.test(cls)) { node = document.createElement("div"); node.className = "msg-row"; const av = document.createElement("span"); av.className = "msg-av"; av.setAttribute("aria-hidden", "true"); av.innerHTML = AI_MARK; node.append(av, d); }
+    if (/(^| )bot( |$)/.test(cls)) { node = document.createElement("div"); node.className = "msg-row"; const av = document.createElement("span"); av.className = "msg-av"; av.setAttribute("aria-hidden", "true"); const li = document.createElement("img"); li.className = "lumi-img"; li.alt = ""; li.src = PERS(mood(state.last) === "ok" ? "lumi-feliz" : "lumi-alerta"); av.appendChild(li); node.append(av, d); }
     $("chat-body").appendChild(node); $("chat-body").scrollTop = 1e9; return d;
   }
   function botMsg(html) { return addMsg("bot", html); }

@@ -1,0 +1,153 @@
+/* =====================================================================
+   ISCA — Turma do fundo do mar (personagens originais do ISCA)
+   Tico (guia) · Concha (privacidade) · Doutor Siba (disfarces) · Lumi (assistente)
+   Cada um fica se movendo devagar e tem o seu próprio movimento ao passar o mouse.
+   ===================================================================== */
+
+/* ------------------------------------------------------------ Base */
+.mascot { display: inline-block; position: relative; line-height: 0; animation: m-float 4.6s ease-in-out infinite; }
+.mascot img { display: block; width: 100%; height: auto; filter: drop-shadow(0 14px 18px rgba(0, 12, 40, .45)); transform-origin: 50% 70%; }
+.mascot:hover img, .pill:hover .mascot img, .chat-fab:hover .mascot img, .team-card:hover .mascot img, .chat-fab:focus-visible .mascot img { animation-duration: var(--hv, 1s); animation-timing-function: ease-in-out; animation-iteration-count: 1; }
+
+/* Movimento parado de cada um (respiração do personagem) */
+.mascot-tico { animation: m-swim-idle 4.2s ease-in-out infinite; }
+.mascot-concha { animation: m-walk-idle 6s ease-in-out infinite; }
+.mascot-siba { animation: m-float 5.2s ease-in-out infinite; }
+.mascot-lumi { animation: m-lumi-idle 3.6s ease-in-out infinite; }
+
+/* Movimento ao passar o mouse */
+.mascot-tico:hover img, .team-card:hover .mascot-tico img { --hv: .9s; animation-name: m-tico-wiggle; }       /* Tico: rebola a cauda e dá um pulinho */
+.mascot-concha:hover img, .pill:hover .mascot-concha img, .team-card:hover .mascot-concha img { --hv: .7s; animation-name: m-concha-shake; } /* Concha: chacoalha o cadeado */
+.mascot-siba:hover img, .team-card:hover .mascot-siba img { --hv: 1.4s; animation-name: m-siba-disguise; }    /* Siba: muda de cor como um choco */
+.mascot-lumi:hover img, .chat-fab:hover .mascot-lumi img, .chat-fab:focus-visible .mascot-lumi img, .team-card:hover .mascot-lumi img { --hv: 1s; animation-name: m-lumi-glow; } /* Lumi: gira e brilha */
+
+@keyframes m-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes m-swim-idle { 0%, 100% { transform: translate(0, 0) rotate(0); } 25% { transform: translate(3px, -6px) rotate(-2deg); } 50% { transform: translate(0, -9px) rotate(0); } 75% { transform: translate(-3px, -4px) rotate(2deg); } }
+@keyframes m-walk-idle { 0%, 100% { transform: translateX(0) rotate(0); } 30% { transform: translateX(2px) rotate(-2deg); } 60% { transform: translateX(-2px) rotate(2deg); } }
+@keyframes m-lumi-idle { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-6px) rotate(3deg); } }
+@keyframes m-tico-wiggle { 0%, 100% { transform: rotate(0) translateY(0); } 20% { transform: rotate(-9deg) translateY(-6px); } 40% { transform: rotate(8deg) translateY(-10px); } 60% { transform: rotate(-6deg) translateY(-6px); } 80% { transform: rotate(4deg) translateY(-2px); } }
+@keyframes m-concha-shake { 0%, 100% { transform: rotate(0) scale(1); } 15% { transform: rotate(-12deg) scale(1.06); } 35% { transform: rotate(10deg) scale(1.06); } 55% { transform: rotate(-8deg) scale(1.04); } 75% { transform: rotate(5deg) scale(1.02); } }
+@keyframes m-siba-disguise { 0%, 100% { transform: scale(1, 1); filter: drop-shadow(0 14px 18px rgba(0, 12, 40, .45)) hue-rotate(0); } 25% { transform: scale(1.06, .95); filter: drop-shadow(0 14px 18px rgba(0, 12, 40, .45)) hue-rotate(110deg); } 50% { transform: scale(.96, 1.06); filter: drop-shadow(0 14px 18px rgba(0, 12, 40, .45)) hue-rotate(220deg); } 75% { transform: scale(1.03, .98); filter: drop-shadow(0 14px 18px rgba(0, 12, 40, .45)) hue-rotate(320deg); } }
+@keyframes m-lumi-glow { 0%, 100% { transform: rotate(0) scale(1); filter: drop-shadow(0 6px 10px rgba(0, 12, 40, .45)); } 40% { transform: rotate(-14deg) scale(1.12); filter: drop-shadow(0 0 14px rgba(196, 140, 255, .95)); } 70% { transform: rotate(10deg) scale(1.08); filter: drop-shadow(0 0 18px rgba(196, 140, 255, .8)); } }
+
+/* ------------------------------------------------------------ Balões de fala (sempre ao lado do personagem) */
+.say-bubble { position: relative; background: rgba(244, 250, 255, .96); color: #05244f; font: 600 14px/1.35 "Inter", system-ui, sans-serif; padding: 10px 14px; border-radius: 16px; box-shadow: 0 10px 26px rgba(0, 15, 45, .35); text-align: left; }
+.say-bubble.ok { border: 2px solid #22c58b; }
+.say-bubble::after { content: ""; position: absolute; left: -8px; top: 50%; margin-top: -7px; width: 14px; height: 14px; background: inherit; border: inherit; border-top: 0; border-right: 0; transform: rotate(45deg); }
+
+/* ------------------------------------------------------------ Início: Tico no centro, Siba no canto */
+.empty { position: relative; overflow: visible; }
+.empty > :not(.empty-deco):not(.siba-home) { position: relative; z-index: 1; }
+.empty-deco { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.empty-deco .deco-reef { position: absolute; right: 0; bottom: 0; width: 420px; max-width: 70%; opacity: .55; }
+.empty-deco .deco-school { position: absolute; right: 40px; top: 40px; width: 220px; opacity: .5; }
+.hero-mascot { display: inline-block; margin-bottom: 14px; }
+.hero-mascot .mascot-tico { width: 240px; }
+.hero-mascot .say-bubble { position: absolute; left: 100%; top: 18%; margin-left: 6px; width: 240px; }
+.siba-home { position: absolute; left: -30px; bottom: -30px; width: 165px; z-index: 2; transition: opacity .35s ease, translate .35s ease; }
+.siba-home.hide { opacity: 0; translate: 0 24px; pointer-events: none; }
+
+/* ------------------------------------------------------------ Veredito: medidor em destaque, tudo centralizado */
+.verdict { display: flex !important; flex-direction: column; align-items: center; text-align: center; gap: 12px; padding-top: 26px !important; }
+.verdict .gauge { width: 260px; }
+.verdict .gauge-val .num { font-size: 56px; color: var(--lv, var(--text-strong)); text-shadow: 0 0 22px var(--lv, transparent); }
+.verdict .gauge-val .num small { font-size: 22px; }
+.gauge-cap { text-align: center; letter-spacing: .14em; font-size: 12px; font-weight: 700; color: #8debff; margin-top: 6px; }
+[data-theme="light"] .gauge-cap { color: var(--accent-2); }
+.verdict-text { min-width: 0; display: flex; flex-direction: column; align-items: center; max-width: 720px; }
+.verdict h2 { font-size: 22px; }
+.verdict .headline { text-align: left; }
+.verdict .scale { display: none; }
+.verdict .meta-chips { justify-content: center; }
+.verdict-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: 100%; padding-top: 14px; border-top: 1px solid var(--border); }
+.verdict-btns .verdict-actions { flex-direction: row !important; flex-wrap: wrap; min-width: 0; justify-content: center; }
+.verdict-btns .feedback-bar { margin: 0; padding: 0; border: 0; }
+.verdict-btns .feedback-bar > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ------------------------------------------------------------ Reação ao resultado (Tico e Doutor Siba) */
+.mascot-react { display: flex; align-items: center; gap: 18px; padding: 14px 22px !important; }
+.mascot-react .mascot { width: 130px; flex-shrink: 0; }
+.mascot-react .say { position: relative; flex: 1; border-radius: 16px; padding: 14px 18px; font: 600 15px/1.45 "Inter", system-ui, sans-serif; text-align: left; }
+.mascot-react .say small { display: block; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 2px; }
+.mascot-react .say::before { content: ""; position: absolute; left: -9px; top: 50%; margin-top: -8px; width: 16px; height: 16px; background: inherit; border: inherit; border-right: 0; border-top: 0; transform: rotate(45deg); }
+.mascot-react.ok .say { background: #e9fbf3; color: #064e3b; border: 2px solid #22c58b; }
+.mascot-react.warn .say { background: #fff8e6; color: #6b4300; border: 2px solid #f5a524; }
+.mascot-react.bad .say { background: #fff1f3; color: #7a0d2c; border: 2px solid #ff3d6e; }
+
+/* ------------------------------------------------------------ Detector de links */
+.ld-side { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+#siba-react .mascot { width: 170px; }
+.ld-hero { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 16px; }
+.ld-empty .ld-hero .mascot { width: 210px; flex-shrink: 0; }
+.ld-empty .ld-hero img { width: 100%; margin: 0; filter: drop-shadow(0 14px 18px rgba(0, 12, 40, .45)); }
+.ld-hero .say-bubble { max-width: 230px; }
+
+/* ------------------------------------------------------------ Biblioteca */
+.lib-head { overflow: visible; }
+.lib-mascot { width: 160px; margin: -40px 0 -34px -14px; flex-shrink: 0; }
+.mascot-tag { display: inline-block; background: rgba(141, 235, 255, .16); border: 1px solid rgba(141, 235, 255, .4); color: #8debff; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 3px 10px; border-radius: 999px; margin-bottom: 6px; }
+[data-theme="light"] .mascot-tag { color: var(--accent-2); }
+
+/* ------------------------------------------------------------ Sobre: conheça a turma */
+.team { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin: 0 0 18px; }
+.team-card { background: rgba(7, 38, 82, .56); border: 1px solid rgba(125, 211, 252, .35); border-radius: 20px; padding: 16px; text-align: center; color: #e8f6ff; backdrop-filter: blur(6px); }
+[data-theme="light"] .team-card { background: rgba(255, 255, 255, .8); color: var(--text); }
+.team-card .mascot { height: 130px; }
+.team-card .mascot img { height: 130px; width: auto; margin: 0 auto; }
+.team-card b { display: block; font-size: 17px; margin-top: 6px; color: var(--text-strong); }
+.team-card small { display: block; color: #8debff; font-weight: 700; letter-spacing: .06em; font-size: 11px; text-transform: uppercase; margin: 2px 0 6px; }
+[data-theme="light"] .team-card small { color: var(--accent-2); }
+.team-card p { margin: 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
+
+/* ------------------------------------------------------------ Topo: logo e Concha no "100% Local" */
+.brand-mark, .brand-mark img { width: 52px; height: 52px; object-fit: contain; }
+.pill-mascot { width: 36px; margin: -10px -2px -8px -6px; }
+.pill-mascot img { filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .4)); }
+
+/* ------------------------------------------------------------ Lumi: botão do assistente */
+.chat-fab { width: 66px; height: 66px; padding: 0 !important; border-radius: 50% !important; justify-content: center; overflow: visible;
+  background: radial-gradient(circle at 40% 30%, #3aa0ff, #0a4fb0) !important; }
+.chat-fab .mascot { width: 74px; position: absolute; left: -5px; bottom: -4px; }
+.fab-tip { position: absolute; right: 80px; top: 50%; transform: translate(8px, -50%); white-space: nowrap; background: rgba(244, 250, 255, .97); color: #05244f; font: 600 13px/1.3 "Inter", system-ui, sans-serif;
+  padding: 8px 12px; border-radius: 12px; box-shadow: 0 8px 22px rgba(0, 15, 45, .35); text-align: left; opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease; }
+.fab-tip b { display: block; font-size: 14px; color: #5b21b6; }
+.fab-tip::after { content: ""; position: absolute; right: -6px; top: 50%; margin-top: -6px; width: 12px; height: 12px; background: inherit; transform: rotate(45deg); }
+.chat-fab:hover .fab-tip, .chat-fab:focus-visible .fab-tip { opacity: 1; transform: translate(0, -50%); }
+
+/* Lumi no cabeçalho e nas mensagens do chat: avatar redondo e compacto */
+.chat-head .av.lumi-av { width: 44px; height: 44px; border-radius: 50%; padding: 0; overflow: hidden; display: grid; place-items: center; background: radial-gradient(circle at 40% 30%, #7c3aed, #2e1065); border: 1px solid rgba(196, 181, 253, .5); }
+.chat-head .av.lumi-av img { width: 40px; height: 40px; object-fit: contain; }
+.msg-av { width: 34px; height: 34px; border-radius: 50%; overflow: hidden; padding: 0; background: radial-gradient(circle at 40% 30%, #7c3aed, #2e1065); border: 1px solid rgba(196, 181, 253, .5); }
+.msg-av img { width: 30px; height: 30px; object-fit: contain; }
+
+/* ------------------------------------------------------------ Telas menores */
+@media (max-width: 1100px) {
+  .hero-mascot .say-bubble { position: relative; left: auto; top: auto; margin: 8px auto 0; }
+  .hero-mascot .say-bubble::after { left: 50%; top: -8px; margin: 0 0 0 -7px; transform: rotate(135deg); }
+  .team { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 760px) {
+  .hero-mascot .mascot-tico { width: 170px; }
+  .siba-home { width: 110px; left: -10px; bottom: -16px; }
+  .mascot-react { padding: 12px !important; gap: 10px; }
+  .mascot-react .mascot, #siba-react .mascot { width: 90px; }
+  .ld-hero { flex-direction: column; }
+  .ld-hero .say-bubble::after { left: 50%; top: -8px; margin: 0 0 0 -7px; transform: rotate(135deg); }
+  .ld-empty .ld-hero .mascot { width: 150px; }
+  .lib-mascot { width: 110px; margin: -20px 0 -10px -6px; }
+  .verdict .gauge { width: 220px; }
+  .fab-tip { display: none; }
+}
+@media (max-width: 520px) { .team { grid-template-columns: 1fr; } }
+
+/* Quem prefere menos movimento: personagens parados */
+@media (prefers-reduced-motion: reduce) {
+  .mascot, .mascot img { animation: none !important; }
+}
+
+/* No laudo impresso, a turma fica de fora */
+@media print { .mascot-react, .siba-home, .hero-mascot, .team, .lib-mascot { display: none !important; } }
+
+/* Detector de links: medidor em cima, centralizado (igual ao veredito do e-mail) */
+.ld-top { grid-template-columns: 1fr !important; justify-items: center; text-align: center; gap: 8px; }
+.ld-top svg { max-width: 240px !important; }

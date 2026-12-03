@@ -29,11 +29,12 @@
     im.src = src;
   }
   function prepare() {
-    if (!IMG.escudo) loadImg("assets/oceano/escudo.svg", im => {
-      const c = document.createElement("canvas"); c.width = 480; c.height = 544;
-      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
-      IMG.escudo = { data: c.toDataURL("image/png"), w: c.width, h: c.height };
-    });
+    // Logo e personagens (Tico, Concha, Doutor Siba e Lumi) que aparecem no laudo
+    ["tico-feliz", "tico-alerta", "concha-feliz", "concha-alerta", "siba-feliz", "siba-alerta", "lumi-feliz", "lumi-alerta", "logo"].forEach(n => { if (!IMG[n]) loadImg("assets/personagens/" + n + ".webp", im => {
+      // reduzidas para o laudo ficar leve (o maior desenho no PDF tem uns 3 cm)
+      const k = Math.min(1, 260 / Math.max(im.naturalWidth, im.naturalHeight));
+      const c = document.createElement("canvas"); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+      IMG[n] = { data: c.toDataURL("image/png"), w: c.width, h: c.height }; if (n === "logo") IMG.escudo = IMG[n]; }); });
     if (!IMG.capa) loadImg("assets/oceano/fundo.webp", im => {
       // recorte "cover" do mesmo fundo do site, na proporção de cada faixa do laudo
       const crop = (ratio, w, fy) => {
@@ -189,6 +190,21 @@
     font(8, "bold", lv); text("VEREDITO", M + 7, y + 6);
     font(10.5, "bold", C.text); vLines.forEach((l, i) => text(l, M + 7, y + 11.5 + i * 4.4));
     y += vh + 6;
+    // Recado do Tico (reação conforme o resultado)
+    {
+      const ph = r.percent >= 50, med = !ph && r.percent >= 25, nm = ph || med ? "tico-alerta" : "tico-feliz";
+      const msg = ph ? "Opa! Isso tem cara de isca. Não clique em links, não responda e apague a mensagem."
+        : med ? "Hmm, tem algo estranho aqui. Confirme com a empresa por outro canal antes de clicar ou responder."
+        : "Tudo tranquilo por aqui! Mesmo assim, nunca passe senha ou código por e-mail.";
+      const bc = ph ? C.bad : med ? [200, 130, 0] : C.ok, bx = M + 36, bw = CW - 36;
+      font(9.5, "normal", C.text); const ml = lines(msg, bw - 10); const bh = 10 + ml.length * 4.3;
+      drawImg(nm, M, y - 3, 32);
+      doc.setFillColor(...lerp(bc, [255, 255, 255], 0.9)); doc.setDrawColor(...bc); doc.setLineWidth(0.5); doc.roundedRect(bx, y + 2, bw, bh, 4, 4, "FD");
+      doc.triangle(bx, y + 9, bx - 4, y + 11, bx, y + 13, "F");
+      font(8, "bold", bc); text(ph ? "TICO ESTÁ EM ALERTA" : med ? "TICO FICOU DESCONFIADO" : "TICO APROVOU", bx + 5, y + 7.5);
+      font(9.5, "normal", C.text); ml.forEach((l, i) => text(l, bx + 5, y + 12.3 + i * 4.3));
+      y += Math.max(bh + 6, 28);
+    }
 
     // Cards de métricas
     const cards = [
@@ -236,15 +252,19 @@
           font(8, "normal", C.text); lines(t, half - 12).forEach(l => { text(l, x + 10, yy); yy += 3.8; });
           yy += 1.2;
         });
+        const nm = mark === "OK" ? "concha-feliz" : (r.percent >= 50 ? "siba-alerta" : "siba-feliz");
+        doc.setFillColor(...lerp(col, [255, 255, 255], 0.9)); doc.roundedRect(x + half - 27, y + 2, 24, 8.5, 3, 3, "F");
+        drawImg(nm, x + half - 24, y - 9, 22);
       });
       y += bh + 5;
       // O que fazer agora (3 passos)
       const now = r.recommendations.now.slice(0, 3);
-      const nl = now.map(t => lines(t, CW - 16));
+      const nl = now.map(t => lines(t, CW - 40)); // espaço à direita para a Lumi
       const nh = 10 + nl.reduce((h, l) => h + l.length * 3.9 + 1, 0);
       ensure(nh + 3);
       doc.setFillColor(...lerp(C.coral, [255, 255, 255], 0.88)); doc.setDrawColor(...C.coral); doc.roundedRect(M, y, CW, nh, 3, 3, "FD");
       font(8, "bold", C.coral); text("O QUE FAZER AGORA", M + 5, y + 6);
+      drawImg(r.percent >= 50 ? "lumi-alerta" : "lumi-feliz", M + CW - 26, y - 8, 22);
       let yy = y + 11;
       nl.forEach((ls, i) => { font(8.5, "bold", C.coral); text(String(i + 1) + ".", M + 5, yy); font(8.5, "normal", C.text); ls.forEach(l => { text(l, M + 11, yy); yy += 3.9; }); yy += 1; });
       y += nh + 4;
@@ -340,6 +360,7 @@
 
     /* ------------------------------ 06 CAMPANHAS ------------------------------ */
     section("06", "Golpes conhecidos mais parecidos com este e-mail");
+    if (IMG[(r.percent >= 50 ? "siba-alerta" : "siba-feliz")]) drawImg((r.percent >= 50 ? "siba-alerta" : "siba-feliz"), W - M - 16, y - 19, 16);
     r.campaigns.forEach(c => {
       ensure(9);
       // selo com a semelhança, alinhado à 1ª linha do título
@@ -379,6 +400,7 @@
 
     /* ------------------------------ 08 PLANO ------------------------------ */
     section("08", "Plano de ação");
+    if (IMG[(r.percent >= 50 ? "lumi-alerta" : "lumi-feliz")]) drawImg((r.percent >= 50 ? "lumi-alerta" : "lumi-feliz"), W - M - 16, y - 19, 16);
     const rec = r.recommendations;
     const sub = t => { ensure(8); font(8, "bold", C.cyan); text("> " + t.toUpperCase(), M, y); y += 5; };
     sub("Agora"); rec.now.forEach(s => bullet(s));
@@ -407,6 +429,7 @@
     // a seção 10 vai inteira para a mesma página (evita página só com o aviso)
     ensure(14 + Object.keys(K.SOURCES).length * 5.2 + 14);
     section("10", "Base de conhecimento e aviso");
+    if (IMG["concha-feliz"]) drawImg("concha-feliz", W - M - 16, y - 19, 16);
     Object.values(K.SOURCES).forEach(s => bullet(s.name + " - " + s.url, C.muted, C.cyan));
     y += 1;
     para("Este laudo é indicativo: não comprova fraude nem garante segurança absoluta. Gerado offline pela ISCA; o conteúdo do e-mail nunca saiu deste computador.", 7.8, C.muted, 0, "italic");

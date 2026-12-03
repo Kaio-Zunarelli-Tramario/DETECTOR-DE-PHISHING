@@ -11,11 +11,13 @@
   <meta name="theme-color" content="#04306e" />
   <title>ISCA · Detector Local de Phishing</title>
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+  <link rel="icon" href="assets/favicon-64.png" type="image/png" sizes="64x64" />
+  <link rel="icon" href="assets/favicon-32.png" type="image/png" sizes="32x32" />
   <link rel="apple-touch-icon" href="assets/icon-192.png" />
   <link rel="stylesheet" href="vendor/fonts.css" />
   <link rel="stylesheet" href="assets/styles.css" />
   <link rel="stylesheet" href="assets/oceano.css" />
+  <link rel="stylesheet" href="assets/personagens.css" />
   <script src="vendor/lucide.min.js"></script>
   <script src="vendor/tesseract/tesseract.min.js"></script>
   <script src="vendor/jsQR.min.js"></script>
@@ -42,7 +44,7 @@
     <div class="topbar-inner">
       <div class="brand">
         <div class="brand-mark">
-          <img src="assets/oceano/escudo.svg" alt="" />
+          <img src="assets/personagens/logo.webp" alt="" />
         </div>
         <div>
           <div class="brand-name">ISCA</div>
@@ -58,7 +60,7 @@
       </nav>
 
       <div class="top-right">
-        <button class="pill" id="btn-privacy" title="Ver como seus dados são tratados"><span class="dot"></span>100% Local · Nada é salvo</button>
+        <button class="pill" id="btn-privacy" title="Concha, a guardiã da privacidade: ver como seus dados são tratados"><span class="mascot mascot-concha pill-mascot" aria-hidden="true"><img id="concha-pill" src="assets/personagens/concha-feliz.webp" alt="" /></span>100% Local · Nada é salvo</button>
         <div class="settings">
           <button class="icon-btn" id="btn-settings" title="Configurações"><i data-lucide="settings" class="i" style="width:22px;height:22px"></i></button>
           <div class="settings-menu hidden" id="settings-menu">
@@ -173,7 +175,12 @@
         <!-- Resultado -->
         <div class="col" id="result-col">
           <div class="panel card-oceano empty" id="result-empty">
-            <img class="empty-emblem" src="assets/oceano/escudo.svg" alt="" />
+            <div class="empty-deco" aria-hidden="true"><img class="deco-reef" src="assets/oceano/recife.svg" alt="" /><img class="deco-school" src="assets/oceano/cardume.svg" alt="" /></div>
+            <div class="hero-mascot">
+              <span class="mascot mascot-tico"><img src="assets/personagens/tico-feliz.webp" alt="Tico, o peixe-guia do ISCA" /></span>
+              <div class="say-bubble ok">Oi! Eu sou o Tico. Cola o e-mail aí que a gente confere juntos!</div>
+            </div>
+            <span class="mascot mascot-siba siba-home" id="siba-home" aria-hidden="true"><img src="assets/personagens/siba-feliz.webp" alt="" /></span>
             <h2>Pronto para analisar</h2>
             <p>Envie um e-mail para verificar possíveis ameaças de phishing.</p>
             <div class="tips"><span>Print com Ctrl+V</span><span>Arquivo .eml</span><span>Texto colado</span><span>IA local · offline</span></div>
@@ -196,9 +203,9 @@
                   </svg>
                   <div class="gauge-val"><div class="num" id="pct">0<small>%</small></div></div>
                 </div>
-                <div class="cap faint" style="text-align:center;letter-spacing:.14em;font-size:10.5px;margin-top:4px">CHANCE DE PHISHING</div>
+                <div class="cap gauge-cap">CHANCE DE PHISHING</div>
               </div>
-              <div style="min-width:0">
+              <div class="verdict-text">
                 <span class="lv-badge" id="lv-badge"><span class="dot"></span><span id="lv-text">BAIXO</span></span>
                 <h2 id="verdict-title">—</h2>
                 <div class="headline" id="verdict-sub" role="status" aria-live="polite"></div>
@@ -210,6 +217,7 @@
                 </div>
                 <div class="meta-chips" id="meta-chips"></div>
               </div>
+              <div class="verdict-btns">
               <div class="verdict-actions">
                 <button class="btn primary" id="btn-pdf" type="button"><i data-lucide="file-down" class="i"></i>Baixar laudo PDF</button>
                 <button class="btn" id="btn-ask" type="button"><i data-lucide="message-circle-question" class="i"></i>Perguntar à IA</button>
@@ -220,6 +228,13 @@
                 <button class="btn sm" id="fb-phish" type="button"><i data-lucide="shield-alert" class="i"></i>Era golpe</button>
                 <button class="btn sm" id="fb-legit" type="button"><i data-lucide="badge-check" class="i"></i>Era legítimo</button>
               </div>
+              </div>
+            </div>
+
+            <!-- Reação do Tico ao resultado -->
+            <div class="panel card-oceano mascot-react" id="tico-react">
+              <span class="mascot mascot-tico"><img id="tico-react-img" src="assets/personagens/tico-feliz.webp" alt="" /></span>
+              <div class="say" role="status"><small id="tico-react-title">Tico aprovou</small><span id="tico-react-msg"></span></div>
             </div>
 
             <div class="grid-2">
@@ -302,6 +317,7 @@
         </div>
       </div>
       <div class="links-wrap">
+        <div class="ld-side">
         <div class="panel">
           <div class="panel-head"><h2 class="panel-title"><span class="idx">01</span> Link para conferir</h2></div>
           <form class="ld-form" id="ld-form" autocomplete="off">
@@ -316,8 +332,14 @@
             <a href="https://github.com/malalassia4-hash/phishing-link-detector-1" target="_blank" rel="noopener noreferrer">Phishing Link Detector, de Assia Malal</a>,
             reescritas para rodar 100% no navegador e somadas às checagens do ISCA.</div>
         </div>
+        <!-- Reação do Doutor Siba ao link -->
+        <div class="panel card-oceano mascot-react hidden" id="siba-react">
+          <span class="mascot mascot-siba"><img id="siba-react-img" src="assets/personagens/siba-feliz.webp" alt="" /></span>
+          <div class="say" role="status"><small id="siba-react-title">Doutor Siba conferiu</small><span id="siba-react-msg"></span></div>
+        </div>
+        </div>
         <div class="panel" id="ld-out">
-          <div class="ld-empty"><img src="assets/oceano/escudo.svg" alt="" /><b>Cole um link para conferir.</b><br>Nada é aberto, nada é enviado.</div>
+          <div class="ld-empty"><div class="ld-hero"><span class="mascot mascot-siba"><img src="assets/personagens/siba-feliz.webp" alt="Doutor Siba, especialista em disfarces" /></span><div class="say-bubble ok">Todo link usa uma máscara. Vamos tirá-la?</div></div><b>Cole um link para conferir.</b><br>Nada é aberto, nada é enviado.</div>
         </div>
       </div>
     </section>
@@ -325,8 +347,9 @@
     <!-- ============================ BIBLIOTECA ============================ -->
     <section id="view-library" class="view hidden">
       <div class="lib-head card-oceano">
-        <div class="head-badge" aria-hidden="true"><i data-lucide="book-open-text" class="i"></i></div>
+        <span class="mascot mascot-siba lib-mascot" aria-hidden="true"><img src="assets/personagens/siba-feliz.webp" alt="" /></span>
         <div>
+          <span class="mascot-tag">Doutor Siba apresenta</span>
           <h2>Biblioteca de golpes</h2>
           <p>Os tipos de phishing que a ISCA procura, reunidos a partir da Fortinet, da Access Security (Top 20) e da Microsoft. Cada sinal do detector está ligado a um destes tipos.</p>
         </div>
@@ -344,17 +367,23 @@
           <p>Resumo prático das recomendações da Microsoft e das defesas citadas pelas outras fontes.</p>
         </div>
       </div>
+      <div class="team" aria-label="Conheça a turma do ISCA">
+        <div class="team-card"><span class="mascot mascot-tico"><img src="assets/personagens/tico-feliz.webp" alt="" /></span><b>Tico</b><small>O guia</small><p>Curioso e animado. Recebe você e comemora quando o e-mail é seguro.</p></div>
+        <div class="team-card"><span class="mascot mascot-concha"><img src="assets/personagens/concha-feliz.webp" alt="" /></span><b>Concha</b><small>Guardiã da privacidade</small><p>Carrega a própria casa: nada do que você cola sai do seu computador.</p></div>
+        <div class="team-card"><span class="mascot mascot-siba"><img src="assets/personagens/siba-feliz.webp" alt="" /></span><b>Doutor Siba</b><small>Especialista em disfarces</small><p>Mostra como o golpista se fantasia de banco, loja ou empresa.</p></div>
+        <div class="team-card"><span class="mascot mascot-lumi"><img src="assets/personagens/lumi-feliz.webp" alt="" /></span><b>Lumi</b><small>Assistente local</small><p>Calma e paciente. Responde suas dúvidas sem julgar ninguém.</p></div>
+      </div>
       <div class="protect-grid" id="protect-grid"></div>
     </section>
   </main>
 
   <!-- ============================ CHAT ============================ -->
-  <button class="chat-fab" id="chat-fab" aria-label="Abrir o assistente local"><svg class="ai-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 2.6v5.6c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V5.6z"/><path d="M12 7.8l1.1 2.5 2.5 1.1-2.5 1.1-1.1 2.5-1.1-2.5-2.5-1.1 2.5-1.1z"/></svg>Assistente local</button>
+  <button class="chat-fab" id="chat-fab" aria-label="Abrir a Lumi, assistente local"><span class="mascot mascot-lumi"><img class="lumi-img" src="assets/personagens/lumi-feliz.webp" alt="" /></span><span class="fab-tip" aria-hidden="true"><b>Lumi</b>Assistente local · tire suas dúvidas</span></button>
   <aside class="chat-panel hidden" id="chat-panel" aria-label="Assistente local">
     <div class="chat-head">
-      <div class="av"><svg class="ai-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 2.6v5.6c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V5.6z"/><path d="M12 7.8l1.1 2.5 2.5 1.1-2.5 1.1-1.1 2.5-1.1-2.5-2.5-1.1 2.5-1.1z"/></svg></div>
+      <div class="av lumi-av"><img class="lumi-img" src="assets/personagens/lumi-feliz.webp" alt="" /></div>
       <div style="flex:1;min-width:0">
-        <b>Assistente ISCA</b>
+        <b>Lumi · Assistente ISCA</b>
         <small><span class="dot"></span><span id="chat-engine">Motor local (offline)</span></small>
       </div>
       <button class="btn ghost sm" id="chat-clear" title="Limpar conversa"><i data-lucide="trash-2" class="i"></i></button>

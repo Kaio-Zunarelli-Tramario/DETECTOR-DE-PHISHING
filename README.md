@@ -37,8 +37,22 @@ Phishing é uma pescaria: o ISCA usa um ambiente submarino com aparência de fer
 - **Paleta única** em `assets/oceano.css` (tokens `--oc-*`): azul profundo #031B43, oceano #064A91, azul principal #087FF5, ciano #45D9FF, azul claro #8DEBFF, branco #F4FAFF; corais (#8B5CF6, #F472B6, #FF944D) só em detalhes.
 - **Fundo:** água em degradê, raios de luz suaves, bolhas discretas, silhuetas de peixes e recife apenas nas bordas.
 - **Componentes:** painéis de vidro, botões com estados normal/hover/foco/pressionado/desabilitado/carregando, campos e upload com o mesmo padrão, abas, chips, menus, modais e notificações.
-- **Assistente:** painel integrado com símbolo próprio (escudo + brilho de IA) e indicador de "digitando" em bolhas.
-- Animações respeitam "reduzir movimento" do sistema. Ilustrações em SVG geradas por `tools/gerar-oceano.py`.
+- **Logo:** escudo azul com anzol prateado e um peixinho laranja (`assets/personagens/logo.webp`), também usado no ícone da aba e do app.
+- **Assistente:** a Lumi (veja abaixo) abre o chat; ao passar o mouse ela se apresenta. Indicador de "digitando" em bolhas.
+- Animações respeitam "reduzir movimento" do sistema. Recife e cardume em SVG gerados por `tools/gerar-oceano.py`.
+
+## A turma do ISCA
+
+Quatro personagens originais deixam o site mais amigável sem atrapalhar a análise. Todos ficam se movendo devagar, cada um tem o seu movimento ao passar o mouse e todos mudam de expressão conforme o resultado (tranquilo, desconfiado ou em alerta).
+
+| Personagem | Quem é | Onde aparece |
+|---|---|---|
+| **Tico** (peixe-mandarim) | O guia: curioso e animado | Centro da tela inicial; dá o recado embaixo do veredito ("Tico aprovou" / "Tico está em alerta"). No mouse: rebola a cauda. |
+| **Concha** (ermitão com casca de cadeado) | Guardiã da privacidade | No selo "100% Local" do topo. No mouse: chacoalha o cadeado. |
+| **Doutor Siba** (choco de monóculo) | Especialista em disfarces | Canto da tela inicial (some quando você começa a colar o e-mail), Detector de links (comenta o link analisado) e Biblioteca de golpes. No mouse: muda de cor. |
+| **Lumi** (nudibrânquio que brilha) | Assistente local | Botão do chat e avatar das respostas. No mouse: gira, brilha e diz que é a assistente local. |
+
+O laudo PDF também traz a turma: o recado do Tico depois do veredito, o Doutor Siba no quadro "O que preocupa", a Concha em "O que está ok" e a Lumi em "O que fazer agora". As imagens ficam em `assets/personagens/` (WebP, entram no modo offline) e os estilos em `assets/personagens.css`.
 
 ## Precisão medida
 A cada envio ao GitHub, a automação `Verificar precisão e segurança` roda os testes e falha se a precisão cair, se algum arquivo de `vendor/` for alterado ou se a página voltar a carregar algo de fora. Todo dia 3, outra automação atualiza as listas públicas (PSL, Tranco, Unicode) e publica se os testes passarem.

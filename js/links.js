@@ -95,9 +95,25 @@
     </svg>`;
   }
 
+  // Doutor Siba, o especialista em disfarces, comenta o resultado ao lado do formulário
+  const SIBA = {
+    ok: ["Doutor Siba conferiu", "Sem máscara: não achei nenhum disfarce nesse endereço."],
+    warn: ["Doutor Siba desconfiou", "Tem algo estranho nesse endereço. Na dúvida, digite o site oficial."],
+    bad: ["Doutor Siba desmascarou", "Disfarce detectado! Esse endereço finge ser quem não é."]
+  };
+  function siba(res) {
+    const box = $("siba-react"); if (!box) return;
+    if (!res) { box.classList.add("hidden"); return; }
+    const m = res.level.id === "low" ? "ok" : res.level.id === "med" ? "warn" : "bad";
+    box.className = "panel card-oceano mascot-react " + m;
+    $("siba-react-img").src = "assets/personagens/" + (m === "ok" ? "siba-feliz" : "siba-alerta") + ".webp";
+    $("siba-react-title").textContent = SIBA[m][0]; $("siba-react-msg").textContent = SIBA[m][1];
+  }
+
   function render(res) {
     const out = $("ld-out");
-    if (!res) { out.innerHTML = `<div class="ld-empty"><img src="assets/oceano/escudo.svg" alt="" /><b>Cole um link para conferir.</b><br>Nada é aberto, nada é enviado.</div>`; return; }
+    siba(res && !res.error ? res : null);
+    if (!res) { out.innerHTML = `<div class="ld-empty"><div class="ld-hero"><span class="mascot mascot-siba"><img src="assets/personagens/siba-feliz.webp" alt="Doutor Siba, especialista em disfarces" /></span><div class="say-bubble ok">Todo link usa uma máscara. Vamos tirá-la?</div></div><b>Cole um link para conferir.</b><br>Nada é aberto, nada é enviado.</div>`; return; }
     if (res.error) { out.innerHTML = `<div class="alert err">${esc(res.error)}</div>`; return; }
     const c = `var(--${res.level.id === "low" ? "low" : res.level.id === "med" ? "med" : res.level.id === "high" ? "high" : "extreme"})`;
     const group = (title, list) => !list.length ? "" : `<div class="sub-h">${title} (${list.length})</div><ul class="ld-list">${list.map(i => `
