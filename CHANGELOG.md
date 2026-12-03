@@ -1,5 +1,10 @@
 # Mudanças do ISCA
 
+## 03/12/2026 — Ícone do app e botão de enviar arquivo
+
+- **Ícone do app instalado:** os arquivos do ícone ganharam nome novo (`isca-app-*.png`). O nome antigo era o mesmo do ícone anterior, e por isso o Windows ainda mostrava o "J" azul ao fixar o app na barra de tarefas.
+- **Enviar arquivo:** a área de arrastar usa agora um botão 3D azul com seta (`assets/personagens/enviar.webp`, fundo recortado), que flutua de leve e cresce ao passar o mouse ou arrastar um arquivo.
+
 ## 03/12/2026 — Ajustes visuais no início
 
 - **Passo a passo** volta ao amarelo (botão, destaque e balão), para se destacar do resto do menu.

@@ -198,9 +198,9 @@
 .mascot-tico img { filter: drop-shadow(0 14px 18px rgba(0, 12, 40, .45)) saturate(1.05); }
 
 /* Ícone de enviar arquivo: selo redondo com seta de upload */
-.dz-icon { width: 68px; height: 68px; border-radius: 50%; margin: 0 auto 14px; color: #fff !important;
-  background: radial-gradient(circle at 35% 30%, #5fe0ff, #087ff5 70%); box-shadow: 0 10px 24px -8px rgba(8, 127, 245, .8), inset 0 1px 0 rgba(255, 255, 255, .4); }
-.dz-icon svg { width: 32px !important; height: 32px !important; stroke-width: 2.2; color: #fff !important; }
-.dz-icon svg path, .dz-icon svg polyline, .dz-icon svg line { color: #fff !important; }
-.dropzone:hover .dz-icon, .dropzone.drag .dz-icon { transform: translateY(-3px); }
-.dz-icon { transition: transform .2s ease; }
+.dz-icon { width: 84px; height: 84px; margin: 0 auto 10px; display: block; transition: transform .25s ease, filter .25s ease;
+  filter: drop-shadow(0 10px 16px rgba(0,12,40,.5)); animation: m-dz-float 3.2s ease-in-out infinite; }
+.dz-icon img { width: 100%; height: 100%; display: block; }
+.dropzone:hover .dz-icon, .dropzone.drag .dz-icon { transform: translateY(-5px) scale(1.06); filter: drop-shadow(0 14px 20px rgba(8,127,245,.55)); }
+@keyframes m-dz-float { 50% { translate: 0 -4px; } }
+@media (prefers-reduced-motion: reduce) { .dz-icon { animation: none; } }
