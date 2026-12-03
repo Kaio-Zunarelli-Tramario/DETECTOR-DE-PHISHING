@@ -159,12 +159,9 @@
 .menu-help b { color: var(--text-strong); font-weight: 700; }
 
 /* ------------------------------------------------------------ Passo a passo (a Concha guia pela tela) */
-.nav-tour { color: #ffd27a !important; }
-.nav-tour svg.i { color: #ffd27a; }
-[data-theme="light"] .nav-tour, [data-theme="light"] .nav-tour svg.i { color: #b5650a !important; }
 .tour { position: fixed; inset: 0; z-index: 200; pointer-events: none; }
 .tour-spot { position: fixed; border-radius: 16px; pointer-events: none; opacity: 0;
-  box-shadow: 0 0 0 3px #ffd27a, 0 0 0 9999px rgba(2, 14, 38, .62), 0 0 30px 6px rgba(255, 210, 122, .55);
+  box-shadow: 0 0 0 3px #45d9ff, 0 0 0 9999px rgba(2, 14, 38, .62), 0 0 30px 6px rgba(69, 217, 255, .5);
   transition: left .9s cubic-bezier(.4, 0, .2, 1), top .9s cubic-bezier(.4, 0, .2, 1), width .9s cubic-bezier(.4, 0, .2, 1), height .9s cubic-bezier(.4, 0, .2, 1), opacity .3s; }
 .tour-crab { position: fixed; left: 0; top: 0; z-index: 2; transition: transform .95s cubic-bezier(.45, 0, .25, 1); pointer-events: none; }
 .tour-crab .mascot { width: 100%; animation: none; }
@@ -174,12 +171,12 @@
 @keyframes tour-walk { from { transform: translateY(0) rotate(-4deg); } to { transform: translateY(-5px) rotate(4deg); } }
 .tour-crab:not(.walking) .mascot { animation: m-walk-idle 6s ease-in-out infinite; }
 .tour-bubble { position: fixed; left: 0; top: 0; width: 340px; z-index: 3; pointer-events: auto; background: rgba(250, 253, 255, .98); color: #05244f;
-  border: 3px solid #ffd27a; border-radius: 18px; padding: 14px 16px 12px; box-shadow: 0 18px 40px rgba(0, 12, 40, .5);
+  border: 3px solid #45d9ff; border-radius: 18px; padding: 14px 16px 12px; box-shadow: 0 18px 40px rgba(0, 12, 40, .5);
   transition: transform .95s cubic-bezier(.45, 0, .25, 1); font-family: "Inter", system-ui, sans-serif; }
 .tour-bubble::before { content: ""; position: absolute; top: 50%; margin-top: -9px; width: 16px; height: 16px; background: inherit; border: inherit; transform: rotate(45deg); }
 .tour-bubble.from-left::before { left: -10px; border-top: 0; border-right: 0; }
 .tour-bubble.from-right::before { right: -10px; border-bottom: 0; border-left: 0; }
-.tour-title { display: block; font-size: 16px; color: #8a4b00; margin-bottom: 4px; }
+.tour-title { display: block; font-size: 16px; color: #064a91; margin-bottom: 4px; }
 .tour-text { margin: 0 0 12px; font-size: 14.5px; line-height: 1.5; font-weight: 500; }
 .tour-foot { display: flex; align-items: center; gap: 6px; }
 .tour-count { margin-right: auto; font-size: 12px; font-weight: 700; color: #5f7ea3; }

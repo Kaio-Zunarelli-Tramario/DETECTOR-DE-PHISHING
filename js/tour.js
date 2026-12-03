@@ -80,21 +80,28 @@
     bubble.style.transform = `translate(${bx}px, ${by}px)`;
   }
 
+  let showT;
   function show(n) {
     if (n < 0 || n >= STEPS.length) return;
     i = n; const st = STEPS[i];
     go(st.view);
-    root.querySelector(".tour-title").textContent = st.title;
-    root.querySelector(".tour-text").textContent = st.text;
-    root.querySelector(".tour-count").textContent = (i + 1) + " de " + STEPS.length;
-    root.querySelector('[data-t="prev"]').disabled = i === 0;
-    root.querySelector('[data-t="next"]').textContent = i === STEPS.length - 1 ? "Concluir" : "Próximo";
     const el = st.sel && $(st.sel);
+    let wait = 0;
     if (el) {
       const r = el.getBoundingClientRect();
-      if (r.top < 70 || r.bottom > innerHeight - 140) el.scrollIntoView({ block: "center", behavior: reduce() ? "auto" : "smooth" });
-    } else scrollTo({ top: 0, behavior: reduce() ? "auto" : "smooth" });
-    setTimeout(place, el ? 380 : 60);
+      if (r.top < 70 || r.bottom > innerHeight - 140) { el.scrollIntoView({ block: "center", behavior: reduce() ? "auto" : "smooth" }); wait = reduce() ? 0 : 380; }
+    } else if (scrollY > 0) { scrollTo({ top: 0, behavior: reduce() ? "auto" : "smooth" }); wait = reduce() ? 0 : 380; }
+    // o texto troca no mesmo instante em que a Concha começa a andar até o novo ponto
+    clearTimeout(showT);
+    showT = setTimeout(() => requestAnimationFrame(() => {
+      if (!root) return;
+      root.querySelector(".tour-title").textContent = st.title;
+      root.querySelector(".tour-text").textContent = st.text;
+      root.querySelector(".tour-count").textContent = (i + 1) + " de " + STEPS.length;
+      root.querySelector('[data-t="prev"]').disabled = i === 0;
+      root.querySelector('[data-t="next"]').textContent = i === STEPS.length - 1 ? "Concluir" : "Próximo";
+      place();
+    }), wait);
     root.querySelector('[data-t="next"]').focus({ preventScroll: true });
   }
 
