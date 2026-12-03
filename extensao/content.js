@@ -91,6 +91,10 @@
     ul { margin: 0; padding-left: 18px; } li { margin: 3px 0; }
     code { font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; background: rgba(255,255,255,.06); padding: 1px 5px; border-radius: 5px; word-break: break-all; }
     .ok { color: #22d39a; }
+    .dm { margin-top: 4px; font-family: ui-monospace, Consolas, monospace; font-size: 13px; word-break: break-all; }
+    mark.sw { background: #ff3d6e; color: #fff; font-weight: 700; border-radius: 3px; padding: 0 2px; }
+    mark.ex { background: rgba(251,191,36,.22); color: #fbbf24; border-radius: 3px; padding: 0 2px; }
+    .of { color: #7487a8; font-size: 11.5px; }
     .row { display: flex; gap: 8px; margin-top: 14px; }
     button.b { flex: 1; padding: 8px; border-radius: 10px; border: 1px solid #1d3354; background: #0d1a2e; color: #dbe6f8; cursor: pointer; font-size: 12.5px; }
     button.b:hover { border-color: #1688ff; }
@@ -124,7 +128,9 @@
     } else {
       const c = COLORS[r.level.id];
       const sigs = r.signals.slice(0, 6).map(s => `<li>${esc(s.label)}${s.matches[0] ? ` — <code>${esc(String(s.matches[0]).slice(0, 60))}</code>` : ""}</li>`).join("");
-      const bad = r.urls.filter(u => u.flags.length && !u.official).slice(0, 4).map(u => `<li><code>${esc(u.defanged.slice(0, 80))}</code><br>${esc(u.flags.slice().sort((a, b) => b.pts - a.pts)[0].label)}</li>`).join("");
+      const mk = m => !m ? "" : `<div class="dm">${m.parts.map(x => x.k === "ok" || x.k === "plain" ? esc(x.t) : x.k === "miss" ? `<mark class="sw">‸</mark>` : `<mark class="${x.k === "swap" || x.k === "real" ? "sw" : "ex"}" title="${esc(x.hint || "")}">${esc(x.t)}</mark>`).join("")} <span class="of">≠ ${esc(m.official)}</span></div>${m.notes.length ? `<div class="of">${esc(m.notes.slice(0, 2).join(" · "))}</div>` : ""}`;
+      const bad = r.urls.filter(u => u.flags.length && !u.official).slice(0, 4).map(u => `<li><code>${esc(u.defanged.slice(0, 80))}</code>${mk(u.marks)}<br>${esc(u.flags.slice().sort((a, b) => b.pts - a.pts)[0].label)}</li>`).join("");
+      const sMk = r.sender && r.sender.marks ? `<h4>Remetente</h4>${mk(r.sender.marks)}` : "";
       const fact = r.facts && r.facts[0] ? `<h4>Oficialmente</h4><p>${esc(r.facts[0].facts[0])}</p>` : "";
       p.style.setProperty("--c", c);
       p.innerHTML = `
@@ -132,6 +138,7 @@
         <div class="hl">${esc(r.headline)}</div>
         ${sigs ? `<h4>O que pesou</h4><ul>${sigs}</ul>` : `<p class="ok">Nenhum sinal suspeito nas regras.</p>`}
         ${r.trust && r.trust.length ? `<h4>A favor</h4><ul>${r.trust.map(t => `<li class="ok">${esc(t)}</li>`).join("")}</ul>` : ""}
+        ${sMk}
         ${bad ? `<h4>Links perigosos (destino real)</h4><ul>${bad}</ul>` : ""}
         ${fact}
         <div class="row"><button class="b" id="again">Analisar de novo</button><button class="b" id="sel">Analisar texto selecionado</button></div>

@@ -45,7 +45,7 @@
     const b = e.target.closest("[data-view]"); if (!b) return;
     document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("active", x === b));
     document.querySelectorAll(".view").forEach(v => v.classList.toggle("hidden", v.id !== "view-" + b.dataset.view));
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
   });
   $("btn-privacy").addEventListener("click", () => $("privacy-modal").classList.remove("hidden"));
   $("privacy-modal").addEventListener("click", e => { if (e.target.id === "privacy-modal" || e.target.closest("[data-close]")) $("privacy-modal").classList.add("hidden"); });
@@ -168,6 +168,13 @@
     }).join("") : `<li class="ok-box"><i data-lucide="check-circle-2" class="i"></i>Nenhum padrão suspeito específico nas regras heurísticas.</li>`;
     if (r.trust && r.trust.length) $("signals").innerHTML += r.trust.map(t => `<li class="sig trust"><span class="sev" style="--c:var(--low)">A FAVOR</span><div><div class="t">${esc(t)}</div></div><span class="pts">−</span></li>`).join("");
 
+    // Domínio com as letras trocadas destacadas
+    const marksHtml = mk => !mk ? "" : `<div class="dmarks" role="note">
+        <div class="dm-line mono" aria-label="Domínio analisado">${mk.parts.map(p => p.k === "miss" ? `<mark class="dm miss" title="${esc(p.hint)}">‸</mark>` : p.k === "ok" || p.k === "plain" ? esc(p.t) : `<mark class="dm ${p.k}" title="${esc(p.hint || "")}">${esc(p.t)}</mark>`).join("")}</div>
+        <div class="dm-ref">oficial: <span class="mono">${esc(mk.official)}</span></div>
+        ${mk.notes.length ? `<ul class="dm-notes">${mk.notes.slice(0, 4).map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
+      </div>`;
+
     // Remetente
     const s = r.sender;
     const tag = (t, cls) => `<span class="tag ${cls}">${esc(t)}</span>`;
@@ -177,6 +184,7 @@
       <dt>Nome exibido</dt><dd>${esc(s.display || "—")}</dd>
       <dt>E-mail</dt><dd class="mono">${esc(s.email || "não identificado")}</dd>
       <dt>Domínio real</dt><dd class="mono">${esc(s.reg || "—")} ${s.lookalike ? tag("imita " + s.lookalike.official, "bad") : s.provider.free ? tag("gratuito/pessoal", "warn") : s.provider.brand ? tag("oficial", "good") : ""}</dd>
+      ${s.marks ? `<dd class="dm-full">${marksHtml(s.marks)}</dd>` : ""}
       <dt>Provedor</dt><dd>${esc(s.provider.name)}</dd>
       <dt>Reputação</dt><dd>${s.rank ? `entre os ${s.rank <= 1000 ? "1.000" : "10.000"} domínios mais acessados ${tag("Tranco #" + s.rank.toLocaleString("pt-BR"), "good")}` : s.reg ? `<span class="faint">fora do top 10 mil (normal para empresas pequenas; golpes quase sempre estão aqui)</span>` : "—"}</dd>
       <dt>Marcas citadas</dt><dd>${r.brandsMentioned.length ? esc(r.brandsMentioned.join(", ")) : "—"}${r.impersonated.length ? " " + tag("domínio não confere", "bad") : ""}</dd>
@@ -189,6 +197,7 @@
     $("links").innerHTML = r.urls.length ? r.urls.slice(0, 12).map(u => `
       <div class="link-item">
         <div class="host">${esc(u.display || u.host || "inválido")} ${u.official ? tag("domínio oficial conhecido", "good") : u.rank ? tag("site popular (Tranco #" + u.rank.toLocaleString("pt-BR") + ")", "") : ""}</div>
+        ${marksHtml(u.marks)}
         <div class="raw">${esc(u.defanged)}</div>
         <div class="flags">${u.flags.length ? u.flags.map(f => `<span class="flag" style="--c:${(SEVC[f.sev] || SEVC.low)[1]}">${esc(f.label)}</span>`).join("") : `<span class="faint">Sem alertas extras na URL</span>`}</div>
       </div>`).join("") : `<p class="faint" style="margin:0">Nenhum link encontrado. ${r.signals.some(x => x.id === "callback") ? "Golpes sem link costumam pedir para você ligar (callback)." : ""}</p>`;

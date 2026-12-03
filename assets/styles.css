@@ -62,9 +62,11 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; }
+html { background: var(--bg); }
 body {
   font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   background: var(--bg);
+  background-attachment: fixed;
   color: var(--text);
   font-size: 14px;
   line-height: 1.5;
@@ -89,8 +91,7 @@ svg.i { width: 16px; height: 16px; flex-shrink: 0; }
 /* ---------------------------- Topbar ---------------------------- */
 .topbar {
   position: sticky; top: 0; z-index: 40;
-  backdrop-filter: blur(14px);
-  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  background: var(--bg);
   border-bottom: 1px solid var(--border);
 }
 .topbar-inner {
@@ -135,8 +136,10 @@ main { position: relative; z-index: 1; max-width: 1440px; margin: 0 auto; paddin
 .layout { display: grid; grid-template-columns: minmax(360px, 458px) 1fr; gap: 22px; align-items: start; }
 @media (max-width: 1020px) { .layout { grid-template-columns: 1fr; } }
 .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.input-col { position: sticky; top: 96px; }
-@media (max-width: 1020px) { .input-col { position: static; } }
+.input-col { position: sticky; top: 96px; max-height: calc(100vh - 110px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-bottom: 4px; }
+/* Botão de escanear sempre visível no fim da coluna, mesmo com os cabeçalhos abertos */
+.input-col .scan { position: sticky; bottom: 10px; z-index: 5; box-shadow: 0 10px 28px -6px rgba(0,0,0,.55), 0 0 0 6px var(--surface); }
+@media (max-width: 1020px) { .input-col { position: static; max-height: none; overflow: visible; } }
 
 .panel {
   background: color-mix(in srgb, var(--surface) 88%, transparent); border: 1px solid var(--border); border-radius: 12px;
@@ -423,8 +426,8 @@ mark.md { background: var(--mark-md); box-shadow: inset 0 -2px 0 var(--med); }
 .msg .src { font-size: 10.5px; color: var(--faint); margin-top: 6px; }
 .typing span { display: inline-block; width: 6px; height: 6px; margin: 0 2px; border-radius: 50%; background: var(--muted); animation: blink 1s infinite; }
 .typing span:nth-child(2) { animation-delay: .2s; } .typing span:nth-child(3) { animation-delay: .4s; }
-.chat-sugs { padding: 8px 12px 0; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
-.chat-sugs .chip { white-space: nowrap; }
+.chat-sugs { padding: 8px 12px 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.chat-sugs .chip { white-space: normal; text-align: left; max-width: 100%; }
 .chat-input { display: flex; gap: 8px; padding: 10px 12px 12px; }
 .chat-input .input { flex: 1; }
 .chat-foot { font-size: 10.5px; color: var(--faint); padding: 0 14px 10px; display: flex; justify-content: space-between; gap: 8px; align-items: center; }
@@ -504,3 +507,21 @@ mark.md { background: var(--mark-md); box-shadow: inset 0 -2px 0 var(--med); }
 }
 @media (max-width: 760px) { .empty { min-height: 300px !important; } }
 @media (max-width: 420px) { .panel { padding: 14px; } .gauge-val { font-size: 40px; } }
+
+/* Letras trocadas no domínio (homóglifos / typosquatting) */
+.dmarks { margin: 8px 0 6px; padding: 10px 12px; border-radius: 10px; border: 1px dashed rgba(255, 61, 110, .45); background: rgba(255, 61, 110, .06); font-size: 12.5px; }
+.dm-line { font-size: 15px; letter-spacing: .02em; word-break: break-all; color: var(--text); }
+.dm { color: inherit; padding: 0 2px; border-radius: 4px; cursor: help; }
+.dm.swap { background: #ff3d6e; color: #fff; font-weight: 700; text-decoration: underline wavy rgba(255,255,255,.7); text-underline-offset: 3px; }
+.dm.extra { background: rgba(251, 191, 36, .22); color: #fbbf24; outline: 1px dashed #fbbf24; }
+.dm.miss { background: none; color: #ff3d6e; font-weight: 700; padding: 0; }
+.dm.bait { background: rgba(251, 191, 36, .16); color: #fbbf24; text-decoration: line-through; }
+.dm.real { background: rgba(255, 61, 110, .18); color: #ff6b8e; font-weight: 700; }
+.dm-ref { margin-top: 4px; color: var(--muted); }
+.dm-ref .mono { color: #22d39a; }
+.dm-notes { margin: 6px 0 0; padding-left: 18px; color: var(--muted); }
+.dm-notes li { margin: 2px 0; }
+[data-theme="light"] .dm.extra, [data-theme="light"] .dm.bait { color: #9a6400; }
+[data-theme="light"] .dm-ref .mono { color: #0b8a63; }
+.dm-full { grid-column: 1 / -1; margin: 0; }
+.dm-full .dmarks { margin-top: 2px; }

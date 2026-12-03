@@ -291,7 +291,7 @@
         if (bl.length < 4) continue;
         if (label !== bl) {
           const hg = deHomoglyph(label);
-          if (hg === bl || (bl.length >= 5 && levenshtein(label, bl) === 1) || (bl.length >= 8 && levenshtein(label, bl) === 2) || (hg !== label && levenshtein(hg, bl) <= 1 && bl.length >= 5)) {
+          if (hg === bl || (/[1l]/.test(label) && hg.replace(/l/g, "i") === bl.replace(/l/g, "i")) || (bl.length >= 5 && levenshtein(label, bl) === 1) || (bl.length >= 8 && levenshtein(label, bl) === 2) || (hg !== label && levenshtein(hg, bl) <= 1 && bl.length >= 5)) {
             return { brand, official: d, reason: `“${reg}” imita “${d}” (letras trocadas/parecidas)` };
           }
           const parts = label.split("-").filter(x => x.length >= 4 && x !== label);
@@ -319,6 +319,72 @@
       }
     }
     return null;
+  }
+
+  // Mostra, letra por letra, onde o domínio falso difere do oficial
+  // (ex.: "0" no lugar de "o", "rn" no lugar de "m", letra cirílica, palavra extra)
+  const HG1 = { "0": "o", "1": "l", "3": "e", "5": "s", "4": "a", "7": "t", "8": "b", "$": "s", "i": "l", "l": "i" };
+  const HG2 = { rn: "m", vv: "w", cl: "d" };
+  const show = c => /\s/.test(c) ? "·" : c;
+  function domainMarks(host, lk) {
+    if (!host || !lk) return null;
+    const uniHost = unicodeHost(host);
+    const ulabels = uniHost.split("."), alabels = host.split(".");
+    const regN = registeredDomain(host).split(".").length;
+    const ref = String(lk.official || "").split(".")[0].toLowerCase();
+    const li = Math.max(0, ulabels.length - regN);
+    const sub = ulabels.slice(0, li).join("."), lab = ulabels[li] || "", suf = ulabels.slice(li + 1).join(".");
+    const parts = [];
+    const push = (t, k, hint) => { const l = parts[parts.length - 1]; if (l && l.k === k && !hint && !l.hint) l.t += t; else parts.push({ t, k, hint }); };
+    if (sub) {
+      const subBrand = ref && new RegExp(`(^|[.-])${ref}([.-]|$)`).test(sub.toLowerCase());
+      parts.push({ t: sub + ".", k: subBrand ? "bait" : "plain", hint: subBrand ? `“${ref}” aqui é só um rótulo: quem manda é o domínio depois dele` : "" });
+      if (subBrand) {
+        parts.push({ t: lab + (suf ? "." + suf : ""), k: "real", hint: `o dono real do link é ${lab}${suf ? "." + suf : ""}` });
+        return { parts, notes: parts.filter(p => p.hint).map(p => p.hint), official: lk.official, swaps: 0 };
+      }
+    }
+    const a = Array.from(lab.toLowerCase()), b = Array.from(ref);
+    const n = a.length, m = b.length;
+    let swaps = 0;
+    if (ref && n && n <= 60) {
+      // alinhamento com custo baixo para trocas "parecidas"
+      const INF = 1e9, D = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(INF)), P = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(null));
+      D[0][0] = 0;
+      for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) {
+        const d = D[i][j]; if (d >= INF) continue;
+        const rel = (ii, jj, c, op) => { if (c + d < D[ii][jj]) { D[ii][jj] = c + d; P[ii][jj] = [i, j, op]; } };
+        if (i < n && j < m) {
+          const x = a[i], y = b[j];
+          if (x === y) rel(i + 1, j + 1, 0, "ok");
+          else if (HG1[x] === y || (x === "1" && y === "i") || (x.charCodeAt(0) > 127 && skeleton(x) === y)) rel(i + 1, j + 1, 0.2, "swap");
+          else rel(i + 1, j + 1, 1, "sub");
+        }
+        if (i + 1 < n && j < m && HG2[a[i] + a[i + 1]] === b[j]) rel(i + 2, j + 1, 0.2, "swap2");
+        if (i < n) rel(i + 1, j, j === 0 || j === m ? 0.4 : a[i] === "-" ? 0.6 : 0.9, "extra");
+        if (j < m) rel(i, j + 1, 1, "miss");
+      }
+      const ops = [];
+      for (let i = n, j = m; i || j;) { const p = P[i][j]; if (!p) break; ops.push([p[0], p[1], p[2], i, j]); i = p[0]; j = p[1]; }
+      ops.reverse();
+      const total = D[n][m];
+      // só vale a pena marcar se o domínio realmente se parece com o oficial
+      if (total < INF && ops.filter(o => o[2] === "ok").length >= Math.ceil(m * 0.6)) {
+        for (const [i, j, op, i2] of ops) {
+          const t = Array.from(lab).slice(i, i2).join("");
+          if (op === "ok") push(t, "ok");
+          else if (op === "swap" || op === "swap2") { swaps++; push(t, "swap", nonAscii(t) ? `“${t}” é uma letra de outro alfabeto que imita “${b[j]}”` : `“${t}” no lugar de “${b[j]}”`); }
+          else if (op === "sub") { swaps++; push(t, "swap", `“${show(t)}” no lugar de “${b[j]}”`); }
+          else if (op === "extra") push(t, "extra");
+          else if (op === "miss") parts.push({ t: "", k: "miss", hint: `falta o “${b[j]}”` });
+        }
+        parts.forEach(p => { if (p.k === "extra" && !p.hint) p.hint = p.t.length > 2 ? `“${p.t.replace(/^-|-$/g, "")}” foi colado ao nome da marca` : `“${p.t}” a mais`; });
+      } else parts.push({ t: lab, k: "plain" });
+    } else parts.push({ t: lab, k: "plain" });
+    if (suf) parts.push({ t: "." + suf, k: "plain" });
+    const notes = parts.filter(p => p.hint).map(p => p.hint);
+    if (nonAscii(uniHost) && uniHost !== host) notes.push(`por baixo, o endereço real é ${alabels.join(".")}`);
+    return { parts, notes: [...new Set(notes)], official: lk.official, swaps };
   }
 
   /* ----------------------------- URLs -------------------------------- */
@@ -388,7 +454,7 @@
 
     const score = flags.reduce((s, f) => s + f.pts, 0);
     const rank = host ? topRank(reg) : 0;
-    return { url: raw, host, display: host ? unicodeHost(host) : "", reg, protocol, flags, score, defanged: defang(raw), lookalike: lk, fromQr: !!fromQr, official: host ? isKnownOfficial(host) : false, rank, freeHosting: fh };
+    return { url: raw, host, display: host ? unicodeHost(host) : "", reg, protocol, flags, score, defanged: defang(raw), lookalike: lk, marks: domainMarks(host, lk), fromQr: !!fromQr, official: host ? isKnownOfficial(host) : false, rank, freeHosting: fh };
   }
 
   /* --------------------------- Cabeçalhos ---------------------------- */
@@ -556,7 +622,7 @@
     const provider = senderProvider(senderReg);
     const senderLook = senderDomain ? lookalike(senderDomain) : null;
     const foldDisplay = fold(addr.display || "");
-    const senderInfo = { raw: sender || fromHeader, display: addr.display, email: senderEmail, domain: senderDomain, reg: senderReg, provider, lookalike: senderLook, notes: [], rank: senderReg ? topRank(senderReg) : 0 };
+    const senderInfo = { raw: sender || fromHeader, display: addr.display, email: senderEmail, domain: senderDomain, reg: senderReg, provider, lookalike: senderLook, marks: domainMarks(senderDomain, senderLook), notes: [], rank: senderReg ? topRank(senderReg) : 0 };
 
     if ((sender || fromHeader) && !senderEmail) {
       addSignal({ id: "sender_invalid", label: "Remetente sem endereço de e-mail válido", pts: 10, sev: "med", types: ["domain_spoofing"], matches: [sender] });
@@ -781,7 +847,7 @@
 
   /* ------------------------ Recomendações ---------------------------- */
   const REPORT_STEPS = {
-    gmail: ["No computador: abra o e-mail, clique nos três pontos (⋮) ao lado de “Responder” e escolha “Denunciar phishing”.", "No app do Gmail: abra o e-mail, toque nos três pontos (⋮) no topo e escolha “Denunciar spam”.", "Não use “Cancelar inscrição” em e-mail suspeito — isso confirma ao golpista que seu endereço está ativo."],
+    gmail: ["No computador: abra o e-mail, clique no botão “Mais” (três pontinhos) ao lado de “Responder” e escolha “Denunciar phishing”.", "No app do Gmail: abra o e-mail, toque no botão “Mais” (três pontinhos) no topo e escolha “Denunciar spam”.", "Não use “Cancelar inscrição” em e-mail suspeito — isso confirma ao golpista que seu endereço está ativo."],
     outlook: ["Novo Outlook / Outlook na Web: selecione a mensagem → “Denunciar” → “Denunciar phishing”.", "Outlook clássico (desktop): na faixa de opções, “Denunciar Mensagem” → “Phishing” (orientação da Microsoft).", "Outlook.com: marque a mensagem, clique na seta ao lado de “Lixo eletrônico” → “Phishing” (orientação da Microsoft).", "Microsoft 365 da empresa: avise a TI — o administrador pode enviar a amostra pelo portal de envios do Microsoft Defender."],
     yahoo: ["Abra o e-mail e clique em “Spam” na barra de ferramentas (ou “…” Mais → “Denunciar spam”).", "No app: toque em “…” (Mais) → “Denunciar spam”.", "Se o e-mail imita o próprio Yahoo, acesse sua conta digitando yahoo.com — nunca pelo link."],
     apple: ["Mail/iCloud: mova a mensagem para “Lixo eletrônico”.", "Se o e-mail imita a Apple, encaminhe-o para reportphishing@apple.com."],
@@ -871,5 +937,5 @@
     return { now, report, safe, ifClicked };
   }
 
-  K.engine = { analyze, fold, escapeHtml, extractUrls, inspectUrl, parseHeaders, parseAddress, registeredDomain, lookalike, defang, detectPlatform, LEVELS, RULES, AI_INFO, retrain };
+  K.engine = { analyze, fold, escapeHtml, extractUrls, inspectUrl, parseHeaders, parseAddress, registeredDomain, lookalike, domainMarks, defang, detectPlatform, LEVELS, RULES, AI_INFO, retrain };
 })();

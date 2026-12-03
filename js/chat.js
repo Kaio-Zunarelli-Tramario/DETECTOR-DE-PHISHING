@@ -86,7 +86,7 @@
       if (r.headers.replyTo) items.push(`Respostas iriam para <code>${esc(r.headers.replyTo)}</code>.`);
       const auth = r.headers.auth || {};
       if (r.headers.present) items.push(`Autenticação: SPF=${esc(auth.spf || "?")}, DKIM=${esc(auth.dkim || "?")}, DMARC=${esc(auth.dmarc || "?")}.`);
-      else items.push("Para mais certeza, cole os <b>cabeçalhos</b> (Gmail: ⋮ → Mostrar original) — assim confiro SPF/DKIM/DMARC.");
+      else items.push("Para mais certeza, cole os <b>cabeçalhos</b> (Gmail: botão “Mais”, os três pontinhos → Mostrar original) — assim confiro SPF/DKIM/DMARC.");
       return "<p>Sobre o remetente:</p>" + ul(items) + "<p>Lembre: o nome de exibição pode ser qualquer coisa; o que vale é o domínio depois do @ — e mesmo ele pode ser falsificado sem SPF/DKIM/DMARC.</p>";
     } },
     { id: "auth", re: [/\b(spf|dkim|dmarc|cabecalho|header|mostrar original)\b/], answer: () => "<p>São “carimbos” que provam quem enviou:</p>" + ul([
@@ -94,7 +94,7 @@
       "<b>DKIM</b>: a mensagem tem assinatura digital válida do domínio?",
       "<b>DMARC</b>: o domínio do remetente bate com o SPF/DKIM e qual a política se falhar?",
       "Se aparecer <code>fail</code> em algum deles para um e-mail que diz ser de banco/empresa, é forte sinal de falsificação.",
-      "Para ver: Gmail → ⋮ → “Mostrar original”; Outlook → … → Exibir → “Exibir detalhes da mensagem”. Cole no campo “Cabeçalhos técnicos”."]) + src("fortinet") },
+      "Para ver: Gmail → botão “Mais” (três pontinhos) → “Mostrar original”; Outlook → … → Exibir → “Exibir detalhes da mensagem”. Cole no campo “Cabeçalhos técnicos”."]) + src("fortinet") },
     { id: "verify_link", re: [/(como|onde) (verific|checar|chec|conferir|saber|testar).{0,25}(link|url|site|endereco)/], answer: () => "<p>Para verificar um link sem cair nele:</p>" + ul(E.analyze({ body: "x" }).recommendations.safe.map(esc)) + src("microsoft", "access") },
     { id: "qr", re: [/\b(qr|qrcode|qr code|codigo qr)\b/], answer: () => "<p><b>Quishing</b> é o golpe do QR Code: a imagem esconde um link que os filtros de texto não leem.</p>" + ul(["Desconfie de QR Code em e-mail — empresas raramente pedem isso.", "Se escanear, leia a URL na prévia da câmera antes de abrir.", "Nunca faça login nem pagamento a partir de um QR recebido.", "A ISCA lê QR Codes dentro dos prints e analisa o link escondido."]) + src("access") },
     { id: "mfa", re: [/(dois fatores|2fa|mfa|autenticacao|verificacao em duas|codigo (por )?sms|token|passkey)/], answer: () => "<p>Sobre códigos e verificação em duas etapas:</p>" + ul(["<b>Nunca repasse</b> um código que chegou por SMS/app — nenhum suporte legítimo pede isso.", "Se receber pedidos de aprovação que você não iniciou, <b>negue</b> e troque a senha.", "Prefira passkeys ou chaves FIDO2: elas resistem a kits que interceptam o código em tempo real (man-in-the-middle)."]) + src("access") },
