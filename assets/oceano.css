@@ -364,3 +364,22 @@ main { padding-bottom: clamp(140px, 22vh, 240px); }
   .chat-fab { font-size: 0; padding: 12px; gap: 0; bottom: 86px; right: 14px; }
   .chat-fab .ai-mark { width: 24px; height: 24px; }
 }
+
+/* =====================================================================
+   Fundo ilustrado (imagem própria, sem personagens)
+   Substitui o cenário desenhado em código: a imagem já traz luz,
+   corais, peixes e bolhas. Mantemos só algumas bolhas animadas.
+   ===================================================================== */
+.ocean { background: var(--oc-deep) url("oceano/fundo.webp") center top / cover no-repeat; }
+.ocean .rays, .ocean .reef, .ocean .school { display: none; }
+.ocean::after { background: linear-gradient(180deg, rgba(3, 27, 67, .10) 0%, rgba(3, 27, 67, 0) 30%, rgba(3, 27, 67, .25) 100%); }
+[data-theme="light"] .ocean::after { background: rgba(230, 246, 255, .25); }
+body { background: var(--oc-deep); }
+:root, [data-theme="dark"] {
+  --panel: linear-gradient(180deg, rgba(12, 86, 180, .30) 0%, rgba(4, 42, 108, .46) 100%);
+  --topbar: rgba(3, 27, 67, .55);
+}
+.panel { backdrop-filter: blur(10px) saturate(1.15); -webkit-backdrop-filter: blur(10px) saturate(1.15); }
+@media (max-width: 760px) { .ocean { background-position: 30% top; } }
+/* Celular: a barra deixa de ser fixa, mas precisa ficar acima da camada do fundo */
+@media (max-width: 760px) { .topbar { position: relative !important; z-index: 40; } }
