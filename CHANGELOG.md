@@ -1,5 +1,21 @@
 # Mudanças do ISCA
 
+## 03/12/2026 — Laudo PDF mais vivo e corais na Biblioteca
+
+- **Laudo PDF, páginas internas:** ganharam a cara da capa.
+  - Cada seção abre com uma faixa azul-escura com bolhas e o número numa bolha neon.
+  - Cada seção tem um personagem explicando num balão: o Doutor Siba (remetente e golpes parecidos), a Lumi (motor de decisão e plano), o Tico (sinais) e a Concha (checklist e aviso final).
+- **Tabelas:** Alvo analisado, Sinais encontrados, Golpes parecidos e Checklist viraram tabelas com cabeçalho e linhas alternadas.
+- **Cartões e quadros:**
+  - O motor de decisão ficou num cartão, com barras arredondadas.
+  - Os vetores de ataque viraram cartões.
+  - Os links aparecem em cartões que mostram se há alerta.
+  - O plano de ação foi dividido em quatro quadros coloridos: agora, denunciar, acessar com segurança e se você já clicou.
+- **Sinais encontrados:** mais espaço entre o nível, o título e a evidência, e os pontos na cor do nível.
+- **Paginação:** nenhum título de seção fica sozinho no pé da página.
+- **Painel final:** quando sobra espaço, o laudo termina com a turma do ISCA lembrando: "Na dúvida, não clique."
+- **Biblioteca:** as algas da janela deram lugar a corais nos cantos de baixo (galhos, leque, tubos, esponjas e uma anêmona que balança), em tons suaves para não roubar a atenção do conteúdo.
+
 ## 03/12/2026 — Janela da Biblioteca no fundo do mar
 
 - **Biblioteca de golpes, novo visual:** a janela do exemplo ficou no tema do ISCA: água em degradê com luz vindo da superfície, bolhas subindo, algas balançando e areia no fundo.

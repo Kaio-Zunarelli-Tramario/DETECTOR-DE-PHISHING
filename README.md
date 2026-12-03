@@ -24,7 +24,7 @@ Tudo (bibliotecas, fontes e o modelo de OCR) vem dentro do projeto, na pasta `ve
 - **Resumo de uma linha** no topo do resultado: o que é e o que fazer.
 - **Treino pessoal:** botões “Era golpe / Era legítimo” retreinam a IA na hora. Exporte/importe seus exemplos em ⚙ (o arquivo mascara e-mails, telefones, CPF e números).
 - **Biblioteca de golpes:** 27 tipos de ataque. Ao clicar em um, abre uma janela no tema fundo do mar com um exemplo fictício (e-mail, SMS, site, ligação…), os trechos suspeitos destacados, um personagem explicando o que aconteceu, os sinais e como se proteger.
-- **Laudo PDF** estilo “threat report” e **assistente de chat** local.
+- **Laudo PDF** estilo “threat report”, com a turma explicando cada seção em balões, e **assistente de chat** local.
 
 ## Detector de links
 

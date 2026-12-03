@@ -115,13 +115,22 @@
     alerta: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 2.8 19.5h18.4L12 3.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 10v4.2M12 16.9v.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
     escudo: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 4.5 5.6v5.6c0 4.6 3.1 8.4 7.5 10 4.4-1.6 7.5-5.4 7.5-10V5.6L12 2.8Z" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m8.8 12 2.2 2.2 4.2-4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`
   };
-  // cenário do fundo do mar (decorativo): luz da superfície, bolhas subindo, areia e algas
+  // corais em tons suaves para os cantos de baixo (o da direita é o mesmo espelhado)
+  const CORAL = `<svg class="lm-coral" viewBox="0 0 200 130" aria-hidden="true">
+      <path class="leque" d="M112 126C74 112 64 74 80 50c12-17 52-19 66-2 18 22 10 64-34 78Z"/>
+      <path class="leque-veio" d="M112 126 84 56M112 126l8-80M112 126l26-74M112 126l36-50M112 126 76 84" fill="none"/>
+      <g class="tubos"><path d="M156 128V94a7 7 0 0 1 14 0v34Z"/><path d="M172 128V82a7 7 0 0 1 14 0v46Z"/><path d="M186 128v-24a6 6 0 0 1 12 0v24Z"/></g>
+      <g class="furos"><ellipse cx="163" cy="94" rx="4.4" ry="2"/><ellipse cx="179" cy="82" rx="4.4" ry="2"/><ellipse cx="192" cy="104" rx="3.6" ry="1.7"/></g>
+      <path class="galho" d="M40 128V82M40 106c-12-9-20-20-22-40m0 0c-2-10 2-18 4-24M40 94c12-8 20-20 22-36m0 0c0-8 4-14 8-18M40 82c-2-14 0-24 4-34M18 76c-8-4-10-12-10-18M62 70c8-2 14-8 16-14" fill="none"/>
+      <path class="galho-luz" d="M40 120V86M22 66c-1-8 1-14 3-19M62 58c1-7 3-11 6-15" fill="none"/>
+      <g class="anemona"><path d="M110 126c-8-6-14-14-16-24M110 126c-4-8-6-18-5-27M110 126c0-9 2-19 6-26M110 126c4-8 9-15 15-20M110 126c6-5 12-9 19-11" fill="none"/></g>
+      <g class="bolas"><circle class="lilas" cx="10" cy="122" r="11"/><circle class="verde" cx="62" cy="123" r="9"/><circle class="pessego" cx="86" cy="124" r="7"/><circle class="lilas" cx="136" cy="123" r="9"/><circle class="pessego" cx="150" cy="126" r="5"/></g>
+      <g class="brilho"><circle cx="6" cy="117" r="3"/><circle cx="59" cy="119" r="2.4"/><circle cx="84" cy="121" r="1.8"/><circle cx="133" cy="119" r="2.4"/></g></svg>`;
+  // cenário do fundo do mar (decorativo): luz da superfície, bolhas subindo, areia e corais
   const MAR = `<div class="lm-mar" aria-hidden="true"><span class="lm-raios"></span>
     <span class="lm-bolhas">${"<i></i>".repeat(10)}</span>
-    <svg class="lm-chao" viewBox="0 0 1000 120" preserveAspectRatio="none">
-      <path class="alga a1" d="M60 120C48 92 74 76 60 50S70 18 62 0" /><path class="alga a2" d="M84 120C96 98 70 80 86 58S78 30 90 12" />
-      <path class="alga a3" d="M915 120C903 96 930 78 914 54S926 22 916 4" /><path class="alga a1" d="M944 120C956 100 932 84 946 64S936 40 948 26" />
-      <path class="areia" d="M0 98C140 84 260 108 420 96S720 80 860 94 1000 92 1000 92V120H0Z" /></svg></div>`;
+    <svg class="lm-chao" viewBox="0 0 1000 120" preserveAspectRatio="none"><path class="areia" d="M0 98C140 84 260 108 420 96S720 80 860 94 1000 92 1000 92V120H0Z" /></svg>
+    <span class="lm-corais esq">${CORAL}</span><span class="lm-corais dir">${CORAL}</span></div>`;
 
   let root, list = [], idx = 0, prevFocus = null;
   function render() {
