@@ -1,5 +1,12 @@
 # Mudanças do ISCA
 
+## 03/12/2026 — Ajustes visuais no início
+
+- **Passo a passo** volta ao amarelo (botão, destaque e balão), para se destacar do resto do menu.
+- **Tico** em resolução maior e com cores mais vivas: a imagem nova tem quase o dobro de pixels e fica nítida no quadro "Pronto para analisar".
+- Saíram as silhuetas de peixes (cardume) do canto superior do quadro de resultado.
+- **Enviar arquivo:** o ícone da área de arrastar virou uma seta de envio dentro de um círculo azul, que sobe um pouco ao passar o mouse ou arrastar um arquivo.
+
 ## 03/12/2026 — Passo a passo com a Concha e tema claro legível
 
 **Por quê:** quem abre o ISCA pela primeira vez não sabia por onde começar, o tema "Águas rasas" deixava o texto escuro em cima de quadros escuros e o "Treino pessoal" não se explicava.
