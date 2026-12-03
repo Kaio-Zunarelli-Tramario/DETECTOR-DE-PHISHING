@@ -6,11 +6,11 @@
 </defs>
 <rect width="512" height="512" rx="112" fill="url(#b)"/>
 <rect width="512" height="512" rx="112" fill="url(#gl)"/>
-<path d="M290 20V96" stroke="#8DEBFF" stroke-width="8" opacity=".8"/>
+<g transform="translate(33 18)"><path d="M290 0V96" stroke="#8DEBFF" stroke-width="8" opacity=".8"/>
 <g fill="none" stroke="url(#h)" stroke-linecap="round" stroke-linejoin="round">
 <circle cx="290" cy="122" r="26" stroke-width="20"/>
 <path d="M290 148V318A72 72 0 0 1 146 318V276" stroke-width="30"/>
 </g>
 <path d="M131 292V246L146 200L186 280L161 264V292Z" fill="url(#h)" stroke="#BDEFFF" stroke-width="3" stroke-linejoin="round"/>
-<circle cx="372" cy="200" r="12" fill="#8DEBFF" opacity=".8"/><circle cx="400" cy="156" r="8" fill="#8DEBFF" opacity=".6"/>
+</g>
 </svg>

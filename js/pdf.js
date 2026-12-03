@@ -229,8 +229,10 @@
         font(8, "bold", C.white); text(title + "  (" + list.length + ")", x + 6, y + 7.5);
         let yy = y + 15;
         list.slice(0, 7).forEach(t => {
-          doc.setFillColor(...col); doc.circle(x + 6, yy - 1.2, 2.1, "F");
-          font(mark === "OK" ? 5.2 : 6.5, "bold", C.white); text(mark, x + 6, yy - 0.1 - (mark === "OK" ? 0.1 : 0), { align: "center" });
+          // ícone centralizado na altura da 1ª linha (centro óptico de letra 8pt = base - 1mm)
+          const cyM = yy - 1.0, fs = mark === "OK" ? 5.2 : 6.5;
+          doc.setFillColor(...col); doc.circle(x + 6, cyM, 2.1, "F");
+          font(fs, "bold", C.white); text(mark, x + 6, cyM + fs * 0.3528 * 0.36, { align: "center" });
           font(8, "normal", C.text); lines(t, half - 12).forEach(l => { text(l, x + 10, yy); yy += 3.8; });
           yy += 1.2;
         });
@@ -337,12 +339,14 @@
     });
 
     /* ------------------------------ 06 CAMPANHAS ------------------------------ */
-    section("06", "Campanhas conhecidas mais parecidas");
+    section("06", "Golpes conhecidos mais parecidos com este e-mail");
     r.campaigns.forEach(c => {
       ensure(9);
-      font(9, "bold", C.cyan); text(Math.round(c.similarity * 100) + "%", M, y);
-      font(9, "bold", C.text); text(c.campaign, M + 14, y);
-      y += 4; font(7.8, "normal", C.muted); lines(c.sample, CW - 14).slice(0, 2).forEach(l => { text(l, M + 14, y); y += 3.5; });
+      // selo com a semelhança, alinhado à 1ª linha do título
+      doc.setFillColor(...C.cyan); doc.roundedRect(M, y - 4.1, 22, 5.6, 2.8, 2.8, "F");
+      font(8, "bold", C.white); text(Math.round(c.similarity * 100) + "% igual", M + 11, y - 0.2, { align: "center" });
+      font(9, "bold", C.text); text(c.campaign, M + 26, y);
+      y += 4; font(7.8, "normal", C.muted); lines("Exemplo do golpe: " + c.sample, CW - 26).slice(0, 2).forEach(l => { text(l, M + 26, y); y += 3.5; });
       y += 2;
     });
     if (r.trust && r.trust.length) {
@@ -400,6 +404,8 @@
     }
 
     /* ------------------------------ FONTES ------------------------------ */
+    // a seção 10 vai inteira para a mesma página (evita página só com o aviso)
+    ensure(14 + Object.keys(K.SOURCES).length * 5.2 + 14);
     section("10", "Base de conhecimento e aviso");
     Object.values(K.SOURCES).forEach(s => bullet(s.name + " - " + s.url, C.muted, C.cyan));
     y += 1;

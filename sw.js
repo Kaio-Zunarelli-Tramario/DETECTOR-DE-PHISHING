@@ -2,7 +2,7 @@
    Guarda os arquivos do próprio app no aparelho para abrir sem internet.
    Só armazena arquivos do ISCA (código, fontes, modelo de OCR). Nunca guarda
    e-mails, prints ou resultados de análise. */
-const VERSION = "isca-v11";
+const VERSION = "isca-v12";
 const CORE = [
   "./", "index.html", "manifest.webmanifest",
   "assets/styles.css", "assets/oceano.css", "assets/icon.svg", "assets/icon-192.png", "assets/icon-512.png",
