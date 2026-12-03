@@ -50,9 +50,12 @@
 
     // 5) Idade do domínio (exige consulta online — o ISCA não faz)
     const reg = u.reg || u.host;
-    const whois = /\.br$/.test(reg) ? `https://registro.br/tecnologia/ferramentas/whois/?search=${encodeURIComponent(reg)}` : "https://lookup.icann.org/pt";
-    add("unk", "Idade do domínio", "Domínios criados há poucos dias são típicos de golpe, mas descobrir a data exige consultar a internet, e o ISCA não envia nada para fora. Se quiser, confira você mesmo:",
-      0, `<a href="${esc(whois)}" target="_blank" rel="noopener noreferrer">consultar ${esc(reg)} (abre site externo)</a>`);
+    const br = /\.br$/.test(reg);
+    const whois = br ? `https://registro.br/tecnologia/ferramentas/whois/?search=${encodeURIComponent(reg)}` : "https://lookup.icann.org/en";
+    add("unk", "Idade do domínio", "Domínios criados há poucos dias são típicos de golpe, mas descobrir a data exige consultar a internet, e o ISCA não envia nada para fora. Se quiser, confira você mesmo"
+      + (br ? " (a consulta do registro.br já abre com o domínio preenchido)." : `: na página da ICANN, digite só ${reg} (sem “https://” e sem o resto do link) e veja a data de criação (“Created”).`)
+      + " Se a consulta disser que o domínio não existe, ele não está registrado: é um exemplo inventado ou um site de golpe que já saiu do ar.",
+      0, `<a href="${esc(whois)}" target="_blank" rel="noopener noreferrer">consultar ${esc(reg)} em ${br ? "registro.br" : "lookup.icann.org"} (abre site externo)</a>`);
 
     // 6) Checagens do motor do ISCA
     u.flags.filter(fl => !DUP.test(fl.label)).forEach(fl => add(fl.sev === "low" || fl.sev === "med" ? "warn" : "bad", fl.label, "", fl.pts));

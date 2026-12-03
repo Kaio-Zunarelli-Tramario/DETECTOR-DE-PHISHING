@@ -1,5 +1,14 @@
 # Mudanças do ISCA
 
+## 03/12/2026 — Velocímetro 3D, Concha que se esconde e bolhas vivas
+
+- **Velocímetro 3D** no resultado: a imagem nova (vidro azul com faixas verde, amarela, laranja e vermelha) recebeu um ponteiro prateado e um número de verdade. O ponteiro e a porcentagem mudam a cada análise, e a cor do número acompanha o nível de risco.
+- **Passo a passo:** a Concha sai do selo "100% Local" para explicar o site e, ao terminar, volta andando para o selo.
+- **Sobre:** ao passar o mouse, a Concha entra na concha, a casa balança e ela sai de novo (a imagem foi separada em casca e corpo).
+- **Detector de links — idade do domínio:** para domínios .br, a consulta do registro.br já abre preenchida. Para os outros, o ISCA diz exatamente o que digitar na ICANN (só o domínio, sem "https://" e sem o resto do link) e avisa que "domínio não existe" significa exemplo inventado ou golpe que já saiu do ar.
+- **Fundo:** as quatro bolhas grandes das laterais agora balançam de leve no lugar.
+- **Instalar o app:** o botão "Instalar o ISCA como app" fica sempre no menu de configurações. Se o navegador não abrir a instalação direto, ele mostra o caminho pelo menu do Edge ou do Chrome e como fixar na barra de tarefas.
+
 ## 03/12/2026 — Ícone do app e botão de enviar arquivo
 
 - **Ícone do app instalado:** os arquivos do ícone ganharam nome novo (`isca-app-*.png`). O nome antigo era o mesmo do ícone anterior, e por isso o Windows ainda mostrava o "J" azul ao fixar o app na barra de tarefas.

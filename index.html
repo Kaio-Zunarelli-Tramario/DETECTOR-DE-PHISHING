@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="vendor/fonts.css" />
   <link rel="stylesheet" href="assets/styles.css" />
   <link rel="stylesheet" href="assets/oceano.css" />
-  <link rel="stylesheet" href="assets/personagens.css?v=21" />
+  <link rel="stylesheet" href="assets/personagens.css?v=22" />
   <script src="vendor/lucide.min.js"></script>
   <script src="vendor/tesseract/tesseract.min.js"></script>
   <script src="vendor/jsQR.min.js"></script>
@@ -36,6 +36,7 @@
     <img class="school s1" src="assets/oceano/cardume.svg" alt="" />
     <img class="school s2" src="assets/oceano/cardume.svg" alt="" />
     <img class="school s3" src="assets/oceano/cardume.svg" alt="" />
+    <div class="bg-bolhas"><img src="assets/oceano/bolha0.webp" alt="" style="--x:7.087%;--y:16.578%;--s:3.23%;--d:6.5s;--dl:-1s" /><img src="assets/oceano/bolha1.webp" alt="" style="--x:11.483%;--y:36.026%;--s:2.871%;--d:7.8s;--dl:-4s" /><img src="assets/oceano/bolha2.webp" alt="" style="--x:95.903%;--y:19.235%;--s:2.99%;--d:7.2s;--dl:-2.5s" /><img src="assets/oceano/bolha3.webp" alt="" style="--x:89.294%;--y:44.952%;--s:2.871%;--d:6.1s;--dl:-5s" /></div>
     <div class="bubbles"><i style="--x:6%;--s:12px;--d:13s;--dl:-2s"></i><i style="--x:14%;--s:20px;--d:17s;--dl:-9s"></i><i style="--x:23%;--s:9px;--d:11s;--dl:-4s"></i><i style="--x:37%;--s:16px;--d:19s;--dl:-12s"></i><i style="--x:48%;--s:11px;--d:14s;--dl:-6s"></i><i style="--x:58%;--s:22px;--d:21s;--dl:-3s"></i><i style="--x:67%;--s:10px;--d:12s;--dl:-8s"></i><i style="--x:76%;--s:17px;--d:18s;--dl:-14s"></i><i style="--x:85%;--s:12px;--d:15s;--dl:-1s"></i><i style="--x:93%;--s:19px;--d:20s;--dl:-10s"></i></div>
     <img class="reef" src="assets/oceano/recife.svg" alt="" />
   </div>
@@ -191,20 +192,22 @@
             <!-- Veredito -->
             <div class="panel card-oceano verdict" id="verdict">
               <div>
-                <div class="gauge">
-                  <svg viewBox="0 0 240 132" aria-hidden="true">
-                    <path d="M 20 120 A 100 100 0 0 1 49.3 49.3" stroke="var(--low)" stroke-width="14" fill="none" stroke-linecap="butt" opacity=".9"/>
-                    <path d="M 51.2 47.6 A 100 100 0 0 1 118 20" stroke="var(--med)" stroke-width="14" fill="none" opacity=".9"/>
-                    <path d="M 122 20 A 100 100 0 0 1 188.8 47.6" stroke="var(--high)" stroke-width="14" fill="none" opacity=".9"/>
-                    <path d="M 190.7 49.3 A 100 100 0 0 1 220 120" stroke="var(--extreme)" stroke-width="14" fill="none" opacity=".9"/>
-                    <g class="needle" id="needle" style="transform: rotate(-90deg)">
-                      <line x1="120" y1="120" x2="120" y2="34" stroke="var(--text-strong)" stroke-width="3" stroke-linecap="round"/>
+                <div class="gauge gauge3d">
+                  <img class="g-img" src="assets/personagens/velocimetro.webp" alt="" width="640" height="514" />
+                  <svg viewBox="0 0 640 514" aria-hidden="true">
+                    <defs>
+                      <linearGradient id="g-prata" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#e2e9f1"/><stop offset="1" stop-color="#8e9db0"/></linearGradient>
+                      <radialGradient id="g-eixo" cx=".38" cy=".35" r=".7"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#d4dde8"/><stop offset="1" stop-color="#7d8ca0"/></radialGradient>
+                      <filter id="g-sombra" x="-20%" y="-50%" width="140%" height="200%"><feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#00163d" flood-opacity=".45"/></filter>
+                    </defs>
+                    <g class="needle" id="needle" style="transform: rotate(-186deg)" filter="url(#g-sombra)">
+                      <path d="M 360 295 L 548 302 Q 560 307 548 312 L 360 319 Z" fill="url(#g-prata)" stroke="#6f7f94" stroke-width="1"/>
                     </g>
-                    <circle cx="120" cy="120" r="7" fill="var(--surface)" stroke="var(--text-strong)" stroke-width="3"/>
+                    <circle cx="360" cy="307" r="34" fill="#8debff" opacity=".35"/>
+                    <circle cx="360" cy="307" r="24" fill="url(#g-eixo)" stroke="#7d8ca0" stroke-width="1.5" filter="url(#g-sombra)"/>
                   </svg>
-                  <div class="gauge-val"><div class="num" id="pct">0<small>%</small></div></div>
+                  <div class="g-val"><div class="num" id="pct">0<small>%</small></div><div class="g-cap">CHANCE DE PHISHING</div></div>
                 </div>
-                <div class="cap gauge-cap">CHANCE DE PHISHING</div>
               </div>
               <div class="verdict-text">
                 <span class="lv-badge" id="lv-badge"><span class="dot"></span><span id="lv-text">BAIXO</span></span>
@@ -370,7 +373,7 @@
       </div>
       <div class="team" aria-label="Conheça a turma do ISCA">
         <div class="team-card"><span class="mascot mascot-tico"><img src="assets/personagens/tico-feliz.webp" alt="" /></span><b>Tico</b><small>O guia</small><p>Curioso e animado. Recebe você e comemora quando o e-mail é seguro.</p></div>
-        <div class="team-card"><span class="mascot mascot-concha"><img src="assets/personagens/concha-feliz.webp" alt="" /></span><b>Concha</b><small>Guardiã da privacidade</small><p>Carrega a própria casa: nada do que você cola sai do seu computador.</p></div>
+        <div class="team-card"><span class="mascot mascot-concha concha-casa"><img class="corpo" src="assets/personagens/concha-corpo.webp" alt="" /><img class="casca" src="assets/personagens/concha-casca.webp" alt="" /></span><b>Concha</b><small>Guardiã da privacidade</small><p>Carrega a própria casa: nada do que você cola sai do seu computador.</p></div>
         <div class="team-card"><span class="mascot mascot-siba"><img src="assets/personagens/siba-feliz.webp" alt="" /></span><b>Doutor Siba</b><small>Especialista em disfarces</small><p>Mostra como o golpista se fantasia de banco, loja ou empresa.</p></div>
         <div class="team-card"><span class="mascot mascot-lumi"><img src="assets/personagens/lumi-feliz.webp" alt="" /></span><b>Lumi</b><small>Assistente local</small><p>Calma e paciente. Responde suas dúvidas sem julgar ninguém.</p></div>
       </div>

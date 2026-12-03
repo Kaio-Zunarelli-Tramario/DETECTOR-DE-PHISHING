@@ -51,8 +51,8 @@
   $("privacy-modal").addEventListener("click", e => { if (e.target.id === "privacy-modal" || e.target.closest("[data-close]")) $("privacy-modal").classList.add("hidden"); });
 
   let toastT;
-  K.toast = (m) => toast(m);
-  function toast(msg) { $("toast-msg").textContent = msg; $("toast").classList.remove("hidden"); clearTimeout(toastT); toastT = setTimeout(() => $("toast").classList.add("hidden"), 2600); }
+  K.toast = (m, ms) => toast(m, ms);
+  function toast(msg, ms = 2600) { $("toast-msg").textContent = msg; $("toast").classList.remove("hidden"); clearTimeout(toastT); toastT = setTimeout(() => $("toast").classList.add("hidden"), ms); }
 
   /* ------------------------------ Formulário ------------------------------ */
   function updateCount() { const n = $("body").value.length; $("char-count").textContent = n + (n === 1 ? " caractere" : " caracteres"); }
@@ -152,7 +152,7 @@
     $("verdict").style.setProperty("--lv", lc);
     $("lv-badge").style.setProperty("--lv", lc);
     $("lv-text").textContent = r.level.label;
-    $("needle").style.transform = `rotate(${-90 + r.percent * 1.8}deg)`;
+    $("needle").style.transform = `rotate(${-186 + r.percent * 1.92}deg)`; // 0% = verde, 100% = vermelho
     animateNumber($("pct"), r.percent);
     const titles = { low: "Parece seguro — nenhum sinal forte de golpe", med: "Suspeito — confirme antes de qualquer ação", high: "Alta chance de phishing", extreme: "Golpe quase certo — não interaja" };
     $("verdict-title").textContent = titles[r.level.id];

@@ -422,3 +422,12 @@ body { background: var(--oc-deep); }
 [data-theme="light"] .nav button { color: #24507e; }
 [data-theme="light"] .nav button.active { color: var(--oc-deep); }
 [data-theme="light"] .input, [data-theme="light"] .select, [data-theme="light"] textarea { background: #fff; color: var(--text-strong); }
+
+/* As 4 bolhas grandes do fundo, recortadas da imagem: balançam de leve no lugar.
+   A camada acompanha o "cover" da imagem de fundo para cada bolha ficar no ponto certo. */
+.ocean .bg-bolhas { position: absolute; top: 0; left: 50%; width: max(100vw, calc(100vh * 1672 / 941)); aspect-ratio: 1672 / 941; transform: translateX(-50%); }
+.ocean .bg-bolhas img { position: absolute; left: var(--x); top: var(--y); width: var(--s); height: auto; transform: translate(-50%, -50%);
+  animation: oc-bolha var(--d, 7s) ease-in-out infinite; animation-delay: var(--dl, 0s); }
+@keyframes oc-bolha { 0%, 100% { translate: 0 0; scale: 1; } 35% { translate: 2px -6px; scale: 1.03; } 70% { translate: -2px -3px; scale: .99; } }
+@media (max-width: 760px) { .ocean .bg-bolhas { left: 30%; transform: translateX(-30%); } }
+@media (prefers-reduced-motion: reduce) { .ocean .bg-bolhas img { animation: none; } }

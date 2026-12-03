@@ -165,7 +165,7 @@
 .tour-spot { position: fixed; border-radius: 16px; pointer-events: none; opacity: 0;
   box-shadow: 0 0 0 3px #ffd27a, 0 0 0 9999px rgba(2, 14, 38, .62), 0 0 30px 6px rgba(255, 210, 122, .55);
   transition: left .9s cubic-bezier(.4, 0, .2, 1), top .9s cubic-bezier(.4, 0, .2, 1), width .9s cubic-bezier(.4, 0, .2, 1), height .9s cubic-bezier(.4, 0, .2, 1), opacity .3s; }
-.tour-crab { position: fixed; left: 0; top: 0; z-index: 2; transition: transform .95s cubic-bezier(.45, 0, .25, 1); pointer-events: none; }
+.tour-crab { position: fixed; left: 0; top: 0; z-index: 2; transition: transform .95s cubic-bezier(.45, 0, .25, 1), width .95s cubic-bezier(.45, 0, .25, 1); pointer-events: none; }
 .tour-crab .mascot { width: 100%; animation: none; }
 .tour-crab.left .mascot img { transform: scaleX(-1); }
 /* andando: passinhos de lado, balançando a casca */
@@ -204,3 +204,38 @@
 .dropzone:hover .dz-icon, .dropzone.drag .dz-icon { transform: translateY(-5px) scale(1.06); filter: drop-shadow(0 14px 20px rgba(8,127,245,.55)); }
 @keyframes m-dz-float { 50% { translate: 0 -4px; } }
 @media (prefers-reduced-motion: reduce) { .dz-icon { animation: none; } }
+
+/* ---------- Velocímetro 3D (imagem + ponteiro e número de verdade) ---------- */
+.verdict .gauge.gauge3d { width: 330px; position: relative; container-type: inline-size; filter: drop-shadow(0 18px 24px rgba(0, 12, 40, .45)); }
+.gauge3d .g-img { display: block; width: 100%; height: auto; }
+.gauge3d svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.gauge3d .needle { transform-box: view-box; transform-origin: 360px 307px; transition: transform 1.1s cubic-bezier(.2, .9, .2, 1.08); }
+.gauge3d .g-val { position: absolute; left: 0; right: 0; top: 63.5%; text-align: center; padding-left: 2%; line-height: 1; }
+.verdict .gauge3d .g-val .num { font-family: "Segoe UI", system-ui, sans-serif; font-weight: 900; font-size: 15cqw; letter-spacing: -.01em;
+  color: var(--lv, #ff6b6b); text-shadow: 0 0 3cqw var(--lv, #ff3d6e), 0 2px 0 rgba(0, 20, 60, .35); }
+.verdict .gauge3d .g-val .num small { font-size: .62em; color: inherit; }
+.gauge3d .g-cap { margin-top: 1.6cqw; font-weight: 900; font-size: 5.3cqw; letter-spacing: .02em; color: #fff; text-shadow: 0 2px 0 rgba(0, 40, 100, .55), 0 0 10px rgba(0, 30, 80, .35); }
+@media (max-width: 760px) { .verdict .gauge.gauge3d { width: min(300px, 86vw); } }
+@media (prefers-reduced-motion: reduce) { .gauge3d .needle { transition: none; } }
+
+/* Passo a passo: a Concha sai do selo e volta para ele no fim */
+.mascot.tour-away { visibility: hidden; }
+.tour.closing .tour-spot, .tour.closing .tour-bubble { opacity: 0 !important; transition: opacity .3s ease; pointer-events: none; }
+
+/* Sobre: a Concha entra na concha e depois sai (duas camadas: corpo atrás, casca na frente) */
+.team-card .concha-casa { display: block; position: relative; width: 165px; margin: 0 auto; }
+.team-card .concha-casa img { height: 130px; width: 165px; }
+.team-card .concha-casa .corpo { position: absolute; left: 0; top: 0; transform-origin: 62% 72%; }
+.team-card .concha-casa .casca { position: relative; transform-origin: 40% 90%; }
+.team-card:hover .mascot-concha.concha-casa img.corpo { animation: m-concha-entra 2.2s ease-in-out 1 both; }
+.team-card:hover .mascot-concha.concha-casa img.casca { animation: m-concha-casa 2.2s ease-in-out 1 both; }
+@keyframes m-concha-entra {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  28%, 64% { transform: translate(-30%, 4%) scale(.55); }
+  82% { transform: translate(3%, -2%) scale(1.04); }
+}
+@keyframes m-concha-casa {
+  0%, 30%, 64%, 100% { transform: rotate(0); }
+  38% { transform: rotate(-5deg); } 46% { transform: rotate(4deg); } 54% { transform: rotate(-3deg); }
+}
+@media (prefers-reduced-motion: reduce) { .team-card:hover .concha-casa img { animation: none !important; } }

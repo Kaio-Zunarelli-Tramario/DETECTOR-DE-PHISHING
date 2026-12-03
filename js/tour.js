@@ -111,18 +111,32 @@
     const m = $("#settings-menu"); if (m) m.classList.add("hidden");
     const cp = $("#chat-panel"); if (cp && !cp.classList.contains("hidden")) $("#chat-close").click();
     build(); lastX = null;
-    // a Concha sai do botão "Passo a passo" e anda até o primeiro ponto
-    const tb = $("#btn-tour"); if (tb) { const r = tb.getBoundingClientRect(); crab.style.transition = "none"; crab.style.width = "120px"; crab.style.transform = `translate(${Math.min(r.left, innerWidth - 130)}px, ${r.bottom}px)`; lastX = r.left; void crab.offsetWidth; crab.style.transition = ""; }
+    // a Concha sai do selo "100% Local" (onde ela mora) e anda até o primeiro ponto
+    const home = $("#concha-pill");
+    if (home) { const r = home.getBoundingClientRect(); crab.style.transition = "none"; crab.style.width = r.width + "px"; crab.style.transform = `translate(${r.left}px, ${r.top}px)`; lastX = r.left; void crab.offsetWidth; crab.style.transition = ""; home.closest(".mascot").classList.add("tour-away"); }
     document.addEventListener("keydown", onKey); addEventListener("resize", place); addEventListener("scroll", place, { passive: true });
     show(0);
   }
+  let closing = false;
   function close() {
-    if (!root) return;
+    if (!root || closing) return;
+    closing = true; clearTimeout(showT);
     document.removeEventListener("keydown", onKey); removeEventListener("resize", place); removeEventListener("scroll", place);
-    root.remove(); root = null; go("analyze"); scrollTo({ top: 0 });
-    const b = $("#btn-tour"); (b || prevFocus) && (b || prevFocus).focus();
+    go("analyze"); scrollTo({ top: 0 });
+    // o balão some e a Concha volta andando para o selo "100% Local"
+    root.classList.add("closing");
+    const home = $("#concha-pill"), r = home && home.getBoundingClientRect();
+    const end = () => {
+      if (root) root.remove(); root = null; closing = false;
+      if (home) home.closest(".mascot").classList.remove("tour-away");
+      const b = $("#btn-tour"); (b || prevFocus) && (b || prevFocus).focus();
+    };
+    if (!r || reduce()) return end();
+    crab.classList.toggle("left", lastX !== null && r.left < lastX);
+    crab.classList.add("walking"); clearTimeout(place.t);
+    crab.style.width = r.width + "px"; crab.style.transform = `translate(${r.left}px, ${r.top}px)`;
+    setTimeout(end, 1000);
   }
-
   const b = $("#btn-tour"); if (b) b.addEventListener("click", open);
   window.ISCA = window.ISCA || {}; window.ISCA.tour = { open, close };
 })();
