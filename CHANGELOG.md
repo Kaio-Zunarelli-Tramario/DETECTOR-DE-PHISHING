@@ -1,5 +1,16 @@
 # Mudanças do ISCA
 
+## 03/12/2026 — Passo a passo com a Concha e tema claro legível
+
+**Por quê:** quem abre o ISCA pela primeira vez não sabia por onde começar, o tema "Águas rasas" deixava o texto escuro em cima de quadros escuros e o "Treino pessoal" não se explicava.
+
+**O que mudou**
+- **Passo a passo** (botão novo no topo, ao lado de Sobre): a Concha anda pela tela até cada parte do site e explica com um balão de fala, passando por Análise, Detector de links, Biblioteca de golpes, Sobre, assistente, configurações e privacidade. O resto da tela escurece e a parte explicada fica em destaque. Teclado: setas para avançar e voltar, Esc para sair. No celular o balão fica fixo embaixo. Respeita "reduzir movimento".
+- **Tema "Águas rasas":** quadros de vidro claro, para o texto ficar legível.
+- **Treino pessoal:** o menu de configurações agora explica como funciona (marcar "Era golpe" ou "Era legítimo", e exportar para guardar).
+- Início: saiu o desenho de recife de dentro do quadro "Pronto para analisar".
+- Personagens: sem o fundo branco no monóculo do Doutor Siba e sem a sombra/areia embaixo da Concha.
+
 ## 03/12/2026 — A turma do ISCA e o novo logo
 
 **Por quê:** deixar o detector mais acolhedor para quem não é da área de segurança, sem tirar o foco do resultado. Os personagens foram aprovados em três rodadas de protótipo antes de entrar no site.

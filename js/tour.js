@@ -1,0 +1,121 @@
+/* =====================================================================
+   ISCA — Passo a passo guiado pela Concha
+   A Concha anda pela tela até cada parte do site e explica com um balão.
+   Nada é salvo: o passo a passo só existe enquanto está aberto.
+   ===================================================================== */
+(function () {
+  const $ = s => document.querySelector(s);
+  const go = v => { const b = document.querySelector('#nav [data-view="' + v + '"]'); if (b && !b.classList.contains("active")) b.click(); };
+
+  // Cada passo: tela (view), alvo (seletor) e a fala da Concha
+  const STEPS = [
+    { view: "analyze", title: "Oi! Eu sou a Concha", text: "Vou te mostrar como o ISCA funciona, tela por tela. Pode ficar tranquilo: daqui não sai nada, tudo roda no seu computador." },
+    { view: "analyze", sel: "#dropzone", title: "1. Mande o e-mail", text: "Arraste um arquivo .eml ou um print do e-mail, ou aperte Ctrl+V com o print copiado. O print é lido aqui mesmo." },
+    { view: "analyze", sel: "#body", title: "2. Ou cole o texto", text: "Cole o texto do e-mail aqui. Se colar o e-mail inteiro, o remetente e o assunto se preenchem sozinhos." },
+    { view: "analyze", sel: "#platform", title: "3. Onde você recebeu?", text: "Escolha Gmail, Outlook e outros. Se não souber, deixe no automático." },
+    { view: "analyze", sel: "#email-form button[type=submit]", title: "4. Escaneie", text: "Clique em Escanear e-mail. Em segundos o resultado aparece ao lado." },
+    { view: "analyze", sel: "#result-col", title: "5. Leia o resultado", text: "Aqui você vê a chance de ser golpe, o nível de risco e o porquê de cada sinal. Dá para baixar um laudo em PDF e ensinar a IA com “Era golpe” ou “Era legítimo”." },
+    { view: "links", sel: "#ld-form", title: "Detector de links", text: "Recebeu um link solto por SMS ou WhatsApp? Cole aqui e clique em Analisar. O site não é aberto: o ISCA só olha o endereço." },
+    { view: "links", sel: "#ld-presets", title: "Testar com exemplos", text: "Sem link agora? Clique num exemplo para ver como o Doutor Siba desmascara um endereço falso." },
+    { view: "library", sel: "#lib-search", title: "Biblioteca de golpes", text: "Busque um tipo de golpe (BEC, QR Code, SMS…) e veja os sinais e como se proteger." },
+    { view: "protect", sel: "#view-protect .team", title: "Sobre", text: "Aqui você conhece a turma e encontra as dicas de proteção e o que fazer se caiu num golpe." },
+    { view: "analyze", sel: "#chat-fab", title: "Dúvidas? Chame a Lumi", text: "A Lumi é a assistente local. Pergunte “posso clicar no link?” ou “já cliquei, e agora?”." },
+    { view: "analyze", sel: "#btn-settings", title: "Configurações", text: "Troque o tema (Mar profundo ou Águas rasas) e veja o treino pessoal: os exemplos que você ensinou à IA. Para guardar, exporte um arquivo." },
+    { view: "analyze", sel: "#btn-privacy", title: "Pronto!", text: "Clique aqui para ver como seus dados são tratados. Quando quiser rever este passo a passo, é só clicar em Passo a passo lá em cima." }
+  ];
+
+  let i = 0, root, crab, bubble, spot, lastX = null, prevFocus = null;
+  const reduce = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function build() {
+    root = document.createElement("div"); root.className = "tour"; root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true"); root.setAttribute("aria-label", "Passo a passo do ISCA");
+    root.innerHTML = `<div class="tour-spot"></div>
+      <div class="tour-crab"><span class="mascot mascot-concha"><img src="assets/personagens/concha-feliz.webp" alt="" /></span></div>
+      <div class="tour-bubble" aria-live="polite">
+        <b class="tour-title"></b><p class="tour-text"></p>
+        <div class="tour-foot"><span class="tour-count"></span>
+          <button type="button" class="btn ghost sm" data-t="close">Sair</button>
+          <button type="button" class="btn sm" data-t="prev">Voltar</button>
+          <button type="button" class="btn primary sm" data-t="next">Próximo</button></div>
+      </div>`;
+    document.body.appendChild(root);
+    spot = root.querySelector(".tour-spot"); crab = root.querySelector(".tour-crab"); bubble = root.querySelector(".tour-bubble");
+    root.addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (!b) return; const t = b.dataset.t; if (t === "next") next(); else if (t === "prev") show(i - 1); else close(); });
+  }
+  function onKey(e) {
+    if (!root) return;
+    if (e.key === "Escape") close(); else if (e.key === "ArrowRight") next(); else if (e.key === "ArrowLeft") show(i - 1);
+  }
+  const next = () => (i >= STEPS.length - 1 ? close() : show(i + 1));
+
+  function place() {
+    const st = STEPS[i], el = st.sel && $(st.sel), W = innerWidth, H = innerHeight, mobile = W < 700;
+    const CW = mobile ? 86 : 120, CH = CW * 0.8;
+    let cx, cy, tr = null;
+    if (el) {
+      const r = el.getBoundingClientRect(), pad = 8; tr = r;
+      spot.style.cssText = `opacity:1;left:${r.left - pad}px;top:${r.top - pad}px;width:${r.width + pad * 2}px;height:${r.height + pad * 2}px`;
+      // a Concha fica embaixo do alvo (ou em cima, se não couber), perto da borda esquerda dele
+      cx = Math.min(Math.max(r.left + Math.min(r.width * 0.15, 60), 8), W - CW - 8);
+      cy = r.bottom + 14 + CH < H - 8 ? r.bottom + 14 : Math.max(8, r.top - CH - 14);
+      if (r.height > H * 0.6) cy = Math.min(H - CH - 16, r.top + r.height * 0.5);
+    } else {
+      spot.style.cssText = "opacity:1;left:50%;top:50%;width:0;height:0"; // só escurece o fundo
+      cx = W / 2 - CW - 40; cy = H / 2 - CH / 2;
+    }
+    // vira para o lado em que está andando
+    crab.classList.toggle("left", lastX !== null && cx < lastX);
+    crab.classList.add("walking"); clearTimeout(place.t); place.t = setTimeout(() => crab.classList.remove("walking"), reduce() ? 0 : 950);
+    lastX = cx;
+    crab.style.width = CW + "px"; crab.style.transform = `translate(${cx}px, ${cy}px)`;
+    // balão ao lado da Concha
+    if (mobile) { bubble.className = "tour-bubble bottom"; bubble.style.transform = ""; return; }
+    const BW = 340, right = cx + CW + 16 + BW < W - 8;
+    const bx = right ? cx + CW + 16 : Math.max(8, cx - BW - 16);
+    bubble.className = "tour-bubble " + (right ? "from-left" : "from-right");
+    const bh = bubble.offsetHeight || 170; let by = cy + CH / 2 - bh / 2;
+    // o balão nunca cobre o que está sendo explicado
+    if (tr && tr.height < H * 0.6) { if (cy >= tr.bottom) by = Math.max(by, tr.bottom + 14); else by = Math.min(by, tr.top - bh - 14); }
+    by = Math.min(Math.max(8, by), H - bh - 8);
+    bubble.style.transform = `translate(${bx}px, ${by}px)`;
+  }
+
+  function show(n) {
+    if (n < 0 || n >= STEPS.length) return;
+    i = n; const st = STEPS[i];
+    go(st.view);
+    root.querySelector(".tour-title").textContent = st.title;
+    root.querySelector(".tour-text").textContent = st.text;
+    root.querySelector(".tour-count").textContent = (i + 1) + " de " + STEPS.length;
+    root.querySelector('[data-t="prev"]').disabled = i === 0;
+    root.querySelector('[data-t="next"]').textContent = i === STEPS.length - 1 ? "Concluir" : "Próximo";
+    const el = st.sel && $(st.sel);
+    if (el) {
+      const r = el.getBoundingClientRect();
+      if (r.top < 70 || r.bottom > innerHeight - 140) el.scrollIntoView({ block: "center", behavior: reduce() ? "auto" : "smooth" });
+    } else scrollTo({ top: 0, behavior: reduce() ? "auto" : "smooth" });
+    setTimeout(place, el ? 380 : 60);
+    root.querySelector('[data-t="next"]').focus({ preventScroll: true });
+  }
+
+  function open() {
+    if (root) return;
+    prevFocus = document.activeElement;
+    const m = $("#settings-menu"); if (m) m.classList.add("hidden");
+    const cp = $("#chat-panel"); if (cp && !cp.classList.contains("hidden")) $("#chat-close").click();
+    build(); lastX = null;
+    // a Concha sai do botão "Passo a passo" e anda até o primeiro ponto
+    const tb = $("#btn-tour"); if (tb) { const r = tb.getBoundingClientRect(); crab.style.transition = "none"; crab.style.width = "120px"; crab.style.transform = `translate(${Math.min(r.left, innerWidth - 130)}px, ${r.bottom}px)`; lastX = r.left; void crab.offsetWidth; crab.style.transition = ""; }
+    document.addEventListener("keydown", onKey); addEventListener("resize", place); addEventListener("scroll", place, { passive: true });
+    show(0);
+  }
+  function close() {
+    if (!root) return;
+    document.removeEventListener("keydown", onKey); removeEventListener("resize", place); removeEventListener("scroll", place);
+    root.remove(); root = null; go("analyze"); scrollTo({ top: 0 });
+    const b = $("#btn-tour"); (b || prevFocus) && (b || prevFocus).focus();
+  }
+
+  const b = $("#btn-tour"); if (b) b.addEventListener("click", open);
+  window.ISCA = window.ISCA || {}; window.ISCA.tour = { open, close };
+})();

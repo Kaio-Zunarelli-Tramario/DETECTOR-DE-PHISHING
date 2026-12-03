@@ -407,3 +407,18 @@ body { background: var(--oc-deep); }
 
 /* Coluna de entrada rola junto com a página (sem rolagem interna) */
 .input-col { position: static; max-height: none; overflow: visible; }
+
+/* Tema "Águas rasas": vidro claro, para o texto escuro ficar legível */
+[data-theme="light"] .card-oceano, [data-theme="light"] .panel, [data-theme="light"] .lib-head {
+  background: rgba(255, 255, 255, .88);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(6, 74, 145, .22);
+  box-shadow: 0 12px 30px rgba(2, 18, 44, .28), inset 0 1px 0 rgba(255, 255, 255, .9);
+  border-radius: 20px;
+}
+[data-theme="light"] .topbar { background: rgba(244, 250, 255, .94); }
+[data-theme="light"] .brand-name { color: var(--oc-deep); }
+[data-theme="light"] .brand-sub { color: var(--accent-2); }
+[data-theme="light"] .nav button { color: #24507e; }
+[data-theme="light"] .nav button.active { color: var(--oc-deep); }
+[data-theme="light"] .input, [data-theme="light"] .select, [data-theme="light"] textarea { background: #fff; color: var(--text-strong); }

@@ -48,7 +48,7 @@ Quatro personagens originais deixam o site mais amigável sem atrapalhar a anál
 | Personagem | Quem é | Onde aparece |
 |---|---|---|
 | **Tico** (peixe-mandarim) | O guia: curioso e animado | Centro da tela inicial; dá o recado embaixo do veredito ("Tico aprovou" / "Tico está em alerta"). No mouse: rebola a cauda. |
-| **Concha** (ermitão com casca de cadeado) | Guardiã da privacidade | No selo "100% Local" do topo. No mouse: chacoalha o cadeado. |
+| **Concha** (ermitão com casca de cadeado) | Guardiã da privacidade | No selo "100% Local" do topo e no **Passo a passo**, onde anda pela tela explicando cada parte do site. No mouse: chacoalha o cadeado. |
 | **Doutor Siba** (choco de monóculo) | Especialista em disfarces | Canto da tela inicial (some quando você começa a colar o e-mail), Detector de links (comenta o link analisado) e Biblioteca de golpes. No mouse: muda de cor. |
 | **Lumi** (nudibrânquio que brilha) | Assistente local | Botão do chat e avatar das respostas. No mouse: gira, brilha e diz que é a assistente local. |
 

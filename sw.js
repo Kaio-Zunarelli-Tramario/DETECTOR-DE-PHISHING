@@ -2,7 +2,7 @@
    Guarda os arquivos do próprio app no aparelho para abrir sem internet.
    Só armazena arquivos do ISCA (código, fontes, modelo de OCR). Nunca guarda
    e-mails, prints ou resultados de análise. */
-const VERSION = "isca-v17";
+const VERSION = "isca-v18";
 const CORE = [
   "./", "index.html", "manifest.webmanifest",
   "assets/styles.css", "assets/oceano.css", "assets/personagens.css",
@@ -11,7 +11,7 @@ const CORE = [
   "vendor/fonts.css", "vendor/lucide.min.js", "vendor/jsQR.min.js", "vendor/jspdf.umd.min.js",
   "vendor/tesseract/tesseract.min.js", "vendor/tesseract/worker.min.js",
   "js/knowledge.js", "js/datasets.js", "js/corpus-br.js", "js/engine.js", "js/parsers.js",
-  "js/feedback.js", "js/chat.js", "js/pdf.js", "js/app.js", "js/links.js", "js/pwa.js",
+  "js/feedback.js", "js/chat.js", "js/pdf.js", "js/app.js", "js/links.js", "js/tour.js", "js/pwa.js",
   "assets/personagens/logo.webp", "assets/personagens/tico-feliz.webp", "assets/personagens/tico-alerta.webp", "assets/personagens/concha-feliz.webp", "assets/personagens/concha-alerta.webp",
   "assets/personagens/siba-feliz.webp", "assets/personagens/siba-alerta.webp", "assets/personagens/lumi-feliz.webp", "assets/personagens/lumi-alerta.webp"
 ];

@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="vendor/fonts.css" />
   <link rel="stylesheet" href="assets/styles.css" />
   <link rel="stylesheet" href="assets/oceano.css" />
-  <link rel="stylesheet" href="assets/personagens.css?v=17" />
+  <link rel="stylesheet" href="assets/personagens.css?v=18" />
   <script src="vendor/lucide.min.js"></script>
   <script src="vendor/tesseract/tesseract.min.js"></script>
   <script src="vendor/jsQR.min.js"></script>
@@ -57,6 +57,7 @@
         <button data-view="links"><i data-lucide="link-2" class="i"></i>Detector de links</button>
         <button data-view="library"><i data-lucide="book-open-text" class="i"></i>Biblioteca de golpes</button>
         <button data-view="protect"><i data-lucide="shield-check" class="i"></i>Sobre</button>
+        <button id="btn-tour" class="nav-tour" type="button" title="A Concha mostra como usar cada tela"><i data-lucide="footprints" class="i"></i>Passo a passo</button>
       </nav>
 
       <div class="top-right">
@@ -64,11 +65,12 @@
         <div class="settings">
           <button class="icon-btn" id="btn-settings" title="Configurações"><i data-lucide="settings" class="i" style="width:22px;height:22px"></i></button>
           <div class="settings-menu hidden" id="settings-menu">
-            <div class="item"><span>Tema</span><span class="seg" id="theme-seg"><button data-t="dark">Mar profundo</button><button data-t="light">Águas rasas</button></span></div>
+            <div class="item"><span>Tema</span><span class="seg" id="theme-seg"><button data-t="dark" title="Tema escuro">Mar profundo</button><button data-t="light" title="Tema claro">Águas rasas</button></span></div>
             <div class="item"><label class="switch" style="width:100%;justify-content:space-between;color:var(--text)">IA local <input type="checkbox" id="toggle-ml" checked /></label></div>
             <div class="item faint" id="model-info"></div>
             <div class="item col-item">
               <span>Treino pessoal <span class="faint" id="fb-count">(0 exemplos)</span></span>
+              <span class="menu-help">Quando o ISCA errar, clique em <b>Era golpe</b> ou <b>Era legítimo</b> embaixo do resultado: a IA aprende na hora com o seu exemplo. Isso fica só nesta aba; para não perder, <b>Exporte</b> um arquivo e <b>Importe</b> da próxima vez.</span>
               <span class="row-btns">
                 <button class="btn ghost sm" id="fb-import" type="button" title="Carregar um arquivo de treino que você exportou antes"><i data-lucide="upload" class="i"></i>Importar</button>
                 <button class="btn ghost sm" id="fb-export" type="button" title="Baixar seus exemplos para usar de novo depois"><i data-lucide="download" class="i"></i>Exportar</button>
@@ -430,6 +432,7 @@
   <script src="js/pdf.js"></script>
   <script src="js/app.js"></script>
   <script src="js/links.js"></script>
+  <script src="js/tour.js"></script>
   <script src="js/pwa.js"></script>
 </body>
 </html>
