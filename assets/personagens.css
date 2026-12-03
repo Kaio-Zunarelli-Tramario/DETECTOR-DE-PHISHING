@@ -39,7 +39,6 @@
 .empty { position: relative; overflow: visible; }
 .empty > :not(.empty-deco):not(.siba-home) { position: relative; z-index: 1; }
 .empty-deco { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
-.empty-deco .deco-reef { position: absolute; right: 0; bottom: 0; width: 420px; max-width: 70%; opacity: .55; }
 .empty-deco .deco-school { position: absolute; right: 40px; top: 40px; width: 220px; opacity: .5; }
 .hero-mascot { display: inline-block; margin-bottom: 14px; }
 .hero-mascot .mascot-tico { width: 240px; }
