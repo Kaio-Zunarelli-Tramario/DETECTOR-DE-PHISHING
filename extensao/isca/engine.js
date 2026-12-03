@@ -592,7 +592,7 @@
         const start = m.index + (m[0].length - m[0].trimStart().length);
         const end = m.index + m[0].length;
         if (end <= start) { rule.re.lastIndex++; continue; }
-        if ((rule.id === "credentials" || rule.id === "personal_data" || rule.id === "mfa") && (NEGATION.test(f.slice(Math.max(0, start - 60), start)) || /^\s*(?:e|:)\s*\d{4,8}/.test(f.slice(end, end + 14)))) continue;
+        if ((rule.id === "credentials" || rule.id === "personal_data" || rule.id === "mfa") && (NEGATION.test(f.slice(Math.max(0, start - 60), start)) || /^\s*(?:e|:)\s*\d{4,8}\b/.test(f.slice(end, end + 14)))) continue;
         matches.push(content.slice(start, end));
         ranges.push({ start, end, sev: rule.sev });
       }

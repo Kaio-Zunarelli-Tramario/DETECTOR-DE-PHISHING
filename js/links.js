@@ -1,0 +1,143 @@
+/* =====================================================================
+   ISCA — Detector de links
+   Confere um link solto, item por item, sem abrir nem enviar nada.
+   Checagens clássicas (tamanho, IP, palavras suspeitas, HTTPS, idade do
+   domínio) inspiradas no "Phishing Link Detector" de Assia Malal
+   (github.com/malalassia4-hash/phishing-link-detector-1), reescritas aqui
+   em JavaScript e somadas às checagens do motor do ISCA.
+   ===================================================================== */
+(function () {
+  const K = window.ISCA, E = K.engine;
+  const $ = id => document.getElementById(id);
+  const esc = E.escapeHtml;
+  const LV = E.LEVELS;
+
+  const WORDS = ["login", "signin", "logon", "secure", "seguro", "seguranca", "update", "atualiz", "verify", "verific", "valida", "bank", "banco", "account", "conta", "confirm", "senha", "password", "desbloq", "recadastr", "token", "wallet", "premio", "resgat"];
+  // Itens do motor que já viram checagem clássica (não repetir)
+  const DUP = /^(Endereço IP|Termos de login|Sem HTTPS|URL muito longa)/;
+
+  function analyzeLink(input) {
+    let raw = String(input || "").trim();
+    const found = E.extractUrls(raw);
+    if (found.length) raw = found[0];
+    if (!raw) return null;
+    const u = E.inspectUrl(raw, false);
+    if (!u.host) return { error: "Não consegui ler esse endereço. Confira se copiou o link inteiro." };
+    const items = [];
+    const add = (state, title, desc, pts = 0, extra = "") => items.push({ state, title, desc, pts, extra });
+
+    // 1) Tamanho
+    const len = raw.length;
+    if (len <= 54) add("ok", "Tamanho do link", `${len} caracteres: curto e fácil de conferir.`);
+    else if (len <= 75) add("warn", "Tamanho do link", `${len} caracteres: um pouco longo, confira o começo do endereço.`, 5);
+    else add("bad", "Tamanho do link", `${len} caracteres: links muito longos costumam esconder o destino real.`, 10);
+
+    // 2) IP no lugar do nome
+    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(u.host) || /^[0-9a-f:]+$/i.test(u.host) && u.host.includes(":")) add("bad", "Endereço IP no lugar do nome", `O link usa ${u.host} em vez de um nome de site. Empresas sérias não fazem isso.`, 20);
+    else add("ok", "Usa nome de site (não IP)", `Domínio: ${u.display || u.host}`);
+
+    // 3) Palavras suspeitas
+    const low = raw.toLowerCase();
+    const hits = [...new Set(WORDS.filter(w => low.includes(w)))];
+    if (!hits.length) add("ok", "Sem palavras de isca", "Nada de “login”, “verificar”, “senha”, “conta”… no endereço.");
+    else if (u.official) add("ok", "Palavras de login em site oficial", `Tem ${hits.map(w => "“" + w + "”").join(", ")}, mas o domínio é oficial: normal para páginas de acesso.`);
+    else add("bad", "Palavras de isca no endereço", `Encontrei ${hits.map(w => "“" + w + "”").join(", ")}. Golpistas usam essas palavras para parecer oficial.`, Math.min(20, hits.length * 5));
+
+    // 4) HTTPS
+    if (/^https:\/\//i.test(raw)) add("ok", "Conexão HTTPS", "Tem o cadeado. Atenção: golpes também usam HTTPS, então isso sozinho não garante nada.");
+    else if (/^http:\/\//i.test(raw)) add("bad", "Sem HTTPS", "A conexão não é cifrada. Nunca digite senha ou dados nesse tipo de página.", 10);
+    else add("unk", "Protocolo não informado", "O link foi colado sem http/https. Não dá para saber se a página usa cadeado.");
+
+    // 5) Idade do domínio (exige consulta online — o ISCA não faz)
+    const reg = u.reg || u.host;
+    const whois = /\.br$/.test(reg) ? `https://registro.br/tecnologia/ferramentas/whois/?search=${encodeURIComponent(reg)}` : "https://lookup.icann.org/pt";
+    add("unk", "Idade do domínio", "Domínios criados há poucos dias são típicos de golpe, mas descobrir a data exige consultar a internet, e o ISCA não envia nada para fora. Se quiser, confira você mesmo:",
+      0, `<a href="${esc(whois)}" target="_blank" rel="noopener noreferrer">consultar ${esc(reg)} (abre site externo)</a>`);
+
+    // 6) Checagens do motor do ISCA
+    u.flags.filter(fl => !DUP.test(fl.label)).forEach(fl => add(fl.sev === "low" || fl.sev === "med" ? "warn" : "bad", fl.label, "", fl.pts));
+    if (u.lookalike) items.find(i => /^Domínio imitando/.test(i.title)).extra = marksHtml(u.marks);
+    if (!u.lookalike) add("ok", "Não imita marca conhecida", "O nome do site não parece cópia de banco, loja ou serviço famoso.");
+    if (u.official) add("ok", "Domínio oficial conhecido", `${reg} está na lista de domínios oficiais do ISCA.`);
+    else if (u.rank) add("ok", "Site popular", `${reg} está entre os sites mais acessados do mundo (Tranco #${u.rank.toLocaleString("pt-BR")}).`);
+
+    let score = items.reduce((s, i) => s + (i.state === "bad" || i.state === "warn" ? i.pts : 0), 0);
+    if (u.official) score = Math.round(score * 0.3);
+    else if (u.rank && !u.lookalike) score = Math.round(score * 0.6);
+    // Sinais críticos (marca imitada, IP, Punycode, arquivo perigoso…) puxam o risco para cima
+    const crit = u.flags.filter(fl => fl.sev === "critical").length + (/^\d{1,3}(\.\d{1,3}){3}$/.test(u.host) ? 1 : 0);
+    if (!u.official) { if (u.lookalike) score = Math.max(score, 80); if (crit >= 2) score = Math.max(score, 80); else if (crit === 1) score = Math.max(score, 60); }
+    if (u.flags.some(fl => /^Encurtador/.test(fl.label))) score = Math.max(score, 35); // destino escondido
+    score = Math.max(0, Math.min(100, score));
+    const level = score >= 75 ? LV.extreme : score >= 50 ? LV.high : score >= 25 ? LV.med : LV.low;
+    return { raw, u, items, score, level };
+  }
+
+  function marksHtml(mk) {
+    if (!mk) return "";
+    return `<div class="dmarks"><div class="dm-line mono">${mk.parts.map(p => p.k === "miss" ? `<mark class="dm miss" title="${esc(p.hint)}">‸</mark>` : p.k === "ok" || p.k === "plain" ? esc(p.t) : `<mark class="dm ${p.k}" title="${esc(p.hint || "")}">${esc(p.t)}</mark>`).join("")}</div>
+      <div class="dm-ref">oficial: <span class="mono">${esc(mk.official)}</span></div>${mk.notes.length ? `<ul class="dm-notes">${mk.notes.slice(0, 4).map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}</div>`;
+  }
+
+  const VERDICT = { low: "Parece seguro", med: "Duvidoso: confirme antes de abrir", high: "Perigoso: não abra", extreme: "Golpe quase certo" };
+  const ICON = { ok: "✓", bad: "✗", warn: "!", unk: "?" };
+
+  function gauge(score, color) {
+    const a = Math.PI * (1 - score / 100), x = 120 + 86 * Math.cos(a), y = 120 - 86 * Math.sin(a);
+    return `<svg viewBox="0 0 240 140" style="width:100%;max-width:220px" role="img" aria-label="Risco ${score}%">
+      <path d="M20 120A100 100 0 0 1 49.3 49.3" stroke="var(--low)" stroke-width="14" fill="none"/>
+      <path d="M51.2 47.6A100 100 0 0 1 118 20" stroke="var(--med)" stroke-width="14" fill="none"/>
+      <path d="M122 20A100 100 0 0 1 188.8 47.6" stroke="var(--high)" stroke-width="14" fill="none"/>
+      <path d="M190.7 49.3A100 100 0 0 1 220 120" stroke="var(--extreme)" stroke-width="14" fill="none"/>
+      <line x1="120" y1="120" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--text-strong)" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="120" cy="120" r="8" fill="${color}" stroke="var(--text-strong)" stroke-width="3"/>
+      <text x="120" y="102" text-anchor="middle" font-size="30" font-weight="800" fill="var(--text-strong)" font-family="JetBrains Mono, monospace">${score}%</text>
+    </svg>`;
+  }
+
+  function render(res) {
+    const out = $("ld-out");
+    if (!res) { out.innerHTML = `<div class="ld-empty"><img src="assets/oceano/cavalo.svg" alt="" /><b>Cole um link e o Lupa examina.</b><br>Nada é aberto, nada é enviado.</div>`; return; }
+    if (res.error) { out.innerHTML = `<div class="alert err">${esc(res.error)}</div>`; return; }
+    const c = `var(--${res.level.id === "low" ? "low" : res.level.id === "med" ? "med" : res.level.id === "high" ? "high" : "extreme"})`;
+    const group = (title, list) => !list.length ? "" : `<div class="sub-h">${title} (${list.length})</div><ul class="ld-list">${list.map(i => `
+      <li class="ld-item ${i.state}"><span class="ic" aria-hidden="true">${ICON[i.state]}</span><div><b>${esc(i.title)}</b>${i.desc ? `<span>${esc(i.desc)}</span>` : ""}${i.extra ? `<div>${i.extra}</div>` : ""}</div><span class="pts">${i.pts && i.state !== "ok" ? "+" + i.pts : i.state === "ok" ? "0" : "—"}</span></li>`).join("")}</ul>`;
+    const alert = res.level.id === "high" || res.level.id === "extreme";
+    out.style.setProperty("--lv", c);
+    out.innerHTML = `
+      <img class="mascot m-verdict bob" src="assets/oceano/${alert ? "baiacu-alerta" : "baiacu"}.svg" alt="" />
+      <div class="ld-res fade-in">
+        <div class="ld-top">
+          <div style="text-align:center">${gauge(res.score, c)}<div class="faint" style="letter-spacing:.14em;font-size:10.5px">RISCO DO LINK</div></div>
+          <div style="min-width:0">
+            <span class="lv-badge" style="--lv:${c}"><span class="dot"></span>${esc(res.level.label)}</span>
+            <div class="ld-verdict" style="--lv:${c}">${esc(VERDICT[res.level.id])}</div>
+            <div class="ld-host">${esc(res.u.display || res.u.host)}</div>
+            <div class="faint mono" style="word-break:break-all;margin-top:4px">${esc(res.u.defanged)}</div>
+          </div>
+        </div>
+        ${group("O que preocupa", res.items.filter(i => i.state === "bad" || i.state === "warn"))}
+        ${group("O que está ok", res.items.filter(i => i.state === "ok"))}
+        ${group("Não dá para saber sem internet", res.items.filter(i => i.state === "unk"))}
+        <div class="disclaimer panel" style="padding:12px 14px">Na dúvida, não clique: digite o endereço oficial da empresa no navegador ou use o app dela.</div>
+      </div>`;
+  }
+
+  const PRESETS = [
+    ["Banco falso", "https://itau-atendimento.com/login/verificar-conta"],
+    ["IP + sem HTTPS", "http://185.24.66.10/banco/conta/confirmar"],
+    ["Marca no subdomínio", "https://nubank.seguro-app.xyz/pix"],
+    ["Letra trocada", "https://www.bradesc0.com.br/senha"],
+    ["Encurtador", "https://bit.ly/3xR9aQp"],
+    ["Site oficial", "https://www.gov.br/receitafederal/pt-br"]
+  ];
+
+  function init() {
+    if (!$("ld-form")) return;
+    $("ld-presets").innerHTML = PRESETS.map((p, i) => `<button class="chip" type="button" data-i="${i}">${esc(p[0])}</button>`).join("");
+    $("ld-presets").addEventListener("click", e => { const b = e.target.closest("[data-i]"); if (!b) return; $("ld-url").value = PRESETS[+b.dataset.i][1]; render(analyzeLink($("ld-url").value)); });
+    $("ld-form").addEventListener("submit", e => { e.preventDefault(); render(analyzeLink($("ld-url").value)); });
+  }
+  K.links = { analyzeLink };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();

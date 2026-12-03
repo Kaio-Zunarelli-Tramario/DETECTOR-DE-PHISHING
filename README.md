@@ -25,6 +25,18 @@ Tudo (bibliotecas, fontes e o modelo de OCR) vem dentro do projeto, na pasta `ve
 - **Treino pessoal:** botões “Era golpe / Era legítimo” retreinam a IA na hora. Exporte/importe seus exemplos em ⚙ (o arquivo mascara e-mails, telefones, CPF e números).
 - **Laudo PDF** estilo “threat report” e **assistente de chat** local.
 
+## Detector de links
+
+Aba para conferir um link solto (SMS, WhatsApp, rede social) sem abrir o site. Mostra, item por item, **o que preocupa**, **o que está ok** e o que não dá para saber sem internet:
+tamanho, IP no lugar do nome, palavras de isca, HTTPS e idade do domínio (só consulta manual, porque o ISCA não envia nada para fora), somados às checagens do motor (marca imitada com as letras trocadas destacadas, encurtador, Punycode, hospedagem gratuita, redirecionamento…).
+As checagens clássicas foram inspiradas no projeto [Phishing Link Detector, de Assia Malal](https://github.com/malalassia4-hash/phishing-link-detector-1) e reescritas aqui em JavaScript.
+
+## Visual "fundo do mar"
+
+Phishing é uma pescaria, então o ISCA mora num recife: raios de luz, bolhas, cardumes e corais (dá para desligar o movimento com a opção de "reduzir movimento" do sistema).
+Os mascotes são **originais do ISCA**: o **Baiacu** (guarda, que incha quando o risco é alto), o **Lupa** (cavalo-marinho detetive) e o **Pólux** (polvo do assistente).
+Todas as ilustrações são SVG geradas por `tools/gerar-oceano.py`. O laudo PDF segue o mesmo visual e abre com o quadro "o que preocupa x o que está ok x o que fazer agora".
+
 ## Precisão medida
 A cada envio ao GitHub, a automação `Verificar precisão e segurança` roda os testes e falha se a precisão cair, se algum arquivo de `vendor/` for alterado ou se a página voltar a carregar algo de fora. Todo dia 3, outra automação atualiza as listas públicas (PSL, Tranco, Unicode) e publica se os testes passarem.
 

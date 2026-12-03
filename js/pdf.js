@@ -13,10 +13,31 @@
   }
   const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 
+  // Paleta "fundo do mar"
   const C = {
-    ink: [7, 12, 18], panel: [13, 21, 29], grid: [22, 36, 48], neon: [46, 230, 166], cyan: [56, 189, 248],
-    text: [24, 34, 42], muted: [96, 112, 124], line: [218, 225, 230], soft: [244, 247, 248], white: [255, 255, 255]
+    ink: [5, 42, 115], panel: [10, 70, 160], grid: [40, 120, 200], neon: [111, 220, 255], cyan: [10, 134, 218],
+    text: [8, 40, 70], muted: [70, 100, 130], line: [200, 228, 245], soft: [236, 248, 255], white: [255, 255, 255],
+    coral: [255, 122, 61], sand: [233, 212, 160], ok: [10, 154, 104], bad: [216, 29, 82]
   };
+
+  // Mascotes em PNG (o jsPDF não lê SVG): convertidos uma vez, aqui no navegador
+  const IMG = {};
+  function prepare() {
+    ["baiacu", "baiacu-alerta", "escudo", "cavalo"].forEach(n => {
+      if (IMG[n] || typeof Image === "undefined") return;
+      const im = new Image();
+      im.onload = () => {
+        try {
+          const sc = 2, c = document.createElement("canvas");
+          c.width = (im.naturalWidth || 200) * sc; c.height = (im.naturalHeight || 200) * sc;
+          c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+          IMG[n] = { data: c.toDataURL("image/png"), w: c.width, h: c.height };
+        } catch { /* sem imagem: o laudo sai sem o mascote */ }
+      };
+      im.src = "assets/oceano/" + n + ".svg";
+    });
+  }
+  function lerp(a, b, t) { return a.map((v, i) => Math.round(v + (b[i] - v) * t)); }
   const SEV = { critical: ["CRITICO", "#ff3d6e"], high: ["ALTO", "#fb7a3c"], med: ["MEDIO", "#d99a06"], low: ["BAIXO", "#0c9a6c"] };
 
   function generate(r, extra) {
@@ -32,18 +53,28 @@
     const text = (s, x, yy, o) => doc.text(safe(s), x, yy, o);
     const lines = (s, w) => doc.splitTextToSize(safe(s), w);
 
-    function gridBg(x, yy, w, h, step = 6) {
-      doc.setDrawColor(...C.grid); doc.setLineWidth(0.1);
-      for (let gx = x; gx <= x + w; gx += step) doc.line(gx, yy, gx, yy + h);
-      for (let gy = yy; gy <= yy + h; gy += step) doc.line(x, gy, x + w, gy);
+    // Água em degradê + raios de luz + bolhas
+    function water(x, yy, w, h, top = [31, 155, 232], bottom = [5, 42, 115]) {
+      const n = 40;
+      for (let i = 0; i < n; i++) { doc.setFillColor(...lerp(top, bottom, i / (n - 1))); doc.rect(x, yy + (h * i) / n, w, h / n + 0.3, "F"); }
     }
+    function bubbles(list) {
+      doc.setDrawColor(255, 255, 255); doc.setLineWidth(0.3);
+      list.forEach(([bx, by, br]) => { doc.circle(bx, by, br, "S"); doc.setFillColor(255, 255, 255); doc.circle(bx - br * 0.35, by - br * 0.35, Math.max(0.25, br * 0.22), "F"); });
+    }
+    function wave(yy, color, amp = 2.2) {
+      doc.setFillColor(...color);
+      const pts = []; for (let x = 0; x <= W; x += 3) pts.push([x, yy + Math.sin(x / 9) * amp]);
+      doc.lines(pts.slice(1).map((p, i) => [p[0] - pts[i][0], p[1] - pts[i][1]]).concat([[0, 30], [-W, 0]]), 0, pts[0][1], [1, 1], "F", true);
+    }
+    function mascot(name, x, yy, w) { const im = IMG[name]; if (!im) return; doc.addImage(im.data, "PNG", x, yy, w, (w * im.h) / im.w); }
 
     function pageChrome(first) {
       if (!first) {
-        doc.setFillColor(...C.ink); doc.rect(0, 0, W, 14, "F");
-        gridBg(0, 0, W, 14, 5);
+        water(0, 0, W, 14, [26, 140, 220], [8, 60, 140]);
+        bubbles([[120, 5, 1.2], [128, 9, 0.8], [176, 4, 0.9]]);
         doc.setFillColor(...lv); doc.rect(0, 14, W, 0.8, "F");
-        font(8, "bold", C.neon, "courier"); text("ISCA // THREAT REPORT", M, 9);
+        font(8, "bold", C.white); text("ISCA  -  LAUDO DO FUNDO DO MAR", M, 9);
         font(8, "normal", [150, 165, 175], "courier"); text(id + "  |  RISCO " + r.level.label + " " + r.percent + "%", W - M, 9, { align: "right" });
         y = 24;
       }
@@ -52,10 +83,10 @@
       const n = doc.getNumberOfPages();
       for (let i = 1; i <= n; i++) {
         doc.setPage(i);
-        doc.setFillColor(...C.ink); doc.rect(0, H - 10, W, 10, "F");
-        doc.setFillColor(...C.neon); doc.rect(0, H - 10, 28, 10, "F");
-        font(7, "bold", C.ink, "courier"); text("ISCA", 7, H - 3.8);
-        font(7, "normal", [150, 165, 175], "courier");
+        wave(H - 11, C.ink, 1.4);
+        doc.setFillColor(...C.neon); doc.roundedRect(4, H - 8.5, 22, 6.5, 3, 3, "F");
+        font(7.5, "bold", C.ink); text("ISCA", 15, H - 4, { align: "center" });
+        font(7, "normal", [190, 225, 250], "courier");
         text("Processado localmente no navegador - nenhum dado foi enviado ou armazenado", 32, H - 3.8);
         text(`PAG ${String(i).padStart(2, "0")}/${String(n).padStart(2, "0")}`, W - M, H - 3.8, { align: "right" });
       }
@@ -64,8 +95,8 @@
     function section(num, title) {
       ensure(34);
       y += 3;
-      doc.setFillColor(...C.ink); doc.rect(M, y, 11, 6.5, "F");
-      font(8.5, "bold", C.neon, "courier"); text(num, M + 5.5, y + 4.6, { align: "center" });
+      doc.setFillColor(...C.cyan); doc.roundedRect(M, y, 11, 6.5, 3.2, 3.2, "F");
+      font(8.5, "bold", C.white); text(num, M + 5.5, y + 4.6, { align: "center" });
       font(10, "bold", C.text); text(title.toUpperCase(), M + 14, y + 4.7);
       doc.setDrawColor(...C.line); doc.setLineWidth(0.3); doc.line(M + 14 + doc.getTextWidth(safe(title.toUpperCase())) + 3, y + 3.3, W - M, y + 3.3);
       y += 11;
@@ -84,24 +115,28 @@
     }
 
     /* ------------------------------ CAPA ------------------------------ */
-    doc.setFillColor(...C.ink); doc.rect(0, 0, W, 78, "F");
-    gridBg(0, 0, W, 78);
-    // circuito decorativo
-    doc.setDrawColor(...C.neon); doc.setLineWidth(0.25);
-    [[118, 10, 140, 10, 146, 16], [112, 70, 132, 70, 138, 64], [150, 4, 150, 12]].forEach(p => { for (let i = 0; i < p.length - 2; i += 2) doc.line(p[i], p[i + 1], p[i + 2], p[i + 3]); });
-    doc.setFillColor(...C.neon); doc.circle(146, 16, 0.9, "F"); doc.circle(138, 64, 0.9, "F");
-    doc.setFillColor(...lv); doc.rect(0, 78, W, 1.4, "F");
+    water(0, 0, W, 80);
+    // raios de luz
+    doc.setGState && doc.setGState(new doc.GState({ opacity: 0.12 }));
+    doc.setFillColor(255, 255, 255);
+    [[30, 18], [70, 14], [112, 20], [150, 12]].forEach(([x, w]) => doc.triangle(x, 0, x + w, 0, x + w * 2.2, 80, "F"));
+    doc.setGState && doc.setGState(new doc.GState({ opacity: 1 }));
+    bubbles([[126, 14, 1.6], [131, 24, 1], [104, 66, 1.3], [196, 30, 1.1], [190, 70, 1.8], [12, 74, 1]]);
+    wave(78, lv, 1.6);
+    wave(79.6, C.white, 1.6);
 
-    // logo
-    doc.setFillColor(...C.neon); doc.roundedRect(M, 12, 10, 10, 2, 2, "F");
-    doc.setDrawColor(...C.ink); doc.setLineWidth(0.9);
-    doc.line(M + 6.2, 14, M + 6.2, 18.5); doc.lines([[0, 1.8, -1.6, 2.6, -2.6, 1.2]], M + 6.2, 18.5, [1, 1], "S");
-    font(15, "bold", C.white); text("ISCA", M + 13, 19.5);
-    font(7.5, "normal", [140, 160, 172], "courier"); text("DETECTOR LOCAL DE PHISHING", M + 13, 23.5);
+    // logo (escudo com peixe)
+    if (IMG.escudo) mascot("escudo", M, 9, 10);
+    else { doc.setFillColor(...C.neon); doc.roundedRect(M, 12, 10, 10, 2, 2, "F"); }
+    font(15, "bold", C.white); text("ISCA", M + 13, 17.5);
+    font(7.5, "bold", C.neon); text("DETECTOR LOCAL DE PHISHING", M + 13, 22);
+    // mascote: tranquilo ou inchado conforme o risco
+    const alertLv = r.level.id === "high" || r.level.id === "extreme";
+    mascot(alertLv ? "baiacu-alerta" : "baiacu", 112, 34, 30);
 
-    font(8, "bold", C.neon, "courier"); text("// RELATORIO DE ANALISE DE AMEACA", M, 36);
+    font(8, "bold", C.neon); text("RELATORIO DE ANALISE", M, 36);
     font(20, "bold", C.white); text("Laudo de Phishing", M, 46);
-    font(8.5, "normal", [170, 185, 195], "courier");
+    font(8.5, "normal", [215, 238, 255], "courier");
     text("ID      " + id, M, 55);
     text("DATA    " + date.toLocaleString("pt-BR"), M, 60);
     text("ORIGEM  " + safe(r.meta.source).toUpperCase() + "  |  CONFIANCA " + r.confidence.toUpperCase(), M, 65);
@@ -118,13 +153,21 @@
       }
     });
     const ang = (180 - r.percent * 1.8) * Math.PI / 180;
+    doc.setFillColor(4, 30, 85); doc.circle(gx, gy - 4, gr + 9, "F");
+    segs.forEach(([c, a0, a1]) => {
+      doc.setDrawColor(...hex(c)); doc.setLineWidth(3.2);
+      for (let a = a0; a > a1 + 1; a -= 3) {
+        const r0 = a * Math.PI / 180, r1 = Math.max(a1 + 1, a - 3) * Math.PI / 180;
+        doc.line(gx + gr * Math.cos(r0), gy - gr * Math.sin(r0), gx + gr * Math.cos(r1), gy - gr * Math.sin(r1));
+      }
+    });
     doc.setDrawColor(...C.white); doc.setLineWidth(0.9);
     doc.line(gx, gy, gx + (gr - 5) * Math.cos(ang), gy - (gr - 5) * Math.sin(ang));
     doc.setFillColor(...C.white); doc.circle(gx, gy, 1.6, "F");
     font(22, "bold", C.white, "courier"); text(r.percent + "%", gx, gy + 11, { align: "center" });
     doc.setFillColor(...lv); doc.roundedRect(gx - 17, gy + 14, 34, 7, 1.5, 1.5, "F");
     font(8.5, "bold", C.ink, "courier"); text("RISCO " + r.level.label, gx, gy + 18.9, { align: "center" });
-    font(6.5, "normal", [140, 160, 172], "courier"); text("CHANCE DE PHISHING", gx, gy - gr - 3, { align: "center" });
+    font(6.5, "bold", C.neon); text("CHANCE DE PHISHING", gx, gy - gr - 4, { align: "center" });
 
     y = 88;
     // Veredito
@@ -146,13 +189,52 @@
     const cw = (CW - 9) / 4;
     cards.forEach((c, i) => {
       const x = M + i * (cw + 3);
-      doc.setFillColor(...C.ink); doc.rect(x, y, cw, 20, "F");
-      doc.setFillColor(...(i === 0 ? lv : C.neon)); doc.rect(x, y, cw, 0.8, "F");
-      font(6.5, "bold", [140, 160, 172], "courier"); text(c[0], x + 3, y + 5.5);
+      doc.setFillColor(...C.ink); doc.roundedRect(x, y, cw, 20, 3, 3, "F");
+      doc.setFillColor(...(i === 0 ? lv : C.neon)); doc.roundedRect(x + 3, y + 0.8, cw - 6, 0.9, 0.4, 0.4, "F");
+      font(6.5, "bold", C.neon); text(c[0], x + 3, y + 5.5);
       font(14, "bold", C.white, c[1].length > 6 ? "helvetica" : "courier"); text(c[1].slice(0, 12), x + 3, y + 13);
-      font(6.5, "normal", [140, 160, 172]); text(c[2], x + 3, y + 17.5);
+      font(6.5, "normal", [190, 225, 250]); text(c[2], x + 3, y + 17.5);
     });
     y += 26;
+
+    /* ------------------- RESUMO: o que preocupa x o que está ok ------------------- */
+    {
+      const bad = r.signals.slice(0, 7).map(sg => sg.label);
+      const good = [...(r.trust || [])];
+      r.msChecklist.filter(c => c.status === "clear").forEach(c => good.push("Sem sinal de: " + c.text.charAt(0).toLowerCase() + c.text.slice(1)));
+      if (r.headers.present) ["spf", "dkim", "dmarc"].forEach(k => { if (/pass/.test(r.headers.auth[k] || "")) good.push(k.toUpperCase() + " confere (remetente autenticado)"); });
+      if (!r.urls.some(u => u.flags.length) && r.urls.length) good.push("Links sem alertas extras");
+      if (!bad.length) bad.push("Nenhum sinal suspeito encontrado pelas regras");
+      const half = (CW - 4) / 2;
+      const colH = list => list.slice(0, 7).reduce((h, t) => h + lines(t, half - 12).length * 3.8 + 1.2, 0);
+      const goodL = good.slice(0, 7);
+      const bh = Math.max(colH(bad), colH(goodL.length ? goodL : ["-"])) + 19;
+      ensure(bh + 4);
+      [[M, "O QUE PREOCUPA (A MELHORAR)", bad, C.bad, "X"], [M + half + 4, "O QUE ESTA OK", goodL.length ? goodL : ["Nada a favor encontrado: trate com cautela"], C.ok, "OK"]].forEach(([x, title, list, col, mark]) => {
+        doc.setFillColor(...lerp(col, [255, 255, 255], 0.9)); doc.setDrawColor(...col); doc.setLineWidth(0.5);
+        doc.roundedRect(x, y, half, bh, 3, 3, "FD");
+        doc.setFillColor(...col); doc.roundedRect(x + 3, y + 3, half - 6, 6.5, 3, 3, "F");
+        font(8, "bold", C.white); text(title + "  (" + list.length + ")", x + 6, y + 7.5);
+        let yy = y + 15;
+        list.slice(0, 7).forEach(t => {
+          doc.setFillColor(...col); doc.circle(x + 6, yy - 1.2, 2.1, "F");
+          font(mark === "OK" ? 5.2 : 6.5, "bold", C.white); text(mark, x + 6, yy - 0.1 - (mark === "OK" ? 0.1 : 0), { align: "center" });
+          font(8, "normal", C.text); lines(t, half - 12).forEach(l => { text(l, x + 10, yy); yy += 3.8; });
+          yy += 1.2;
+        });
+      });
+      y += bh + 5;
+      // O que fazer agora (3 passos)
+      const now = r.recommendations.now.slice(0, 3);
+      const nl = now.map(t => lines(t, CW - 16));
+      const nh = 10 + nl.reduce((h, l) => h + l.length * 3.9 + 1, 0);
+      ensure(nh + 3);
+      doc.setFillColor(...lerp(C.coral, [255, 255, 255], 0.88)); doc.setDrawColor(...C.coral); doc.roundedRect(M, y, CW, nh, 3, 3, "FD");
+      font(8, "bold", C.coral); text("O QUE FAZER AGORA", M + 5, y + 6);
+      let yy = y + 11;
+      nl.forEach((ls, i) => { font(8.5, "bold", C.coral); text(String(i + 1) + ".", M + 5, yy); font(8.5, "normal", C.text); ls.forEach(l => { text(l, M + 11, yy); yy += 3.9; }); yy += 1; });
+      y += nh + 4;
+    }
 
     /* ------------------------------ 01 ALVO ------------------------------ */
     section("01", "Alvo analisado");
@@ -235,7 +317,7 @@
       const ul = lines(u.defanged, CW - 6);
       const fl = u.flags.length ? lines(u.flags.map(f => f.label).join(" | "), CW - 6) : ["sem alertas extras na URL"];
       ensure(ul.length * 3.6 + fl.length * 3.6 + 7);
-      doc.setFillColor(...C.ink); doc.rect(M, y - 3.5, CW, ul.length * 3.6 + 2.4, "F");
+      doc.setFillColor(...C.ink); doc.roundedRect(M, y - 3.5, CW, ul.length * 3.6 + 2.4, 1.5, 1.5, "F");
       font(7.8, "normal", C.neon, "courier"); ul.forEach((l, i) => text(l, M + 3, y + i * 3.6));
       y += ul.length * 3.6 + 2.5;
       font(7.5, "normal", u.flags.length ? hex("#e0335f") : C.muted); fl.forEach(l => { text(l, M + 3, y); y += 3.6; });
@@ -319,5 +401,6 @@
 
   function hashCode(s) { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h; }
 
-  K.pdf = { generate };
+  K.pdf = { generate, prepare };
+  prepare();
 })();

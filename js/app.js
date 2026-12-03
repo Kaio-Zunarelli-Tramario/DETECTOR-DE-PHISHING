@@ -130,6 +130,9 @@
     $("verdict").style.setProperty("--lv", lc);
     $("lv-badge").style.setProperty("--lv", lc);
     $("lv-text").textContent = r.level.label;
+    // O Baiacu incha quando o risco é alto
+    const mv = $("m-verdict");
+    if (mv) { const alert = r.level.id === "high" || r.level.id === "extreme"; mv.src = "assets/oceano/" + (alert ? "baiacu-alerta.svg" : "baiacu.svg"); mv.title = alert ? "O Baiacu inchou: cuidado!" : "O Baiacu está tranquilo"; }
     $("needle").style.transform = `rotate(${-90 + r.percent * 1.8}deg)`;
     animateNumber($("pct"), r.percent);
     const titles = { low: "Parece seguro — nenhum sinal forte de golpe", med: "Suspeito — confirme antes de qualquer ação", high: "Alta chance de phishing", extreme: "Golpe quase certo — não interaja" };
@@ -522,7 +525,12 @@
   });
   $("chat-form").addEventListener("submit", e => { e.preventDefault(); const q = $("chat-input").value.trim(); if (q) { $("chat-input").value = ""; ask(q); } });
 
-  function addMsg(cls, html) { const d = document.createElement("div"); d.className = "msg " + cls; d.innerHTML = html; $("chat-body").appendChild(d); $("chat-body").scrollTop = 1e9; return d; }
+  function addMsg(cls, html) {
+    const d = document.createElement("div"); d.className = "msg " + cls; d.innerHTML = html;
+    let node = d;
+    if (/(^| )bot( |$)/.test(cls)) { node = document.createElement("div"); node.className = "msg-row"; const av = document.createElement("img"); av.src = "assets/oceano/polvo.svg"; av.alt = ""; node.append(av, d); }
+    $("chat-body").appendChild(node); $("chat-body").scrollTop = 1e9; return d;
+  }
   function botMsg(html) { return addMsg("bot", html); }
 
   async function ask(q) {
