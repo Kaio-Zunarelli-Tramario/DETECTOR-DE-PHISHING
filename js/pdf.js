@@ -30,7 +30,7 @@
   }
   function prepare() {
     // Logo e personagens (Tico, Concha, Doutor Siba e Lumi) que aparecem no laudo
-    ["tico-feliz", "tico-alerta", "concha-feliz", "concha-alerta", "siba-feliz", "siba-alerta", "lumi-feliz", "lumi-alerta", "logo"].forEach(n => { if (!IMG[n]) loadImg("assets/personagens/" + n + ".webp?v=16", im => {
+    ["tico-feliz", "tico-alerta", "concha-feliz", "concha-alerta", "siba-feliz", "siba-alerta", "lumi-feliz", "lumi-alerta", "logo"].forEach(n => { if (!IMG[n]) loadImg("assets/personagens/" + n + ".webp?v=22", im => {
       // reduzidas para o laudo ficar leve (o maior desenho no PDF tem uns 3 cm)
       const k = Math.min(1, 260 / Math.max(im.naturalWidth, im.naturalHeight));
       const c = document.createElement("canvas"); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
@@ -252,7 +252,7 @@
           font(8, "normal", C.text); lines(t, half - 12).forEach(l => { text(l, x + 10, yy); yy += 3.8; });
           yy += 1.2;
         });
-        const nm = mark === "OK" ? "concha-feliz" : (r.percent >= 50 ? "siba-alerta" : "siba-feliz");
+        const nm = mark === "OK" ? (r.percent >= 50 ? "concha-alerta" : "concha-feliz") : (r.percent >= 50 ? "siba-alerta" : "siba-feliz"); // em risco alto ninguém sorri
         doc.setFillColor(...lerp(col, [255, 255, 255], 0.9)); doc.roundedRect(x + half - 27, y + 2, 24, 8.5, 3, 3, "F");
         drawImg(nm, x + half - 24, y - 9, 22);
       });
@@ -364,8 +364,10 @@
     r.campaigns.forEach(c => {
       ensure(9);
       // selo com a semelhança, alinhado à 1ª linha do título
-      doc.setFillColor(...C.cyan); doc.roundedRect(M, y - 4.1, 22, 5.6, 2.8, 2.8, "F");
-      font(8, "bold", C.white); text(Math.round(c.similarity * 100) + "% igual", M + 11, y - 0.2, { align: "center" });
+      // cor própria (não o azul do número da seção): quanto mais parecido, mais quente
+      const sim = Math.round(c.similarity * 100), sc = hex(sim >= 60 ? "#e0335f" : sim >= 35 ? "#e0761f" : "#6b7a90");
+      doc.setFillColor(...lerp(sc, [255, 255, 255], 0.88)); doc.setDrawColor(...sc); doc.setLineWidth(0.35); doc.roundedRect(M, y - 4.1, 22, 5.6, 2.8, 2.8, "FD");
+      font(8, "bold", sc); text(sim + "% igual", M + 11, y - 0.2, { align: "center" });
       font(9, "bold", C.text); text(c.campaign, M + 26, y);
       y += 4; font(7.8, "normal", C.muted); lines("Exemplo do golpe: " + c.sample, CW - 26).slice(0, 2).forEach(l => { text(l, M + 26, y); y += 3.5; });
       y += 2;
@@ -429,7 +431,7 @@
     // a seção 10 vai inteira para a mesma página (evita página só com o aviso)
     ensure(14 + Object.keys(K.SOURCES).length * 5.2 + 14);
     section("10", "Base de conhecimento e aviso");
-    if (IMG["concha-feliz"]) drawImg("concha-feliz", W - M - 16, y - 19, 16);
+    const cn = r.percent >= 50 ? "concha-alerta" : "concha-feliz"; if (IMG[cn]) drawImg(cn, W - M - 16, y - 19, 16);
     Object.values(K.SOURCES).forEach(s => bullet(s.name + " - " + s.url, C.muted, C.cyan));
     y += 1;
     para("Este laudo é indicativo: não comprova fraude nem garante segurança absoluta. Gerado offline pela ISCA; o conteúdo do e-mail nunca saiu deste computador.", 7.8, C.muted, 0, "italic");

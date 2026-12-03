@@ -152,7 +152,7 @@
     $("verdict").style.setProperty("--lv", lc);
     $("lv-badge").style.setProperty("--lv", lc);
     $("lv-text").textContent = r.level.label;
-    $("needle").style.transform = `rotate(${-186 + r.percent * 1.92}deg)`; // 0% = verde, 100% = vermelho
+    $("needle").style.transform = `rotate(${-90 + r.percent * 1.8}deg)`;
     animateNumber($("pct"), r.percent);
     const titles = { low: "Parece seguro — nenhum sinal forte de golpe", med: "Suspeito — confirme antes de qualquer ação", high: "Alta chance de phishing", extreme: "Golpe quase certo — não interaja" };
     $("verdict-title").textContent = titles[r.level.id];
@@ -495,11 +495,12 @@
     const f = E.fold(filter.trim());
     const list = K.ATTACK_TYPES.filter(t => !f || E.fold([t.name, t.desc, t.channel, ...t.indicators].join(" ")).includes(f));
     $("lib-grid").innerHTML = list.map(t => `
-      <article class="panel lib-card">
+      <article class="panel lib-card" data-id="${esc(t.id)}" tabindex="0" role="button" aria-label="${esc(t.name)}: ver exemplo explicado">
         <div class="ch">${esc(t.channel)}</div><h3>${esc(t.name)}</h3><p>${esc(t.desc)}</p>
         <div class="sub-h" style="margin-top:6px">Sinais</div><ul>${t.indicators.map(i => `<li>${esc(i)}</li>`).join("")}</ul>
         <div class="sub-h">Proteção</div><ul>${t.prevention.map(i => `<li>${esc(i)}</li>`).join("")}</ul>
         <div class="src">${t.sources.map(s => `<span class="src-tag">${esc(K.SOURCES[s].name.split(" —")[0])}</span>`).join("")}</div>
+        <div class="lib-ver">Ver exemplo explicado →</div>
       </article>`).join("") || `<p class="faint">Nada encontrado.</p>`;
   }
   $("lib-search").addEventListener("input", e => renderLibrary(e.target.value));

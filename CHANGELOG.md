@@ -1,5 +1,11 @@
 # Mudanças do ISCA
 
+## 03/12/2026 — Biblioteca com exemplos explicados e velocímetro clássico renovado
+
+- **Biblioteca de golpes:** clicar num golpe abre o exemplo em tamanho grande (e-mail, SMS, site, ligação, mensagem, rede social, Wi-Fi ou busca), com os trechos suspeitos destacados. Um personagem da turma explica num balão o que aconteceu. Dá para passar de golpe em golpe com os botões ou com as setas, e Esc fecha. São 27 exemplos, todos fictícios (marcas, nomes e endereços inventados).
+- **Velocímetro:** volta o modelo clássico, agora com faixas em degradê e brilho, marcações de 5 em 5%, ponteiro prateado afinado e a ponta na cor do nível de risco. O velocímetro 3D em imagem saiu.
+- **Laudo em PDF:** em risco alto (50% ou mais), a Concha aparece preocupada. No tópico 06, a semelhança com golpes conhecidos ganhou cor própria (cinza, laranja ou vermelho, conforme a semelhança) para não se confundir com o número da seção.
+
 ## 03/12/2026 — Velocímetro 3D, Concha que se esconde e bolhas vivas
 
 - **Velocímetro 3D** no resultado: a imagem nova (vidro azul com faixas verde, amarela, laranja e vermelha) recebeu um ponteiro prateado e um número de verdade. O ponteiro e a porcentagem mudam a cada análise, e a cor do número acompanha o nível de risco.
