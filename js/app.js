@@ -491,18 +491,44 @@
   });
 
   /* ------------------------------ Biblioteca / proteção ------------------------------ */
-  function renderLibrary(filter = "") {
-    const f = E.fold(filter.trim());
-    const list = K.ATTACK_TYPES.filter(t => !f || E.fold([t.name, t.desc, t.channel, ...t.indicators].join(" ")).includes(f));
+  // Filtros por canal (um golpe pode estar em mais de um: "E-mail / Web" aparece em E-mail e em Sites)
+  const CANAIS = [
+    { id: "todos", nome: "Todos", ok: () => true },
+    { id: "email", nome: "E-mail", ok: c => /e-mail/.test(c) },
+    { id: "web", nome: "Sites e links", ok: c => /web|dns/.test(c) },
+    { id: "celular", nome: "SMS e ligação", ok: c => /sms|telefone/.test(c) },
+    { id: "redes", nome: "Redes, apps e Wi-Fi", ok: c => /redes sociais|teams|slack|^rede$/.test(c) },
+    { id: "geral", nome: "Qualquer canal", ok: c => /^todos$/.test(c) }
+  ];
+  let canal = "todos";
+  const porCanal = id => K.ATTACK_TYPES.filter(t => CANAIS.find(x => x.id === id).ok(E.fold(t.channel)));
+  $("lib-filtros").innerHTML = CANAIS.map(c => `<button type="button" class="chip lib-filtro" data-canal="${c.id}" aria-pressed="${c.id === canal}">${esc(c.nome)} <span class="n">${porCanal(c.id).length}</span></button>`).join("");
+  function renderLibrary() {
+    const f = E.fold($("lib-search").value.trim());
+    const list = porCanal(canal).filter(t => !f || E.fold([t.name, t.desc, t.channel, ...t.indicators].join(" ")).includes(f));
+    const nomeCanal = CANAIS.find(x => x.id === canal).nome;
+    $("lib-count").textContent = list.length === K.ATTACK_TYPES.length ? `${list.length} golpes` : `${list.length} de ${K.ATTACK_TYPES.length} golpes` + (canal !== "todos" ? ` · ${nomeCanal}` : "") + (f ? ` · busca “${$("lib-search").value.trim()}”` : "");
     $("lib-grid").innerHTML = list.map(t => `
       <article class="panel lib-card" data-id="${esc(t.id)}" tabindex="0" role="button" aria-label="${esc(t.name)}: ver exemplo explicado">
         <div class="ch">${esc(t.channel)}</div><h3>${esc(t.name)}</h3><p>${esc(t.desc)}</p>
         <div class="sub-h" style="margin-top:6px">Sinais</div><ul>${t.indicators.map(i => `<li>${esc(i)}</li>`).join("")}</ul>
         <div class="sub-h">Proteção</div><ul>${t.prevention.map(i => `<li>${esc(i)}</li>`).join("")}</ul>
         <div class="src">${t.sources.map(s => `<span class="src-tag">${esc(K.SOURCES[s].name.split(" —")[0])}</span>`).join("")}</div>
-      </article>`).join("") || `<p class="faint">Nada encontrado.</p>`;
+      </article>`).join("") || `<div class="lib-vazio"><p>Nenhum golpe com esse filtro.</p><button type="button" class="chip" id="lib-limpar">Limpar busca e filtro</button></div>`;
   }
-  $("lib-search").addEventListener("input", e => renderLibrary(e.target.value));
+  $("lib-search").addEventListener("input", renderLibrary);
+  $("lib-filtros").addEventListener("click", e => {
+    const b = e.target.closest(".lib-filtro"); if (!b) return;
+    canal = b.dataset.canal;
+    $("lib-filtros").querySelectorAll(".lib-filtro").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    renderLibrary();
+  });
+  $("lib-grid").addEventListener("click", e => {
+    if (!e.target.closest("#lib-limpar")) return;
+    $("lib-search").value = ""; canal = "todos";
+    $("lib-filtros").querySelectorAll(".lib-filtro").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.canal === "todos")));
+    renderLibrary(); $("lib-search").focus();
+  });
   renderLibrary();
 
   const steps = arr => `<ol class="steps">${arr.map(s => `<li>${s}</li>`).join("")}</ol>`;

@@ -1,5 +1,19 @@
 # Mudanças do ISCA
 
+## 04/12/2026 — Filtros por canal na Biblioteca
+
+- **Filtros:** acima dos cartões há botões por canal, cada um com a quantidade de golpes:
+  - Todos (27)
+  - E-mail (11)
+  - Sites e links (9)
+  - SMS e ligação (3)
+  - Redes, apps e Wi-Fi (3)
+  - Qualquer canal (3: golpes que usam todos os canais, como engenharia social)
+- **Golpes de dois canais:** um golpe como "E-mail / Web" aparece nos dois filtros.
+- **Filtro e busca juntos:** dá para combinar os dois. Um contador mostra quantos golpes estão na tela, e, quando nada aparece, um botão limpa busca e filtro.
+- **Janela do exemplo:** "Anterior / Próximo golpe" percorre só os golpes filtrados.
+- **No celular:** os filtros ficam numa faixa que rola para o lado.
+
 ## 04/12/2026 — Resultado na ordem de leitura e privacidade verificada no CI
 
 Mudanças a partir de uma revisão externa do site (ChatGPT). Cada ponto foi conferido no código antes de mudar.
