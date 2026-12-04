@@ -1,5 +1,9 @@
 # Mudanças do ISCA
 
+## 03/12/2026 — Corais da imagem de referência na Biblioteca
+
+- **Janela do exemplo:** os corais desenhados à mão deram lugar aos corais da imagem de referência: coral laranja, coral rosa, pedras azuis e contas roxas. Eles foram recortados do fundo (`assets/oceano/coral-esq.webp` e `coral-dir.webp`) e acompanham a largura da janela, inclusive no celular.
+
 ## 03/12/2026 — Biblioteca: clique direto no cartão e corais novos
 
 - **Cartões da Biblioteca:** saiu o link "Ver exemplo explicado". Agora basta clicar no cartão: ao passar o mouse, ele sobe e brilha.
