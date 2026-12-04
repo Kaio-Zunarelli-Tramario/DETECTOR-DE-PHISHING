@@ -1,5 +1,12 @@
 # Mudanças do ISCA
 
+## 03/12/2026 — Biblioteca: clique direto no cartão e corais novos
+
+- **Cartões da Biblioteca:** saiu o link "Ver exemplo explicado". Agora basta clicar no cartão: ao passar o mouse, ele sobe e brilha.
+- **Aviso no topo:** um aviso com uma mãozinha animada diz "Clique em qualquer golpe para ver um exemplo de verdade, com a turma explicando o que aconteceu".
+- **Corais da janela do exemplo:** foram redesenhados com volume: coral de galhos laranja, coral rosa em bolhas, pedras azuis e contas roxas. As cores estão apagadas e um pouco transparentes para não roubar a atenção.
+- **Espaço no rodapé:** o rodapé da janela ganhou espaço para os corais não ficarem atrás do texto.
+
 ## 03/12/2026 — Laudo PDF mais vivo e corais na Biblioteca
 
 - **Laudo PDF, páginas internas:** ganharam a cara da capa.

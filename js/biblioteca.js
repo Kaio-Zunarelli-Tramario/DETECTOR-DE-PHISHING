@@ -116,21 +116,32 @@
     escudo: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 4.5 5.6v5.6c0 4.6 3.1 8.4 7.5 10 4.4-1.6 7.5-5.4 7.5-10V5.6L12 2.8Z" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m8.8 12 2.2 2.2 4.2-4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`
   };
   // corais em tons suaves para os cantos de baixo (o da direita é o mesmo espelhado)
-  const CORAL = `<svg class="lm-coral" viewBox="0 0 200 130" aria-hidden="true">
-      <path class="leque" d="M112 126C74 112 64 74 80 50c12-17 52-19 66-2 18 22 10 64-34 78Z"/>
-      <path class="leque-veio" d="M112 126 84 56M112 126l8-80M112 126l26-74M112 126l36-50M112 126 76 84" fill="none"/>
-      <g class="tubos"><path d="M156 128V94a7 7 0 0 1 14 0v34Z"/><path d="M172 128V82a7 7 0 0 1 14 0v46Z"/><path d="M186 128v-24a6 6 0 0 1 12 0v24Z"/></g>
-      <g class="furos"><ellipse cx="163" cy="94" rx="4.4" ry="2"/><ellipse cx="179" cy="82" rx="4.4" ry="2"/><ellipse cx="192" cy="104" rx="3.6" ry="1.7"/></g>
-      <path class="galho" d="M40 128V82M40 106c-12-9-20-20-22-40m0 0c-2-10 2-18 4-24M40 94c12-8 20-20 22-36m0 0c0-8 4-14 8-18M40 82c-2-14 0-24 4-34M18 76c-8-4-10-12-10-18M62 70c8-2 14-8 16-14" fill="none"/>
-      <path class="galho-luz" d="M40 120V86M22 66c-1-8 1-14 3-19M62 58c1-7 3-11 6-15" fill="none"/>
-      <g class="anemona"><path d="M110 126c-8-6-14-14-16-24M110 126c-4-8-6-18-5-27M110 126c0-9 2-19 6-26M110 126c4-8 9-15 15-20M110 126c6-5 12-9 19-11" fill="none"/></g>
-      <g class="bolas"><circle class="lilas" cx="10" cy="122" r="11"/><circle class="verde" cx="62" cy="123" r="9"/><circle class="pessego" cx="86" cy="124" r="7"/><circle class="lilas" cx="136" cy="123" r="9"/><circle class="pessego" cx="150" cy="126" r="5"/></g>
-      <g class="brilho"><circle cx="6" cy="117" r="3"/><circle cx="59" cy="119" r="2.4"/><circle cx="84" cy="121" r="1.8"/><circle cx="133" cy="119" r="2.4"/></g></svg>`;
+  // corais com volume (degradês), em tons apagados; p = prefixo para os ids de cada lado
+  const CORAL = p => {
+    // galhos do coral laranja: [x0, y0, x1, y1, curvatura]
+    const gal = [[44, 150, 30, 92, -10], [30, 92, 18, 58, -6], [30, 92, 40, 62, 8], [44, 150, 58, 96, 8], [58, 96, 52, 62, -6], [58, 96, 74, 70, 10], [74, 70, 80, 48, 4], [52, 62, 46, 38, -4], [18, 58, 8, 38, -4], [40, 62, 44, 42, 3], [44, 150, 44, 104, 2], [44, 104, 36, 76, -4],
+      [30, 92, 6, 80, -6], [6, 80, 0, 62, -3], [58, 96, 90, 86, 8], [90, 86, 98, 66, 4], [74, 70, 92, 58, 5], [36, 76, 28, 56, -3], [44, 104, 62, 120, 4], [62, 120, 82, 112, 3], [82, 112, 92, 98, 3], [18, 58, 26, 40, 3], [52, 62, 62, 44, 4]]
+      .map(([x0, y0, x1, y1, c]) => `<path d="M${x0} ${y0}Q${(x0 + x1) / 2 + c} ${(y0 + y1) / 2} ${x1} ${y1}"/>`).join("");
+    const pontas = [[8, 38], [26, 40], [44, 42], [46, 38], [62, 44], [80, 48], [92, 58], [98, 66], [0, 62], [28, 56], [92, 98]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5"/>`).join("");
+    const bolhas = [[96, 128, 14], [116, 118, 17], [136, 132, 14], [104, 146, 13], [126, 148, 12], [82, 146, 11], [142, 110, 11], [124, 100, 10], [104, 108, 9]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#${p}rs)"/><circle cx="${x}" cy="${y}" r="${r * 0.38}" fill="#3d1240" opacity=".55"/>`).join("");
+    const contas = [[150, 142, 5], [160, 146, 4.5], [70, 148, 5], [62, 144, 4], [170, 140, 4]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#${p}rx)"/>`).join("");
+    return `<svg class="lm-coral" viewBox="0 0 220 160" aria-hidden="true"><defs>
+      <linearGradient id="${p}lj" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#b8521f"/><stop offset=".6" stop-color="#e8862f"/><stop offset="1" stop-color="#ffc56e"/></linearGradient>
+      <radialGradient id="${p}rs" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#ff9cc8"/><stop offset=".55" stop-color="#d8418f"/><stop offset="1" stop-color="#7a1f5c"/></radialGradient>
+      <radialGradient id="${p}az" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#4f86d6"/><stop offset=".6" stop-color="#244f9e"/><stop offset="1" stop-color="#132c5e"/></radialGradient>
+      <radialGradient id="${p}rx" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#c7a6ff"/><stop offset="1" stop-color="#6a45b8"/></radialGradient></defs>
+      <path d="M-6 160C-8 128 8 112 30 114s40 18 40 46Z" fill="url(#${p}az)"/>
+      <g fill="none" stroke="url(#${p}lj)" stroke-width="9.5" stroke-linecap="round">${gal}</g>
+      <g fill="#ffc98a">${pontas}</g>
+      ${bolhas}
+      <path d="M150 160c0-20 14-30 34-30s38 12 38 30Z" fill="url(#${p}az)"/>
+      ${contas}</svg>`;
+  };
   // cenário do fundo do mar (decorativo): luz da superfície, bolhas subindo, areia e corais
   const MAR = `<div class="lm-mar" aria-hidden="true"><span class="lm-raios"></span>
     <span class="lm-bolhas">${"<i></i>".repeat(10)}</span>
     <svg class="lm-chao" viewBox="0 0 1000 120" preserveAspectRatio="none"><path class="areia" d="M0 98C140 84 260 108 420 96S720 80 860 94 1000 92 1000 92V120H0Z" /></svg>
-    <span class="lm-corais esq">${CORAL}</span><span class="lm-corais dir">${CORAL}</span></div>`;
+    <span class="lm-corais esq">${CORAL("ce")}</span><span class="lm-corais dir">${CORAL("cd")}</span></div>`;
 
   let root, list = [], idx = 0, prevFocus = null;
   function render() {

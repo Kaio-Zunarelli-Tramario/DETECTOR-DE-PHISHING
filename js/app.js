@@ -500,7 +500,6 @@
         <div class="sub-h" style="margin-top:6px">Sinais</div><ul>${t.indicators.map(i => `<li>${esc(i)}</li>`).join("")}</ul>
         <div class="sub-h">Proteção</div><ul>${t.prevention.map(i => `<li>${esc(i)}</li>`).join("")}</ul>
         <div class="src">${t.sources.map(s => `<span class="src-tag">${esc(K.SOURCES[s].name.split(" —")[0])}</span>`).join("")}</div>
-        <div class="lib-ver">Ver exemplo explicado →</div>
       </article>`).join("") || `<p class="faint">Nada encontrado.</p>`;
   }
   $("lib-search").addEventListener("input", e => renderLibrary(e.target.value));
