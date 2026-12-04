@@ -1,5 +1,10 @@
 # Mudanças do ISCA
 
+## 04/12/2026 — Assistente sem tags HTML cruas
+
+- **Assistente ISCA:** na resposta a "Por que deu esse resultado?", a frase sobre a IA local mostrava tags HTML na tela (`dados</code>, <code>expirou`). Os termos eram juntados com as tags antes de o texto ser protegido, então as tags viravam texto. Agora cada termo é protegido separadamente e aparece destacado.
+- **Teste novo no CI:** confere que as respostas principais do assistente não mostram tags cruas.
+
 ## 03/12/2026 — Fontes recolhíveis e Detector de links mais justo com sites hospedados
 
 - **Proteção → Fontes estudadas:** a lista vem fechada. Uma setinha ao lado do título abre as 13 fontes (deslizando) e fecha de novo.

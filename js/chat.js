@@ -34,7 +34,7 @@
       if (!r) return needAnalysis();
       const top = r.signals.slice(0, 6);
       return verdictLine(r) + (top.length ? "<p>O que mais pesou:</p>" + ul(top.map(s => `<b>${esc(s.label)}</b>${s.matches.length ? " — <code>" + esc(s.matches.slice(0, 2).join(", ")) + "</code>" : ""}`)) : "<p>Não encontrei nenhum sinal específico de golpe nas regras.</p>")
-        + (r.useML ? `<p>A IA local estimou <b>${Math.round(r.parts.ml * 100)}%</b>${r.aiTerms.length ? ", influenciada por termos como <code>" + esc(r.aiTerms.slice(0, 4).join("</code>, <code>")) + "</code>" : ""}.</p>` : "")
+        + (r.useML ? `<p>A IA local estimou <b>${Math.round(r.parts.ml * 100)}%</b>${r.aiTerms.length ? ", influenciada por termos como " + r.aiTerms.slice(0, 4).map(t => "<code>" + esc(t) + "</code>").join(", ") : ""}.</p>` : "")
         + (r.campaigns[0] && r.campaigns[0].similarity > 0.15 ? `<p>Ele lembra a campanha conhecida <b>“${esc(r.campaigns[0].campaign)}”</b> (${Math.round(r.campaigns[0].similarity * 100)}% de similaridade).</p>` : "")
         + (r.trust && r.trust.length ? "<p>Pesou <b>a favor</b> da legitimidade:</p>" + ul(r.trust.map(esc)) : "")
         + (r.facts && r.facts.length ? `<p>Fato oficial: ${esc(r.facts[0].facts[0])}${r.facts[0].source ? ` <a href="${esc(r.facts[0].source.url)}" target="_blank" rel="noopener noreferrer">(fonte)</a>` : ""}</p>` : "");
