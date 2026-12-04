@@ -528,9 +528,9 @@
       "Filtros de e-mail, sandbox de anexos e macros bloqueadas por padrão.",
       "Publique SPF, DKIM e DMARC com política restritiva.",
       "Restrinja convidados externos no Teams/Slack e use navegação isolada para sites não confiáveis."])}</div>
-    <div class="panel" style="grid-column:1/-1"><div class="panel-head"><h3 class="panel-title"><span class="idx">E</span> Fontes estudadas</h3></div>
-      ${Object.values(K.SOURCES).map(s => `<div class="channel"><i data-lucide="book-open" class="i" style="color:var(--accent);margin-top:2px"></i><div><b>${esc(s.name)}</b><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.url)}</a></div></div>`).join("")}
-    </div>`;
+    <details class="panel fontes-sanfona" style="grid-column:1/-1"><summary class="panel-head"><h3 class="panel-title"><span class="idx">E</span> Fontes estudadas <span class="fontes-n">${Object.keys(K.SOURCES).length} fontes</span></h3><span class="fontes-seta" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></summary>
+      <div class="fontes-lista">${Object.values(K.SOURCES).map(s => `<div class="channel"><i data-lucide="book-open" class="i" style="color:var(--accent);margin-top:2px"></i><div><b>${esc(s.name)}</b><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.url)}</a></div></div>`).join("")}</div>
+    </details>`;
 
   /* ------------------------------ Chat ------------------------------ */
   const SUGS = ["Por que deu esse resultado?", "Posso clicar no link?", "Como denuncio?", "O remetente é confiável?", "Já cliquei, e agora?", "Informei minha senha", "O que é BEC?", "Vocês salvam meus dados?"];

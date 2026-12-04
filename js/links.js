@@ -50,22 +50,29 @@
 
     // 5) Idade do domínio (exige consulta online — o ISCA não faz)
     const reg = u.reg || u.host;
-    const br = /\.br$/.test(reg);
-    const whois = br ? `https://registro.br/tecnologia/ferramentas/whois/?search=${encodeURIComponent(reg)}` : "https://lookup.icann.org/en";
-    add("unk", "Idade do domínio", "Domínios criados há poucos dias são típicos de golpe, mas descobrir a data exige consultar a internet, e o ISCA não envia nada para fora. Se quiser, confira você mesmo"
-      + (br ? " (a consulta do registro.br já abre com o domínio preenchido)." : `: na página da ICANN, digite só ${reg} (sem “https://” e sem o resto do link) e veja a data de criação (“Created”).`)
-      + " Se a consulta disser que o domínio não existe, ele não está registrado: é um exemplo inventado ou um site de golpe que já saiu do ar.",
-      0, `<a href="${esc(whois)}" target="_blank" rel="noopener noreferrer">consultar ${esc(reg)} em ${br ? "registro.br" : "lookup.icann.org"} (abre site externo)</a>`);
+    // Página dentro de hospedagem (github.io, netlify.app…): o registro (whois) só existe para o domínio do serviço
+    const fh = u.freeHosting && !u.freeHosting.includes("/") ? u.freeHosting : "";
+    const icann = fh ? icannDomain(fh) : reg;
+    const br = /\.br$/.test(icann);
+    const whois = br ? `https://registro.br/tecnologia/ferramentas/whois/?search=${encodeURIComponent(icann)}` : "https://lookup.icann.org/en";
+    const onde = br ? " (a consulta do registro.br já abre com o domínio preenchido)." : `: na página da ICANN, digite só ${icann} (sem “https://” e sem o resto do link) e veja a data de criação (“Created”).`;
+    if (fh) add("unk", "Idade do domínio", `Este endereço é uma página dentro de ${fh}, um serviço de hospedagem. Só o domínio do serviço (${icann}) tem registro, então a consulta mostra a idade do serviço, não a da página: quem a criou pode ter feito isso ontem. Se quiser conferir mesmo assim`
+      + onde, 0, `<a href="${esc(whois)}" target="_blank" rel="noopener noreferrer">consultar ${esc(icann)} em ${br ? "registro.br" : "lookup.icann.org"} (abre site externo)</a>`);
+    else add("unk", "Idade do domínio", "Domínios criados há poucos dias são típicos de golpe, mas descobrir a data exige consultar a internet, e o ISCA não envia nada para fora. Se quiser, confira você mesmo"
+      + onde + " Se a consulta disser que o domínio não existe, ele não está registrado: é um exemplo inventado ou um site de golpe que já saiu do ar.",
+      0, `<a href="${esc(whois)}" target="_blank" rel="noopener noreferrer">consultar ${esc(icann)} em ${br ? "registro.br" : "lookup.icann.org"} (abre site externo)</a>`);
 
     // 6) Checagens do motor do ISCA
     u.flags.filter(fl => !DUP.test(fl.label)).forEach(fl => add(fl.sev === "low" || fl.sev === "med" ? "warn" : "bad", fl.label, "", fl.pts));
     if (u.lookalike) items.find(i => /^Domínio imitando/.test(i.title)).extra = marksHtml(u.marks);
     if (!u.lookalike) add("ok", "Não imita marca conhecida", "O nome do site não parece cópia de banco, loja ou serviço famoso.");
+    const proprio = isOwnSite(u.host, raw);
+    if (proprio) add("ok", "É o site do próprio ISCA", "Este é o endereço oficial em que o ISCA é publicado. Ele fica no github.io, como muitos projetos abertos, por isso os alertas de hospedagem gratuita e de hífens pesam pouco aqui.");
     if (u.official) add("ok", "Domínio oficial conhecido", `${reg} está na lista de domínios oficiais do ISCA.`);
     else if (u.rank) add("ok", "Site popular", `${reg} está entre os sites mais acessados do mundo (Tranco #${u.rank.toLocaleString("pt-BR")}).`);
 
     let score = items.reduce((s, i) => s + (i.state === "bad" || i.state === "warn" ? i.pts : 0), 0);
-    if (u.official) score = Math.round(score * 0.3);
+    if (u.official || proprio) score = Math.round(score * 0.3);
     else if (u.rank && !u.lookalike) score = Math.round(score * 0.6);
     // Sinais críticos (marca imitada, IP, Punycode, arquivo perigoso…) puxam o risco para cima
     const crit = u.flags.filter(fl => fl.sev === "critical").length + (/^\d{1,3}(\.\d{1,3}){3}$/.test(u.host) ? 1 : 0);
@@ -74,6 +81,17 @@
     score = Math.max(0, Math.min(100, score));
     const level = score >= 75 ? LV.extreme : score >= 50 ? LV.high : score >= 25 ? LV.med : LV.low;
     return { raw, u, items, score, level };
+  }
+
+  // Domínio registrável na ICANN (ignora as "suffixes" privadas da PSL, como github.io)
+  function icannDomain(host) {
+    const p = host.toLowerCase().split("."), two = p.slice(-2).join(".");
+    return p.length > 2 && K.TWO_LEVEL_SUFFIXES && K.TWO_LEVEL_SUFFIXES.has(two) ? p.slice(-3).join(".") : two;
+  }
+  // O endereço publicado do próprio ISCA (GitHub Pages do projeto)
+  function isOwnSite(host, raw) {
+    // só a pasta do projeto: outras páginas no mesmo github.io não contam
+    return host === "kaio-zunarelli-tramario.github.io" && /^(https?:\/\/)?[^/]+\/detector-de-phishing(\/|$|\?|#)/i.test(raw);
   }
 
   function marksHtml(mk) {

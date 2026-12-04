@@ -1,5 +1,11 @@
 # Mudanças do ISCA
 
+## 03/12/2026 — Fontes recolhíveis e Detector de links mais justo com sites hospedados
+
+- **Proteção → Fontes estudadas:** a lista vem fechada. Uma setinha ao lado do título abre as 13 fontes (deslizando) e fecha de novo.
+- **Detector de links, idade do domínio:** em páginas dentro de serviços de hospedagem (github.io, netlify.app…), o ISCA mandava consultar o endereço inteiro, que a ICANN não aceita. Agora a consulta usa o domínio que tem registro (por exemplo, github.io) e o texto explica que essa data é a do serviço, não a da página.
+- **Detector de links, site do próprio ISCA:** o endereço publicado do ISCA (`kaio-zunarelli-tramario.github.io/DETECTOR-DE-PHISHING`) é reconhecido como oficial e dá risco baixo. Outras páginas em github.io continuam recebendo o alerta de hospedagem gratuita, porque qualquer pessoa cria uma.
+
 ## 03/12/2026 — Corais da imagem de referência na Biblioteca
 
 - **Janela do exemplo:** os corais desenhados à mão deram lugar aos corais da imagem de referência: coral laranja, coral rosa, pedras azuis e contas roxas. Eles foram recortados do fundo (`assets/oceano/coral-esq.webp` e `coral-dir.webp`) e acompanham a largura da janela, inclusive no celular.

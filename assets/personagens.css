@@ -374,3 +374,18 @@ body.lm-open { overflow: hidden; }
 }
 @media (max-width: 520px) { .lm-corais.esq { width: 46%; } .lm-corais.dir { width: 42%; } .lm-foot { padding-bottom: calc(18.4cqw - 4px); } .lm-foot { flex-wrap: wrap; } .lm-foot > span { width: 100%; } .lm-btn { flex: 1; font-size: 15px; } .lm-lista li { font-size: 15px; } }
 @media (prefers-reduced-motion: reduce) { .lib-modal, .lm-card, .lm-raios, .lm-pers { animation: none; } .lm-bolhas { display: none; } }
+
+/* Fontes estudadas: sanfona com setinha */
+.fontes-sanfona > summary { list-style: none; cursor: pointer; user-select: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 0; }
+.fontes-sanfona > summary::-webkit-details-marker { display: none; }
+.fontes-sanfona > summary:focus-visible { outline: 2px solid #45d9ff; outline-offset: 4px; border-radius: 10px; }
+.fontes-n { margin-left: 8px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.fontes-seta { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 50%; color: #45d9ff; background: rgba(69, 217, 255, .1); border: 1px solid rgba(69, 217, 255, .3); transition: transform .3s ease, background .2s; }
+.fontes-seta svg { width: 20px; height: 20px; }
+.fontes-sanfona > summary:hover .fontes-seta { background: rgba(69, 217, 255, .2); }
+.fontes-sanfona[open] .fontes-seta { transform: rotate(180deg); }
+.fontes-sanfona[open] > summary { margin-bottom: 12px; }
+.fontes-sanfona[open] .fontes-lista { animation: fontes-desce .3s ease; }
+@keyframes fontes-desce { from { opacity: 0; transform: translateY(-6px); } }
+[data-theme="light"] .fontes-seta { color: var(--accent-2); }
+@media (prefers-reduced-motion: reduce) { .fontes-seta { transition: none; } .fontes-sanfona[open] .fontes-lista { animation: none; } }
