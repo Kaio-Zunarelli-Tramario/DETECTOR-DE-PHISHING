@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="vendor/fonts.css" />
   <link rel="stylesheet" href="assets/styles.css" />
   <link rel="stylesheet" href="assets/oceano.css" />
-  <link rel="stylesheet" href="assets/personagens.css?v=31" />
+  <link rel="stylesheet" href="assets/personagens.css?v=32" />
   <script src="vendor/lucide.min.js"></script>
   <script src="vendor/tesseract/tesseract.min.js"></script>
   <script src="vendor/jsQR.min.js"></script>
@@ -94,8 +94,12 @@
         <div class="col input-col" id="input-col">
           <!-- Trilho lateral: aparece quando a entrada é recolhida para o resultado ocupar a tela -->
           <div class="entrada-trilho" id="entrada-trilho" aria-label="Entrada recolhida">
-            <button class="trilho-btn" id="btn-expandir" type="button" title="Mostrar a entrada de novo" aria-controls="input-col" aria-expanded="false"><i data-lucide="panel-left-open" class="i"></i><span>Entrada</span></button>
-            <button class="trilho-btn" id="btn-nova" type="button" title="Limpar e começar uma nova análise"><i data-lucide="plus" class="i"></i><span>Nova</span></button>
+            <button class="trilho-aba" id="btn-expandir" type="button" title="Mostrar a entrada de novo" aria-label="Mostrar a entrada" aria-controls="input-col" aria-expanded="false">
+              <span class="trilho-seta"><i data-lucide="chevrons-right" class="i"></i></span>
+              <span class="trilho-rotulo">Entrada</span>
+              <span class="trilho-bolhas" aria-hidden="true"><i></i><i></i><i></i></span>
+            </button>
+            <button class="trilho-nova" id="btn-nova" type="button" title="Limpar e começar uma nova análise" aria-label="Nova análise"><i data-lucide="plus" class="i"></i><span>Nova</span></button>
           </div>
           <div class="panel card-oceano">
             <div class="panel-head">

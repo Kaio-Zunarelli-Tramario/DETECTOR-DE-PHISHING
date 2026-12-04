@@ -1,5 +1,11 @@
 # Mudanças do ISCA
 
+## 04/12/2026 — Trilho da entrada redesenhado
+
+- **Visual de gaveta:** o trilho que aparece quando a entrada é recolhida agora parece uma aba de gaveta, no mesmo vidro azul dos painéis. Tem um botão redondo com seta (»), a palavra "ENTRADA" na vertical e bolhinhas subindo.
+- **Nova análise:** fica embaixo de um divisor, num círculo com "+", e o "+" gira ao passar o mouse.
+- **Mais estreito:** o trilho passou de 78px para 64px, e o resultado ganhou esse espaço.
+
 ## 04/12/2026 — Resultado em tela cheia (entrada recolhível)
 
 - **Entrada recolhida:** em tela larga, ao terminar a análise, a coluna de entrada encolhe para um trilho fino no canto esquerdo e o resultado ocupa quase toda a largura (antes ficava com metade da tela).
