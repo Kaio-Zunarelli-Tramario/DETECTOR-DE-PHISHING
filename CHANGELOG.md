@@ -1,5 +1,15 @@
 # Mudanças do ISCA
 
+## 04/12/2026 — Resultado na ordem de leitura e privacidade verificada no CI
+
+Mudanças a partir de uma revisão externa do site (ChatGPT). Cada ponto foi conferido no código antes de mudar.
+
+- **Ordem do resultado:** veredito → sinais encontrados → remetente e links → plano de ação → tipo de ataque e golpes parecidos → checklist e motor de decisão → inspeção do texto. Primeiro o que aconteceu e o que fazer; os detalhes técnicos ficam no fim.
+- **Antes da primeira análise:** o bloco de resultado já ficava escondido (aparece "Pronto para analisar"), mas o HTML trazia "0%" e "BAIXO" de fábrica. Agora traz "–" e "AGUARDANDO", para nenhum leitor sem CSS, robô ou ferramenta de leitura ver um "baixo risco" que não existe.
+- **CI de privacidade:**
+  - A política de segurança só pode permitir conexões com a própria página e com o Ollama no próprio PC; qualquer outro destino (http ou https) faz o teste falhar.
+  - O código do app não pode usar localStorage, sessionStorage, IndexedDB ou cookies.
+
 ## 04/12/2026 — Assistente sem tags HTML cruas
 
 - **Assistente ISCA:** na resposta a "Por que deu esse resultado?", a frase sobre a IA local mostrava tags HTML na tela (`dados</code>, <code>expirou`). Os termos eram juntados com as tags antes de o texto ser protegido, então as tags viravam texto. Agora cada termo é protegido separadamente e aparece destacado.

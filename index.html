@@ -219,12 +219,12 @@
                     <circle cx="120" cy="120" r="11" fill="url(#gp-eixo)" stroke="#7f93ad" stroke-width="1" filter="url(#gp-sombra)"/>
                     <circle class="gp-centro" cx="120" cy="120" r="3.6"/>
                   </svg>
-                  <div class="gauge-val"><div class="num" id="pct">0<small>%</small></div></div>
+                  <div class="gauge-val"><div class="num" id="pct">–</div></div>
                 </div>
                 <div class="cap gauge-cap">CHANCE DE PHISHING</div>
               </div>
               <div class="verdict-text">
-                <span class="lv-badge" id="lv-badge"><span class="dot"></span><span id="lv-text">BAIXO</span></span>
+                <span class="lv-badge" id="lv-badge"><span class="dot"></span><span id="lv-text">AGUARDANDO</span></span>
                 <h2 id="verdict-title">—</h2>
                 <div class="headline" id="verdict-sub" role="status" aria-live="polite"></div>
                 <div class="scale" id="scale">
@@ -255,47 +255,25 @@
               <div class="say" role="status"><small id="tico-react-title">Tico aprovou</small><span id="tico-react-msg"></span></div>
             </div>
 
-            <div class="grid-2">
-              <div class="panel">
-                <div class="panel-head"><h3 class="panel-title"><span class="idx">02</span> Motor de decisão</h3><span class="panel-note">como o % foi calculado</span></div>
-                <div id="engine"></div>
-              </div>
-              <div class="panel">
-                <div class="panel-head"><h3 class="panel-title"><span class="idx">03</span> Tipo de ataque provável</h3></div>
-                <div id="vectors"></div>
-              </div>
-            </div>
-
             <div class="panel">
-              <div class="panel-head"><h3 class="panel-title"><span class="idx">04</span> Sinais encontrados <span class="mono muted" id="sig-count"></span></h3><span class="panel-note">ordenados por gravidade</span></div>
+              <div class="panel-head"><h3 class="panel-title"><span class="idx">02</span> Sinais encontrados <span class="mono muted" id="sig-count"></span></h3><span class="panel-note">ordenados por gravidade</span></div>
               <ul class="sig-list" id="signals"></ul>
             </div>
 
             <div class="grid-2">
               <div class="panel">
-                <div class="panel-head"><h3 class="panel-title"><span class="idx">05</span> Remetente & plataforma</h3></div>
+                <div class="panel-head"><h3 class="panel-title"><span class="idx">03</span> Remetente & plataforma</h3></div>
                 <dl class="kv" id="sender-info"></dl>
               </div>
               <div class="panel">
-                <div class="panel-head"><h3 class="panel-title"><span class="idx">06</span> Links <span class="mono muted" id="link-count"></span></h3><span class="panel-note">desarmados — não clicáveis</span></div>
+                <div class="panel-head"><h3 class="panel-title"><span class="idx">04</span> Links <span class="mono muted" id="link-count"></span></h3><span class="panel-note">desarmados — não clicáveis</span></div>
                 <div id="links"></div>
-              </div>
-            </div>
-
-            <div class="grid-2">
-              <div class="panel">
-                <div class="panel-head"><h3 class="panel-title"><span class="idx">07</span> Golpes parecidos</h3><span class="panel-note">similaridade com campanhas conhecidas</span></div>
-                <div id="campaigns"></div>
-              </div>
-              <div class="panel">
-                <div class="panel-head"><h3 class="panel-title"><span class="idx">08</span> Checklist Microsoft</h3><span class="panel-note mono" id="ms-score"></span></div>
-                <div id="ms-check"></div>
               </div>
             </div>
 
             <div class="panel">
               <div class="panel-head">
-                <h3 class="panel-title"><span class="idx">09</span> Plano de ação</h3>
+                <h3 class="panel-title"><span class="idx">05</span> Plano de ação</h3>
                 <div class="tabs" id="plan-tabs">
                   <button data-tab="now" class="active">Agora</button>
                   <button data-tab="report">Denunciar</button>
@@ -304,6 +282,28 @@
                 </div>
               </div>
               <div id="plan"></div>
+            </div>
+
+            <div class="grid-2">
+              <div class="panel">
+                <div class="panel-head"><h3 class="panel-title"><span class="idx">06</span> Tipo de ataque provável</h3></div>
+                <div id="vectors"></div>
+              </div>
+              <div class="panel">
+                <div class="panel-head"><h3 class="panel-title"><span class="idx">07</span> Golpes parecidos</h3><span class="panel-note">similaridade com campanhas conhecidas</span></div>
+                <div id="campaigns"></div>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="panel">
+                <div class="panel-head"><h3 class="panel-title"><span class="idx">08</span> Checklist Microsoft</h3><span class="panel-note mono" id="ms-score"></span></div>
+                <div id="ms-check"></div>
+              </div>
+              <div class="panel">
+                <div class="panel-head"><h3 class="panel-title"><span class="idx">09</span> Motor de decisão</h3><span class="panel-note">como o % foi calculado</span></div>
+                <div id="engine"></div>
+              </div>
             </div>
 
             <div class="panel">
