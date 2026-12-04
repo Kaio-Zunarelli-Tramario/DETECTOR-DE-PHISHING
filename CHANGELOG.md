@@ -3,6 +3,7 @@
 ## 03/12/2026 — Corais da imagem de referência na Biblioteca
 
 - **Janela do exemplo:** os corais desenhados à mão deram lugar aos corais da imagem de referência: coral laranja, coral rosa, pedras azuis e contas roxas. Eles foram recortados do fundo (`assets/oceano/coral-esq.webp` e `coral-dir.webp`) e acompanham a largura da janela, inclusive no celular.
+- **Ajuste:** os corais agora encostam nas bordas da janela, sem o vão que aparecia à esquerda. O espaço abaixo do rodapé acompanha o tamanho dos corais, para eles não cobrirem o texto.
 
 ## 03/12/2026 — Biblioteca: clique direto no cartão e corais novos
 
