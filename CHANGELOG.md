@@ -1,5 +1,12 @@
 # Mudanças do ISCA
 
+## 04/12/2026 — Resultado em tela cheia (entrada recolhível)
+
+- **Entrada recolhida:** em tela larga, ao terminar a análise, a coluna de entrada encolhe para um trilho fino no canto esquerdo e o resultado ocupa quase toda a largura (antes ficava com metade da tela).
+- **Para voltar:** o trilho tem dois botões. "Entrada" reabre a coluna com tudo o que foi colado, e "Nova" limpa e começa outra análise. Com a entrada aberta, o botão "Recolher" no topo do painel encolhe de novo.
+- **No celular:** nada muda, porque lá entrada e resultado já ficam um embaixo do outro.
+- **Acessibilidade:** os botões indicam se a entrada está aberta (`aria-expanded`), e a animação é desligada para quem pede menos movimento no sistema.
+
 ## 04/12/2026 — Filtros por canal na Biblioteca
 
 - **Filtros:** acima dos cartões há botões por canal, cada um com a quantidade de golpes:

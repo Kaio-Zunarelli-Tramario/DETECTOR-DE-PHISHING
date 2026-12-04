@@ -84,7 +84,20 @@
     }
   });
 
+  /* ---------- Entrada recolhível: depois de analisar, o resultado ganha a tela ---------- */
+  const layoutEl = document.querySelector("#view-analyze .layout");
+  const largo = () => window.matchMedia("(min-width: 1021px)").matches; // em 1 coluna não há o que recolher
+  function recolherEntrada(sim) {
+    layoutEl.classList.toggle("recolhida", !!sim);
+    $("btn-expandir").setAttribute("aria-expanded", "false");
+    $("btn-recolher").setAttribute("aria-expanded", sim ? "false" : "true");
+  }
+  $("btn-recolher").addEventListener("click", () => { recolherEntrada(true); $("btn-expandir").focus(); });
+  $("btn-expandir").addEventListener("click", () => { recolherEntrada(false); $("btn-recolher").focus(); });
+  $("btn-nova").addEventListener("click", () => { $("btn-clear").click(); window.scrollTo({ top: 0, behavior: "smooth" }); $("body").focus({ preventScroll: true }); });
+
   $("btn-clear").addEventListener("click", () => {
+    recolherEntrada(false); layoutEl.classList.remove("tem-resultado");
     ["sender", "subject", "body", "headers"].forEach(id => $(id).value = "");
     $("platform").value = "auto";
     resetInputExtras(); updateCount();
@@ -143,6 +156,8 @@
 
   function render(r) {
     $("result-empty").classList.add("hidden");
+    layoutEl.classList.add("tem-resultado");
+    if (largo()) recolherEntrada(true);
     const res = $("result"); res.classList.remove("hidden");
     res.classList.remove("scanning"); void res.offsetWidth; res.classList.add("scanning");
     document.querySelectorAll("#result > .panel, #result > .grid-2").forEach((el, i) => { el.classList.remove("fade-in"); void el.offsetWidth; el.style.animationDelay = (i * 45) + "ms"; el.classList.add("fade-in"); });
