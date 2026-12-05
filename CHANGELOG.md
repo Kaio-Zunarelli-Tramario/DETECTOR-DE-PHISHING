@@ -1,5 +1,31 @@
 # Mudanças do ISCA
 
+## 05/12/2026 — A imagem de referência virou o fundo da tela inicial
+
+Em tela larga (a partir de 1180px), a tela inicial usa como fundo a própria imagem de referência, com o Tico, o Doutor Siba, a Concha, a âncora, o baú, os peixes, os corais, o cavalo-marinho e a estrela (`assets/oceano/cena-fundo.webp`). Os desenhos feitos à mão das versões anteriores saíram.
+
+- **Fundo:** a imagem cobre a janela inteira, alinhada embaixo. Em telas de proporção 16:9 ela aparece inteira, do mesmo jeito que na referência.
+- **Personagens que falam:** Tico, Doutor Siba e Concha são recortes da própria imagem, colocados exatamente em cima do desenho. Ao passar o mouse (ou tocar):
+  - cada um solta o balão de fala, como antes;
+  - o Tico rebola;
+  - o Siba sobe e desce;
+  - a Concha dá um pulinho.
+- **Peixes que se mexem:**
+  - os 13 peixes coloridos da imagem também são recortes;
+  - cada um nada num círculo pequeno;
+  - ao passar o mouse ou tocar, ele acelera e cresce um pouco.
+
+  A borda de cada recorte se esfuma, para não aparecer emenda quando eles se mexem.
+- **Painel:** ficou com 46% da largura da tela, para caber entre o Tico e o Siba sem cobrir os dois.
+- **Logo do ISCA:** a imagem do escudo estava maior que a caixa dela e passava por cima do texto "ISCA / Detector local de phishing". Agora tem o mesmo tamanho da caixa.
+- **Saíram:**
+  - os SVGs da âncora, do baú, do leque-do-mar, da estrela e do cavalo-marinho;
+  - os 13 peixes desenhados.
+- **Continua igual:**
+  - as outras telas e a tela de resultado usam o fundo normal;
+  - no celular fica a cena anterior;
+  - a Lumi continua no círculo.
+
 ## 05/12/2026 — Cena copiada da imagem de referência: Tico à esquerda, Siba à direita, peixes girando
 
 A cena da tela inicial (a partir de 1180px) agora segue uma imagem de referência do fundo sem o painel, com as mesmas posições e os mesmos tamanhos. As medidas foram tiradas numa tela de 1376×768 e viram frações da janela, então a cena acompanha qualquer tamanho de tela.
