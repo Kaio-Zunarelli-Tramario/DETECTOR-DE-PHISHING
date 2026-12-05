@@ -453,44 +453,75 @@ body.lm-open { overflow: hidden; }
 .entrada-hero { display: none; }
 .layout:not(.tem-resultado) { grid-template-columns: 1fr; max-width: 1180px; margin: 0 auto; }
 .layout:not(.tem-resultado) #result-col { display: none; }
-/* Tico à esquerda e Doutor Siba à direita, cada um com seu balão virado para o centro */
-.layout:not(.tem-resultado) .entrada-hero { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; padding: 0 4px; margin-bottom: -6px; }
-.hero-fala { display: flex; align-items: center; gap: 14px; flex: 1 1 0; min-width: 0; }
+/* Tico à esquerda e Doutor Siba à direita, cada um com seu balão virado para o centro (faixa baixa) */
+.layout:not(.tem-resultado) .entrada-hero { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 0 4px; height: 78px; }
+.hero-fala { display: flex; align-items: center; gap: 12px; flex: 1 1 0; min-width: 0; }
 .hero-fala.direita { justify-content: flex-end; }
 .hero-fala .mascot { flex: none; }
-.hero-fala .mascot-tico { width: 132px; }
-.hero-fala .mascot-siba { width: 120px; scale: -1 1; } /* vira para o balão */
-.hero-fala .say-bubble { font-size: 15px; max-width: 330px; padding: 12px 16px; }
+.hero-fala .mascot-tico { width: 92px; }
+.hero-fala .mascot-siba { width: 80px; scale: -1 1; } /* vira para o balão */
+.hero-fala .say-bubble { font-size: 14.5px; padding: 9px 15px; }
 .hero-fala .say-bubble:not(.ok) { border: 2px solid #45d9ff; }
 .hero-fala.direita .say-bubble::after { left: auto; right: -8px; transform: rotate(225deg); }
 /* "Sessão atual" vazia não aparece na tela inicial */
 .layout:not(.tem-resultado) .input-col > .panel:has(#history > p.faint:only-child) { display: none; }
-/* Entrada em faixas horizontais: envio | remetente + assunto | corpo | exemplos | plataforma + cabeçalhos | escanear */
+/* Entrada em faixas horizontais: envio | remetente + assunto | corpo | exemplos | plataforma + cabeçalhos | escanear.
+   Tudo cabe na altura da janela: o corpo do e-mail estica ou encolhe para o Escanear ficar sempre à vista, sem rolar. */
+.layout:not(.tem-resultado) { gap: 12px; }
+.layout:not(.tem-resultado) .input-col { gap: 12px; min-height: calc(100dvh - var(--topo-h, 90px) - 64px); }
 .layout:not(.tem-resultado) .entrada-card {
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 18px; padding: 22px 26px 26px;
-  grid-template-areas: "head head" "drop drop" "oerr oerr" "sender subject" "body body" "subh subh" "chips chips" "plat adv" "ferr ferr" "scan scan";
+  flex: 1 1 auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 18px; padding: 16px 24px 20px;
+  grid-template-areas: "head head" "drop drop" "oerr oerr" "sender subject" "body body" "ex ex" "plat adv" "ferr ferr" "scan scan";
+  grid-template-rows: auto auto auto auto minmax(0, 1fr) auto auto auto auto;
 }
 .layout:not(.tem-resultado) .entrada-card > form { display: contents; }
-.layout:not(.tem-resultado) .entrada-card > .panel-head { grid-area: head; }
-.layout:not(.tem-resultado) .entrada-card > .dropzone { grid-area: drop; }
-.layout:not(.tem-resultado) .entrada-card > #ocr-error { grid-area: oerr; margin-top: 12px; }
+.layout:not(.tem-resultado) .entrada-card > .panel-head { grid-area: head; margin-bottom: 10px; }
+.layout:not(.tem-resultado) .entrada-card > .dropzone { grid-area: drop; padding: 12px 22px; }
+.layout:not(.tem-resultado) .entrada-card .dz-icon { width: 46px; height: 46px; }
+.layout:not(.tem-resultado) .entrada-card > #ocr-error { grid-area: oerr; margin-top: 10px; }
+.layout:not(.tem-resultado) .entrada-card .field { margin-top: 12px; }
 .layout:not(.tem-resultado) .entrada-card .field:has(#sender) { grid-area: sender; }
 .layout:not(.tem-resultado) .entrada-card .field:has(#subject) { grid-area: subject; }
-.layout:not(.tem-resultado) .entrada-card .field:has(#body) { grid-area: body; }
+.layout:not(.tem-resultado) .entrada-card .field:has(#body) { grid-area: body; display: flex; flex-direction: column; min-height: 0; }
+.layout:not(.tem-resultado) .entrada-card #body { flex: 1 1 auto; min-height: 84px; height: auto; resize: none; }
 .layout:not(.tem-resultado) .entrada-card .field:has(#platform) { grid-area: plat; }
-.layout:not(.tem-resultado) .entrada-card #adv-headers { grid-area: adv; margin-top: 20px; align-self: start; padding-top: 30px; }
+.layout:not(.tem-resultado) .entrada-card #adv-headers { grid-area: adv; margin-top: 12px; align-self: start; padding-top: 30px; }
 .layout:not(.tem-resultado) .entrada-card #adv-headers > summary { min-height: 44px; box-sizing: border-box; }
-.layout:not(.tem-resultado) .entrada-card #form-error { grid-area: ferr; margin-top: 14px; }
-.layout:not(.tem-resultado) .entrada-card .scan { grid-area: scan; }
-.layout:not(.tem-resultado) .entrada-card > .sub-h { grid-area: subh; margin-top: 18px; }
-.layout:not(.tem-resultado) .entrada-card > .chips { grid-area: chips; }
-.layout:not(.tem-resultado) .entrada-card #body { min-height: 170px; }
+.layout:not(.tem-resultado) .entrada-card #form-error { grid-area: ferr; margin-top: 10px; }
+.layout:not(.tem-resultado) .entrada-card .scan { grid-area: scan; position: static; margin-top: 16px !important; box-shadow: none; }
+/* Exemplos numa linha só: rótulo e chips lado a lado */
+.layout:not(.tem-resultado) .entrada-card > .exemplos { grid-area: ex; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
+.layout:not(.tem-resultado) .entrada-card > .exemplos .sub-h { margin: 0; }
+/* Janela baixa (notebooks 1366×768 etc.): personagens menores e plataforma + cabeçalhos + Escanear numa linha só */
+@media (max-height: 820px) and (min-width: 761px) {
+  .layout:not(.tem-resultado) .entrada-hero { height: 52px; }
+  .hero-fala .mascot-tico { width: 62px; }
+  .hero-fala .mascot-siba { width: 54px; }
+  .hero-fala .say-bubble { font-size: 13.5px; padding: 6px 13px; }
+  .layout:not(.tem-resultado) .entrada-card {
+    grid-template-columns: repeat(6, minmax(0, 1fr)); padding: 12px 22px 16px;
+    grid-template-areas: "head head head head head head" "drop drop drop drop drop drop" "oerr oerr oerr oerr oerr oerr"
+      "sender sender sender subject subject subject" "body body body body body body" "ex ex ex ex ex ex"
+      "plat plat adv adv scan scan" "ferr ferr ferr ferr ferr ferr";
+    grid-template-rows: auto auto auto auto minmax(0, 1fr) auto auto auto;
+  }
+  .layout:not(.tem-resultado) .entrada-card > .panel-head { margin-bottom: 6px; }
+  .layout:not(.tem-resultado) .entrada-card > .dropzone { padding: 8px 20px; }
+  .layout:not(.tem-resultado) .entrada-card .dz-icon { width: 40px; height: 40px; }
+  .layout:not(.tem-resultado) .entrada-card .field, .layout:not(.tem-resultado) .entrada-card > .exemplos { margin-top: 10px; }
+  .layout:not(.tem-resultado) .entrada-card #adv-headers { margin-top: 10px; }
+  .layout:not(.tem-resultado) .entrada-card .scan { margin-top: 0 !important; align-self: end; min-height: 44px; }
+  .layout:not(.tem-resultado) .entrada-card #body { min-height: 70px; }
+}
 @media (max-width: 760px) {
-  .layout:not(.tem-resultado) .entrada-card { grid-template-columns: 1fr; padding: 18px 16px 20px;
-    grid-template-areas: "head" "drop" "oerr" "sender" "subject" "body" "subh" "chips" "plat" "adv" "ferr" "scan"; }
-  .layout:not(.tem-resultado) .entrada-card #adv-headers { margin-top: 16px; }
+  .layout:not(.tem-resultado) .input-col { min-height: 0; }
+  .layout:not(.tem-resultado) .entrada-card { grid-template-columns: 1fr; padding: 18px 16px 20px; grid-template-rows: none;
+    grid-template-areas: "head" "drop" "oerr" "sender" "subject" "body" "ex" "plat" "adv" "ferr" "scan"; }
+  .layout:not(.tem-resultado) .entrada-card #body { min-height: 150px; }
+  .layout:not(.tem-resultado) .entrada-hero { height: auto; }
+  .layout:not(.tem-resultado) .entrada-card #adv-headers { margin-top: 12px; padding-top: 0; }
   .layout:not(.tem-resultado) .entrada-hero { flex-direction: column; align-items: stretch; gap: 6px; margin-bottom: 0; }
-  .hero-fala .mascot-tico { width: 84px; }
-  .hero-fala .mascot-siba { width: 78px; }
+  .hero-fala .mascot-tico { width: 80px; }
+  .hero-fala .mascot-siba { width: 70px; }
   .hero-fala .say-bubble { font-size: 13.5px; padding: 9px 12px; }
 }

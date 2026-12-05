@@ -84,6 +84,12 @@
     }
   });
 
+  /* Altura real do topo (muda quando o menu quebra em duas linhas): a tela inicial usa para caber sem rolar */
+  const topo = document.querySelector(".topbar");
+  const medirTopo = () => document.documentElement.style.setProperty("--topo-h", (topo ? topo.offsetHeight : 90) + "px");
+  medirTopo(); addEventListener("resize", medirTopo); addEventListener("load", medirTopo);
+  if (topo && window.ResizeObserver) new ResizeObserver(medirTopo).observe(topo);
+
   /* ---------- Entrada recolhível: depois de analisar, o resultado ganha a tela ---------- */
   const layoutEl = document.querySelector("#view-analyze .layout");
   const largo = () => window.matchMedia("(min-width: 1021px)").matches; // em 1 coluna não há o que recolher

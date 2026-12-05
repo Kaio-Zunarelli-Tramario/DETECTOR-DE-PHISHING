@@ -1,5 +1,18 @@
 # Mudanças do ISCA
 
+## 05/12/2026 — Tela inicial cabe na janela, sem rolar
+
+- **Sem rolar:** ao abrir o site, personagens, entrada e "Escanear e-mail" aparecem de uma vez. O Corpo do e-mail estica ou encolhe conforme a altura da janela, para o Escanear ficar sempre à vista.
+- **Escanear não "pula" mais:** na tela inicial o botão deixou de ser fixo no rodapé (sticky) e fica parado no fim do formulário.
+- **Mais compacto:**
+  - personagens e balões menores, com frases mais curtas;
+  - área de envio mais baixa e menos espaço entre campos;
+  - "Testar com exemplos" na mesma linha dos chips.
+- **Janelas baixas** (até 820px de altura, como notebooks 1366×768): personagens ainda menores, e "Onde você recebeu?", "Cabeçalhos técnicos" e "Escanear e-mail" ficam na mesma linha.
+- **Altura do menu:** é medida de verdade, porque muda quando o menu quebra em duas linhas.
+- **Conferido em:** 1366×657, 1440×800 e 1876×960.
+- **No celular:** nada muda, a página continua rolando normalmente.
+
 ## 05/12/2026 — Entrada em faixas horizontais e Tico + Doutor Siba falando
 
 - **Ordem da entrada na tela inicial** (todas as faixas na horizontal):
