@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="vendor/fonts.css" />
   <link rel="stylesheet" href="assets/styles.css" />
   <link rel="stylesheet" href="assets/oceano.css" />
-  <link rel="stylesheet" href="assets/personagens.css?v=32" />
+  <link rel="stylesheet" href="assets/personagens.css?v=33" />
   <script src="vendor/lucide.min.js"></script>
   <script src="vendor/tesseract/tesseract.min.js"></script>
   <script src="vendor/jsQR.min.js"></script>
@@ -92,15 +92,6 @@
 
         <!-- Entrada -->
         <div class="col input-col" id="input-col">
-          <!-- Trilho lateral: aparece quando a entrada é recolhida para o resultado ocupar a tela -->
-          <div class="entrada-trilho" id="entrada-trilho" aria-label="Entrada recolhida">
-            <button class="trilho-aba" id="btn-expandir" type="button" title="Mostrar a entrada de novo" aria-label="Mostrar a entrada" aria-controls="input-col" aria-expanded="false">
-              <span class="trilho-seta"><i data-lucide="chevrons-right" class="i"></i></span>
-              <span class="trilho-rotulo">Entrada</span>
-              <span class="trilho-bolhas" aria-hidden="true"><i></i><i></i><i></i></span>
-            </button>
-            <button class="trilho-nova" id="btn-nova" type="button" title="Limpar e começar uma nova análise" aria-label="Nova análise"><i data-lucide="plus" class="i"></i><span>Nova</span></button>
-          </div>
           <div class="panel card-oceano">
             <div class="panel-head">
               <h2 class="panel-title"><span class="idx">01</span> Entrada</h2>
@@ -201,6 +192,11 @@
           <div id="result" class="col hidden">
             <!-- Veredito -->
             <div class="panel card-oceano verdict" id="verdict">
+              <!-- Com a entrada recolhida (tela larga), estes botões trazem a entrada de volta ou começam outra análise -->
+              <div class="foco-acoes" id="foco-acoes">
+                <button class="foco-btn foco-entrada" id="btn-expandir" type="button" title="Mostrar a entrada de novo" aria-controls="input-col" aria-expanded="false"><i data-lucide="archive" class="i"></i>Entrada</button>
+                <button class="foco-btn foco-nova" id="btn-nova" type="button" title="Limpar e começar uma nova análise"><i data-lucide="plus" class="i"></i>Nova</button>
+              </div>
               <div>
                 <div class="gauge gauge-plus">
                   <svg viewBox="0 0 240 136" aria-hidden="true">

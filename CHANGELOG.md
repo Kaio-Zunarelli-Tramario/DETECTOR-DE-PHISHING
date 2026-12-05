@@ -1,5 +1,13 @@
 # Mudanças do ISCA
 
+## 04/12/2026 — Botões "Entrada" e "Nova" no topo do resultado e passo a passo corrigido
+
+- **Sem trilho lateral:** com a entrada recolhida, o resultado ocupa a largura toda e duas pílulas aparecem no canto do veredito, seguindo a imagem de referência:
+  - "Entrada" (vidro com borda ciano) reabre a coluna de entrada;
+  - "Nova" (ciano brilhante) limpa e começa outra análise.
+- **Telas de 1021 a 1240px:** as pílulas ficam menores para não encostar no medidor.
+- **Passo a passo corrigido:** depois de uma análise, os passos 1 a 4 (enviar print, colar texto, plataforma e Escanear) apontavam para campos escondidos, e a Concha saía do selo "100% Local" sem mostrar nada. Agora o passo a passo reabre a entrada antes de apontar.
+
 ## 04/12/2026 — Trilho da entrada redesenhado
 
 - **Visual de gaveta:** o trilho que aparece quando a entrada é recolhida agora parece uma aba de gaveta, no mesmo vidro azul dos painéis. Tem um botão redondo com seta (»), a palavra "ENTRADA" na vertical e bolhinhas subindo.

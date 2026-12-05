@@ -85,6 +85,8 @@
     if (n < 0 || n >= STEPS.length) return;
     i = n; const st = STEPS[i];
     go(st.view);
+    // se a entrada foi recolhida depois de uma análise, abre de novo para a Concha ter o que mostrar
+    if (st.sel && $(st.sel) && $(st.sel).closest(".layout.recolhida .input-col")) { const b = $("#btn-expandir"); if (b) b.click(); }
     const el = st.sel && $(st.sel);
     let wait = 0;
     if (el) {
