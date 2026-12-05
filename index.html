@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="vendor/fonts.css" />
   <link rel="stylesheet" href="assets/styles.css" />
   <link rel="stylesheet" href="assets/oceano.css" />
-  <link rel="stylesheet" href="assets/personagens.css?v=33" />
+  <link rel="stylesheet" href="assets/personagens.css?v=34" />
   <script src="vendor/lucide.min.js"></script>
   <script src="vendor/tesseract/tesseract.min.js"></script>
   <script src="vendor/jsQR.min.js"></script>
@@ -92,7 +92,15 @@
 
         <!-- Entrada -->
         <div class="col input-col" id="input-col">
-          <div class="panel card-oceano">
+          <!-- Boas-vindas: só antes da primeira análise, quando a entrada ocupa a tela -->
+          <div class="entrada-hero" id="entrada-hero">
+            <span class="mascot mascot-tico"><img src="assets/personagens/tico-feliz.webp" alt="Tico, o peixe-guia do ISCA" /></span>
+            <div class="entrada-hero-txt">
+              <div class="say-bubble ok">Oi! Eu sou o Tico. Cola o e-mail aí que a gente confere juntos!</div>
+              <div class="tips"><span>Print com Ctrl+V</span><span>Arquivo .eml</span><span>Texto colado</span><span>IA local · offline</span></div>
+            </div>
+          </div>
+          <div class="panel card-oceano entrada-card">
             <div class="panel-head">
               <h2 class="panel-title"><span class="idx">01</span> Entrada</h2>
               <button class="btn ghost sm btn-recolher" id="btn-recolher" type="button" title="Recolher a entrada para ampliar o resultado" aria-controls="input-col" aria-expanded="true"><i data-lucide="panel-left-close" class="i" style="width:17px;height:17px"></i>Recolher</button>

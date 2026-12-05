@@ -1,5 +1,14 @@
 # Mudanças do ISCA
 
+## 04/12/2026 — Tela inicial com a entrada grande
+
+- **Ao abrir o site:** a entrada ocupa a tela, e o painel "Pronto para analisar", que ocupava metade da tela sem função, saiu.
+  - Em tela larga, a entrada fica em duas colunas: área de envio grande e exemplos à esquerda, campos à direita.
+- **Tico:** continua na tela inicial, acima da entrada, com o recado de boas-vindas e as dicas (Print com Ctrl+V, .eml, texto colado, IA local).
+- **Depois de analisar** (exemplo, print, .eml ou texto): aparece a tela de resultado de antes, com a entrada recolhida e as pílulas "Entrada" e "Nova". "Nova" e "Limpar" voltam para a tela inicial.
+- **Sessão atual:** some da tela inicial enquanto está vazia.
+- **Passo a passo:** quando o alvo de um passo não está na tela (por exemplo, "Leia o resultado" antes de qualquer análise), a Concha fica no centro em vez de apontar para o nada. O passo 4 agora diz "o resultado aparece na tela".
+
 ## 04/12/2026 — Botões "Entrada" e "Nova" no topo do resultado e passo a passo corrigido
 
 - **Sem trilho lateral:** com a entrada recolhida, o resultado ocupa a largura toda e duas pílulas aparecem no canto do veredito, seguindo a imagem de referência:

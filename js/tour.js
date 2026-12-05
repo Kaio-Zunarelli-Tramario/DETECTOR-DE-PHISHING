@@ -5,6 +5,8 @@
    ===================================================================== */
 (function () {
   const $ = s => document.querySelector(s);
+  // alvo escondido (ex.: resultado antes da primeira análise) conta como "sem alvo": a Concha não aponta para o nada
+  const vis = sel => { const e = sel && $(sel); return e && e.getClientRects().length ? e : null; };
   const go = v => { const b = document.querySelector('#nav [data-view="' + v + '"]'); if (b && !b.classList.contains("active")) b.click(); };
 
   // Cada passo: tela (view), alvo (seletor) e a fala da Concha
@@ -13,7 +15,7 @@
     { view: "analyze", sel: "#dropzone", title: "1. Mande o e-mail", text: "Arraste um arquivo .eml ou um print do e-mail, ou aperte Ctrl+V com o print copiado. O print é lido aqui mesmo." },
     { view: "analyze", sel: "#body", title: "2. Ou cole o texto", text: "Cole o texto do e-mail aqui. Se colar o e-mail inteiro, o remetente e o assunto se preenchem sozinhos." },
     { view: "analyze", sel: "#platform", title: "3. Onde você recebeu?", text: "Escolha Gmail, Outlook e outros. Se não souber, deixe no automático." },
-    { view: "analyze", sel: "#email-form button[type=submit]", title: "4. Escaneie", text: "Clique em Escanear e-mail. Em segundos o resultado aparece ao lado." },
+    { view: "analyze", sel: "#email-form button[type=submit]", title: "4. Escaneie", text: "Clique em Escanear e-mail. Em segundos o resultado aparece na tela." },
     { view: "analyze", sel: "#result-col", title: "5. Leia o resultado", text: "Aqui você vê a chance de ser golpe, o nível de risco e o porquê de cada sinal. Dá para baixar um laudo em PDF e ensinar a IA com “Era golpe” ou “Era legítimo”." },
     { view: "links", sel: "#ld-form", title: "Detector de links", text: "Recebeu um link solto por SMS ou WhatsApp? Cole aqui e clique em Analisar. O site não é aberto: o ISCA só olha o endereço." },
     { view: "links", sel: "#ld-presets", title: "Testar com exemplos", text: "Sem link agora? Clique num exemplo para ver como o Doutor Siba desmascara um endereço falso." },
@@ -49,7 +51,7 @@
   const next = () => (i >= STEPS.length - 1 ? close() : show(i + 1));
 
   function place() {
-    const st = STEPS[i], el = st.sel && $(st.sel), W = innerWidth, H = innerHeight, mobile = W < 700;
+    const st = STEPS[i], el = vis(st.sel), W = innerWidth, H = innerHeight, mobile = W < 700;
     const CW = mobile ? 86 : 120, CH = CW * 0.8;
     let cx, cy, tr = null;
     if (el) {
@@ -87,7 +89,7 @@
     go(st.view);
     // se a entrada foi recolhida depois de uma análise, abre de novo para a Concha ter o que mostrar
     if (st.sel && $(st.sel) && $(st.sel).closest(".layout.recolhida .input-col")) { const b = $("#btn-expandir"); if (b) b.click(); }
-    const el = st.sel && $(st.sel);
+    const el = vis(st.sel);
     let wait = 0;
     if (el) {
       const r = el.getBoundingClientRect();

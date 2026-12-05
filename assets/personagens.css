@@ -441,3 +441,41 @@ body.lm-open { overflow: hidden; }
 }
 @keyframes foco-in { from { opacity: .4; transform: translateX(-12px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .layout.recolhida #result-col { animation: none; } }
+
+/* ---------- Tela inicial: antes da primeira análise, a entrada é a estrela da página ---------- */
+#result-empty { display: none !important; } /* o "Pronto para analisar" deu lugar à entrada grande */
+.entrada-hero { display: none; }
+.layout:not(.tem-resultado) { grid-template-columns: 1fr; max-width: 1180px; margin: 0 auto; }
+.layout:not(.tem-resultado) #result-col { display: none; }
+.layout:not(.tem-resultado) .entrada-hero { display: flex; align-items: center; gap: 14px; padding: 0 6px; }
+.entrada-hero .mascot-tico { width: 150px; flex: none; }
+.entrada-hero-txt { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+.entrada-hero .say-bubble { font-size: 16px; padding: 12px 18px; margin-left: 8px; }
+.entrada-hero .tips { display: flex; flex-wrap: wrap; gap: 8px; margin-left: 8px; }
+.entrada-hero .tips span { font-size: 12.5px; padding: 5px 11px; border-radius: 999px; background: rgba(7, 38, 82, .55); border: 1px solid rgba(125, 211, 252, .3); color: var(--text); }
+[data-theme="light"] .entrada-hero .tips span { background: rgba(255, 255, 255, .75); color: #0b3a5c; }
+/* "Sessão atual" vazia não aparece na tela inicial */
+.layout:not(.tem-resultado) .input-col > .panel:has(#history > p.faint:only-child) { display: none; }
+@media (min-width: 1021px) {
+  /* Entrada larga em duas colunas: área de envio grande + exemplos à esquerda, campos à direita */
+  .layout:not(.tem-resultado) .entrada-card {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); column-gap: 28px; align-items: start;
+    grid-template-areas: "head head" "drop form" "err form" "subh form" "chips form" ". form";
+    grid-template-rows: auto auto auto auto auto 1fr;
+    padding: 24px 28px 28px;
+  }
+  .layout:not(.tem-resultado) .entrada-card > .panel-head { grid-area: head; }
+  .layout:not(.tem-resultado) .entrada-card > .dropzone { grid-area: drop; min-height: 300px; display: grid; place-items: center; }
+  .layout:not(.tem-resultado) .entrada-card > #ocr-error { grid-area: err; }
+  .layout:not(.tem-resultado) .entrada-card > .sub-h { grid-area: subh; }
+  .layout:not(.tem-resultado) .entrada-card > .chips { grid-area: chips; }
+  .layout:not(.tem-resultado) .entrada-card > form { grid-area: form; margin-top: 0; }
+  .layout:not(.tem-resultado) .entrada-card .dz-icon img { width: 110px; height: 110px; }
+  .layout:not(.tem-resultado) .entrada-card .dz-title { font-size: 21px; }
+  .layout:not(.tem-resultado) .entrada-card #body { min-height: 190px; }
+}
+@media (max-width: 620px) {
+  .entrada-hero .mascot-tico { width: 96px; }
+  .entrada-hero .say-bubble { font-size: 14px; padding: 10px 13px; }
+  .entrada-hero .tips { display: none; }
+}
