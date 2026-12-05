@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="vendor/fonts.css" />
   <link rel="stylesheet" href="assets/styles.css" />
   <link rel="stylesheet" href="assets/oceano.css" />
-  <link rel="stylesheet" href="assets/personagens.css?v=41" />
+  <link rel="stylesheet" href="assets/personagens.css?v=42" />
   <script src="vendor/lucide.min.js"></script>
   <script src="vendor/tesseract/tesseract.min.js"></script>
   <script src="vendor/jsQR.min.js"></script>
@@ -92,27 +92,61 @@
 
         <!-- Entrada -->
         <div class="col input-col" id="input-col">
-          <!-- Cena da tela inicial: painel no centro, com Doutor Siba (de capelo), Tico, Concha na pedra, água-viva e cardume em volta (em tela estreita, Tico em cima e Siba atrás do vidro).
+          <!-- Cena da tela inicial: painel no centro, Tico à esquerda, Doutor Siba no alto à direita, Concha com âncora e baú embaixo à esquerda (em tela estreita, Tico em cima e Siba atrás do vidro).
                Passe o mouse (ou toque) em um deles e ele dá uma dica no balão. -->
           <div class="cena" id="cena">
             <button type="button" class="cena-pers cena-tico" data-quem="tico" aria-label="Tico: ouvir uma dica" aria-describedby="fala-tico">
               <span class="cena-sombra" aria-hidden="true"></span>
               <span class="mascot mascot-tico"><img src="assets/personagens/tico-feliz.webp" alt="" /></span>
-              <span class="cena-nome" aria-hidden="true">Tico</span>
               <span class="cena-bolhas" aria-hidden="true"><i></i><i></i><i></i></span>
             </button>
             <button type="button" class="cena-pers cena-siba" data-quem="siba" aria-label="Doutor Siba: ouvir uma dica" aria-describedby="fala-siba">
               <span class="mascot mascot-siba"><img src="assets/personagens/siba-feliz.webp" alt="" /></span>
-              <img class="siba-capelo" src="assets/oceano/capelo.svg" alt="" aria-hidden="true" />
               <span class="cena-bolhas" aria-hidden="true"><i></i><i></i><i></i></span>
             </button>
             <button type="button" class="cena-pers cena-concha" data-quem="concha" aria-label="Concha: ouvir uma dica" aria-describedby="fala-concha">
               <span class="mascot mascot-concha concha-casa"><img class="corpo" src="assets/personagens/concha-corpo.webp" alt="" /><img class="casca" src="assets/personagens/concha-casca.webp" alt="" /></span>
             </button>
-            <!-- cenário: água-viva (alto à esquerda), cardume colorido (alto à direita), pedra com corais e estrela (embaixo à esquerda, onde a Concha fica) -->
-            <img class="cena-deco deco-agua-viva" src="assets/oceano/agua-viva.svg" alt="" aria-hidden="true" />
-            <img class="cena-deco deco-peixes" src="assets/oceano/peixes.svg" alt="" aria-hidden="true" />
-            <img class="cena-deco deco-rocha" src="assets/oceano/rocha.svg" alt="" aria-hidden="true" />
+            <!-- cenário igual à imagem de referência: peixes coloridos nadando em círculos, âncora e baú com a Concha,
+                 leque-do-mar, cavalo-marinho e estrela-do-mar embaixo à direita -->
+            <svg class="peixes-defs" width="0" height="0" aria-hidden="true" focusable="false">
+              <defs>
+                <linearGradient id="pxg-rosa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb3dc"/><stop offset="1" stop-color="#ff5fa8"/></linearGradient>
+                <linearGradient id="pxg-amarelo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f7dff"/><stop offset=".42" stop-color="#3f7dff"/><stop offset=".46" stop-color="#ffe14d"/><stop offset="1" stop-color="#f5b800"/></linearGradient>
+                <linearGradient id="pxg-azul" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9aa6ff"/><stop offset="1" stop-color="#4b45d1"/></linearGradient>
+                <linearGradient id="pxg-verde" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ff0c8"/><stop offset="1" stop-color="#22a585"/></linearGradient>
+                <linearGradient id="pxg-arco" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5ee38f"/><stop offset=".5" stop-color="#ff7ac0"/><stop offset="1" stop-color="#ffd447"/></linearGradient>
+                <radialGradient id="pxg-baiacu" cx=".45" cy=".4" r=".7"><stop offset="0" stop-color="#ecdcff"/><stop offset="1" stop-color="#a77cf0"/></radialGradient>
+                <g id="px-olho"><circle r="3.4" fill="#fff"/><circle cx="-.6" r="2" fill="#16132b"/><circle cx="-1.3" cy="-.9" r=".7" fill="#fff"/></g>
+                <g id="px-rosa"><path d="M14 0 L29 -11 Q26 0 29 11 Z" fill="#ffd23f"/><path d="M-8 -11 Q4 -22 14 -8 Z" fill="#ffd23f"/><path d="M-6 11 Q4 20 13 8 Z" fill="#ffd23f"/><ellipse rx="19" ry="12.5" fill="url(#pxg-rosa)"/><use href="#px-olho" x="-10" y="-3"/></g>
+                <g id="px-amarelo"><path d="M14 0 L29 -10 Q26 0 29 10 Z" fill="#2f6bef"/><path d="M-6 -10 Q6 -19 15 -7 Z" fill="#2f6bef"/><ellipse rx="19" ry="11" fill="url(#pxg-amarelo)"/><use href="#px-olho" x="-11" y="-2"/></g>
+                <g id="px-listrado"><path d="M14 0 L28 -10 Q25 0 28 10 Z" fill="#ff8a2a"/><ellipse rx="19" ry="11.5" fill="#ff8a2a"/><g fill="#fff" stroke="#3a2412" stroke-width="1"><path d="M-6 -11 Q-2 0 -6 11 L-1 11 Q3 0 -1 -11 Z"/><path d="M5 -10 Q9 0 5 10 L9 9 Q12 0 9 -9 Z"/></g><use href="#px-olho" x="-12" y="-2"/></g>
+                <g id="px-azul"><path d="M14 0 L28 -10 Q25 0 28 10 Z" fill="#ffd23f"/><path d="M-6 -10 Q6 -18 15 -7 Z" fill="#6a5cff"/><ellipse rx="19" ry="10.5" fill="url(#pxg-azul)"/><path d="M-2 -9 Q1 0 -2 9" fill="none" stroke="#d9ddff" stroke-width="1.6" opacity=".8"/><use href="#px-olho" x="-11" y="-2"/></g>
+                <g id="px-verde"><path d="M14 0 L28 -10 Q25 0 28 10 Z" fill="#ffcf3a"/><path d="M-6 -10 Q6 -18 15 -7 Z" fill="#ffcf3a"/><path d="M-4 10 Q4 17 12 8 Z" fill="#ffcf3a"/><ellipse rx="19" ry="11" fill="url(#pxg-verde)"/><use href="#px-olho" x="-11" y="-2"/></g>
+                <g id="px-arco"><path d="M13 0 L26 -9 Q23 0 26 9 Z" fill="#ffd447"/><ellipse rx="18" ry="8.5" fill="url(#pxg-arco)"/><use href="#px-olho" x="-10" y="-1.5"/></g>
+                <g id="px-anjo"><path d="M10 0 L26 -12 Q22 0 26 12 Z" fill="#ffd23f"/><path d="M-6 -12 Q6 -34 18 -6 Z" fill="#1b1b2b"/><path d="M-6 12 Q6 34 18 6 Z" fill="#1b1b2b"/><path d="M-20 0 Q-8 -20 12 -10 Q16 0 12 10 Q-8 20 -20 0 Z" fill="#fff6d6"/><g fill="#1b1b2b"><path d="M-8 -13 Q-4 0 -8 13 L-3 14 Q1 0 -3 -14 Z"/><path d="M4 -12 Q8 0 4 12 L8 11 Q11 0 8 -11 Z"/></g><use href="#px-olho" x="-13" y="-2"/></g>
+                <g id="px-baiacu"><path d="M16 0 L26 -8 Q24 0 26 8 Z" fill="#c9a5ff"/><circle r="17" fill="url(#pxg-baiacu)"/><g fill="#7a4fc9" opacity=".75"><circle cx="2" cy="-9" r="2"/><circle cx="9" cy="-2" r="1.8"/><circle cx="4" cy="6" r="2.2"/><circle cx="-4" cy="10" r="1.6"/><circle cx="11" cy="8" r="1.5"/><circle cx="-2" cy="-1" r="1.4"/></g><path d="M2 2 Q8 10 14 4" fill="#d8c2ff"/><use href="#px-olho" x="-8" y="-4"/><path d="M-16 3 Q-13 6 -11 3" fill="none" stroke="#5a2fa0" stroke-width="1.3" stroke-linecap="round"/></g>
+              </defs>
+            </svg>
+            <div class="cena-peixes" aria-hidden="true">
+              <svg class="peixe dir" viewBox="-22 -17 51 34" style="--x:12.14;--y:13.67;--w:4.5;--d:7.0s;--r:10px;--dl:-1.7s"><use href="#px-rosa"/></svg>
+              <svg class="peixe dir" viewBox="-22 -17 51 34" style="--x:16.93;--y:18.23;--w:4.5;--d:8.5s;--r:12px;--dl:-3.4s;--sent:reverse"><use href="#px-rosa"/></svg>
+              <svg class="peixe dir" viewBox="-22 -17 51 34" style="--x:27.25;--y:19.79;--w:4.72;--d:9.0s;--r:11px;--dl:-5.1s"><use href="#px-amarelo"/></svg>
+              <svg class="peixe dir" viewBox="-22 -17 51 34" style="--x:22.38;--y:24.74;--w:4.5;--d:7.5s;--r:9px;--dl:-6.8s;--sent:reverse"><use href="#px-listrado"/></svg>
+              <svg class="peixe dir" viewBox="-22 -17 51 34" style="--x:31.83;--y:15.36;--w:4.36;--d:10.0s;--r:12px;--dl:-8.5s"><use href="#px-azul"/></svg>
+              <svg class="peixe dir" viewBox="-22 -17 51 34" style="--x:11.48;--y:59.64;--w:4.2;--d:6.5s;--r:9px;--dl:-3.7s;--sent:reverse"><use href="#px-arco"/></svg>
+              <svg class="peixe" viewBox="-22 -17 51 34" style="--x:18.9;--y:65.1;--w:4.0;--d:7.0s;--r:8px;--dl:-4.9s"><use href="#px-arco"/></svg>
+              <svg class="peixe" viewBox="-22 -17 51 34" style="--x:25.22;--y:61.85;--w:4.0;--d:8.0s;--r:9px;--dl:-5.6s;--sent:reverse"><use href="#px-azul"/></svg>
+              <svg class="peixe dir" viewBox="-22 -17 51 34" style="--x:22.89;--y:68.75;--w:5.45;--d:11.0s;--r:7px;--dl:-4.3s"><use href="#px-anjo"/></svg>
+              <svg class="peixe dir" viewBox="-22 -17 51 34" style="--x:79.58;--y:54.69;--w:4.36;--d:7.5s;--r:10px;--dl:-2.0s"><use href="#px-verde"/></svg>
+              <svg class="peixe dir" viewBox="-22 -17 51 34" style="--x:84.45;--y:57.68;--w:4.5;--d:8.0s;--r:10px;--dl:-2.7s;--sent:reverse"><use href="#px-verde"/></svg>
+              <svg class="peixe dir" viewBox="-22 -17 51 34" style="--x:80.52;--y:61.98;--w:4.36;--d:9.0s;--r:9px;--dl:-2.4s"><use href="#px-verde"/></svg>
+              <svg class="peixe" viewBox="-22 -17 51 34" style="--x:70.13;--y:68.75;--w:6.18;--d:12.0s;--r:8px;--dl:-10.1s;--sent:reverse"><use href="#px-baiacu"/></svg>
+            </div>
+            <img class="cena-deco deco-ancora" src="assets/oceano/ancora.svg" alt="" aria-hidden="true" />
+            <img class="cena-deco deco-bau" src="assets/oceano/bau.svg" alt="" aria-hidden="true" />
+            <img class="cena-deco deco-leque" src="assets/oceano/leque.svg" alt="" aria-hidden="true" />
+            <img class="cena-deco deco-cavalo" src="assets/oceano/cavalo-marinho.svg" alt="" aria-hidden="true" />
             <img class="cena-deco deco-estrela" src="assets/oceano/estrela.svg" alt="" aria-hidden="true" />
             <div class="cena-fala fala-tico" id="fala-tico" role="status" aria-live="polite"><b>Tico</b><span></span></div>
             <div class="cena-fala fala-siba" id="fala-siba" role="status" aria-live="polite"><b>Doutor Siba</b><span></span></div>
@@ -439,7 +473,7 @@
   </main>
 
   <!-- ============================ CHAT ============================ -->
-  <button class="chat-fab" id="chat-fab" aria-label="Abrir a Lumi, assistente local"><span class="mascot mascot-lumi"><img class="lumi-img" src="assets/personagens/lumi-feliz.webp" alt="" /></span><span class="fab-ia" aria-hidden="true">IA</span><span class="fab-tip" aria-hidden="true"><b>Lumi</b>Assistente local · tire suas dúvidas</span></button>
+  <button class="chat-fab" id="chat-fab" aria-label="Abrir a Lumi, assistente local"><span class="mascot mascot-lumi"><img class="lumi-img" src="assets/personagens/lumi-feliz.webp" alt="" /></span><span class="fab-tip" aria-hidden="true"><b>Lumi</b>Assistente local · tire suas dúvidas</span></button>
   <aside class="chat-panel hidden" id="chat-panel" aria-label="Assistente local">
     <div class="chat-head">
       <div class="av lumi-av"><img class="lumi-img" src="assets/personagens/lumi-feliz.webp" alt="" /></div>

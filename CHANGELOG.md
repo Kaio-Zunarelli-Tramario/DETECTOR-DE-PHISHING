@@ -1,5 +1,35 @@
 # Mudanças do ISCA
 
+## 05/12/2026 — Cena copiada da imagem de referência: Tico à esquerda, Siba à direita, peixes girando
+
+A cena da tela inicial (a partir de 1180px) agora segue uma imagem de referência do fundo sem o painel, com as mesmas posições e os mesmos tamanhos. As medidas foram tiradas numa tela de 1376×768 e viram frações da janela, então a cena acompanha qualquer tamanho de tela.
+
+- **Personagens:**
+  - Tico no meio à esquerda, virado para o painel;
+  - Doutor Siba no alto à direita, virado para o painel;
+  - Concha embaixo à esquerda, com a âncora atrás e o baú de tesouro cortado pela borda de baixo.
+- **Embaixo à direita:** leque-do-mar lilás, cavalo-marinho (desenho novo) balançando e estrela-do-mar cortada pela borda.
+- **Peixinhos coloridos:** 13 peixes nas mesmas posições da imagem, cada um nadando num círculo pequeno, com velocidade e sentido próprios:
+  - em cima à esquerda: rosa, amarelo com azul, listrado e azul;
+  - no meio à esquerda: arco-íris, peixe-anjo listrado e azul;
+  - à direita: trio verde e baiacu lilás pintado.
+
+  Os que ficam atrás do painel aparecem desfocados pelo vidro. Quem pede menos movimento no sistema vê os peixes parados.
+- **Lumi de volta ao círculo:** voltou ao botão redondo de antes, sem o selo "IA".
+- **Saíram:**
+  - o nome "Tico" em cima do peixe;
+  - o capelo do Doutor Siba;
+  - a água-viva;
+  - a pedra com corais;
+  - o cardume SVG da versão anterior.
+- **Continua igual:**
+  - o painel no centro, com o Escanear na largura toda;
+  - o cabeçalho numa linha só;
+  - os balões de fala, agora saindo de cada personagem em direção ao painel;
+  - a Concha se escondendo na casca;
+  - a tela sem rolagem;
+  - o celular com a cena anterior.
+
 ## 05/12/2026 — Tela inicial igual à imagem de referência: água-viva, cardume, Siba de capelo, Concha na pedra
 
 A tela inicial (a partir de 1180px) foi refeita seguindo uma nova imagem de referência, com todos os elementos dela.
