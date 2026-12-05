@@ -197,13 +197,19 @@
 /* Tico: um pouco mais de cor e brilho */
 .mascot-tico img { filter: drop-shadow(0 14px 18px rgba(0, 12, 40, .45)) saturate(1.05); }
 
-/* Ícone de enviar arquivo: selo redondo com seta de upload */
-.dz-icon { width: 84px; height: 84px; margin: 0 auto 10px; display: block; transition: transform .25s ease, filter .25s ease;
-  filter: drop-shadow(0 10px 16px rgba(0,12,40,.5)); animation: m-dz-float 3.2s ease-in-out infinite; }
-.dz-icon img { width: 100%; height: 100%; display: block; }
-.dropzone:hover .dz-icon, .dropzone.drag .dz-icon { transform: translateY(-5px) scale(1.06); filter: drop-shadow(0 14px 20px rgba(8,127,245,.55)); }
-@keyframes m-dz-float { 50% { translate: 0 -4px; } }
-@media (prefers-reduced-motion: reduce) { .dz-icon { animation: none; } }
+/* Área de envio na horizontal: ícone de arquivo em traço ciano à esquerda, textos ao lado */
+.dropzone { padding: 22px 26px; }
+#dz-idle { display: flex; align-items: center; justify-content: center; gap: 22px; text-align: left; }
+.dz-icon { width: 58px; height: 58px; margin: 0; flex: none; color: #45d9ff; display: block;
+  filter: drop-shadow(0 0 10px rgba(69, 217, 255, .45)); transition: transform .25s ease, filter .25s ease; }
+.dz-icon svg { width: 100% !important; height: 100% !important; stroke-width: 2.6; }
+.dz-icon svg path:last-child { color: inherit; }
+.dz-txt { min-width: 0; }
+.dz-title { font-size: 19px; color: var(--text-strong, #fff); }
+.dz-sub { margin-top: 4px; }
+.dropzone:hover .dz-icon, .dropzone.drag .dz-icon { transform: translateY(-3px); filter: drop-shadow(0 0 16px rgba(69, 217, 255, .75)); }
+[data-theme="light"] .dz-icon { color: #0a6fb0; filter: none; }
+@media (max-width: 520px) { #dz-idle { gap: 14px; } .dz-icon { width: 44px; height: 44px; } .dz-title { font-size: 16px; } .dropzone { padding: 18px 16px; } }
 
 /* ---------- Velocímetro (versão clássica, caprichada) ---------- */
 .verdict .gauge.gauge-plus { width: 290px; filter: drop-shadow(0 14px 22px rgba(0, 12, 40, .4)); }
@@ -447,35 +453,44 @@ body.lm-open { overflow: hidden; }
 .entrada-hero { display: none; }
 .layout:not(.tem-resultado) { grid-template-columns: 1fr; max-width: 1180px; margin: 0 auto; }
 .layout:not(.tem-resultado) #result-col { display: none; }
-.layout:not(.tem-resultado) .entrada-hero { display: flex; align-items: center; gap: 14px; padding: 0 6px; }
-.entrada-hero .mascot-tico { width: 150px; flex: none; }
-.entrada-hero-txt { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
-.entrada-hero .say-bubble { font-size: 16px; padding: 12px 18px; margin-left: 8px; }
-.entrada-hero .tips { display: flex; flex-wrap: wrap; gap: 8px; margin-left: 8px; }
-.entrada-hero .tips span { font-size: 12.5px; padding: 5px 11px; border-radius: 999px; background: rgba(7, 38, 82, .55); border: 1px solid rgba(125, 211, 252, .3); color: var(--text); }
-[data-theme="light"] .entrada-hero .tips span { background: rgba(255, 255, 255, .75); color: #0b3a5c; }
+/* Tico à esquerda e Doutor Siba à direita, cada um com seu balão virado para o centro */
+.layout:not(.tem-resultado) .entrada-hero { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; padding: 0 4px; margin-bottom: -6px; }
+.hero-fala { display: flex; align-items: center; gap: 14px; flex: 1 1 0; min-width: 0; }
+.hero-fala.direita { justify-content: flex-end; }
+.hero-fala .mascot { flex: none; }
+.hero-fala .mascot-tico { width: 132px; }
+.hero-fala .mascot-siba { width: 120px; scale: -1 1; } /* vira para o balão */
+.hero-fala .say-bubble { font-size: 15px; max-width: 330px; padding: 12px 16px; }
+.hero-fala .say-bubble:not(.ok) { border: 2px solid #45d9ff; }
+.hero-fala.direita .say-bubble::after { left: auto; right: -8px; transform: rotate(225deg); }
 /* "Sessão atual" vazia não aparece na tela inicial */
 .layout:not(.tem-resultado) .input-col > .panel:has(#history > p.faint:only-child) { display: none; }
-@media (min-width: 1021px) {
-  /* Entrada larga em duas colunas: área de envio grande + exemplos à esquerda, campos à direita */
-  .layout:not(.tem-resultado) .entrada-card {
-    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); column-gap: 28px; align-items: start;
-    grid-template-areas: "head head" "drop form" "err form" "subh form" "chips form" ". form";
-    grid-template-rows: auto auto auto auto auto 1fr;
-    padding: 24px 28px 28px;
-  }
-  .layout:not(.tem-resultado) .entrada-card > .panel-head { grid-area: head; }
-  .layout:not(.tem-resultado) .entrada-card > .dropzone { grid-area: drop; min-height: 300px; display: grid; place-items: center; }
-  .layout:not(.tem-resultado) .entrada-card > #ocr-error { grid-area: err; }
-  .layout:not(.tem-resultado) .entrada-card > .sub-h { grid-area: subh; }
-  .layout:not(.tem-resultado) .entrada-card > .chips { grid-area: chips; }
-  .layout:not(.tem-resultado) .entrada-card > form { grid-area: form; margin-top: 0; }
-  .layout:not(.tem-resultado) .entrada-card .dz-icon img { width: 110px; height: 110px; }
-  .layout:not(.tem-resultado) .entrada-card .dz-title { font-size: 21px; }
-  .layout:not(.tem-resultado) .entrada-card #body { min-height: 190px; }
+/* Entrada em faixas horizontais: envio | remetente + assunto | corpo | exemplos | plataforma + cabeçalhos | escanear */
+.layout:not(.tem-resultado) .entrada-card {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 18px; padding: 22px 26px 26px;
+  grid-template-areas: "head head" "drop drop" "oerr oerr" "sender subject" "body body" "subh subh" "chips chips" "plat adv" "ferr ferr" "scan scan";
 }
-@media (max-width: 620px) {
-  .entrada-hero .mascot-tico { width: 96px; }
-  .entrada-hero .say-bubble { font-size: 14px; padding: 10px 13px; }
-  .entrada-hero .tips { display: none; }
+.layout:not(.tem-resultado) .entrada-card > form { display: contents; }
+.layout:not(.tem-resultado) .entrada-card > .panel-head { grid-area: head; }
+.layout:not(.tem-resultado) .entrada-card > .dropzone { grid-area: drop; }
+.layout:not(.tem-resultado) .entrada-card > #ocr-error { grid-area: oerr; margin-top: 12px; }
+.layout:not(.tem-resultado) .entrada-card .field:has(#sender) { grid-area: sender; }
+.layout:not(.tem-resultado) .entrada-card .field:has(#subject) { grid-area: subject; }
+.layout:not(.tem-resultado) .entrada-card .field:has(#body) { grid-area: body; }
+.layout:not(.tem-resultado) .entrada-card .field:has(#platform) { grid-area: plat; }
+.layout:not(.tem-resultado) .entrada-card #adv-headers { grid-area: adv; margin-top: 20px; align-self: start; padding-top: 30px; }
+.layout:not(.tem-resultado) .entrada-card #adv-headers > summary { min-height: 44px; box-sizing: border-box; }
+.layout:not(.tem-resultado) .entrada-card #form-error { grid-area: ferr; margin-top: 14px; }
+.layout:not(.tem-resultado) .entrada-card .scan { grid-area: scan; }
+.layout:not(.tem-resultado) .entrada-card > .sub-h { grid-area: subh; margin-top: 18px; }
+.layout:not(.tem-resultado) .entrada-card > .chips { grid-area: chips; }
+.layout:not(.tem-resultado) .entrada-card #body { min-height: 170px; }
+@media (max-width: 760px) {
+  .layout:not(.tem-resultado) .entrada-card { grid-template-columns: 1fr; padding: 18px 16px 20px;
+    grid-template-areas: "head" "drop" "oerr" "sender" "subject" "body" "subh" "chips" "plat" "adv" "ferr" "scan"; }
+  .layout:not(.tem-resultado) .entrada-card #adv-headers { margin-top: 16px; }
+  .layout:not(.tem-resultado) .entrada-hero { flex-direction: column; align-items: stretch; gap: 6px; margin-bottom: 0; }
+  .hero-fala .mascot-tico { width: 84px; }
+  .hero-fala .mascot-siba { width: 78px; }
+  .hero-fala .say-bubble { font-size: 13.5px; padding: 9px 12px; }
 }

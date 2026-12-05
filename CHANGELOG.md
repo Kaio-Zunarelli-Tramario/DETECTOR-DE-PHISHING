@@ -1,5 +1,18 @@
 # Mudanças do ISCA
 
+## 05/12/2026 — Entrada em faixas horizontais e Tico + Doutor Siba falando
+
+- **Ordem da entrada na tela inicial** (todas as faixas na horizontal):
+  1. área de envio comprida;
+  2. Remetente e Assunto lado a lado;
+  3. Corpo do e-mail largo;
+  4. exemplos;
+  5. "Onde você recebeu?" e "Cabeçalhos técnicos" lado a lado;
+  6. "Escanear e-mail" por último.
+- **No celular:** as faixas ficam uma embaixo da outra.
+- **Ícone de enviar arquivo:** o selo 3D, que destoava do resto, virou um ícone de arquivo com seta, em traço ciano com brilho. O título e a explicação ficam ao lado do ícone (também na coluna da entrada depois da análise).
+- **Personagens organizados:** o Tico fica à esquerda e o Doutor Siba à direita, cada um com o próprio balão virado para o centro. O Tico convida a colar o e-mail, e o Siba explica que mostra os disfarces e que nada sai do computador.
+
 ## 04/12/2026 — Tela inicial com a entrada grande
 
 - **Ao abrir o site:** a entrada ocupa a tela, e o painel "Pronto para analisar", que ocupava metade da tela sem função, saiu.

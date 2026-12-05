@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="vendor/fonts.css" />
   <link rel="stylesheet" href="assets/styles.css" />
   <link rel="stylesheet" href="assets/oceano.css" />
-  <link rel="stylesheet" href="assets/personagens.css?v=34" />
+  <link rel="stylesheet" href="assets/personagens.css?v=35" />
   <script src="vendor/lucide.min.js"></script>
   <script src="vendor/tesseract/tesseract.min.js"></script>
   <script src="vendor/jsQR.min.js"></script>
@@ -94,10 +94,13 @@
         <div class="col input-col" id="input-col">
           <!-- Boas-vindas: só antes da primeira análise, quando a entrada ocupa a tela -->
           <div class="entrada-hero" id="entrada-hero">
-            <span class="mascot mascot-tico"><img src="assets/personagens/tico-feliz.webp" alt="Tico, o peixe-guia do ISCA" /></span>
-            <div class="entrada-hero-txt">
-              <div class="say-bubble ok">Oi! Eu sou o Tico. Cola o e-mail aí que a gente confere juntos!</div>
-              <div class="tips"><span>Print com Ctrl+V</span><span>Arquivo .eml</span><span>Texto colado</span><span>IA local · offline</span></div>
+            <div class="hero-fala">
+              <span class="mascot mascot-tico"><img src="assets/personagens/tico-feliz.webp" alt="Tico, o peixe-guia do ISCA" /></span>
+              <div class="say-bubble ok">Oi! Eu sou o Tico. Cola o e-mail aí embaixo que a gente confere juntos!</div>
+            </div>
+            <div class="hero-fala direita">
+              <div class="say-bubble">E eu sou o Doutor Siba: mostro cada disfarce que o golpista usou. Sem pressa, nada sai daqui.</div>
+              <span class="mascot mascot-siba"><img src="assets/personagens/siba-feliz.webp" alt="Doutor Siba, especialista em disfarces" /></span>
             </div>
           </div>
           <div class="panel card-oceano entrada-card">
@@ -110,9 +113,11 @@
             <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Enviar print ou arquivo .eml">
               <input id="file-input" type="file" accept="image/*,.eml,.txt,message/rfc822" class="hidden" />
               <div id="dz-idle">
-                <div class="dz-icon"><img src="assets/personagens/enviar.webp" alt="" width="84" height="84" /></div>
-                <div class="dz-title">Cole ou arraste um e-mail</div>
-                <div class="dz-sub">arraste ou selecione um print (.png, .jpg), .eml ou .txt — ou cole com <kbd>Ctrl</kbd>+<kbd>V</kbd></div>
+                <div class="dz-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M28 5H14a5 5 0 0 0-5 5v28a5 5 0 0 0 5 5h20a5 5 0 0 0 5-5V16z"/><path d="M28 5v8a3 3 0 0 0 3 3h8"/><path d="M24 34V22"/><path d="m18.5 27.5 5.5-5.5 5.5 5.5"/></svg></div>
+                <div class="dz-txt">
+                  <div class="dz-title">Cole ou arraste um e-mail</div>
+                  <div class="dz-sub">arraste ou selecione um print (.png, .jpg), .eml ou .txt — ou cole com <kbd>Ctrl</kbd>+<kbd>V</kbd></div>
+                </div>
               </div>
               <div id="dz-busy" class="hidden">
                 <div class="ocr-wrap">
