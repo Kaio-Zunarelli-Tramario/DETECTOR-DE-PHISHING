@@ -631,52 +631,95 @@ body.lm-open { overflow: hidden; }
 .layout:not(.tem-resultado) .entrada-card #adv-headers { padding-top: 0; align-self: end; }
 
 /* ================= Cena lateral (tela a partir de 1180px) =================
-   Como na imagem de referência: o painel fica no centro e a turma fica em volta, do lado de fora:
-   Doutor Siba no alto à esquerda, Tico no meio à direita, Concha embaixo à esquerda com a âncora e o baú,
-   e leque-do-mar + estrela embaixo à direita (a Lumi, botão da IA, fica no canto logo ao lado). */
-.cena-concha, .cena-deco, .fala-concha { display: none; }
+   Igual à imagem de referência: painel estreito no centro e a turma em volta, do lado de fora:
+   água-viva no alto à esquerda, Doutor Siba (de capelo) no meio à esquerda encostando na borda,
+   cardume colorido no alto à direita, Tico (com o nome) no meio à direita, e a Concha embaixo à esquerda,
+   em cima de uma pedra com corais e uma estrela-do-mar. O Escanear ocupa a largura toda, por último. */
+.cena-concha, .cena-deco, .fala-concha, .siba-capelo, .cena-nome { display: none; }
 .cena-concha .concha-casa { display: block; position: relative; width: 100%; }
 .cena-concha .concha-casa img { width: 100%; height: auto; aspect-ratio: 165 / 130; }
 .cena-concha .concha-casa .corpo { position: absolute; left: 0; top: 0; transform-origin: 62% 72%; }
 .cena-concha .concha-casa .casca { position: relative; transform-origin: 40% 90%; }
-/* ao passar o mouse (ou tocar), a Concha se esconde na concha, como no Sobre (em vez de tremer) */
+/* ao passar o mouse (ou tocar), a Concha se esconde na concha (em vez de tremer) */
 .cena-concha:hover .concha-casa img.corpo, .cena-concha.falando .concha-casa img.corpo { animation: m-concha-entra 2.2s ease-in-out 1 both; }
 .cena-concha:hover .concha-casa img.casca, .cena-concha.falando .concha-casa img.casca { animation: m-concha-casa 2.2s ease-in-out 1 both; }
 @media (min-width: 1180px) {
   .layout:not(.tem-resultado) {
-    --cena-h: 0px; --side: clamp(170px, 16vw, 300px);
-    max-width: min(1120px, calc(100vw - 2 * var(--side))); padding-top: 4px;
+    --cena-h: 0px; --side: clamp(200px, 24vw, 420px);
+    max-width: min(820px, calc(100vw - 2 * var(--side))); padding-top: 4px;
   }
   .layout:not(.tem-resultado) .cena-sombra, .cena-pers .cena-bolhas { display: none; }
   .cena-pers { translate: none; }
   .cena-pers .mascot img { filter: saturate(1.18) brightness(1.05) drop-shadow(0 16px 18px rgba(0, 12, 40, .5)); }
-  /* Doutor Siba: no alto, encostado do lado de fora da borda esquerda */
-  .cena-siba { z-index: 3; width: calc(var(--side) * .74); left: calc(var(--side) * -.8); right: auto; top: 6px; }
+  /* Doutor Siba: meio da lateral esquerda, encostando na borda do painel, de capelo */
+  .cena-siba { z-index: 3; width: calc(var(--side) * .5); left: calc(var(--side) * -.48); right: auto; top: 30%; }
   .cena-siba .mascot { scale: 1 1; }
-  /* Tico: no meio da lateral direita, virado para o painel */
-  .cena-tico { z-index: 3; width: calc(var(--side) * .56); left: calc(100% + var(--side) * .14); top: 40%; bottom: auto; }
+  .siba-capelo { display: block; position: absolute; width: 44%; left: 35%; top: -25%; rotate: -8deg; pointer-events: none; filter: drop-shadow(0 6px 6px rgba(0, 10, 30, .45)); }
+  /* Tico: meio da lateral direita, virado para o painel, com o nome em cima */
+  .cena-tico { z-index: 3; width: calc(var(--side) * .44); left: calc(100% + var(--side) * .08); top: 54%; bottom: auto; }
   .cena-tico .mascot { scale: -1 1; }
-  /* Concha embaixo à esquerda, com a âncora encostada na quina do painel e o baú na areia */
-  .cena-concha { display: block; z-index: 4; width: calc(var(--side) * .66); left: calc(var(--side) * -.86); bottom: 2px; }
-  .cena-deco { display: block; position: absolute; pointer-events: none; filter: drop-shadow(0 12px 14px rgba(0, 12, 40, .45)); }
-  .deco-ancora { z-index: 3; width: calc(var(--side) * .36); left: calc(var(--side) * -.26); bottom: -14px; rotate: -16deg; transform-origin: 50% 100%; }
-  .deco-bau { z-index: 5; width: calc(var(--side) * .5); left: calc(var(--side) * -.62); bottom: -58px; }
-  /* leque-do-mar e estrela embaixo à direita */
-  .deco-leque { z-index: 2; width: calc(var(--side) * .52); right: calc(var(--side) * -.5); bottom: -12px; }
-  .deco-estrela { z-index: 3; width: calc(var(--side) * .24); right: calc(var(--side) * -.32); bottom: -44px; rotate: 14deg; animation: deco-estrela 6s ease-in-out infinite; }
-  @keyframes deco-estrela { 50% { rotate: 6deg; translate: 0 -3px; } }
+  .cena-nome { display: block; position: absolute; right: 2%; top: 0; translate: 0 -40%; font: 600 16px/1 "Inter", system-ui, sans-serif; color: #c4f1ff; text-shadow: 0 2px 8px rgba(0, 20, 60, .8); letter-spacing: .01em; }
+  /* Concha embaixo à esquerda, sentada na pedra (metade para fora da borda do painel) */
+  .cena-concha { display: block; z-index: 4; width: calc(var(--side) * .4); left: calc(var(--side) * -.28); bottom: calc(var(--side) * .1); }
+  .cena-deco { display: block; position: absolute; pointer-events: none; }
+  .deco-rocha { z-index: 2; width: calc(var(--side) * .95); left: calc(var(--side) * -.72); bottom: calc(var(--side) * -.22); filter: drop-shadow(0 14px 16px rgba(0, 12, 40, .5)); }
+  .deco-estrela { z-index: 5; width: calc(var(--side) * .22); left: calc(var(--side) * -.66); bottom: calc(var(--side) * .04); rotate: -12deg; animation: deco-estrela 6s ease-in-out infinite; filter: drop-shadow(0 8px 8px rgba(0, 12, 40, .45)); }
+  @keyframes deco-estrela { 50% { rotate: -4deg; translate: 0 -2px; } }
+  /* água-viva no alto à esquerda, pulsando devagar */
+  .deco-agua-viva { z-index: 1; width: calc(var(--side) * .4); left: calc(var(--side) * -.68); top: -8px; animation: deco-agua 7s ease-in-out infinite; }
+  @keyframes deco-agua { 0%, 100% { translate: 0 0; scale: 1 1; } 45% { translate: 0 -14px; scale: 1.03 .96; } }
+  /* cardume colorido no alto à direita */
+  .deco-peixes { z-index: 1; width: calc(var(--side) * .7); left: calc(100% + var(--side) * .06); top: 8px; animation: deco-peixes 9s ease-in-out infinite; filter: drop-shadow(0 8px 10px rgba(0, 12, 40, .4)); }
+  @keyframes deco-peixes { 50% { translate: -10px 6px; } }
   /* balões: cada um sai do personagem em direção ao painel */
   .fala-concha { display: block; }
   .cena-fala { top: auto; bottom: auto; max-width: 320px; }
-  .fala-siba { left: 6px; right: auto; top: calc(var(--side) * .14); transform-origin: 0 50%; }
+  .fala-siba { left: calc(var(--side) * .06); right: auto; top: calc(30% + var(--side) * .08); transform-origin: 0 50%; }
   .fala-siba::after { left: -9px; right: auto; top: 50%; margin-top: -7px; border: 0; border-left: 2px solid #45d9ff; border-bottom: 2px solid #45d9ff; transform: rotate(45deg); border-radius: 0 0 0 3px; }
-  .fala-tico { left: auto; right: 6px; top: calc(40% + var(--side) * .1); transform-origin: 100% 50%; }
+  .fala-tico { left: auto; right: 6px; top: calc(54% + var(--side) * .08); transform-origin: 100% 50%; }
   .fala-tico::after { left: auto; right: -9px; bottom: auto; top: 50%; margin-top: -7px; border: 0; border-top: 2px solid #22c58b; border-right: 2px solid #22c58b; transform: rotate(45deg); border-radius: 0 3px 0 0; }
-  .fala-concha { left: calc(var(--side) * -.7); right: auto; bottom: calc(var(--side) * .52); transform-origin: 0 100%; border: 2px solid #b48cf0; }
+  .fala-concha { left: calc(var(--side) * -.4); right: auto; bottom: calc(var(--side) * .46); transform-origin: 0 100%; border: 2px solid #b48cf0; }
   .fala-concha b { color: #7a4fc9; }
   .fala-concha::after { left: 30px; bottom: -9px; border-right: 2px solid #b48cf0; border-bottom: 2px solid #b48cf0; transform: rotate(45deg); }
+
+  /* Formulário como na imagem: mais compacto, plataforma + cabeçalhos lado a lado e o Escanear na largura toda, por último */
+  .layout:not(.tem-resultado) .entrada-card {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 14px; padding: 12px 18px 16px;
+    grid-template-areas: "head head" "drop drop" "oerr oerr" "sender subject" "body body" "ex ex" "plat adv" "ferr ferr" "scan scan";
+    grid-template-rows: auto auto auto auto minmax(0, 1fr) auto auto auto auto;
+  }
+  .layout:not(.tem-resultado) .entrada-card > .panel-head { margin-bottom: 6px; }
+  .layout:not(.tem-resultado) .entrada-card > .dropzone { padding: 10px 18px; }
+  .layout:not(.tem-resultado) .entrada-card .dz-icon { width: 40px; height: 40px; }
+  .layout:not(.tem-resultado) .entrada-card .dz-title { font-size: 18px; }
+  .layout:not(.tem-resultado) .entrada-card .dz-sub { font-size: 12.5px; }
+  .layout:not(.tem-resultado) .entrada-card .field, .layout:not(.tem-resultado) .entrada-card > .exemplos { margin-top: 10px; }
+  .layout:not(.tem-resultado) .entrada-card > .exemplos { gap: 8px; }
+  .layout:not(.tem-resultado) .entrada-card #adv-headers { margin-top: 10px; }
+  .layout:not(.tem-resultado) .entrada-card .scan { margin-top: 12px !important; align-self: auto; min-height: 44px; }
+  .layout:not(.tem-resultado) .entrada-card #body { min-height: 70px; }
+  /* exemplos: rótulo em cima e chips menores embaixo (quebram linha só se não couberem) */
+  .layout:not(.tem-resultado) .entrada-card > .exemplos { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .layout:not(.tem-resultado) .entrada-card > .exemplos .sub-h { white-space: nowrap; font-size: 10.5px; }
+  .layout:not(.tem-resultado) .entrada-card #presets { gap: 5px; }
+  .layout:not(.tem-resultado) .entrada-card #presets .chip { font-size: 11px; padding: 3px 8px; gap: 5px; white-space: nowrap; flex: none; }
+  /* sobra um espaço embaixo do painel para a pedra da Concha, como na imagem */
+  .layout:not(.tem-resultado) .input-col { min-height: calc(100dvh - var(--topo-h, 60px) - 120px); }
+  /* sem rolagem na tela inicial: o espaço de baixo é só o da pedra */
+  main:has(#view-analyze:not(.hidden) .layout:not(.tem-resultado)) { padding-bottom: 76px; }
+
+  /* Cabeçalho numa linha só, centralizado e mais baixo, como na imagem */
+  .topbar-inner { max-width: 1180px; min-height: 58px; flex-wrap: nowrap; gap: 10px; padding: 0 24px; }
+  .brand { padding-right: 10px; margin-right: 0; border-right: 0; }
+  .brand-mark { width: 38px; height: 38px; }
+  .brand-name { font-size: 16.5px; }
+  .brand-sub { font-size: 11px; white-space: nowrap; }
+  .nav { gap: 2px; margin: 0 auto; }
+  .nav button { font-size: 13.5px; padding: 0 11px; white-space: nowrap; }
+  .top-right { margin-left: 0; flex: none; }
+  #btn-privacy { font-size: 12px; padding: 6px 12px 6px 8px; white-space: nowrap; }
 }
-@media (prefers-reduced-motion: reduce) { .deco-estrela { animation: none; } .cena-concha .concha-casa img { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .deco-estrela, .deco-agua-viva, .deco-peixes { animation: none !important; } .cena-concha .concha-casa img { animation: none !important; } }
 
 /* ================= Lumi solta no cenário (botão da assistente de IA) =================
    Sem o círculo azul: a Lumi aparece inteira, apoiada no canto, com um selo "IA" para mostrar que é a assistente. */

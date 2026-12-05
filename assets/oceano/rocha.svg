@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 170">
+  <!-- Pedra lisa com corais em volta, onde a Concha fica (desenho original do ISCA) -->
+  <defs>
+    <linearGradient id="pedra" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e3c08f"/>
+      <stop offset=".25" stop-color="#b98d5f"/>
+      <stop offset="1" stop-color="#4c3426"/>
+    </linearGradient>
+    <linearGradient id="topo" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#f2d6a8"/>
+      <stop offset="1" stop-color="#d8b07c"/>
+    </linearGradient>
+    <radialGradient id="cerebro" cx="45%" cy="35%" r="70%">
+      <stop offset="0" stop-color="#7ee0a8"/>
+      <stop offset="1" stop-color="#1f7b6a"/>
+    </radialGradient>
+  </defs>
+  <!-- corpo da pedra -->
+  <path d="M20 66 C40 44 110 38 190 38 C260 38 312 46 326 62 C336 76 326 104 300 124 C262 152 180 160 110 156 C56 152 18 136 10 108 C6 92 8 78 20 66 Z" fill="url(#pedra)"/>
+  <!-- topo plano e iluminado -->
+  <path d="M26 64 C52 48 118 44 190 44 C254 44 302 50 318 62 C300 74 250 80 180 80 C110 80 52 76 26 64 Z" fill="url(#topo)"/>
+  <g fill="#7a5a3e" opacity=".35">
+    <ellipse cx="90" cy="104" rx="20" ry="6"/><ellipse cx="220" cy="112" rx="26" ry="7"/><ellipse cx="160" cy="132" rx="16" ry="5"/>
+    <circle cx="270" cy="92" r="4"/><circle cx="60" cy="122" r="3"/>
+  </g>
+  <g fill="#fff3dc" opacity=".55"><circle cx="120" cy="58" r="2"/><circle cx="210" cy="54" r="1.6"/><circle cx="262" cy="62" r="2"/></g>
+  <!-- coral ramificado laranja (esquerda) -->
+  <g fill="none" stroke="#ff7a3d" stroke-linecap="round">
+    <path d="M30 168 C30 140 26 126 14 110 M30 140 C40 126 40 114 36 100 M24 126 C14 122 8 114 6 104" stroke-width="7"/>
+    <path d="M48 168 C50 150 58 140 64 126 M56 146 C66 144 72 136 74 126" stroke-width="6"/>
+  </g>
+  <g fill="#ffb27a"><circle cx="14" cy="110" r="4"/><circle cx="36" cy="100" r="4"/><circle cx="6" cy="104" r="3.5"/><circle cx="64" cy="126" r="3.5"/><circle cx="74" cy="126" r="3.5"/></g>
+  <!-- coral-cérebro (embaixo) -->
+  <path d="M120 170 C118 142 144 126 176 126 C208 126 232 142 230 170 Z" fill="url(#cerebro)"/>
+  <g fill="none" stroke="#c8ffe0" stroke-opacity=".55" stroke-width="2.2" stroke-linecap="round">
+    <path d="M134 160 C140 148 150 156 156 144 C162 134 172 146 180 136 C188 128 196 142 206 136"/>
+    <path d="M136 168 C146 160 152 168 162 158 C172 150 180 162 190 152 C198 146 208 158 220 154"/>
+  </g>
+  <!-- tufos de coral rosa (direita) -->
+  <g fill="#ff6fae">
+    <path d="M286 170 C284 150 290 138 296 130 C300 140 300 154 298 170 Z"/>
+    <path d="M300 170 C300 146 308 134 316 128 C318 142 314 156 312 170 Z"/>
+    <path d="M314 170 C316 154 324 146 332 142 C332 154 328 162 326 170 Z"/>
+  </g>
+  <g fill="#ffc2dd"><circle cx="296" cy="131" r="3"/><circle cx="316" cy="129" r="3"/><circle cx="332" cy="143" r="2.6"/></g>
+</svg>

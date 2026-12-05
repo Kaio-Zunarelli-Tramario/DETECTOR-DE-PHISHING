@@ -13,7 +13,7 @@ Ferramenta de consulta que roda **só no seu navegador**: não tem servidor, nã
 Tudo (bibliotecas, fontes e o modelo de OCR) vem dentro do projeto, na pasta `vendor/`. A página não chama nenhum site externo, e o conteúdo dos e-mails nunca é enviado.
 
 ## O que faz
-- **Tela inicial:** a entrada ocupa a tela em faixas horizontais (envio, remetente e assunto, corpo, exemplos, escanear), com o painel centralizado e o Doutor Siba, o Tico e a Concha (com âncora, baú de tesouro, corais e estrela-do-mar) ao redor dele. Ao passar o mouse (ou tocar), cada um dá uma dica num balão de fala. Tudo cabe na janela, sem rolar.
+- **Tela inicial:** a entrada ocupa a tela em faixas horizontais (envio, remetente e assunto, corpo, exemplos, escanear), com o painel centralizado e a cena em volta: água-viva e Doutor Siba (de capelo) à esquerda, cardume e Tico à direita, e a Concha numa pedra com corais e estrela-do-mar. Ao passar o mouse (ou tocar), cada um dá uma dica num balão de fala. Tudo cabe na janela, sem rolar.
 - **Resultado em tela cheia:** depois de analisar, a entrada recolhe (em tela larga) e o resultado ganha a largura toda. Os botões "Entrada" e "Nova", no topo do resultado, reabrem a entrada ou começam outra análise.
 - **Entrada:** print com `Ctrl+V`, arrastar imagem, arquivo `.eml`, texto colado (se colar o e-mail completo com cabeçalhos, os campos são preenchidos sozinhos).
 - **OCR local** (Tesseract, modelo “best” de português) com tratamento automático do print: amplia imagens pequenas, inverte tema escuro, aumenta o contraste e corrige erros típicos (`@` lido como `Q`, ponto lido como espaço em links). Também lê **QR Code** dentro do print (quishing).
@@ -51,7 +51,7 @@ Quatro personagens originais deixam o site mais amigável sem atrapalhar a anál
 | Personagem | Quem é | Onde aparece |
 |---|---|---|
 | **Tico** (peixe-mandarim) | O guia: curioso e animado | Centro da tela inicial; dá o recado embaixo do veredito ("Tico aprovou" / "Tico está em alerta"). No mouse: rebola a cauda. |
-| **Concha** (ermitão com casca de cadeado) | Guardiã da privacidade | No selo "100% Local" do topo e no **Passo a passo**, onde anda pela tela explicando cada parte do site. No mouse: se esconde na casca. Na tela inicial fica embaixo à esquerda, com a âncora e o baú. |
+| **Concha** (ermitão com casca de cadeado) | Guardiã da privacidade | No selo "100% Local" do topo e no **Passo a passo**, onde anda pela tela explicando cada parte do site. No mouse: se esconde na casca. Na tela inicial fica embaixo à esquerda, sentada numa pedra com corais. |
 | **Doutor Siba** (choco de monóculo) | Especialista em disfarces | Canto da tela inicial (some quando você começa a colar o e-mail), Detector de links (comenta o link analisado) e Biblioteca de golpes. No mouse: muda de cor. |
 | **Lumi** (nudibrânquio que brilha) | Assistente local | Botão do chat (a própria Lumi no canto, com o selo "IA") e avatar das respostas. No mouse: gira, brilha e diz que é a assistente local. |
 

@@ -1,5 +1,28 @@
 # Mudanças do ISCA
 
+## 05/12/2026 — Tela inicial igual à imagem de referência: água-viva, cardume, Siba de capelo, Concha na pedra
+
+A tela inicial (a partir de 1180px) foi refeita seguindo uma nova imagem de referência, com todos os elementos dela.
+
+- **Painel no centro, mais estreito:** sobra espaço igual dos dois lados para a cena. O Escanear e-mail voltou a ocupar a largura toda, como última faixa, embaixo de "Onde você recebeu?" e dos cabeçalhos técnicos.
+- **Formulário mais compacto:** a área de envio é mais baixa e os exemplos ficam com o rótulo em cima e os chips menores embaixo.
+- **Cabeçalho numa linha só:** a logo, o menu, o selo "100% Local" e a engrenagem ficam numa faixa só, centralizada e mais baixa.
+- **Lado esquerdo:**
+  - água-viva luminosa no alto, pulsando devagar;
+  - Doutor Siba no meio, de capelo de formatura, encostado na borda do painel;
+  - Concha embaixo, sentada numa pedra lisa com corais (ramificado laranja, coral-cérebro e tufos rosa) e uma estrela-do-mar.
+- **Lado direito:**
+  - cardume colorido no alto (peixes amarelos, azuis e verde-água);
+  - Tico no meio, virado para o painel, com o nome "Tico" em cima.
+- **Saíram:** a âncora, o baú e o leque-do-mar da versão anterior, que não estão na referência.
+- **Desenhos:** a água-viva, o cardume, a pedra e o capelo são desenhos SVG originais do ISCA (`assets/oceano/`) e entram no modo offline.
+- **Continua igual:**
+  - os balões de fala ao passar o mouse;
+  - a Concha se escondendo na casca;
+  - a Lumi com o selo "IA" no canto;
+  - a tela sem rolagem;
+  - telas estreitas e celular com a cena anterior.
+
 ## 05/12/2026 — Cena nova: painel centralizado, Concha com âncora e baú, corais, e a Lumi solta com selo "IA"
 
 Rearranjo da cena da tela inicial seguindo uma nova imagem de referência (telas a partir de 1180px).
