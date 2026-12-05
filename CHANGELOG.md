@@ -1,5 +1,21 @@
 # Mudanças do ISCA
 
+## 05/12/2026 — Cena com Tico e Doutor Siba: personagens interagindo e falando ao passar o mouse
+
+Inspirado na imagem de referência, mas só com os personagens originais do ISCA.
+
+- **Tico:** nada por cima da borda do painel de Entrada, na frente do vidro. Tem uma sombra no vidro que encolhe quando ele sobe e bolhinhas saindo da boca.
+- **Doutor Siba:** espia por trás do vidro, na lateral direita. A parte dele que fica atrás do painel aparece desfocada, como se estivesse mesmo atrás do vidro.
+- **Balão ao passar o mouse:**
+  - o personagem se mexe (o Tico rebola, o Siba muda de cor) e solta um balão de fala com uma dica;
+  - cada vez que você volta, ele diz uma frase diferente (4 de cada);
+  - o balão abre com efeito de mola e some pouco depois que o mouse sai;
+  - só um fala por vez.
+- **Teclado e celular:** os personagens são botões, então funcionam com Tab/Enter e com toque. No toque, o balão fica 5 segundos na tela. As falas são lidas por leitores de tela.
+- **Apresentação:** o Tico se apresenta sozinho uma vez, logo depois que a página abre, para mostrar que os personagens falam.
+- **No celular:** os dois ficam sentados na borda de cima do painel, um em cada canto.
+- **Menos movimento:** quem pede menos movimento no sistema vê o balão sem a mola e sem as bolhas.
+
 ## 05/12/2026 — Tico e Siba nas laterais, cabeçalhos equilibrados e envio maior
 
 - **Personagens em destaque:** em telas largas (a partir de 1680px), o Tico fica grande na lateral esquerda da entrada e o Doutor Siba na direita, cada um com o balão embaixo. Assim ficam visíveis sem cobrir o centro.

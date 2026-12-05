@@ -13,7 +13,7 @@ Ferramenta de consulta que roda **só no seu navegador**: não tem servidor, nã
 Tudo (bibliotecas, fontes e o modelo de OCR) vem dentro do projeto, na pasta `vendor/`. A página não chama nenhum site externo, e o conteúdo dos e-mails nunca é enviado.
 
 ## O que faz
-- **Tela inicial:** a entrada ocupa a tela em faixas horizontais (envio, remetente e assunto, corpo, exemplos, escanear), com o Tico e o Doutor Siba dando as boas-vindas. Tudo cabe na janela, sem rolar.
+- **Tela inicial:** a entrada ocupa a tela em faixas horizontais (envio, remetente e assunto, corpo, exemplos, escanear), com o Tico nadando sobre o painel e o Doutor Siba espiando por trás do vidro. Ao passar o mouse (ou tocar), cada um dá uma dica num balão de fala. Tudo cabe na janela, sem rolar.
 - **Resultado em tela cheia:** depois de analisar, a entrada recolhe (em tela larga) e o resultado ganha a largura toda. Os botões "Entrada" e "Nova", no topo do resultado, reabrem a entrada ou começam outra análise.
 - **Entrada:** print com `Ctrl+V`, arrastar imagem, arquivo `.eml`, texto colado (se colar o e-mail completo com cabeçalhos, os campos são preenchidos sozinhos).
 - **OCR local** (Tesseract, modelo “best” de português) com tratamento automático do print: amplia imagens pequenas, inverte tema escuro, aumenta o contraste e corrige erros típicos (`@` lido como `Q`, ponto lido como espaço em links). Também lê **QR Code** dentro do print (quishing).

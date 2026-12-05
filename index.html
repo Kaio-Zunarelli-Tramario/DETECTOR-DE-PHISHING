@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="vendor/fonts.css" />
   <link rel="stylesheet" href="assets/styles.css" />
   <link rel="stylesheet" href="assets/oceano.css" />
-  <link rel="stylesheet" href="assets/personagens.css?v=37" />
+  <link rel="stylesheet" href="assets/personagens.css?v=38" />
   <script src="vendor/lucide.min.js"></script>
   <script src="vendor/tesseract/tesseract.min.js"></script>
   <script src="vendor/jsQR.min.js"></script>
@@ -92,16 +92,20 @@
 
         <!-- Entrada -->
         <div class="col input-col" id="input-col">
-          <!-- Boas-vindas: só antes da primeira análise, quando a entrada ocupa a tela -->
-          <div class="entrada-hero" id="entrada-hero">
-            <div class="hero-fala">
-              <span class="mascot mascot-tico"><img src="assets/personagens/tico-feliz.webp" alt="Tico, o peixe-guia do ISCA" /></span>
-              <div class="say-bubble ok">Oi, eu sou o Tico! Cola o e-mail aqui que a gente confere juntos.</div>
-            </div>
-            <div class="hero-fala direita">
-              <div class="say-bubble">Eu sou o Doutor Siba: mostro cada disfarce do golpista.</div>
-              <span class="mascot mascot-siba"><img src="assets/personagens/siba-feliz.webp" alt="Doutor Siba, especialista em disfarces" /></span>
-            </div>
+          <!-- Cena da tela inicial: o Tico nada em cima do painel e o Doutor Siba espia por trás do vidro.
+               Passe o mouse (ou toque) em um deles e ele dá uma dica no balão. -->
+          <div class="cena" id="cena">
+            <button type="button" class="cena-pers cena-tico" data-quem="tico" aria-label="Tico: ouvir uma dica" aria-describedby="fala-tico">
+              <span class="cena-sombra" aria-hidden="true"></span>
+              <span class="mascot mascot-tico"><img src="assets/personagens/tico-feliz.webp" alt="" /></span>
+              <span class="cena-bolhas" aria-hidden="true"><i></i><i></i><i></i></span>
+            </button>
+            <button type="button" class="cena-pers cena-siba" data-quem="siba" aria-label="Doutor Siba: ouvir uma dica" aria-describedby="fala-siba">
+              <span class="mascot mascot-siba"><img src="assets/personagens/siba-feliz.webp" alt="" /></span>
+              <span class="cena-bolhas" aria-hidden="true"><i></i><i></i><i></i></span>
+            </button>
+            <div class="cena-fala fala-tico" id="fala-tico" role="status" aria-live="polite"><b>Tico</b><span></span></div>
+            <div class="cena-fala fala-siba" id="fala-siba" role="status" aria-live="polite"><b>Doutor Siba</b><span></span></div>
           </div>
           <div class="panel card-oceano entrada-card">
             <div class="panel-head">

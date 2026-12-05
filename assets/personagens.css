@@ -450,25 +450,14 @@ body.lm-open { overflow: hidden; }
 
 /* ---------- Tela inicial: antes da primeira análise, a entrada é a estrela da página ---------- */
 #result-empty { display: none !important; } /* o "Pronto para analisar" deu lugar à entrada grande */
-.entrada-hero { display: none; }
 .layout:not(.tem-resultado) { grid-template-columns: 1fr; max-width: 1180px; margin: 0 auto; }
 .layout:not(.tem-resultado) #result-col { display: none; }
-/* Tico à esquerda e Doutor Siba à direita, cada um com seu balão virado para o centro (faixa baixa) */
-.layout:not(.tem-resultado) .entrada-hero { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 0 4px; height: 78px; }
-.hero-fala { display: flex; align-items: center; gap: 12px; flex: 1 1 0; min-width: 0; }
-.hero-fala.direita { justify-content: flex-end; }
-.hero-fala .mascot { flex: none; }
-.hero-fala .mascot-tico { width: 92px; }
-.hero-fala .mascot-siba { width: 80px; scale: -1 1; } /* vira para o balão */
-.hero-fala .say-bubble { font-size: 14.5px; padding: 9px 15px; }
-.hero-fala .say-bubble:not(.ok) { border: 2px solid #45d9ff; }
-.hero-fala.direita .say-bubble::after { left: auto; right: -8px; transform: rotate(225deg); }
 /* "Sessão atual" vazia não aparece na tela inicial */
 .layout:not(.tem-resultado) .input-col > .panel:has(#history > p.faint:only-child) { display: none; }
 /* Entrada em faixas horizontais: envio | remetente + assunto | corpo | exemplos | plataforma + cabeçalhos | escanear.
    Tudo cabe na altura da janela: o corpo do e-mail estica ou encolhe para o Escanear ficar sempre à vista, sem rolar. */
 .layout:not(.tem-resultado) { gap: 12px; }
-.layout:not(.tem-resultado) .input-col { gap: 12px; min-height: calc(100dvh - var(--topo-h, 90px) - 64px); }
+.layout:not(.tem-resultado) .input-col { gap: 12px; min-height: calc(100dvh - var(--topo-h, 90px) - 64px - var(--cena-h)); }
 .layout:not(.tem-resultado) .entrada-card {
   flex: 1 1 auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 18px; padding: 16px 24px 20px;
   grid-template-areas: "head head" "drop drop" "oerr oerr" "sender subject" "body body" "ex ex" "plat adv" "ferr ferr" "scan scan";
@@ -494,10 +483,6 @@ body.lm-open { overflow: hidden; }
 .layout:not(.tem-resultado) .entrada-card > .exemplos .sub-h { margin: 0; }
 /* Janela baixa (notebooks 1366×768 etc.): personagens menores e plataforma + cabeçalhos + Escanear numa linha só */
 @media (max-height: 820px) and (min-width: 761px) {
-  .layout:not(.tem-resultado) .entrada-hero { height: 52px; }
-  .hero-fala .mascot-tico { width: 62px; }
-  .hero-fala .mascot-siba { width: 54px; }
-  .hero-fala .say-bubble { font-size: 13.5px; padding: 6px 13px; }
   .layout:not(.tem-resultado) .entrada-card {
     grid-template-columns: repeat(6, minmax(0, 1fr)); padding: 12px 22px 16px;
     grid-template-areas: "head head head head head head" "drop drop drop drop drop drop" "oerr oerr oerr oerr oerr oerr"
@@ -518,12 +503,7 @@ body.lm-open { overflow: hidden; }
   .layout:not(.tem-resultado) .entrada-card { grid-template-columns: 1fr; padding: 18px 16px 20px; grid-template-rows: none;
     grid-template-areas: "head" "drop" "oerr" "sender" "subject" "body" "ex" "plat" "adv" "ferr" "scan"; }
   .layout:not(.tem-resultado) .entrada-card #body { min-height: 150px; }
-  .layout:not(.tem-resultado) .entrada-hero { height: auto; }
   .layout:not(.tem-resultado) .entrada-card #adv-headers { margin-top: 12px; padding-top: 0; }
-  .layout:not(.tem-resultado) .entrada-hero { flex-direction: column; align-items: stretch; gap: 6px; margin-bottom: 0; }
-  .hero-fala .mascot-tico { width: 80px; }
-  .hero-fala .mascot-siba { width: 70px; }
-  .hero-fala .say-bubble { font-size: 13.5px; padding: 9px 12px; }
 }
 
 /* ---------- Tela inicial: ajustes de equilíbrio ---------- */
@@ -551,28 +531,101 @@ body.lm-open { overflow: hidden; }
   .layout:not(.tem-resultado) .entrada-card .dz-title { font-size: 20px; }
 }
 
-/* Personagens mais vivos (sem o tom apagado) */
-.hero-fala .mascot img { filter: saturate(1.25) brightness(1.1) drop-shadow(0 0 16px rgba(120, 225, 255, .45)) drop-shadow(0 12px 16px rgba(0, 12, 40, .4)); }
-.hero-fala .say-bubble { background: #fff; box-shadow: 0 10px 28px rgba(0, 15, 45, .45), 0 0 0 4px rgba(69, 217, 255, .12); }
 
-/* Tela bem larga: Tico e Doutor Siba saem de cima da entrada e vão para as laterais, grandes, sem cobrir o centro */
-@media (min-width: 1680px) and (min-height: 700px) {
-  .layout:not(.tem-resultado) { position: relative; }
-  .layout:not(.tem-resultado) .entrada-hero { display: contents; }
-  .layout:not(.tem-resultado) .hero-fala {
-    position: absolute; top: 90px; width: 230px; flex-direction: column; align-items: center; gap: 10px; z-index: 2;
-  }
-  .layout:not(.tem-resultado) .hero-fala:not(.direita) { right: calc(100% + 28px); }
-  .layout:not(.tem-resultado) .hero-fala.direita { left: calc(100% + 28px); flex-direction: column-reverse; justify-content: flex-start; }
-  .layout:not(.tem-resultado) .hero-fala .mascot-tico { width: 200px; }
-  .layout:not(.tem-resultado) .hero-fala .mascot-siba { width: 175px; }
-  .layout:not(.tem-resultado) .hero-fala .say-bubble { font-size: 15.5px; padding: 12px 16px; text-align: center; max-width: 230px; }
-  .layout:not(.tem-resultado) .hero-fala .say-bubble::after,
-  .layout:not(.tem-resultado) .hero-fala.direita .say-bubble::after { left: 50%; right: auto; top: -8px; margin: 0 0 0 -7px; transform: rotate(135deg); }
-}
 @media (max-width: 760px) {
   .layout:not(.tem-resultado) .entrada-card > .dropzone { padding: 16px; }
   .layout:not(.tem-resultado) .entrada-card .dz-icon { width: 42px; height: 42px; }
   .layout:not(.tem-resultado) .entrada-card .dz-title { font-size: 17px; }
   .layout:not(.tem-resultado) .entrada-card .dz-sub { font-size: 12.5px; }
 }
+
+/* ================= Cena da tela inicial =================
+   O Tico nada por cima da borda do painel (na frente, com sombra no vidro) e o Doutor Siba
+   espia por trás do vidro na lateral direita (o vidro desfoca a parte dele que fica atrás).
+   Ao passar o mouse, focar com o teclado ou tocar, o personagem se mexe e solta um balão de fala. */
+.cena { display: none; }
+.layout:not(.tem-resultado) { --cena-h: 64px; position: relative; padding-top: var(--cena-h); }
+.layout:not(.tem-resultado) .cena { display: block; position: absolute; inset: 0; pointer-events: none; }
+.layout:not(.tem-resultado) .entrada-card { z-index: 1; }
+.cena-pers {
+  position: absolute; pointer-events: auto; padding: 0; border: 0; background: none; cursor: pointer; line-height: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+.cena-pers:focus-visible { outline: 2px dashed #9eeaff; outline-offset: 4px; border-radius: 40%; }
+.cena-pers .mascot img { filter: saturate(1.25) brightness(1.08) drop-shadow(0 0 14px rgba(120, 225, 255, .35)) drop-shadow(0 12px 14px rgba(0, 12, 40, .45)); }
+/* Tico: em cima da borda do painel, um pouco depois do título "Entrada", olhando para a direita */
+.cena-tico { z-index: 3; left: 128px; top: calc(var(--cena-h) + 26px); translate: 0 -100%; width: 150px; }
+.cena-tico .mascot { width: 100%; }
+/* sombra no vidro: encolhe quando ele sobe (mesmo ritmo do nado parado) */
+.cena-sombra {
+  position: absolute; left: 22%; right: 18%; bottom: 8px; height: 12px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 10, 35, .55), transparent); filter: blur(2px);
+  animation: cena-sombra 4.2s ease-in-out infinite;
+}
+@keyframes cena-sombra { 0%, 100% { transform: scaleX(1); opacity: .9; } 50% { transform: scaleX(.78); opacity: .55; } }
+/* Doutor Siba: atrás do vidro, na lateral direita, virado para o painel */
+.cena-siba {
+  z-index: 0; top: calc(var(--cena-h) + 34px); width: 168px;
+  right: calc(-1 * clamp(10px, (100vw - 100% - 24px) / 2, 124px));
+}
+.cena-siba .mascot { width: 100%; scale: -1 1; }
+/* bolhinhas saindo da boca */
+.cena-bolhas { position: absolute; width: 26px; height: 60px; pointer-events: none; }
+.cena-tico .cena-bolhas { right: 2px; top: -18px; }
+.cena-siba .cena-bolhas { left: 6px; top: -22px; }
+.cena-bolhas i { position: absolute; bottom: 0; border-radius: 50%; border: 1px solid rgba(190, 240, 255, .8); background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .7), rgba(150, 225, 255, .12) 60%); opacity: 0; animation: cena-bolha 3.6s ease-in infinite; }
+.cena-bolhas i:nth-child(1) { width: 9px; height: 9px; left: 4px; }
+.cena-bolhas i:nth-child(2) { width: 6px; height: 6px; left: 14px; animation-delay: 1.2s; }
+.cena-bolhas i:nth-child(3) { width: 5px; height: 5px; left: 8px; animation-delay: 2.4s; }
+@keyframes cena-bolha { 0% { transform: translate(0, 0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(6px, -56px); opacity: 0; } }
+.cena-pers.falando .cena-bolhas i { animation-duration: 1.4s; }
+/* falando por teclado/toque também dispara o mesmo movimento do hover */
+.cena-tico.falando .mascot-tico img { animation: m-tico-wiggle .9s ease-in-out 1; }
+.cena-siba.falando .mascot-siba img { animation: m-siba-disguise 1.4s ease-in-out 1; }
+
+/* Balões: aparecem com mola a partir do rabicho, acima da borda do painel (não cobrem os campos) */
+.cena-fala {
+  position: absolute; z-index: 4; bottom: calc(100% - var(--cena-h) + 10px); max-width: 400px; padding: 10px 16px 11px;
+  background: #fff; color: #05244f; border-radius: 16px; font: 600 14.5px/1.38 "Inter", system-ui, sans-serif; text-align: left;
+  box-shadow: 0 14px 30px rgba(0, 15, 45, .45), 0 0 0 4px rgba(69, 217, 255, .16);
+  opacity: 0; scale: .6; pointer-events: none; transition: opacity .18s ease, scale .32s cubic-bezier(.34, 1.56, .64, 1);
+}
+.cena-fala b { display: block; font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 2px; }
+.cena-fala.on { opacity: 1; scale: 1; }
+.cena-fala::after { content: ""; position: absolute; width: 14px; height: 14px; background: inherit; border-radius: 0 0 3px 0; }
+.fala-tico { left: 278px; transform-origin: 0 80%; border: 2px solid #22c58b; }
+.fala-tico b { color: #12925f; }
+.fala-tico::after { left: -9px; bottom: 12px; border-left: 2px solid #22c58b; border-bottom: 2px solid #22c58b; transform: rotate(45deg); border-radius: 0 0 0 3px; }
+/* o balão do Siba sai da frente dele, por cima do canto do painel (some quando o mouse sai) */
+.fala-siba { right: 26px; bottom: auto; top: calc(var(--cena-h) + 44px); max-width: 340px; transform-origin: 100% 50%; border: 2px solid #45d9ff; }
+.fala-siba b { color: #0a6fb0; }
+.fala-siba::after { right: -9px; top: 50%; margin-top: -7px; border-top: 2px solid #45d9ff; border-right: 2px solid #45d9ff; transform: rotate(45deg); border-radius: 0 3px 0 0; }
+[data-theme="light"] .cena-fala { box-shadow: 0 12px 26px rgba(10, 60, 110, .25); }
+
+/* Janela baixa: personagens um pouco menores */
+@media (max-height: 820px) and (min-width: 761px) {
+  .layout:not(.tem-resultado) { --cena-h: 56px; }
+  .cena-tico { width: 122px; }
+  .fala-tico { left: 244px; }
+  .cena-siba { width: 140px; }
+}
+/* Celular: Tico menor no canto, Siba espiando da direita; balões mais estreitos */
+@media (max-width: 760px) {
+  .layout:not(.tem-resultado) { --cena-h: 70px; }
+  /* celular: não há lateral livre, então os dois ficam sentados na borda de cima, um em cada canto */
+  .layout:not(.tem-resultado) { --cena-h: 74px; }
+  .cena-tico { left: 0; width: 96px; top: calc(var(--cena-h) + 10px); }
+  .cena-siba { z-index: 3; right: 0; width: 82px; top: calc(var(--cena-h) + 10px); translate: 0 -100%; }
+  .cena-fala { max-width: none; font-size: 13px; padding: 8px 12px; }
+  .fala-tico { left: 100px; right: 0; }
+  .fala-siba { left: 0; right: 92px; top: auto; bottom: calc(100% - var(--cena-h) + 10px); max-width: none; }
+  .fala-siba::after { top: auto; bottom: 14px; margin-top: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cena-fala { transition: opacity .15s ease; scale: 1; }
+  .cena-sombra, .cena-bolhas i { animation: none; }
+  .cena-tico.falando .mascot-tico img, .cena-siba.falando .mascot-siba img { animation: none; }
+}
+
+/* Cabeçalhos técnicos: a caixa fecha alinhada embaixo com a plataforma (sem espaço vazio dentro da borda) */
+.layout:not(.tem-resultado) .entrada-card #adv-headers { padding-top: 0; align-self: end; }

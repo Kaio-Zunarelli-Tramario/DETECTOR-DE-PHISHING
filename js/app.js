@@ -90,6 +90,39 @@
   medirTopo(); addEventListener("resize", medirTopo); addEventListener("load", medirTopo);
   if (topo && window.ResizeObserver) new ResizeObserver(medirTopo).observe(topo);
 
+  /* ---------- Cena da tela inicial: Tico e Doutor Siba falam ao passar o mouse, focar ou tocar ---------- */
+  const FALAS = {
+    tico: ["Oi! Cola o e-mail aqui que a gente confere juntos.", "Dica: copie o print do e-mail e aperte Ctrl+V aqui mesmo.", "Golpista tem pressa. A gente não: lê com calma.", "Sem e-mail agora? Clica num exemplo ali embaixo!"],
+    siba: ["Eu sou o Doutor Siba: mostro cada disfarce do golpista.", "Nome de banco no remetente não prova nada. Eu confiro o domínio.", "Link bonito engana. Eu olho para onde ele leva de verdade.", "Pode colar tranquilo: nada sai do seu computador."]
+  };
+  const cenaVez = { tico: 0, siba: 0 }, cenaT = {};
+  function falar(quem, ficar) {
+    const outro = quem === "tico" ? "siba" : "tico";
+    calar(outro, true);
+    const b = document.querySelector(".fala-" + quem), p = document.querySelector('.cena-pers[data-quem="' + quem + '"]');
+    if (!b || !p) return;
+    clearTimeout(cenaT[quem]);
+    if (!b.classList.contains("on")) { b.querySelector("span").textContent = FALAS[quem][cenaVez[quem]++ % FALAS[quem].length]; }
+    b.classList.add("on"); p.classList.remove("falando"); void p.offsetWidth; p.classList.add("falando");
+    if (ficar) cenaT[quem] = setTimeout(() => calar(quem), ficar);
+  }
+  function calar(quem, ja) {
+    clearTimeout(cenaT[quem]);
+    const fim = () => { const b = document.querySelector(".fala-" + quem), p = document.querySelector('.cena-pers[data-quem="' + quem + '"]'); if (b) b.classList.remove("on"); if (p) p.classList.remove("falando"); };
+    if (ja) fim(); else cenaT[quem] = setTimeout(fim, 1400);
+  }
+  document.querySelectorAll(".cena-pers").forEach(p => {
+    const q = p.dataset.quem;
+    p.addEventListener("mouseenter", () => falar(q));
+    p.addEventListener("mouseleave", () => calar(q));
+    p.addEventListener("focus", () => falar(q));
+    p.addEventListener("blur", () => calar(q));
+    // toque (celular) ou Enter: troca a frase e deixa o balão um tempo na tela
+    p.addEventListener("click", () => { const b = document.querySelector(".fala-" + q); if (b) b.classList.remove("on"); falar(q, 5000); });
+  });
+  // o Tico se apresenta sozinho uma vez, para mostrar que os personagens falam
+  setTimeout(() => { if (!document.querySelector("#view-analyze .layout.tem-resultado")) falar("tico", 4200); }, 1100);
+
   /* ---------- Entrada recolhível: depois de analisar, o resultado ganha a tela ---------- */
   const layoutEl = document.querySelector("#view-analyze .layout");
   const largo = () => window.matchMedia("(min-width: 1021px)").matches; // em 1 coluna não há o que recolher
