@@ -1,5 +1,13 @@
 # Mudanças do ISCA
 
+## 05/12/2026 — Tico e Siba nas laterais, cabeçalhos equilibrados e envio maior
+
+- **Personagens em destaque:** em telas largas (a partir de 1680px), o Tico fica grande na lateral esquerda da entrada e o Doutor Siba na direita, cada um com o balão embaixo. Assim ficam visíveis sem cobrir o centro.
+  - Em telas menores, continuam numa faixa acima da entrada.
+- **Personagens mais vivos:** mais cor e brilho, com um leve halo ciano e balões brancos sólidos (antes pareciam apagados).
+- **Cabeçalhos técnicos equilibrados:** ao abrir a caixa, ela fica compacta à direita. O passo a passo para achar os cabeçalhos no Gmail e no Outlook aparece à esquerda, embaixo de "Onde você recebeu?", que antes ficava vazio.
+- **Área de envio maior:** ícone, título e texto maiores, com mais espaço. Em janelas baixas e no celular ela se ajusta para caber.
+
 ## 05/12/2026 — Tela inicial cabe na janela, sem rolar
 
 - **Sem rolar:** ao abrir o site, personagens, entrada e "Escanear e-mail" aparecem de uma vez. O Corpo do e-mail estica ou encolhe conforme a altura da janela, para o Escanear ficar sempre à vista.

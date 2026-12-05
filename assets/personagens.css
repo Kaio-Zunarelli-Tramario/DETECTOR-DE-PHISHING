@@ -525,3 +525,54 @@ body.lm-open { overflow: hidden; }
   .hero-fala .mascot-siba { width: 70px; }
   .hero-fala .say-bubble { font-size: 13.5px; padding: 9px 12px; }
 }
+
+/* ---------- Tela inicial: ajustes de equilíbrio ---------- */
+.plat-dica { display: none; }
+/* Cabeçalhos abertos: caixa compacta à direita, instruções à esquerda embaixo da plataforma */
+.layout:not(.tem-resultado) .entrada-card:has(#adv-headers[open]) .plat-dica {
+  display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; padding: 10px 12px; border-radius: 12px;
+  background: rgba(69, 217, 255, .07); border: 1px solid rgba(69, 217, 255, .22); font-size: 12.5px; line-height: 1.45; color: var(--muted);
+}
+.plat-dica .i { width: 17px; height: 17px; flex: none; color: #ffd166; margin-top: 1px; }
+.plat-dica b { color: var(--text); font-weight: 600; }
+.layout:not(.tem-resultado) .entrada-card #adv-headers .hint { display: none; }
+.layout:not(.tem-resultado) .entrada-card #adv-headers .adv-body { padding: 8px 10px 10px; }
+.layout:not(.tem-resultado) .entrada-card #adv-headers #headers { min-height: 78px; height: 78px; resize: vertical; }
+@media (max-width: 760px) { .layout:not(.tem-resultado) .entrada-card #adv-headers .hint { display: block; } .layout:not(.tem-resultado) .entrada-card:has(#adv-headers[open]) .plat-dica { display: none; } }
+
+/* Área de envio maior */
+.layout:not(.tem-resultado) .entrada-card > .dropzone { padding: 22px 26px; }
+.layout:not(.tem-resultado) .entrada-card .dz-icon { width: 60px; height: 60px; }
+.layout:not(.tem-resultado) .entrada-card .dz-title { font-size: 22px; }
+.layout:not(.tem-resultado) .entrada-card .dz-sub { font-size: 14px; }
+@media (max-height: 820px) and (min-width: 761px) {
+  .layout:not(.tem-resultado) .entrada-card > .dropzone { padding: 14px 22px; }
+  .layout:not(.tem-resultado) .entrada-card .dz-icon { width: 50px; height: 50px; }
+  .layout:not(.tem-resultado) .entrada-card .dz-title { font-size: 20px; }
+}
+
+/* Personagens mais vivos (sem o tom apagado) */
+.hero-fala .mascot img { filter: saturate(1.25) brightness(1.1) drop-shadow(0 0 16px rgba(120, 225, 255, .45)) drop-shadow(0 12px 16px rgba(0, 12, 40, .4)); }
+.hero-fala .say-bubble { background: #fff; box-shadow: 0 10px 28px rgba(0, 15, 45, .45), 0 0 0 4px rgba(69, 217, 255, .12); }
+
+/* Tela bem larga: Tico e Doutor Siba saem de cima da entrada e vão para as laterais, grandes, sem cobrir o centro */
+@media (min-width: 1680px) and (min-height: 700px) {
+  .layout:not(.tem-resultado) { position: relative; }
+  .layout:not(.tem-resultado) .entrada-hero { display: contents; }
+  .layout:not(.tem-resultado) .hero-fala {
+    position: absolute; top: 90px; width: 230px; flex-direction: column; align-items: center; gap: 10px; z-index: 2;
+  }
+  .layout:not(.tem-resultado) .hero-fala:not(.direita) { right: calc(100% + 28px); }
+  .layout:not(.tem-resultado) .hero-fala.direita { left: calc(100% + 28px); flex-direction: column-reverse; justify-content: flex-start; }
+  .layout:not(.tem-resultado) .hero-fala .mascot-tico { width: 200px; }
+  .layout:not(.tem-resultado) .hero-fala .mascot-siba { width: 175px; }
+  .layout:not(.tem-resultado) .hero-fala .say-bubble { font-size: 15.5px; padding: 12px 16px; text-align: center; max-width: 230px; }
+  .layout:not(.tem-resultado) .hero-fala .say-bubble::after,
+  .layout:not(.tem-resultado) .hero-fala.direita .say-bubble::after { left: 50%; right: auto; top: -8px; margin: 0 0 0 -7px; transform: rotate(135deg); }
+}
+@media (max-width: 760px) {
+  .layout:not(.tem-resultado) .entrada-card > .dropzone { padding: 16px; }
+  .layout:not(.tem-resultado) .entrada-card .dz-icon { width: 42px; height: 42px; }
+  .layout:not(.tem-resultado) .entrada-card .dz-title { font-size: 17px; }
+  .layout:not(.tem-resultado) .entrada-card .dz-sub { font-size: 12.5px; }
+}
