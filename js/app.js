@@ -94,7 +94,7 @@
   const FALAS = {
     tico: ["Oi! Cola o e-mail aqui que a gente confere juntos.", "Dica: copie o print do e-mail e aperte Ctrl+V aqui mesmo.", "Golpista tem pressa. A gente não: lê com calma.", "Sem e-mail agora? Clica num exemplo ali embaixo!"],
     siba: ["Eu sou o Doutor Siba: mostro cada disfarce do golpista.", "Nome de banco no remetente não prova nada. Eu confiro o domínio.", "Link bonito engana. Eu olho para onde ele leva de verdade.", "Pedido de PIX urgente do “chefe”? Confirme por outro canal."],
-    concha: ["Eu sou a Concha: guardo os seus dados. Nada sai daqui!", "A análise roda no seu navegador. Nenhum e-mail vai para a internet.", "Fechou a aba, o histórico some. Sem rastro.", "Quer ver como eu cuido da privacidade? Clica no selo “100% Local” lá em cima."]
+    concha: ["Eu sou a Concha: guardo os seus dados aqui dentro. Nada sai daqui!", "A análise roda no seu navegador. Nenhum e-mail vai para a internet.", "Fechou a aba, o histórico some. Sem rastro.", "Quer ver como eu cuido da privacidade? Clica no selo “100% Local” lá em cima."]
   };
   const cenaVez = { tico: 0, siba: 0, concha: 0 }, cenaT = {};
   function falar(quem, ficar) {

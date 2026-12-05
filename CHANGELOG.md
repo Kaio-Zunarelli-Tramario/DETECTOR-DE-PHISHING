@@ -1,5 +1,19 @@
 # Mudanças do ISCA
 
+## 05/12/2026 — Cena nova: painel centralizado, Concha com âncora e baú, corais, e a Lumi solta com selo "IA"
+
+Rearranjo da cena da tela inicial seguindo uma nova imagem de referência (telas a partir de 1180px).
+
+- **Painel centralizado:** o "Cole ou arraste" e todo o painel de Entrada ficam no meio da tela, com o mesmo espaço dos dois lados para os personagens.
+- **Novas posições:**
+  - Doutor Siba: no alto à esquerda, fora do painel;
+  - Tico: no meio da lateral direita, virado para o painel;
+  - Concha: embaixo à esquerda, ao lado de uma âncora enferrujada com algas e de um baú de tesouro aberto.
+- **Corais e estrela-do-mar:** um leque-do-mar lilás e uma estrela-do-mar que balança de leve, embaixo à direita. A âncora, o baú, a estrela e o coral são desenhos SVG originais do ISCA (`assets/oceano/`) e entram no modo offline.
+- **Concha se esconde na casca:** ao passar o mouse (ou tocar), ela não chacoalha mais: entra na concha, espera um pouco, sai de novo e solta o balão de fala.
+- **Lumi solta:** o botão do assistente deixou de ser um círculo; agora é a própria Lumi no canto, com um selo "IA" para deixar claro que ela é a assistente. Continua abrindo o chat do mesmo jeito.
+- **Telas mais estreitas e celular:** continuam com a cena anterior; a Concha e os enfeites não aparecem lá para não apertar os campos.
+
 ## 05/12/2026 — Cena com os três personagens nas bordas do painel (Siba, Tico e Concha)
 
 Seguindo as posições e alturas de uma imagem de referência, sem a água-viva que destoava.

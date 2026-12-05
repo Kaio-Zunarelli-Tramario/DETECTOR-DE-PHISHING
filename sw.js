@@ -2,7 +2,7 @@
    Guarda os arquivos do próprio app no aparelho para abrir sem internet.
    Só armazena arquivos do ISCA (código, fontes, modelo de OCR). Nunca guarda
    e-mails, prints ou resultados de análise. */
-const VERSION = "isca-v41";
+const VERSION = "isca-v42";
 const CORE = [
   "./", "index.html", "manifest.webmanifest",
   "assets/styles.css", "assets/oceano.css", "assets/personagens.css",
@@ -12,7 +12,7 @@ const CORE = [
   "vendor/tesseract/tesseract.min.js", "vendor/tesseract/worker.min.js",
   "js/knowledge.js", "js/datasets.js", "js/corpus-br.js", "js/engine.js", "js/parsers.js",
   "js/feedback.js", "js/chat.js", "js/pdf.js", "js/app.js", "js/links.js", "js/tour.js", "js/biblioteca.js", "js/pwa.js",
-  "assets/personagens/logo.webp", "assets/personagens/enviar.webp", "assets/personagens/concha-casca.webp", "assets/personagens/concha-corpo.webp", "assets/oceano/bolha0.webp", "assets/oceano/bolha1.webp", "assets/oceano/bolha2.webp", "assets/oceano/bolha3.webp", "assets/oceano/coral-esq.webp", "assets/oceano/coral-dir.webp", "assets/personagens/tico-feliz.webp", "assets/personagens/tico-alerta.webp", "assets/personagens/concha-feliz.webp", "assets/personagens/concha-alerta.webp",
+  "assets/personagens/logo.webp", "assets/personagens/enviar.webp", "assets/personagens/concha-casca.webp", "assets/personagens/concha-corpo.webp", "assets/oceano/bolha0.webp", "assets/oceano/bolha1.webp", "assets/oceano/bolha2.webp", "assets/oceano/bolha3.webp", "assets/oceano/coral-esq.webp", "assets/oceano/ancora.svg", "assets/oceano/bau.svg", "assets/oceano/estrela.svg", "assets/oceano/leque.svg", "assets/oceano/coral-dir.webp", "assets/personagens/tico-feliz.webp", "assets/personagens/tico-alerta.webp", "assets/personagens/concha-feliz.webp", "assets/personagens/concha-alerta.webp",
   "assets/personagens/siba-feliz.webp", "assets/personagens/siba-alerta.webp", "assets/personagens/lumi-feliz.webp", "assets/personagens/lumi-alerta.webp"
 ];
 

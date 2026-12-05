@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="vendor/fonts.css" />
   <link rel="stylesheet" href="assets/styles.css" />
   <link rel="stylesheet" href="assets/oceano.css" />
-  <link rel="stylesheet" href="assets/personagens.css?v=39" />
+  <link rel="stylesheet" href="assets/personagens.css?v=40" />
   <script src="vendor/lucide.min.js"></script>
   <script src="vendor/tesseract/tesseract.min.js"></script>
   <script src="vendor/jsQR.min.js"></script>
@@ -105,8 +105,13 @@
               <span class="cena-bolhas" aria-hidden="true"><i></i><i></i><i></i></span>
             </button>
             <button type="button" class="cena-pers cena-concha" data-quem="concha" aria-label="Concha: ouvir uma dica" aria-describedby="fala-concha">
-              <span class="mascot mascot-concha"><img src="assets/personagens/concha-feliz.webp" alt="" /></span>
+              <span class="mascot mascot-concha concha-casa"><img class="corpo" src="assets/personagens/concha-corpo.webp" alt="" /><img class="casca" src="assets/personagens/concha-casca.webp" alt="" /></span>
             </button>
+            <!-- cenário: âncora e baú com a Concha (esquerda), leque-do-mar e estrela (direita) -->
+            <img class="cena-deco deco-ancora" src="assets/oceano/ancora.svg" alt="" aria-hidden="true" />
+            <img class="cena-deco deco-bau" src="assets/oceano/bau.svg" alt="" aria-hidden="true" />
+            <img class="cena-deco deco-leque" src="assets/oceano/leque.svg" alt="" aria-hidden="true" />
+            <img class="cena-deco deco-estrela" src="assets/oceano/estrela.svg" alt="" aria-hidden="true" />
             <div class="cena-fala fala-tico" id="fala-tico" role="status" aria-live="polite"><b>Tico</b><span></span></div>
             <div class="cena-fala fala-siba" id="fala-siba" role="status" aria-live="polite"><b>Doutor Siba</b><span></span></div>
             <div class="cena-fala fala-concha" id="fala-concha" role="status" aria-live="polite"><b>Concha</b><span></span></div>
@@ -432,7 +437,7 @@
   </main>
 
   <!-- ============================ CHAT ============================ -->
-  <button class="chat-fab" id="chat-fab" aria-label="Abrir a Lumi, assistente local"><span class="mascot mascot-lumi"><img class="lumi-img" src="assets/personagens/lumi-feliz.webp" alt="" /></span><span class="fab-tip" aria-hidden="true"><b>Lumi</b>Assistente local · tire suas dúvidas</span></button>
+  <button class="chat-fab" id="chat-fab" aria-label="Abrir a Lumi, assistente local"><span class="mascot mascot-lumi"><img class="lumi-img" src="assets/personagens/lumi-feliz.webp" alt="" /></span><span class="fab-ia" aria-hidden="true">IA</span><span class="fab-tip" aria-hidden="true"><b>Lumi</b>Assistente local · tire suas dúvidas</span></button>
   <aside class="chat-panel hidden" id="chat-panel" aria-label="Assistente local">
     <div class="chat-head">
       <div class="av lumi-av"><img class="lumi-img" src="assets/personagens/lumi-feliz.webp" alt="" /></div>
