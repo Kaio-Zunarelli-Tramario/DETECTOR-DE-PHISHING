@@ -629,3 +629,39 @@ body.lm-open { overflow: hidden; }
 
 /* Cabeçalhos técnicos: a caixa fecha alinhada embaixo com a plataforma (sem espaço vazio dentro da borda) */
 .layout:not(.tem-resultado) .entrada-card #adv-headers { padding-top: 0; align-self: end; }
+
+/* ================= Cena lateral (tela a partir de 1180px) =================
+   Como na imagem de referência: Doutor Siba no canto de cima à esquerda, Tico embaixo à esquerda e
+   Concha embaixo à direita, cada um "montado" na borda do painel (metade fora, metade por cima).
+   O painel fica um pouco mais estreito quando falta lateral, para eles não cobrirem os campos. */
+.cena-concha { display: none; }
+.cena-concha .mascot { width: 100%; scale: -1 1; } /* virada para o painel */
+.cena-concha.falando .mascot-concha img { animation: m-concha-shake .7s ease-in-out 1; }
+.fala-concha { display: none; }
+@media (min-width: 1180px) {
+  .layout:not(.tem-resultado) { --cena-h: 0px; --pw: clamp(150px, 12vw, 230px); max-width: min(1180px, calc(100vw - 2 * var(--pw) - 80px)); padding-top: 6px; }
+  .layout:not(.tem-resultado) .cena-sombra { display: none; }
+  .cena-pers { translate: none; }
+  .cena-pers .cena-bolhas { display: none; }
+  /* Doutor Siba: canto de cima à esquerda, olhando para o painel */
+  .cena-siba { z-index: 3; width: var(--pw); left: calc(var(--pw) * -.84); right: auto; top: -22px; }
+  .cena-siba .mascot { scale: 1 1; }
+  /* Tico: embaixo à esquerda, na altura dos exemplos/Escanear */
+  .cena-tico { z-index: 3; width: calc(var(--pw) * .96); left: calc(var(--pw) * -.8); top: auto; bottom: 30px; }
+  /* Concha: embaixo à direita, apoiada perto do fim do Escanear */
+  .cena-concha { display: block; z-index: 3; width: calc(var(--pw) * .92); right: calc(var(--pw) * -.42); bottom: -18px; } /* sem encostar na Lumi (botão fixo no canto) */
+  .fala-concha { display: block; }
+  .cena-pers .mascot img { filter: saturate(1.2) brightness(1.06) drop-shadow(0 16px 18px rgba(0, 12, 40, .5)); }
+  /* balões ao lado de cada um, virados para o centro */
+  .cena-fala { bottom: auto; top: auto; max-width: 330px; }
+  .fala-siba { left: calc(var(--pw) * .2); right: auto; top: calc(var(--pw) * .5); transform-origin: 0 50%; }
+  .fala-siba::after { left: -9px; right: auto; top: 50%; margin-top: -7px; border: 0; border-left: 2px solid #45d9ff; border-bottom: 2px solid #45d9ff; transform: rotate(45deg); border-radius: 0 0 0 3px; }
+  .fala-tico { left: calc(var(--pw) * .12); bottom: calc(34px + var(--pw) * .82); transform-origin: 0 100%; }
+  .fala-tico::after { left: 22px; bottom: -9px; border: 0; border-right: 2px solid #22c58b; border-bottom: 2px solid #22c58b; transform: rotate(45deg); border-radius: 0 0 3px 0; }
+  .fala-concha { right: calc(var(--pw) * .45); left: auto; bottom: calc(var(--pw) * .78 - 18px); transform-origin: 100% 100%; border: 2px solid #b48cf0; }
+  .fala-concha b { color: #7a4fc9; }
+  .fala-concha::after { right: 26px; bottom: -9px; border-right: 2px solid #b48cf0; border-bottom: 2px solid #b48cf0; transform: rotate(45deg); }
+}
+@media (min-width: 1180px) and (max-height: 820px) {
+  .layout:not(.tem-resultado) { --pw: clamp(130px, 10vw, 180px); }
+}

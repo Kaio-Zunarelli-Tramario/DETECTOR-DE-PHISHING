@@ -1,5 +1,18 @@
 # Mudanças do ISCA
 
+## 05/12/2026 — Cena com os três personagens nas bordas do painel (Siba, Tico e Concha)
+
+Seguindo as posições e alturas de uma imagem de referência, sem a água-viva que destoava.
+
+- **Disposição** (telas a partir de 1180px):
+  - Doutor Siba: no canto de cima à esquerda, montado na borda do painel e olhando para ele;
+  - Tico: embaixo à esquerda, na altura de "Onde você recebeu?";
+  - Concha: embaixo à direita, ao lado do fim do "Escanear e-mail", virada para o painel.
+  - Os três ficam metade fora e metade sobre a borda.
+- **Tamanho:** acompanha a largura da tela, de 150 a 230px; em janelas baixas fica um pouco menor. O painel estreita um pouco quando falta espaço nas laterais, para os personagens não cobrirem os campos nem o botão da Lumi.
+- **Concha também fala ao passar o mouse:** são 4 frases sobre privacidade, com balão lilás. Os balões dos três ficam ao lado de cada um, virados para o centro.
+- **Telas mais estreitas e celular:** continua a cena anterior (Tico na borda de cima e Siba atrás do vidro).
+
 ## 05/12/2026 — Cena com Tico e Doutor Siba: personagens interagindo e falando ao passar o mouse
 
 Inspirado na imagem de referência, mas só com os personagens originais do ISCA.

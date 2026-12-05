@@ -90,15 +90,15 @@
   medirTopo(); addEventListener("resize", medirTopo); addEventListener("load", medirTopo);
   if (topo && window.ResizeObserver) new ResizeObserver(medirTopo).observe(topo);
 
-  /* ---------- Cena da tela inicial: Tico e Doutor Siba falam ao passar o mouse, focar ou tocar ---------- */
+  /* ---------- Cena da tela inicial: Tico, Doutor Siba e Concha falam ao passar o mouse, focar ou tocar ---------- */
   const FALAS = {
     tico: ["Oi! Cola o e-mail aqui que a gente confere juntos.", "Dica: copie o print do e-mail e aperte Ctrl+V aqui mesmo.", "Golpista tem pressa. A gente não: lê com calma.", "Sem e-mail agora? Clica num exemplo ali embaixo!"],
-    siba: ["Eu sou o Doutor Siba: mostro cada disfarce do golpista.", "Nome de banco no remetente não prova nada. Eu confiro o domínio.", "Link bonito engana. Eu olho para onde ele leva de verdade.", "Pode colar tranquilo: nada sai do seu computador."]
+    siba: ["Eu sou o Doutor Siba: mostro cada disfarce do golpista.", "Nome de banco no remetente não prova nada. Eu confiro o domínio.", "Link bonito engana. Eu olho para onde ele leva de verdade.", "Pedido de PIX urgente do “chefe”? Confirme por outro canal."],
+    concha: ["Eu sou a Concha: guardo os seus dados. Nada sai daqui!", "A análise roda no seu navegador. Nenhum e-mail vai para a internet.", "Fechou a aba, o histórico some. Sem rastro.", "Quer ver como eu cuido da privacidade? Clica no selo “100% Local” lá em cima."]
   };
-  const cenaVez = { tico: 0, siba: 0 }, cenaT = {};
+  const cenaVez = { tico: 0, siba: 0, concha: 0 }, cenaT = {};
   function falar(quem, ficar) {
-    const outro = quem === "tico" ? "siba" : "tico";
-    calar(outro, true);
+    Object.keys(FALAS).forEach(o => { if (o !== quem) calar(o, true); });
     const b = document.querySelector(".fala-" + quem), p = document.querySelector('.cena-pers[data-quem="' + quem + '"]');
     if (!b || !p) return;
     clearTimeout(cenaT[quem]);
