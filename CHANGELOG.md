@@ -1,5 +1,13 @@
 # Mudanças do ISCA
 
+## 06/12/2026 — Passo a passo mostra um resultado de verdade
+
+No passo "5. Leia o resultado", a Concha apontava para o vazio quando ainda não havia nenhuma análise na tela. Agora:
+
+- se não houver resultado, o passo a passo roda o exemplo "Banco (Itaú falso)" e aponta para o resultado que aparece;
+- o balão avisa que é um exemplo;
+- ao sair do passo a passo, a tela volta a ficar limpa, como estava antes. Se você já tinha analisado algo, nada muda.
+
 ## 06/12/2026 — Doutor Siba fala logo depois do Tico
 
 O Doutor Siba demorava demais para falar (cerca de 10 segundos depois de abrir o site) e não falava se o mouse tivesse passado por um personagem. Agora:

@@ -16,7 +16,8 @@
     { view: "analyze", sel: "#body", title: "2. Ou cole o texto", text: "Cole o texto do e-mail aqui. Se colar o e-mail inteiro, o remetente e o assunto se preenchem sozinhos." },
     { view: "analyze", sel: "#platform", title: "3. Onde você recebeu?", text: "Escolha Gmail, Outlook e outros. Se não souber, deixe no automático." },
     { view: "analyze", sel: "#email-form button[type=submit]", title: "4. Escaneie", text: "Clique em Escanear e-mail. Em segundos o resultado aparece na tela." },
-    { view: "analyze", sel: "#result-col", title: "5. Leia o resultado", text: "Aqui você vê a chance de ser golpe, o nível de risco e o porquê de cada sinal. Dá para baixar um laudo em PDF e ensinar a IA com “Era golpe” ou “Era legítimo”." },
+    { view: "analyze", sel: "#verdict", demo: true, title: "5. Leia o resultado", text: "Aqui você vê a chance de ser golpe, o nível de risco e o porquê de cada sinal. Dá para baixar um laudo em PDF e ensinar a IA com “Era golpe” ou “Era legítimo”.",
+      textDemo: "Usei o exemplo do banco falso para te mostrar. Aqui você vê a chance de ser golpe, o nível de risco e o porquê de cada sinal. Dá para baixar um laudo em PDF e ensinar a IA com “Era golpe” ou “Era legítimo”." },
     { view: "links", sel: "#ld-form", title: "Detector de links", text: "Recebeu um link solto por SMS ou WhatsApp? Cole aqui e clique em Analisar. O site não é aberto: o ISCA só olha o endereço." },
     { view: "links", sel: "#ld-presets", title: "Testar com exemplos", text: "Sem link agora? Clique num exemplo para ver como o Doutor Siba desmascara um endereço falso." },
     { view: "library", sel: "#lib-search", title: "Biblioteca de golpes", text: "Busque um tipo de golpe (BEC, QR Code, SMS…) e veja os sinais e como se proteger." },
@@ -26,7 +27,9 @@
     { view: "analyze", sel: "#btn-privacy", title: "Pronto!", text: "Clique aqui para ver como seus dados são tratados. Quando quiser rever este passo a passo, é só clicar em Passo a passo lá em cima." }
   ];
 
-  let i = 0, root, crab, bubble, spot, lastX = null, prevFocus = null;
+  // demo: o passo do resultado roda um exemplo quando ainda não há análise na tela (e desfaz ao sair)
+  let i = 0, root, crab, bubble, spot, lastX = null, prevFocus = null, demoFeito = false;
+  const temResultado = () => !!$("#view-analyze .layout.tem-resultado");
   const reduce = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function build() {
@@ -87,6 +90,10 @@
     if (n < 0 || n >= STEPS.length) return;
     i = n; const st = STEPS[i];
     go(st.view);
+    if (st.demo && !temResultado()) {
+      const ex = $('#presets [data-p="0"]');
+      if (ex) { ex.click(); demoFeito = true; clearTimeout(showT); showT = setTimeout(() => root && show(n), 650); return; }
+    }
     // se a entrada foi recolhida depois de uma análise, abre de novo para a Concha ter o que mostrar
     if (st.sel && $(st.sel) && $(st.sel).closest(".layout.recolhida .input-col")) { const b = $("#btn-expandir"); if (b) b.click(); }
     const el = vis(st.sel);
@@ -100,7 +107,7 @@
     showT = setTimeout(() => requestAnimationFrame(() => {
       if (!root) return;
       root.querySelector(".tour-title").textContent = st.title;
-      root.querySelector(".tour-text").textContent = st.text;
+      root.querySelector(".tour-text").textContent = st.demo && demoFeito ? st.textDemo : st.text;
       root.querySelector(".tour-count").textContent = (i + 1) + " de " + STEPS.length;
       root.querySelector('[data-t="prev"]').disabled = i === 0;
       root.querySelector('[data-t="next"]').textContent = i === STEPS.length - 1 ? "Concluir" : "Próximo";
@@ -114,7 +121,7 @@
     prevFocus = document.activeElement;
     const m = $("#settings-menu"); if (m) m.classList.add("hidden");
     const cp = $("#chat-panel"); if (cp && !cp.classList.contains("hidden")) $("#chat-close").click();
-    build(); lastX = null;
+    build(); lastX = null; demoFeito = false;
     // a Concha sai do selo "100% Local" (onde ela mora) e anda até o primeiro ponto
     const home = $("#concha-pill");
     if (home) { const r = home.getBoundingClientRect(); crab.style.transition = "none"; crab.style.width = r.width + "px"; crab.style.transform = `translate(${r.left}px, ${r.top}px)`; lastX = r.left; void crab.offsetWidth; crab.style.transition = ""; home.closest(".mascot").classList.add("tour-away"); }
@@ -126,7 +133,11 @@
     if (!root || closing) return;
     closing = true; clearTimeout(showT);
     document.removeEventListener("keydown", onKey); removeEventListener("resize", place); removeEventListener("scroll", place);
-    go("analyze"); scrollTo({ top: 0 });
+    go("analyze");
+    // se o passo a passo rodou o exemplo, volta a tela inicial como estava
+    if (demoFeito && temResultado()) { const nova = $("#btn-nova"); if (nova) nova.click(); }
+    demoFeito = false;
+    scrollTo({ top: 0 });
     // o balão some e a Concha volta andando para o selo "100% Local"
     root.classList.add("closing");
     const home = $("#concha-pill"), r = home && home.getBoundingClientRect();
