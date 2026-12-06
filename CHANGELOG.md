@@ -1,5 +1,10 @@
 # Mudanças do ISCA
 
+## 06/12/2026 — Tico e Doutor Siba falam um depois do outro; mais bolhas na abertura
+
+- **Falas em sequência:** depois da abertura, o Tico fala primeiro. Uns 2 segundos depois de o balão dele sumir, o Doutor Siba fala (8 segundos depois do início da fala do Tico). Se a pessoa já estiver mexendo nos personagens ou já tiver um resultado na tela, eles não interrompem.
+- **Mais bolhas:** o anel de bolhas do começo da abertura passou de 40 para 80 bolhas, em três voltas com tamanhos variados, e ficou mais cheio, como no vídeo de referência.
+
 ## 06/12/2026 — Abertura igual ao vídeo de referência: o site se monta a partir de bolhas
 
 A abertura foi refeita seguindo o vídeo enviado pelo autor. Em vez de uma tela separada, o próprio site se monta, em cerca de 2,8 segundos:

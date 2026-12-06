@@ -119,9 +119,12 @@
     // toque (celular) ou Enter: troca a frase e deixa o balão um tempo na tela
     p.addEventListener("click", () => { const b = document.querySelector(".fala-" + q); if (b) b.classList.remove("on"); falar(q, 5000); });
   });
-  // o Tico se apresenta sozinho uma vez, para mostrar que os personagens falam
-  // (espera a abertura terminar, se ela estiver tocando)
-  setTimeout(() => { if (!document.querySelector("#view-analyze .layout.tem-resultado")) falar("tico", 4200); }, document.getElementById("intro") ? 3000 : 1100);
+  // o Tico se apresenta sozinho e, alguns segundos depois de ele terminar, o Doutor Siba
+  // (espera a abertura terminar, se ela estiver tocando; não interrompe quem já está mexendo nos personagens)
+  const inicioFalas = document.getElementById("intro") ? 3000 : 1100;
+  const podeFalar = () => !document.querySelector("#view-analyze .layout.tem-resultado") && !document.querySelector(".cena-fala.on");
+  setTimeout(() => { if (podeFalar()) falar("tico", 4200); }, inicioFalas);
+  setTimeout(() => { if (podeFalar()) falar("siba", 4200); }, inicioFalas + 8000);
 
   /* ---------- Entrada recolhível: depois de analisar, o resultado ganha a tela ---------- */
   const layoutEl = document.querySelector("#view-analyze .layout");
