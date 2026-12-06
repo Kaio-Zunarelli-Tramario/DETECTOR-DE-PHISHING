@@ -631,73 +631,27 @@ body.lm-open { overflow: hidden; }
 .layout:not(.tem-resultado) .entrada-card #adv-headers { padding-top: 0; align-self: end; }
 
 /* ================= Cena lateral (tela a partir de 1180px) =================
-   Esquerda: Tico em cima e, embaixo, a Concha sentada numa pedra com corais e estrela-do-mar.
-   Direita: Doutor Siba no meio, virado para o painel. Tamanhos variados, nenhum grande demais.
-   Ao passar o mouse (ou focar/tocar) a Concha se esconde na concha. */
-.cena-concha, .cena-pedra, .cena-cardume, .fala-concha { display: none; }
-.cena-concha .concha-casa { display: block; position: relative; width: 100%; }
-.cena-concha .concha-casa img { display: block; width: 100%; height: auto; aspect-ratio: 520 / 409; }
-.cena-concha .concha-casa .corpo { position: absolute; left: 0; top: 0; transform-origin: 62% 72%; }
-.cena-concha .concha-casa .casca { position: relative; transform-origin: 40% 90%; }
-.cena-concha:hover .concha-casa img.corpo, .cena-concha.falando .concha-casa img.corpo { animation: m-concha-entra 2.2s ease-in-out 1 both; }
-.cena-concha:hover .concha-casa img.casca, .cena-concha.falando .concha-casa img.casca { animation: m-concha-casa 2.2s ease-in-out 1 both; }
-.cena-pedra { position: absolute; pointer-events: none; line-height: 0; }
-.cena-pedra img { display: block; }
-.cena-pedra .pedra { width: 100%; height: auto; filter: drop-shadow(0 12px 14px rgba(0, 12, 40, .45)); }
-/* cardume pequeno no canto de cima à direita, nadando de leve (peixes enviados pelo autor) */
-.cena-cardume { position: absolute; pointer-events: auto; cursor: pointer; line-height: 0; opacity: .88; animation: cardume-vai 9s ease-in-out infinite; }
-/* ao passar o mouse: o cardume dá uma volta (desce nadando para a esquerda, vira e volta por baixo) */
-.cena-cardume.volta { animation: cardume-vai 9s ease-in-out infinite, cardume-volta 2.6s ease-in-out 1; }
-@keyframes cardume-volta {
-  0% { transform: translate(0, 0) scaleX(1); }
-  30% { transform: translate(-42%, 40%) scaleX(1); }
-  38% { transform: translate(-46%, 62%) scaleX(-1); }
-  68% { transform: translate(8%, 70%) scaleX(-1); }
-  78% { transform: translate(14%, 40%) scaleX(1); }
-  100% { transform: translate(0, 0) scaleX(1); }
-}
-.cena-cardume img { position: absolute; height: auto; filter: saturate(1.1) drop-shadow(0 4px 5px rgba(0, 12, 40, .4)); animation: peixe-nada 2.8s ease-in-out infinite; }
-.cena-cardume img:nth-child(1) { width: 22%; left: 8%;  top: 30%; }
-.cena-cardume img:nth-child(2) { width: 17%; left: 34%; top: 8%;  animation-delay: -.6s; }
-.cena-cardume img:nth-child(3) { width: 15%; left: 60%; top: 26%; animation-delay: -1.2s; }
-.cena-cardume img:nth-child(4) { width: 19%; left: 30%; top: 50%; animation-delay: -1.8s; }
-.cena-cardume img:nth-child(5) { width: 14%; left: 78%; top: 6%;  animation-delay: -.3s; }
-.cena-cardume img:nth-child(6) { width: 16%; left: 58%; top: 62%; animation-delay: -2.2s; }
-.cena-cardume img:nth-child(7) { width: 13%; left: 84%; top: 46%; animation-delay: -1.5s; }
-@keyframes peixe-nada { 0%, 100% { transform: translate(0, 0) rotate(0); } 50% { transform: translate(-3px, -4px) rotate(-3deg); } }
-@keyframes cardume-vai { 0%, 100% { translate: 0 0; } 50% { translate: -14px 6px; } }
+   Visual mais limpo: só o Tico no alto à esquerda e o Doutor Siba no meio da lateral direita,
+   os dois virados para o painel. */
 @media (min-width: 1180px) {
   .layout:not(.tem-resultado) { --cena-h: 0px; --pw: clamp(150px, 12vw, 230px); max-width: min(1180px, calc(100vw - 2 * var(--pw) - 80px)); padding-top: 6px; }
   .layout:not(.tem-resultado) .cena-sombra { display: none; }
   .cena-pers { translate: none; }
   .cena-pers .cena-bolhas { display: none; }
   .cena-pers .mascot img { filter: saturate(1.2) brightness(1.06) drop-shadow(0 16px 18px rgba(0, 12, 40, .5)); }
-  /* Tico (médio): em cima à esquerda, olhando para o painel */
+  /* Tico: em cima à esquerda, olhando para o painel */
   .cena-tico { z-index: 3; width: calc(var(--pw) * .8); left: calc(var(--pw) * -.9); top: 34px; bottom: auto; }
-  /* Doutor Siba (o maior, mas contido): no meio da lateral direita, virado para o painel */
+  /* Doutor Siba: no meio da lateral direita, virado para o painel */
   .cena-siba { z-index: 3; width: calc(var(--pw) * .92); right: calc(var(--pw) * -.98); left: auto; top: 44%; }
   .cena-siba .mascot { scale: -1 1; }
-  /* pedra embaixo à esquerda, com a ponta passando por trás do painel */
-  .cena-pedra { display: block; z-index: 0; width: calc(var(--pw) * 1.55); left: calc(var(--pw) * -1.38); bottom: 6px; }
-  /* Concha (a menor): sentada na parte direita da pedra, virada para o painel */
-  .cena-concha { display: block; z-index: 3; width: calc(var(--pw) * .6); left: calc(var(--pw) * -.6); bottom: calc(6px + var(--pw) * .47); }
-  /* cardume no alto da lateral direita, acima do Siba */
-  .cena-cardume { display: block; z-index: 0; width: calc(var(--pw) * .95); height: calc(var(--pw) * .56); right: calc(var(--pw) * -1.02); top: 14%; }
-  .cena-concha .concha-casa img { filter: saturate(1.15) brightness(1.06) drop-shadow(0 10px 10px rgba(0, 12, 40, .45)); }
-  .cena-concha:focus-visible { border-radius: 30%; }
-  .fala-concha { display: block; }
   /* balões ao lado de cada um, virados para o centro */
   .cena-fala { bottom: auto; top: auto; max-width: 330px; }
   .fala-tico { left: calc(var(--pw) * -.14); top: calc(34px + var(--pw) * .5); transform-origin: 0 0; }
   .fala-tico::after { left: 22px; bottom: auto; top: -9px; border: 0; border-left: 2px solid #22c58b; border-top: 2px solid #22c58b; transform: rotate(45deg); border-radius: 3px 0 0 0; }
   .fala-siba { right: calc(var(--pw) * -.02); left: auto; top: calc(44% + var(--pw) * .28); transform-origin: 100% 50%; }
-  .fala-concha { left: calc(var(--pw) * -.3); right: auto; bottom: calc(6px + var(--pw) * .98); transform-origin: 0 100%; border: 2px solid #b48cf0; }
-  .fala-concha b { color: #7a4fc9; }
-  .fala-concha::after { left: 22px; bottom: -9px; border-right: 2px solid #b48cf0; border-bottom: 2px solid #b48cf0; transform: rotate(45deg); }
 }
 @media (min-width: 1180px) and (max-height: 820px) {
   .layout:not(.tem-resultado) { --pw: clamp(130px, 10vw, 180px); }
 }
-@media (prefers-reduced-motion: reduce) { .cena-concha .concha-casa img, .cena-cardume, .cena-cardume img { animation: none !important; } }
 /* tela inicial sem rolagem: não há nada embaixo do painel para rolar */
-@media (min-width: 761px) { main:has(#view-analyze:not(.hidden) .layout:not(.tem-resultado)) { padding-bottom: 12px; } }
+@media (min-width: 761px) { main:has(#view-analyze:not(.hidden) .layout:not(.tem-resultado)) { padding-bottom: 10px; } }

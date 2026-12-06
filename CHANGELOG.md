@@ -1,5 +1,17 @@
 # Mudanças do ISCA
 
+## 06/12/2026 — Tela inicial mais limpa: saem o cardume, a Concha e a pedra
+
+A pedido, a tela inicial ficou mais limpa, com menos personagens:
+
+- saiu o cardume do canto de cima à direita;
+- saíram a Concha e a pedra com corais do canto de baixo à esquerda;
+- ficaram o Tico (no alto à esquerda), o Doutor Siba (na lateral direita) e a Lumi (no círculo, embaixo à direita).
+
+A Concha continua no selo "100% Local", no Passo a passo e no Sobre. O fundo e o painel de Entrada não mudaram, e a tela inicial continua sem rolagem.
+
+Foram apagados os arquivos que só a cena usava: `assets/oceano/pedra-corais.webp`, a pasta `assets/oceano/cardume/` e `assets/personagens/concha-cena-corpo.webp` / `concha-cena-casca.webp`.
+
 ## 05/12/2026 — Pedra com corais em HD, Siba e cardume mais baixos, cardume dá uma volta
 
 - **Pedra com corais:** a pedra e a estrela separadas foram trocadas por uma imagem única em HD enviada pelo autor: a pedra arenosa com corais em volta e a estrela-do-mar já no lugar (`assets/oceano/pedra-corais.webp`). A Concha fica sentada na parte direita da pedra.
