@@ -1,5 +1,19 @@
 # Mudanças do ISCA
 
+## 06/12/2026 — Abertura igual ao vídeo de referência: o site se monta a partir de bolhas
+
+A abertura foi refeita seguindo o vídeo enviado pelo autor. Em vez de uma tela separada, o próprio site se monta, em cerca de 2,8 segundos:
+
+1. primeiro aparece só o fundo do mar;
+2. bolhas vêm de vários pontos e se juntam num anel no meio da tela, que gira;
+3. o anel se abre e vira o painel de Entrada, que cresce desfocado e fica nítido;
+4. o Tico entra nadando pela esquerda e o Doutor Siba pela direita;
+5. o topo desce e a Lumi aparece por último.
+
+Foi recriado com os elementos reais do site, e não com o vídeo, porque os textos do vídeo saíram embaralhados e ele pesava 5 MB.
+
+Continua igual: clique, toque ou tecla pulam a abertura, e ela não aparece para quem pede menos movimento no sistema.
+
 ## 06/12/2026 — Abertura com o Tico
 
 A abertura deixou de usar o logo pendurado numa linha de pesca e agora tem o Tico:

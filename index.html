@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="assets/styles.css" />
   <link rel="stylesheet" href="assets/oceano.css" />
   <link rel="stylesheet" href="assets/personagens.css?v=51" />
-  <link rel="stylesheet" href="assets/intro.css?v=3" />
+  <link rel="stylesheet" href="assets/intro.css?v=5" />
   <script src="vendor/lucide.min.js"></script>
   <script src="vendor/tesseract/tesseract.min.js"></script>
   <script src="vendor/jsQR.min.js"></script>
@@ -26,22 +26,13 @@
   <script>
     // Tema: segue o sistema (não é salvo em lugar nenhum)
     if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches) document.documentElement.setAttribute("data-theme", "light");
-    // Abertura: não toca nos prints automáticos (?shot=1)
-    if (/[?&]shot=1/.test(location.search)) document.documentElement.classList.add("sem-intro");
+    // Abertura: o site se monta ao abrir (não toca nos prints automáticos ?shot=1)
+    if (!/[?&]shot=1/.test(location.search)) document.documentElement.classList.add("abrindo");
   </script>
 </head>
 <body>
-  <!-- Abertura (decorativa): o Tico chega nadando; some sozinha em ~2,7 s; clique ou tecla pulam -->
-  <div class="intro" id="intro" aria-hidden="true">
-    <div class="intro-bolhas"><i style="--x:8%;--s:14px;--d:2.2s;--dl:0.1s"></i><i style="--x:17%;--s:9px;--d:1.9s;--dl:0.4s"></i><i style="--x:26%;--s:20px;--d:2.5s;--dl:0.0s"></i><i style="--x:38%;--s:11px;--d:2.0s;--dl:0.6s"></i><i style="--x:47%;--s:7px;--d:1.8s;--dl:0.3s"></i><i style="--x:58%;--s:16px;--d:2.3s;--dl:0.2s"></i><i style="--x:66%;--s:10px;--d:2.0s;--dl:0.7s"></i><i style="--x:74%;--s:22px;--d:2.6s;--dl:0.1s"></i><i style="--x:83%;--s:12px;--d:2.1s;--dl:0.5s"></i><i style="--x:91%;--s:8px;--d:1.9s;--dl:0.2s"></i><i style="--x:33%;--s:6px;--d:1.7s;--dl:0.9s"></i><i style="--x:70%;--s:6px;--d:1.7s;--dl:1.0s"></i></div>
-    <div class="intro-palco">
-      <div class="intro-tico"><img src="assets/personagens/tico-feliz.webp" alt="" /></div>
-      <div class="intro-texto">
-        <div class="intro-nome"><span>I</span><span>S</span><span>C</span><span>A</span></div>
-        <div class="intro-sub">Detector local de phishing</div>
-      </div>
-    </div>
-  </div>
+  <!-- Abertura (decorativa): o site se monta a partir de um anel de bolhas; clique ou tecla pulam -->
+  <div class="intro" id="intro" aria-hidden="true"><div class="intro-anel"><i style="--a:0deg;--a0:-161deg;--r:clamp(90px,11vw,150px);--r0:38vmax;--s:12px;--dl:0.17s"></i><i style="--a:9deg;--a0:-131deg;--r:clamp(90px,11vw,150px);--r0:53vmax;--s:15px;--dl:0.05s"></i><i style="--a:18deg;--a0:-153deg;--r:clamp(90px,11vw,150px);--r0:54vmax;--s:11px;--dl:0.15s"></i><i style="--a:27deg;--a0:-116deg;--r:clamp(90px,11vw,150px);--r0:35vmax;--s:9px;--dl:0.11s"></i><i style="--a:36deg;--a0:-109deg;--r:clamp(90px,11vw,150px);--r0:37vmax;--s:13px;--dl:0.13s"></i><i style="--a:45deg;--a0:-119deg;--r:clamp(90px,11vw,150px);--r0:37vmax;--s:9px;--dl:0.16s"></i><i style="--a:54deg;--a0:-120deg;--r:clamp(90px,11vw,150px);--r0:38vmax;--s:11px;--dl:0.19s"></i><i style="--a:63deg;--a0:-88deg;--r:clamp(90px,11vw,150px);--r0:42vmax;--s:11px;--dl:0.16s"></i><i style="--a:72deg;--a0:-124deg;--r:clamp(90px,11vw,150px);--r0:34vmax;--s:15px;--dl:0.14s"></i><i style="--a:81deg;--a0:-111deg;--r:clamp(90px,11vw,150px);--r0:34vmax;--s:9px;--dl:0.20s"></i><i style="--a:90deg;--a0:-110deg;--r:clamp(90px,11vw,150px);--r0:36vmax;--s:11px;--dl:0.19s"></i><i style="--a:99deg;--a0:-91deg;--r:clamp(90px,11vw,150px);--r0:35vmax;--s:12px;--dl:0.10s"></i><i style="--a:108deg;--a0:-80deg;--r:clamp(90px,11vw,150px);--r0:47vmax;--s:11px;--dl:0.08s"></i><i style="--a:117deg;--a0:-39deg;--r:clamp(90px,11vw,150px);--r0:36vmax;--s:13px;--dl:0.09s"></i><i style="--a:126deg;--a0:-51deg;--r:clamp(90px,11vw,150px);--r0:43vmax;--s:11px;--dl:0.19s"></i><i style="--a:135deg;--a0:-49deg;--r:clamp(90px,11vw,150px);--r0:32vmax;--s:12px;--dl:0.10s"></i><i style="--a:144deg;--a0:-18deg;--r:clamp(90px,11vw,150px);--r0:48vmax;--s:9px;--dl:0.14s"></i><i style="--a:153deg;--a0:-2deg;--r:clamp(90px,11vw,150px);--r0:40vmax;--s:9px;--dl:0.10s"></i><i style="--a:162deg;--a0:14deg;--r:clamp(90px,11vw,150px);--r0:39vmax;--s:13px;--dl:0.15s"></i><i style="--a:171deg;--a0:-18deg;--r:clamp(90px,11vw,150px);--r0:45vmax;--s:13px;--dl:0.16s"></i><i style="--a:180deg;--a0:-17deg;--r:clamp(90px,11vw,150px);--r0:38vmax;--s:9px;--dl:0.19s"></i><i style="--a:189deg;--a0:11deg;--r:clamp(90px,11vw,150px);--r0:42vmax;--s:9px;--dl:0.13s"></i><i style="--a:198deg;--a0:24deg;--r:clamp(90px,11vw,150px);--r0:41vmax;--s:13px;--dl:0.14s"></i><i style="--a:207deg;--a0:7deg;--r:clamp(90px,11vw,150px);--r0:44vmax;--s:9px;--dl:0.16s"></i><i style="--a:216deg;--a0:55deg;--r:clamp(90px,11vw,150px);--r0:36vmax;--s:9px;--dl:0.16s"></i><i style="--a:225deg;--a0:84deg;--r:clamp(90px,11vw,150px);--r0:44vmax;--s:12px;--dl:0.13s"></i><i style="--a:234deg;--a0:91deg;--r:clamp(90px,11vw,150px);--r0:46vmax;--s:12px;--dl:0.17s"></i><i style="--a:243deg;--a0:49deg;--r:clamp(90px,11vw,150px);--r0:48vmax;--s:12px;--dl:0.18s"></i><i style="--a:252deg;--a0:54deg;--r:clamp(90px,11vw,150px);--r0:43vmax;--s:9px;--dl:0.08s"></i><i style="--a:261deg;--a0:93deg;--r:clamp(90px,11vw,150px);--r0:49vmax;--s:12px;--dl:0.19s"></i><i style="--a:270deg;--a0:91deg;--r:clamp(90px,11vw,150px);--r0:38vmax;--s:15px;--dl:0.06s"></i><i style="--a:279deg;--a0:122deg;--r:clamp(90px,11vw,150px);--r0:40vmax;--s:12px;--dl:0.08s"></i><i style="--a:288deg;--a0:93deg;--r:clamp(90px,11vw,150px);--r0:50vmax;--s:11px;--dl:0.16s"></i><i style="--a:297deg;--a0:116deg;--r:clamp(90px,11vw,150px);--r0:45vmax;--s:11px;--dl:0.16s"></i><i style="--a:306deg;--a0:111deg;--r:clamp(90px,11vw,150px);--r0:49vmax;--s:15px;--dl:0.19s"></i><i style="--a:315deg;--a0:117deg;--r:clamp(90px,11vw,150px);--r0:37vmax;--s:15px;--dl:0.10s"></i><i style="--a:324deg;--a0:140deg;--r:clamp(90px,11vw,150px);--r0:44vmax;--s:13px;--dl:0.07s"></i><i style="--a:333deg;--a0:191deg;--r:clamp(90px,11vw,150px);--r0:50vmax;--s:9px;--dl:0.17s"></i><i style="--a:342deg;--a0:163deg;--r:clamp(90px,11vw,150px);--r0:36vmax;--s:11px;--dl:0.20s"></i><i style="--a:351deg;--a0:187deg;--r:clamp(90px,11vw,150px);--r0:34vmax;--s:13px;--dl:0.07s"></i></div></div>
   <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
 
   <!-- Cenário do fundo do mar (decorativo) -->
