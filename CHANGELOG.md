@@ -1,5 +1,13 @@
 # Mudanças do ISCA
 
+## 06/12/2026 — Doutor Siba fala logo depois do Tico
+
+O Doutor Siba demorava demais para falar (cerca de 10 segundos depois de abrir o site) e não falava se o mouse tivesse passado por um personagem. Agora:
+
+- o balão do Tico fica um pouco menos tempo na tela;
+- o Siba fala cerca de 1 segundo depois de o balão do Tico sumir (uns 8 segundos depois de abrir o site);
+- o Siba só espera se o mouse ou o foco estiver em cima de um personagem naquela hora. Nesse caso, ele tenta de novo a cada segundo, por até 6 segundos.
+
 ## 06/12/2026 — Tico e Doutor Siba falam um depois do outro; mais bolhas na abertura
 
 - **Falas em sequência:** depois da abertura, o Tico fala primeiro. Uns 2 segundos depois de o balão dele sumir, o Doutor Siba fala (8 segundos depois do início da fala do Tico). Se a pessoa já estiver mexendo nos personagens ou já tiver um resultado na tela, eles não interrompem.

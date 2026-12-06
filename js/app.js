@@ -119,12 +119,14 @@
     // toque (celular) ou Enter: troca a frase e deixa o balão um tempo na tela
     p.addEventListener("click", () => { const b = document.querySelector(".fala-" + q); if (b) b.classList.remove("on"); falar(q, 5000); });
   });
-  // o Tico se apresenta sozinho e, alguns segundos depois de ele terminar, o Doutor Siba
-  // (espera a abertura terminar, se ela estiver tocando; não interrompe quem já está mexendo nos personagens)
+  // o Tico se apresenta sozinho e, logo depois de o balão dele sumir, o Doutor Siba
+  // (espera a abertura terminar; só não fala por cima de quem está com o mouse ou o foco num personagem)
   const inicioFalas = document.getElementById("intro") ? 3000 : 1100;
-  const podeFalar = () => !document.querySelector("#view-analyze .layout.tem-resultado") && !document.querySelector(".cena-fala.on");
-  setTimeout(() => { if (podeFalar()) falar("tico", 4200); }, inicioFalas);
-  setTimeout(() => { if (podeFalar()) falar("siba", 4200); }, inicioFalas + 8000);
+  const podeFalar = () => !document.querySelector("#view-analyze .layout.tem-resultado") && !document.querySelector(".cena-pers:hover, .cena-pers:focus-visible");
+  setTimeout(() => { if (podeFalar()) falar("tico", 3500); }, inicioFalas);
+  // tenta de novo a cada segundo (até 6 s) se o mouse estiver num personagem na hora
+  const sibaFala = (tentativas) => { if (podeFalar()) falar("siba", 4200); else if (tentativas > 0) setTimeout(() => sibaFala(tentativas - 1), 1000); };
+  setTimeout(() => sibaFala(6), inicioFalas + 6000);
 
   /* ---------- Entrada recolhível: depois de analisar, o resultado ganha a tela ---------- */
   const layoutEl = document.querySelector("#view-analyze .layout");
