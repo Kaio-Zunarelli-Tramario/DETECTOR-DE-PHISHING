@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="vendor/fonts.css" />
   <link rel="stylesheet" href="assets/styles.css" />
   <link rel="stylesheet" href="assets/oceano.css" />
-  <link rel="stylesheet" href="assets/personagens.css?v=43" />
+  <link rel="stylesheet" href="assets/personagens.css?v=44" />
   <script src="vendor/lucide.min.js"></script>
   <script src="vendor/tesseract/tesseract.min.js"></script>
   <script src="vendor/jsQR.min.js"></script>
@@ -92,37 +92,40 @@
 
         <!-- Entrada -->
         <div class="col input-col" id="input-col">
-          <!-- Cena da tela inicial: em tela larga, a imagem de referência é o fundo e Tico, Doutor Siba, Concha e os peixes são recortes dela (em tela estreita, Tico em cima e Siba atrás do vidro).
+          <!-- Cena da tela inicial: em tela larga, fundo do mar em alta com Tico, Doutor Siba, Concha, peixes, âncora, baú, cavalo-marinho e estrela por cima (em tela estreita, Tico em cima e Siba atrás do vidro).
                Passe o mouse (ou toque) em um deles e ele dá uma dica no balão. -->
           <div class="cena" id="cena">
-            <button type="button" class="cena-pers cena-tico" style="--x:192;--y:302;--w:178;--h:159" data-quem="tico" aria-label="Tico: ouvir uma dica" aria-describedby="fala-tico">
+            <button type="button" class="cena-pers cena-tico" data-quem="tico" aria-label="Tico: ouvir uma dica" aria-describedby="fala-tico">
               <span class="cena-sombra" aria-hidden="true"></span>
               <span class="mascot mascot-tico"><img src="assets/personagens/tico-feliz.webp" alt="" /></span>
               <span class="cena-bolhas" aria-hidden="true"><i></i><i></i><i></i></span>
             </button>
-            <button type="button" class="cena-pers cena-siba" style="--x:986;--y:139;--w:239;--h:182" data-quem="siba" aria-label="Doutor Siba: ouvir uma dica" aria-describedby="fala-siba">
+            <button type="button" class="cena-pers cena-siba" data-quem="siba" aria-label="Doutor Siba: ouvir uma dica" aria-describedby="fala-siba">
               <span class="mascot mascot-siba"><img src="assets/personagens/siba-feliz.webp" alt="" /></span>
               <span class="cena-bolhas" aria-hidden="true"><i></i><i></i><i></i></span>
             </button>
-            <button type="button" class="cena-pers cena-concha" style="--x:70;--y:571;--w:189;--h:161" data-quem="concha" aria-label="Concha: ouvir uma dica" aria-describedby="fala-concha"></button>
-            <!-- Em tela larga, o fundo da tela inicial é a imagem de referência (assets/oceano/cena-fundo.webp).
-                 Os peixes e os personagens são recortes dessa mesma imagem, colocados exatamente em cima dela:
-                 os peixes nadam em círculos pequenos e os personagens falam e se mexem ao passar o mouse. -->
+            <button type="button" class="cena-pers cena-concha" data-quem="concha" aria-label="Concha: ouvir uma dica" aria-describedby="fala-concha"><span class="mascot mascot-concha concha-casa"><img class="corpo" src="assets/personagens/concha-corpo.webp" alt="" /><img class="casca" src="assets/personagens/concha-casca.webp" alt="" /></span></button>
+            <!-- Em tela larga: fundo do mar em alta (assets/oceano/cena/fundo.webp) e cada peça por cima, nos lugares da imagem de referência.
+                 Peixes nadam em círculos; âncora, baú, cavalo-marinho e estrela ficam no fundo. -->
             <div class="cena-peixes" aria-hidden="true">
-              <span class="foto-peixe" style="--x:149;--y:90;--w:98;--h:91;--d:7.0s;--dl:-1.7s"></span>
-              <span class="foto-peixe" style="--x:215;--y:122;--w:98;--h:89;--d:8.5s;--dl:-3.4s;--sent:reverse"></span>
-              <span class="foto-peixe" style="--x:358;--y:135;--w:98;--h:82;--d:9.0s;--dl:-5.1s"></span>
-              <span class="foto-peixe" style="--x:422;--y:101;--w:93;--h:71;--d:10.0s;--dl:-6.8s;--sent:reverse"></span>
-              <span class="foto-peixe" style="--x:290;--y:174;--w:98;--h:89;--d:7.5s;--dl:-1.0s"></span>
-              <span class="foto-peixe" style="--x:142;--y:441;--w:91;--h:68;--d:6.5s;--dl:-3.7s;--sent:reverse"></span>
-              <span class="foto-peixe" style="--x:331;--y:457;--w:86;--h:66;--d:8.0s;--dl:-3.9s"></span>
-              <span class="foto-peixe" style="--x:244;--y:484;--w:89;--h:59;--d:7.0s;--dl:-6.6s;--sent:reverse"></span>
-              <span class="foto-peixe" style="--x:297;--y:511;--w:111;--h:80;--d:11.0s;--dl:-4.3s"></span>
-              <span class="foto-peixe" style="--x:1079;--y:404;--w:91;--h:82;--d:7.5s;--dl:-2.0s"></span>
-              <span class="foto-peixe" style="--x:1147;--y:427;--w:93;--h:84;--d:8.0s;--dl:-2.7s;--sent:reverse"></span>
-              <span class="foto-peixe" style="--x:1092;--y:457;--w:94;--h:84;--d:9.0s;--dl:-2.4s"></span>
-              <span class="foto-peixe" style="--x:949;--y:513;--w:116;--h:94;--d:12.0s;--dl:-10.1s;--sent:reverse"></span>
+              <img class="peixe" src="assets/oceano/cena/peixe-rosa.webp" alt="" style="--x:192;--y:123;--w:77;--d:7.0s;--dl:-1.7s" />
+              <img class="peixe vira" src="assets/oceano/cena/peixe-rosa-2.webp" alt="" style="--x:269;--y:160;--w:77;--d:8.5s;--dl:-3.4s;--sent:reverse" />
+              <img class="peixe vira" src="assets/oceano/cena/peixe-azul.webp" alt="" style="--x:435;--y:176;--w:77;--d:9.0s;--dl:-5.1s" />
+              <img class="peixe vira" src="assets/oceano/cena/peixe-lilas.webp" alt="" style="--x:509;--y:136;--w:71;--d:10.0s;--dl:-6.8s;--sent:reverse" />
+              <img class="peixe" src="assets/oceano/cena/peixe-listrado.webp" alt="" style="--x:356;--y:221;--w:77;--d:7.5s;--dl:-1.0s" />
+              <img class="peixe vira" src="assets/oceano/cena/peixe-verde-rosa.webp" alt="" style="--x:184;--y:531;--w:69;--d:6.5s;--dl:-3.7s;--sent:reverse" />
+              <img class="peixe vira" src="assets/oceano/cena/peixe-perola.webp" alt="" style="--x:302;--y:581;--w:66;--d:7.0s;--dl:-4.9s" />
+              <img class="peixe" src="assets/oceano/cena/peixe-roxo.webp" alt="" style="--x:403;--y:550;--w:63;--d:8.0s;--dl:-5.6s;--sent:reverse" />
+              <img class="peixe vira" src="assets/oceano/cena/peixe-anjo.webp" alt="" style="--x:364;--y:613;--w:92;--d:11.0s;--dl:-4.3s" />
+              <img class="peixe vira" src="assets/oceano/cena/peixe-verde-agua.webp" alt="" style="--x:1273;--y:488;--w:69;--d:7.5s;--dl:-2.0s" />
+              <img class="peixe" src="assets/oceano/cena/peixe-verde.webp" alt="" style="--x:1352;--y:515;--w:71;--d:8.0s;--dl:-2.7s;--sent:reverse" />
+              <img class="peixe vira" src="assets/oceano/cena/peixe-verde-agua.webp" alt="" style="--x:1288;--y:550;--w:72;--d:9.0s;--dl:-2.4s;--sent:reverse" />
+              <img class="peixe vira" src="assets/oceano/cena/baiacu.webp" alt="" style="--x:1122;--y:615;--w:98;--d:12.0s;--dl:-10.1s" />
             </div>
+            <img class="cena-obj obj-ancora" src="assets/oceano/cena/ancora.webp" alt="" aria-hidden="true" />
+            <img class="cena-obj obj-bau" src="assets/oceano/cena/bau.webp" alt="" aria-hidden="true" />
+            <img class="cena-obj obj-cavalo" src="assets/oceano/cena/cavalo-marinho.webp" alt="" aria-hidden="true" />
+            <img class="cena-obj obj-estrela" src="assets/oceano/cena/estrela.webp" alt="" aria-hidden="true" />
             <div class="cena-fala fala-tico" id="fala-tico" role="status" aria-live="polite"><b>Tico</b><span></span></div>
             <div class="cena-fala fala-siba" id="fala-siba" role="status" aria-live="polite"><b>Doutor Siba</b><span></span></div>
             <div class="cena-fala fala-concha" id="fala-concha" role="status" aria-live="polite"><b>Concha</b><span></span></div>

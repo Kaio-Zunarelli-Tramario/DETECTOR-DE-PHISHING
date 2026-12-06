@@ -1,5 +1,19 @@
 # Mudanças do ISCA
 
+## 05/12/2026 — Cena da tela inicial em HD: fundo e cada peça separados
+
+A versão anterior usava uma imagem pequena (1376×768) esticada na tela, e os personagens e peixes eram recortes dela. Por isso tudo ficava borrado. Agora a cena é montada com peças separadas em alta resolução, nos mesmos lugares da imagem de referência.
+
+- **Fundo:** a cena do mar, sem personagens, em 1600×900 (`assets/oceano/cena/fundo.webp`). Ajusta-se à janela e fica alinhado embaixo.
+- **Personagens:** Tico, Doutor Siba e Concha voltaram a ser as imagens originais do ISCA, nítidas, e falam ao passar o mouse:
+  - o Tico rebola;
+  - o Siba muda de cor;
+  - a Concha volta a se esconder na concha.
+- **Peixes:** os 13 peixes são imagens próprias com fundo transparente (rosa, listrado, azul, lilás, verde com rosa, pérola, roxo pintado, peixe-anjo, trio verde e baiacu). Cada um nada num círculo pequeno; ao passar o mouse ou tocar, ele acelera e cresce um pouco.
+- **Âncora, baú, cavalo-marinho e estrela-do-mar:** também são imagens próprias. O baú e a estrela ficam cortados pela borda de baixo, como na referência. O cavalo-marinho balança devagar.
+- **Peças limpas:** tirei o fundo branco, as sombras brancas no chão e restos de outras peças que vieram coladas nas imagens. Elas estão em `assets/oceano/cena/` e entram no modo offline.
+- **Saiu:** a imagem antiga de baixa resolução (`cena-fundo.webp`).
+
 ## 05/12/2026 — A imagem de referência virou o fundo da tela inicial
 
 Em tela larga (a partir de 1180px), a tela inicial usa como fundo a própria imagem de referência, com o Tico, o Doutor Siba, a Concha, a âncora, o baú, os peixes, os corais, o cavalo-marinho e a estrela (`assets/oceano/cena-fundo.webp`). Os desenhos feitos à mão das versões anteriores saíram.
