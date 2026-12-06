@@ -1,5 +1,17 @@
 # Mudanças do ISCA
 
+## 05/12/2026 — Tela inicial sem rolagem e personagens redistribuídos
+
+Ajustes na tela inicial (a partir de 1180px), sem mexer no fundo nem no painel de Entrada:
+
+- **Sem rolagem:** a tela inicial não rola mais (não havia nada embaixo). Vale de 1024px de largura para cima; em janelas muito pequenas o formulário ainda pode precisar rolar.
+- **Concha:** agora fica embaixo à esquerda, sentada na parte direita de uma pedra de topo arenoso, com uma estrela-do-mar na parte esquerda. A imagem dela é a mesma, só ficou mais viva (cores e nitidez reforçadas) e aparece inteira, sem corte. Ao passar o mouse, ela se esconde na concha e depois sai.
+- **Tico:** menor, no alto à esquerda.
+- **Doutor Siba:** menor e mais baixo, no meio da lateral direita (que antes ficava vazia), virado para o painel.
+- **Balões de fala** reposicionados ao lado de cada um.
+
+Arquivos novos: `assets/oceano/pedra.svg`, `assets/oceano/estrela-do-mar.webp`, `assets/personagens/concha-cena-corpo.webp` e `assets/personagens/concha-cena-casca.webp` (já no modo offline).
+
 ## 05/12/2026 — Tela inicial volta para a versão "Cena lateral"
 
 A pedido, a tela inicial voltou a ser exatamente a da versão "Cena lateral: Doutor Siba, Tico e Concha nas bordas do painel" (commit 0e00162). Tudo o que foi feito depois disso na cena foi desfeito:

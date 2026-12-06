@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 170">
+  <!-- Pedra de topo plano e arenoso onde a Concha fica (desenho do ISCA) -->
+  <defs>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9c7a58"/>
+      <stop offset=".45" stop-color="#6e5544"/>
+      <stop offset="1" stop-color="#2f2a33"/>
+    </linearGradient>
+    <linearGradient id="topo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f1d6a6"/>
+      <stop offset=".55" stop-color="#ddb985"/>
+      <stop offset="1" stop-color="#c59d6c"/>
+    </linearGradient>
+    <radialGradient id="luz" cx=".45" cy=".3" r=".6">
+      <stop offset="0" stop-color="#fff4d8" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#fff4d8" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="grao" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 .35  0 0 0 0 .27  0 0 0 0 .2  0 0 0 -1.1 .62" result="g"/>
+      <feComposite in="g" in2="SourceGraphic" operator="in"/>
+    </filter>
+  </defs>
+  <!-- face da pedra (frente, mais escura embaixo) -->
+  <path id="corpo" d="M14 62 C40 40 120 30 210 30 C300 30 372 40 390 60 C400 74 396 100 380 122 C352 156 270 168 186 168 C108 168 42 158 16 132 C2 116 2 82 14 62 Z" fill="url(#face)"/>
+  <path d="M14 62 C40 40 120 30 210 30 C300 30 372 40 390 60 C400 74 396 100 380 122 C352 156 270 168 186 168 C108 168 42 158 16 132 C2 116 2 82 14 62 Z" fill="#000" filter="url(#grao)"/>
+  <!-- topo plano e arenoso -->
+  <path d="M20 64 C48 44 126 36 210 36 C296 36 364 44 384 62 C364 80 296 90 202 90 C118 90 46 82 20 64 Z" fill="url(#topo)"/>
+  <path d="M20 64 C48 44 126 36 210 36 C296 36 364 44 384 62 C364 80 296 90 202 90 C118 90 46 82 20 64 Z" fill="url(#luz)"/>
+  <path d="M20 64 C48 44 126 36 210 36 C296 36 364 44 384 62 C364 80 296 90 202 90 C118 90 46 82 20 64 Z" fill="#000" filter="url(#grao)" opacity=".6"/>
+  <!-- borda iluminada do topo -->
+  <path d="M22 66 C50 84 120 92 202 92 C296 92 364 82 384 64" fill="none" stroke="#fbe7c2" stroke-width="2.2" stroke-opacity=".55"/>
+  <!-- rachaduras e pedrinhas -->
+  <g fill="none" stroke="#3b2f2a" stroke-opacity=".45" stroke-width="1.6" stroke-linecap="round">
+    <path d="M88 104 C96 118 92 132 100 146"/><path d="M262 108 C256 124 266 136 258 154"/><path d="M330 100 C338 110 336 120 344 128"/>
+  </g>
+  <g fill="#c9a77d" opacity=".75"><ellipse cx="120" cy="60" rx="5" ry="2.2"/><ellipse cx="250" cy="54" rx="4" ry="1.8"/><ellipse cx="300" cy="70" rx="6" ry="2.4"/><ellipse cx="70" cy="68" rx="3.5" ry="1.6"/></g>
+  <!-- musgo na borda -->
+  <g fill="#3f8f6b" opacity=".75"><path d="M30 92 C36 86 44 88 48 96 C42 100 34 100 30 92 Z"/><path d="M352 92 C358 84 368 86 372 94 C366 100 356 100 352 92 Z"/></g>
+</svg>
