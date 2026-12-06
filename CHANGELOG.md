@@ -1,5 +1,17 @@
 # Mudanças do ISCA
 
+## 05/12/2026 — Tela inicial volta para a versão "Cena lateral"
+
+A pedido, a tela inicial voltou a ser exatamente a da versão "Cena lateral: Doutor Siba, Tico e Concha nas bordas do painel" (commit 0e00162). Tudo o que foi feito depois disso na cena foi desfeito:
+
+- o fundo do mar voltou a ser o original do site;
+- o painel de Entrada voltou à largura de antes;
+- o Doutor Siba voltou para o alto à esquerda, o Tico para baixo à esquerda e a Concha para baixo à direita;
+- a Lumi voltou para o círculo;
+- saíram as peças das versões seguintes (peixes, âncora, baú, cavalo-marinho, estrela e o fundo novo da pasta `assets/oceano/cena/`).
+
+Só mudaram os números de versão do CSS e do service worker, para o navegador baixar a versão restaurada.
+
 ## 05/12/2026 — Cenário fixo com posições em % da tela e painel entre 36% e 69%
 
 A cena da tela inicial (a partir de 1180px) agora segue uma especificação com as posições de cada peça em porcentagem da tela.
