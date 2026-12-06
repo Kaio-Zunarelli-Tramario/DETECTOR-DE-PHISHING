@@ -1,5 +1,21 @@
 # Mudanças do ISCA
 
+## 06/12/2026 — Animação de abertura antes da tela de Análise
+
+Ao abrir o site, toca uma abertura curta (cerca de 2,6 segundos) e depois aparece a tela de Análise:
+
+1. o logo do ISCA desce preso numa linha de pesca e balança;
+2. o nome "ISCA" aparece letra por letra, com o subtítulo e bolhas subindo;
+3. a tela fecha num círculo em direção ao logo (o "mergulho") e revela o site.
+
+- Um clique, toque ou qualquer tecla pula a abertura.
+- Ela não aparece para quem pede menos movimento no sistema.
+- A animação é feita só com CSS e some sozinha, mesmo se o JavaScript falhar.
+- Nada é salvo no navegador, por isso ela toca toda vez que o site é aberto.
+- A primeira fala do Tico agora espera a abertura terminar.
+
+Arquivos novos: `assets/intro.css` e `js/intro.js` (os dois funcionam offline).
+
 ## 06/12/2026 — Tela inicial mais limpa: saem o cardume, a Concha e a pedra
 
 A pedido, a tela inicial ficou mais limpa, com menos personagens:

@@ -120,7 +120,8 @@
     p.addEventListener("click", () => { const b = document.querySelector(".fala-" + q); if (b) b.classList.remove("on"); falar(q, 5000); });
   });
   // o Tico se apresenta sozinho uma vez, para mostrar que os personagens falam
-  setTimeout(() => { if (!document.querySelector("#view-analyze .layout.tem-resultado")) falar("tico", 4200); }, 1100);
+  // (espera a abertura terminar, se ela estiver tocando)
+  setTimeout(() => { if (!document.querySelector("#view-analyze .layout.tem-resultado")) falar("tico", 4200); }, document.getElementById("intro") ? 3000 : 1100);
 
   /* ---------- Entrada recolhível: depois de analisar, o resultado ganha a tela ---------- */
   const layoutEl = document.querySelector("#view-analyze .layout");
