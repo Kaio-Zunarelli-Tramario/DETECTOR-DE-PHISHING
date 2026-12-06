@@ -1,5 +1,30 @@
 # Mudanças do ISCA
 
+## 05/12/2026 — Cenário fixo com posições em % da tela e painel entre 36% e 69%
+
+A cena da tela inicial (a partir de 1180px) agora segue uma especificação com as posições de cada peça em porcentagem da tela.
+
+- **Fundo:** a cena fica presa à janela (não rola junto). O fundo foi trocado por uma versão mais nítida, que cobre a tela inteira.
+- **Painel de Entrada:** ocupa a faixa central de 36% a 69% da largura da tela. As peças ficam fora dela.
+- **Lado esquerdo:**
+  - cinco peixes no alto;
+  - Tico em 15% / 41%, flutuando devagar;
+  - quatro peixes abaixo do Tico;
+  - âncora, Concha e baú embaixo.
+- **Lado direito:**
+  - Doutor Siba em 73% / 20%;
+  - os três peixes verdes;
+  - o baiacu lilás;
+  - o cavalo-marinho;
+  - a estrela-do-mar embaixo.
+- **Concha na frente do baú:** na especificação o baú vinha na frente da Concha (z-index 3 contra 2) e cobria ela quase inteira. Por isso a Concha ficou na frente dele.
+- **Continua igual:**
+  - os balões de fala ao passar o mouse;
+  - a Concha se escondendo na concha;
+  - os peixes nadando em círculos e acelerando ao passar o mouse;
+  - a tela sem rolagem;
+  - o celular e as telas estreitas com a cena anterior.
+
 ## 05/12/2026 — Cena da tela inicial em HD: fundo e cada peça separados
 
 A versão anterior usava uma imagem pequena (1376×768) esticada na tela, e os personagens e peixes eram recortes dela. Por isso tudo ficava borrado. Agora a cena é montada com peças separadas em alta resolução, nos mesmos lugares da imagem de referência.

@@ -631,9 +631,9 @@ body.lm-open { overflow: hidden; }
 .layout:not(.tem-resultado) .entrada-card #adv-headers { padding-top: 0; align-self: end; }
 
 /* ================= Cena da tela inicial em tela larga (a partir de 1180px) =================
-   Fundo do mar em alta (assets/oceano/cena/fundo.webp, 1600×900) ajustado à janela como "cover" alinhado embaixo,
-   e cada peça por cima, nos lugares da imagem de referência: Tico, Doutor Siba, Concha, peixes, âncora, baú,
-   cavalo-marinho e estrela. --x, --y e --w são a posição e a largura em pixels do fundo. */
+   Cenário fixo na janela, como pedido: fundo do mar (assets/oceano/cena/fundo.webp) cobrindo a tela e cada peça
+   posicionada em % da tela, deixando a faixa central de 36% a 69% livre para o painel de Entrada.
+   --l/--t/--b: posição (left/top/bottom) e --w: largura, todos em % da janela. */
 .cena-concha, .cena-peixes, .cena-obj, .fala-concha { display: none; }
 .cena-concha .concha-casa { display: block; position: relative; width: 100%; }
 .cena-concha .concha-casa img { width: 100%; height: auto; aspect-ratio: 165 / 130; }
@@ -643,59 +643,62 @@ body.lm-open { overflow: hidden; }
 .cena-concha:hover .concha-casa img.corpo, .cena-concha.falando .concha-casa img.corpo { animation: m-concha-entra 2.2s ease-in-out 1 both; }
 .cena-concha:hover .concha-casa img.casca, .cena-concha.falando .concha-casa img.casca { animation: m-concha-casa 2.2s ease-in-out 1 both; }
 @media (min-width: 1180px) {
+  /* fundo fixo cobrindo a tela (cover) */
   body:has(#view-analyze:not(.hidden) .layout:not(.tem-resultado)) .ocean {
-    background: #0b4f8a url("oceano/cena/fundo.webp") center bottom / cover no-repeat;
+    background: #0b4f8a url("oceano/cena/fundo.webp") center / cover no-repeat;
   }
   body:has(#view-analyze:not(.hidden) .layout:not(.tem-resultado)) .ocean > * { display: none; }
+  /* a entrada da tela só esmaece (sem deslocar), para o cenário fixo não pular */
+  #view-analyze:has(.layout:not(.tem-resultado)) { animation-name: oc-view-cena; }
+  @keyframes oc-view-cena { from { opacity: 0; } to { opacity: 1; } }
 
-  .layout:not(.tem-resultado) { --cena-h: 0px; max-width: min(900px, 46vw); padding-top: 4px; }
-  /* --px: tamanho de 1 pixel do fundo na tela; --ox/--oy: canto do fundo medido a partir da .cena */
-  .layout:not(.tem-resultado) .cena {
-    --px: max(calc(100vw / 1600), calc(100vh / 900));
-    --ox: calc((100% - 100vw) / 2 + (100vw - 1600 * var(--px)) / 2);
-    --oy: calc(100vh - 900 * var(--px) - var(--topo-h, 59px) - 34px);
-  }
+  /* painel de Entrada ocupando a faixa de 36% a 69% da tela */
+  .layout:not(.tem-resultado) { --cena-h: 0px; max-width: none; width: 33vw; position: relative; left: 2.5vw; padding-top: 4px; }
+
+  /* cenário fixo: não bloqueia cliques, só os personagens e peixes respondem ao mouse */
+  .layout:not(.tem-resultado) .cena { position: fixed; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
   .layout:not(.tem-resultado) .cena-sombra, .cena-pers .cena-bolhas { display: none; }
   .cena-pers, .cena-obj, .peixe {
-    position: absolute; translate: none; right: auto; bottom: auto; height: auto;
-    left: calc(var(--ox) + var(--x) * var(--px)); top: calc(var(--oy) + var(--y) * var(--px)); width: calc(var(--w) * var(--px));
+    position: absolute; translate: none; right: auto; height: auto;
+    left: var(--l); top: var(--t, auto); bottom: var(--b, auto); width: var(--w);
   }
-  .cena-pers { z-index: 2; }
   .cena-pers .mascot { width: 100%; }
-  .cena-pers .mascot img { filter: drop-shadow(0 calc(10 * var(--px)) calc(12 * var(--px)) rgba(0, 12, 40, .45)); }
-  .cena-tico { --x: 242; --y: 370; --w: 170; }
+  .cena-pers .mascot img { filter: drop-shadow(0 10px 12px rgba(0, 12, 40, .45)); }
+  /* Tico com flutuação suave */
+  .cena-tico { --l: 15%; --t: 41%; --w: 11%; z-index: 2; animation: tico-flutua 4.5s ease-in-out infinite; }
   .cena-tico .mascot { scale: 1 1; }
-  .cena-siba { --x: 1165; --y: 180; --w: 241; }
+  @keyframes tico-flutua { 50% { translate: 0 -10px; } }
+  .cena-siba { --l: 73%; --t: 20%; --w: 15%; z-index: 2; }
   .cena-siba .mascot { scale: -1 1; }
-  .cena-concha { display: block; --x: 93; --y: 676; --w: 198; z-index: 3; }
-  .cena-obj { display: block; pointer-events: none; filter: drop-shadow(0 calc(8 * var(--px)) calc(10 * var(--px)) rgba(0, 12, 40, .4)); }
-  .obj-ancora { --x: 228; --y: 622; --w: 163; z-index: 1; }
-  /* baú e estrela cortados pela borda de baixo da janela, como na imagem (sem criar rolagem) */
-  .obj-bau { --x: 192; --y: 845; --w: 158; height: calc(55 * var(--px)); object-fit: cover; object-position: 50% 0; z-index: 4; }
-  .obj-cavalo { --x: 1373; --y: 631; --w: 52; z-index: 1; animation: obj-cavalo 5s ease-in-out infinite; }
-  .obj-estrela { --x: 1302; --y: 831; --w: 84; height: calc(69 * var(--px)); object-fit: cover; object-position: 50% 0; z-index: 1; }
-  @keyframes obj-cavalo { 50% { translate: 0 calc(-6 * var(--px)); rotate: -4deg; } }
+  /* a Concha fica na frente do baú (com o baú na frente, ela some atrás dele) */
+  .cena-concha { display: block; --l: 5%; --b: 2%; --w: 15%; z-index: 4; }
+  .cena-obj { display: block; pointer-events: none; filter: drop-shadow(0 8px 10px rgba(0, 12, 40, .4)); }
+  .obj-ancora { --l: 13%; --b: 0; --w: 12%; z-index: 1; }
+  .obj-bau { --l: 10%; --b: 0; --w: 11%; z-index: 3; }
+  .obj-cavalo { --l: 85%; --t: 70%; --w: 4%; z-index: 1; animation: obj-cavalo 5s ease-in-out infinite; }
+  .obj-estrela { --l: 81%; --b: 1%; --w: 5%; z-index: 1; }
+  @keyframes obj-cavalo { 50% { translate: 0 -6px; rotate: -4deg; } }
   /* peixes: cada um nada num círculo pequeno; ao passar o mouse (ou tocar), acelera e cresce um pouco */
-  .cena-peixes { display: block; position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+  .cena-peixes { display: block; position: absolute; inset: 0; z-index: 1; pointer-events: none; }
   .peixe {
     pointer-events: auto; cursor: pointer; scale: calc(var(--sx, 1) * var(--k, 1)) var(--k, 1);
-    filter: drop-shadow(0 calc(6 * var(--px)) calc(6 * var(--px)) rgba(0, 12, 40, .35));
+    filter: drop-shadow(0 6px 6px rgba(0, 12, 40, .35));
     animation: peixe-giro var(--d) linear var(--dl) infinite var(--sent, normal); transition: scale .25s ease;
   }
   .peixe.vira { --sx: -1; }
   .peixe:hover, .peixe:active { --k: 1.12; animation-duration: 1.1s; }
   @keyframes peixe-giro {
-    from { transform: rotate(0deg) translateX(calc(7 * var(--px))) rotate(0deg); }
-    to { transform: rotate(360deg) translateX(calc(7 * var(--px))) rotate(-360deg); }
+    from { transform: rotate(0deg) translateX(8px) rotate(0deg); }
+    to { transform: rotate(360deg) translateX(8px) rotate(-360deg); }
   }
   /* balões: saem de cada personagem em direção ao painel */
   .fala-concha { display: block; }
-  .cena-fala { top: auto; bottom: auto; right: auto; width: max-content; max-width: 300px; }
-  .fala-tico { left: calc(var(--ox) + 421 * var(--px)); top: calc(var(--oy) + 410 * var(--px)); transform-origin: 0 50%; }
+  .cena-fala { z-index: 5; top: auto; bottom: auto; right: auto; width: max-content; max-width: 300px; }
+  .fala-tico { left: 26.5%; top: 43%; transform-origin: 0 50%; }
   .fala-tico::after { left: -9px; right: auto; bottom: auto; top: 50%; margin-top: -7px; border: 0; border-left: 2px solid #22c58b; border-bottom: 2px solid #22c58b; transform: rotate(45deg); border-radius: 0 0 0 3px; }
-  .fala-siba { left: calc(var(--ox) + 1158 * var(--px)); top: calc(var(--oy) + 228 * var(--px)); translate: -100% 0; transform-origin: 100% 50%; }
+  .fala-siba { left: calc(73% - 10px); top: 25%; translate: -100% 0; transform-origin: 100% 50%; }
   .fala-siba::after { left: auto; right: -9px; top: 50%; margin-top: -7px; border: 0; border-top: 2px solid #45d9ff; border-right: 2px solid #45d9ff; transform: rotate(45deg); border-radius: 0 3px 0 0; }
-  .fala-concha { left: calc(var(--ox) + 98 * var(--px)); top: calc(var(--oy) + 668 * var(--px)); translate: 0 -100%; transform-origin: 0 100%; border: 2px solid #b48cf0; }
+  .fala-concha { left: 6%; top: calc(98% - 11.8vw - 10px); translate: 0 -100%; transform-origin: 0 100%; border: 2px solid #b48cf0; }
   .fala-concha b { color: #7a4fc9; }
   .fala-concha::after { left: 40px; bottom: -9px; border-right: 2px solid #b48cf0; border-bottom: 2px solid #b48cf0; transform: rotate(45deg); }
 
@@ -719,9 +722,9 @@ body.lm-open { overflow: hidden; }
   .layout:not(.tem-resultado) .entrada-card > .exemplos .sub-h { white-space: nowrap; font-size: 10.5px; }
   .layout:not(.tem-resultado) .entrada-card #presets { gap: 5px; }
   .layout:not(.tem-resultado) .entrada-card #presets .chip { font-size: 11px; padding: 3px 8px; gap: 5px; white-space: nowrap; flex: none; }
-  /* sobra espaço embaixo do painel para a Concha, a âncora e o baú; a tela inicial não rola */
-  .layout:not(.tem-resultado) .input-col { min-height: calc(100dvh - var(--topo-h, 60px) - 120px); }
-  main:has(#view-analyze:not(.hidden) .layout:not(.tem-resultado)) { padding-bottom: 76px; }
+  /* o cenário é fixo na janela, então o painel pode ir quase até embaixo; a tela inicial não rola */
+  .layout:not(.tem-resultado) .input-col { min-height: calc(100dvh - var(--topo-h, 60px) - 70px); }
+  main:has(#view-analyze:not(.hidden) .layout:not(.tem-resultado)) { padding-bottom: 20px; }
 
   /* Cabeçalho numa linha só, centralizado e mais baixo */
   .topbar-inner { max-width: 1180px; min-height: 58px; flex-wrap: nowrap; gap: 10px; padding: 0 24px; }
@@ -734,4 +737,4 @@ body.lm-open { overflow: hidden; }
   .top-right { margin-left: 0; flex: none; }
   #btn-privacy { font-size: 12px; padding: 6px 12px 6px 8px; white-space: nowrap; }
 }
-@media (prefers-reduced-motion: reduce) { .peixe, .obj-cavalo { animation: none !important; } .cena-concha .concha-casa img { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .peixe, .obj-cavalo, .cena-tico { animation: none !important; } .cena-concha .concha-casa img { animation: none !important; } }
