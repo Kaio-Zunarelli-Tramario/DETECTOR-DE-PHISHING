@@ -1,5 +1,13 @@
 # Mudanças do ISCA
 
+## 05/12/2026 — Pedra com corais em HD, Siba e cardume mais baixos, cardume dá uma volta
+
+- **Pedra com corais:** a pedra e a estrela separadas foram trocadas por uma imagem única em HD enviada pelo autor: a pedra arenosa com corais em volta e a estrela-do-mar já no lugar (`assets/oceano/pedra-corais.webp`). A Concha fica sentada na parte direita da pedra.
+- **Doutor Siba:** desceu (agora começa em 44% da altura do painel, antes 30%).
+- **Cardume:** desceu junto, ficou um pouco menor e mais discreto. Ao passar o mouse (ou tocar), ele dá uma volta: desce nadando para a esquerda, vira, volta por baixo e retorna ao lugar. A volta termina mesmo se o mouse sair. Ela não acontece para quem pede menos movimento no sistema.
+
+O fundo e o painel de Entrada não mudaram. A tela inicial continua sem rolagem.
+
 ## 05/12/2026 — Pedra nova, estrela sem rosto e cardume no canto direito
 
 - **Pedra:** a pedra desenhada foi trocada pela pedra arenosa enviada pelo autor (`assets/oceano/pedra.webp`). A Concha continua sentada na parte direita dela.

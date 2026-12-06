@@ -120,6 +120,14 @@
     // toque (celular) ou Enter: troca a frase e deixa o balão um tempo na tela
     p.addEventListener("click", () => { const b = document.querySelector(".fala-" + q); if (b) b.classList.remove("on"); falar(q, 5000); });
   });
+  // cardume: ao passar o mouse (ou tocar), dá uma volta completa e termina mesmo se o mouse sair
+  const cardume = document.querySelector(".cena-cardume");
+  if (cardume) {
+    const volta = () => { if (!cardume.classList.contains("volta")) cardume.classList.add("volta"); };
+    cardume.addEventListener("mouseenter", volta);
+    cardume.addEventListener("click", volta);
+    cardume.addEventListener("animationend", e => { if (e.animationName === "cardume-volta") cardume.classList.remove("volta"); });
+  }
   // o Tico se apresenta sozinho uma vez, para mostrar que os personagens falam
   setTimeout(() => { if (!document.querySelector("#view-analyze .layout.tem-resultado")) falar("tico", 4200); }, 1100);
 
