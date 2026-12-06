@@ -1,5 +1,13 @@
 # Mudanças do ISCA
 
+## 05/12/2026 — Pedra nova, estrela sem rosto e cardume no canto direito
+
+- **Pedra:** a pedra desenhada foi trocada pela pedra arenosa enviada pelo autor (`assets/oceano/pedra.webp`). A Concha continua sentada na parte direita dela.
+- **Estrela-do-mar:** saiu a estrela com rosto. Entrou a estrela laranja sem rosto da imagem de referência, na parte esquerda da pedra.
+- **Cardume:** sete peixes enviados pelo autor, em tamanho pequeno, nadam juntos no canto de cima à direita, acima do Doutor Siba (`assets/oceano/cardume/`). Eles param de se mexer para quem pede menos movimento no sistema.
+
+O fundo, o painel de Entrada e as posições do Tico, do Siba e da Concha não mudaram. A tela inicial continua sem rolagem.
+
 ## 05/12/2026 — Tela inicial sem rolagem e personagens redistribuídos
 
 Ajustes na tela inicial (a partir de 1180px), sem mexer no fundo nem no painel de Entrada:
