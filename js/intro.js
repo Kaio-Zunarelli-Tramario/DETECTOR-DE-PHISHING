@@ -8,6 +8,6 @@
   const pular = () => { intro.classList.add("pular"); setTimeout(tirar, 260); };
   intro.addEventListener("click", pular);
   document.addEventListener("keydown", function k() { document.removeEventListener("keydown", k); if (intro.isConnected) pular(); });
-  intro.addEventListener("animationend", e => { if (e.target === intro && /intro-(mergulha|some)/.test(e.animationName)) tirar(); });
+  intro.addEventListener("animationend", e => { if (e.target === intro && /intro-(sai|some)/.test(e.animationName)) tirar(); });
   setTimeout(tirar, 3200); // garantia
 })();

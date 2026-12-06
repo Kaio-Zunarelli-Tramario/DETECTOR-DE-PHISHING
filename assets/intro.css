@@ -1,6 +1,6 @@
 /* ================= Abertura do ISCA =================
-   Ao abrir o site: o logo desce preso numa linha de pesca, balança, o nome aparece com bolhas subindo
-   e a tela "mergulha" para dentro do logo, revelando a tela de Análise (cerca de 2,6 s).
+   Ao abrir o site: o Tico chega nadando, comemora, o nome aparece com bolhas subindo, ele sai
+   disparado para a direita e a abertura some, revelando a tela de Análise (cerca de 2,7 s).
    Funciona só com CSS (some sozinha mesmo sem JavaScript). Clique ou tecla pula (js/intro.js).
    Não aparece para quem pede menos movimento no sistema. Nada é salvo: toca a cada abertura. */
 .intro {
@@ -8,8 +8,7 @@
   background:
     radial-gradient(120% 70% at 50% -10%, rgba(120, 220, 255, .35), transparent 60%),
     linear-gradient(180deg, #0a4f96 0%, #04306e 45%, #021a40 100%);
-  animation: intro-mergulha .7s cubic-bezier(.7, 0, .84, 0) 1.95s forwards;
-  clip-path: circle(150% at 50% 44%);
+  animation: intro-sai .6s ease 2.1s forwards;
 }
 .intro.pular { animation: intro-some .25s ease forwards; }
 /* raios de luz descendo */
@@ -19,12 +18,15 @@
   filter: blur(6px); transform-origin: 50% 0; animation: intro-raios 3s ease-in-out infinite alternate;
 }
 .intro-palco { position: relative; display: flex; flex-direction: column; align-items: center; margin-top: -6vh; }
-/* linha de pesca + logo pendurado (o conjunto desce e balança a partir do topo da linha) */
-.intro-isca { position: relative; display: flex; flex-direction: column; align-items: center; transform-origin: 50% 0;
-  animation: intro-desce .75s cubic-bezier(.2, .9, .3, 1.15) both, intro-balanca 1.3s ease-in-out .7s both; }
-.intro-linha { width: 2px; height: 42vh; margin-top: -42vh; background: linear-gradient(180deg, rgba(220, 245, 255, 0), rgba(220, 245, 255, .85)); }
-.intro-logo { width: clamp(96px, 13vw, 150px); height: auto; margin-top: -4px;
-  filter: drop-shadow(0 0 22px rgba(110, 220, 255, .55)) drop-shadow(0 14px 18px rgba(0, 10, 35, .5)); }
+/* o nome sobe e some antes da água, para não ficar por cima do site */
+.intro-texto { display: flex; flex-direction: column; align-items: center; animation: intro-texto-sai .35s ease 1.95s forwards; }
+@keyframes intro-texto-sai { to { opacity: 0; transform: translateY(-14px); } }
+
+/* Tico: chega nadando da esquerda, para no meio, comemora e sai disparado para a direita */
+.intro-tico { width: clamp(150px, 19vw, 240px); animation: intro-tico-vem .9s cubic-bezier(.22, .9, .3, 1) both, intro-tico-vai .55s cubic-bezier(.6, 0, .9, .4) 1.75s forwards; }
+.intro-tico img { display: block; width: 100%; height: auto; transform-origin: 50% 60%;
+  filter: saturate(1.2) brightness(1.06) drop-shadow(0 0 22px rgba(110, 220, 255, .4)) drop-shadow(0 14px 18px rgba(0, 10, 35, .5));
+  animation: intro-nado .45s ease-in-out 2 both, intro-feliz .7s ease-in-out .95s 1 both; }
 /* nome letra por letra e subtítulo */
 .intro-nome { margin-top: 18px; display: flex; gap: .04em; font: 800 clamp(40px, 6vw, 68px)/1 "Inter", system-ui, sans-serif; letter-spacing: .06em; color: #fff;
   text-shadow: 0 4px 24px rgba(69, 217, 255, .55); }
@@ -39,14 +41,16 @@
 .intro-bolhas i { position: absolute; bottom: -30px; left: var(--x); width: var(--s); height: var(--s); border-radius: 50%;
   border: 1px solid rgba(200, 245, 255, .8); background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .75), rgba(150, 225, 255, .12) 60%);
   animation: intro-bolha var(--d) ease-in var(--dl) both; }
-@keyframes intro-desce { from { transform: translateY(-70vh); } to { transform: translateY(0); } }
-@keyframes intro-balanca { 0% { rotate: 0deg; } 25% { rotate: 5deg; } 55% { rotate: -3deg; } 80% { rotate: 1.5deg; } 100% { rotate: 0deg; } }
+@keyframes intro-tico-vem { from { transform: translateX(-75vw); } to { transform: translateX(0); } }
+@keyframes intro-tico-vai { to { transform: translateX(80vw) translateY(-6vh); } }
+@keyframes intro-nado { 0%, 100% { rotate: 0deg; translate: 0 0; } 50% { rotate: -5deg; translate: 0 -6px; } }
+@keyframes intro-feliz { 0%, 100% { rotate: 0deg; scale: 1; } 25% { rotate: 8deg; scale: 1.06; } 55% { rotate: -6deg; scale: 1.04; } 80% { rotate: 3deg; scale: 1.02; } }
 @keyframes intro-letra { from { opacity: 0; transform: translateY(18px) scale(.7); } to { opacity: 1; transform: none; } }
 @keyframes intro-sub { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes intro-bolha { 0% { transform: translate(0, 0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(14px, -105vh); opacity: 0; } }
 @keyframes intro-raios { from { transform: skewX(-4deg); opacity: .7; } to { transform: skewX(4deg); opacity: 1; } }
-/* o mergulho: a tela fecha num círculo em direção ao logo e revela o site */
-@keyframes intro-mergulha { to { clip-path: circle(0% at 50% 44%); visibility: hidden; pointer-events: none; } }
+/* saída: a água da abertura clareia e some, revelando o site */
+@keyframes intro-sai { to { opacity: 0; visibility: hidden; pointer-events: none; } }
 @keyframes intro-some { to { opacity: 0; visibility: hidden; pointer-events: none; } }
 /* sem abertura: menos movimento pedido no sistema, ou prints automáticos (?shot=1) */
 .sem-intro .intro { display: none; }

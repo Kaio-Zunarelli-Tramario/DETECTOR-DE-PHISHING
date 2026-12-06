@@ -1,5 +1,15 @@
 # Mudanças do ISCA
 
+## 06/12/2026 — Abertura com o Tico
+
+A abertura deixou de usar o logo pendurado numa linha de pesca e agora tem o Tico:
+
+1. o Tico chega nadando da esquerda e para no meio da tela;
+2. ele comemora, e o nome "ISCA" aparece letra por letra, com o subtítulo e bolhas subindo;
+3. o nome some, o Tico sai disparado para a direita e a abertura se desfaz, revelando a tela de Análise.
+
+Dura cerca de 2,7 segundos. Continua igual: um clique, toque ou tecla pula a abertura, e ela não aparece para quem pede menos movimento no sistema.
+
 ## 06/12/2026 — Animação de abertura antes da tela de Análise
 
 Ao abrir o site, toca uma abertura curta (cerca de 2,6 segundos) e depois aparece a tela de Análise:
