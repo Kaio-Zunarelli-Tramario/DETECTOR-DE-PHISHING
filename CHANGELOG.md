@@ -1,5 +1,13 @@
 # Mudanças do ISCA
 
+## 06/12/2026 — Pesos da pontuação ajustados com dados
+
+- O cálculo da % saiu do meio de `analyze()` e virou `scoreFeat()` no `js/engine.js`, com todos os pesos num lugar só (`PESOS_PADRAO`, os escolhidos à mão, e `PESOS_APRENDIDOS`, os ajustados).
+- **Novo script `tools/ajustar-pesos.js`**: parte dos pesos à mão e ajusta um de cada vez para errar menos o veredito nos dados de treino (124 e-mails dos casos de teste e difíceis, mais os 504 exemplos da base com validação cruzada). Alarme falso conta como 3 erros; uma penalidade segura os pesos perto do original; a mistura regras/IA/semelhança soma sempre 1. Os conjuntos cegos não entram. `--gravar` escreve o resultado no `engine.js`.
+- O que mudou: os pontos das regras pesam mais rápido (escala 55 → 33); BEC, cripto, instalação de programa, documento fiscal e pedágio pesam mais; isca brasileira genérica, "clique aqui" e renegociação de dívida pesam menos.
+- Teste cego 2: acurácia de 95,4% para **96,7%**, golpes perdidos de 4 para 2, alarmes falsos iguais (3). Cego 1 igual (96,7%, 0 alarmes). Em troca, alguns legítimos dos casos de treino passaram de Baixo para Médio.
+- Primeira tentativa descartada: ajustar pelo erro de probabilidade (log-loss) subia tudo junto e aumentava os alarmes falsos no treino de 4 para até 35.
+
 ## 06/12/2026 — IA com mais que o dobro de exemplos e um teste cego maior
 
 - **Teste cego novo** (`tests/casos-cegos-2.js`): 151 casos (75 golpes, 76 legítimos), escritos **antes** de mexer no treino. Entra na verificação automática com mínimo de 93% de acurácia e no máximo 4 alarmes falsos.

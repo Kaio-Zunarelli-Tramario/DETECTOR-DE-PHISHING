@@ -78,7 +78,16 @@ Rode `node tests/avaliar.js` (ou `--dificeis`, `--cegos`, `--sem-ia`, `--erros`)
 | Golpes perdidos | 6 de 75 | 4 de 75 |
 | Legítimos marcados como Médio ou mais | 13 de 76 | 6 de 76 |
 
-Os 3 alarmes falsos que sobraram vêm das regras, não da IA: um e-mail real que cita outra marca (ex.: banco falando em "Correios") ou um domínio oficial que o motor ainda não conhece. O próximo passo é ajustar os pesos das regras com dados, sem olhar este conjunto.
+Os 3 alarmes falsos que sobraram vêm das regras, não da IA: um e-mail real que cita outra marca (ex.: banco falando em "Correios") ou um domínio oficial que o motor ainda não conhece. Depois disso, os **pesos da pontuação foram ajustados com dados** (`node tools/ajustar-pesos.js`): o script parte dos pesos escolhidos à mão e muda um de cada vez para errar menos o veredito nos dados de treino (casos de teste, casos difíceis e a base da IA com validação cruzada). Um alarme falso conta como 3 erros, e uma penalidade segura cada peso perto do original. Os conjuntos cegos não entram no ajuste. Medido uma vez depois:
+
+| | Pesos à mão | Pesos ajustados |
+|---|---|---|
+| Cego 2: acurácia | 95,4% | **96,7%** |
+| Cego 2: golpes perdidos | 4 de 75 | 2 de 75 |
+| Cego 2: alarmes falsos (Alto/Extremo) | 3 de 76 | 3 de 76 |
+| Cego 1 (30 casos) | 96,7%, 0 alarmes | 96,7%, 0 alarmes |
+
+Em troca, alguns e-mails legítimos dos casos de treino passaram de Baixo para Médio (2 de 40 no teste, 5 de 12 nos difíceis). O cego 2 já foi medido três vezes e seus erros foram vistos depois da ampliação da base, então vale escrever um cego 3 antes do próximo ajuste.
 
 \* As regras foram ajustadas olhando esses casos, então esse número é otimista. O conjunto cego é o mais honesto. Todos os casos foram escritos à mão com base em golpes reais; isso não substitui um teste com e-mails reais da sua caixa.
 

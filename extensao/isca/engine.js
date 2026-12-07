@@ -567,6 +567,33 @@
   const SEV_ORDER = { critical: 4, high: 3, med: 2, low: 1 };
 
   /* --------------------------- Análise ------------------------------- */
+  /* ------------------------- Pesos da pontuação ------------------------- */
+  // Valores escolhidos à mão até 06/12/2026. tools/ajustar-pesos.js reescreve o bloco
+  // entre os marcadores com valores aprendidos só nos dados de treino (nunca nos cegos).
+  const PESOS_PADRAO = { escala: 55, wH: 0.55, wML: 0.30, wSim: 0.15, simMult: 1.7, legitDamp: 0.75, confOficial: 0.45, confReput: 0.75, pisoCrit: 0.62, pisoCrit2: 0.8, tetoZero: 0.18, tetoFraco: 0.45, mult: {} };
+  /* PESOS:inicio */
+  // Gerado por tools/ajustar-pesos.js em 2026-12-07 com 628 exemplos de treino (sem os conjuntos cegos).
+  const PESOS_APRENDIDOS = {"escala":33,"wH":0.522,"wML":0.337,"wSim":0.141,"simMult":1.874,"tetoFraco":0.495,"mult":{"bec":1.425,"br_baits":0.6,"collab":1.05,"credentials":1.1,"crypto":1.5,"cta":0.66,"debt_deal":0.63,"financial":1.241,"install":1.283,"personal_data":1.05,"prize":0.8,"tax_doc":1.425,"toll":1.25}};
+  /* PESOS:fim */
+  const PESOS = Object.assign({}, PESOS_PADRAO, PESOS_APRENDIDOS || {});
+  const grupoSinal = id => id === "brand_link_mismatch" ? id : id.startsWith("brand_") ? "brand" : id.startsWith("fact_bank_") ? "fact_bank" : id;
+  function scoreFeat(F, P) {
+    const mult = P.mult || {};
+    let H = 0, crit = 0, high = 0;
+    F.sig.forEach(([g, pts, sev]) => { H += pts * (mult[g] === undefined ? 1 : mult[g]); if (sev === "critical") crit++; else if (sev === "high") high++; });
+    const pH = 1 - Math.exp(-H / P.escala);
+    const sim = Math.min(1, F.topSim * P.simMult);
+    let raw = F.useML ? P.wH * pH + P.wML * F.ml + P.wSim * sim : (P.wH + P.wML) * pH + P.wSim * sim;
+    if (F.legitSim > F.topSim + 0.12 && H < 20) raw *= P.legitDamp;
+    if (F.trustKind === "official" && crit === 0) raw *= P.confOficial;
+    else if (F.trustKind === "reputable" && crit === 0) raw *= P.confReput;
+    if (crit >= 1) raw = Math.max(raw, P.pisoCrit);
+    if (crit >= 2 || (crit >= 1 && high >= 2)) raw = Math.max(raw, P.pisoCrit2);
+    if (H === 0 && (!F.useML || F.ml < 0.55)) raw = Math.min(raw, P.tetoZero);
+    if (H < 12 && crit === 0) raw = Math.min(raw, P.tetoFraco);
+    return { raw, pH, sim, H, percent: Math.max(1, Math.min(99, Math.round(raw * 100))) };
+  }
+
   function analyze(input) {
     const sender = (input.sender || "").trim();
     const subject = (input.subject || "").trim();
@@ -768,28 +795,22 @@
     }
 
     // ---------- Pontuação ----------
+    // Os sinais não dependem dos pesos; o cálculo da % fica em scoreFeat() com os pesos de PESOS.
     const H = signals.reduce((s, x) => s + x.pts, 0);
-    const pH = 1 - Math.exp(-H / 55);
-    const ai = AI.analyze((addr.display ? addr.display + " " : "") + content);
+    const ai = (input._ai || AI).analyze((addr.display ? addr.display + " " : "") + content);
     const topSim = ai.phish[0] ? ai.phish[0].similarity : 0;
-    const simScore = Math.min(1, topSim * 1.7);
-    let raw;
-    if (useML) raw = 0.55 * pH + 0.30 * ai.ml + 0.15 * simScore;
-    else raw = 0.85 * pH + 0.15 * simScore;
-    if (ai.legitSim > topSim + 0.12 && H < 20) raw *= 0.75;
     const crit = signals.filter(s => s.sev === "critical").length;
-    const high = signals.filter(s => s.sev === "high").length;
+    const trustKind = trusted ? "official" : (reputableSender && linksClean && !has("auth_fail") && !has("reply_to")) ? "reputable" : null;
+    const feat = { sig: signals.map(s => [grupoSinal(s.id), s.pts, s.sev]), ml: ai.ml, topSim, legitSim: ai.legitSim, useML, trustKind };
+    const sc = scoreFeat(feat, PESOS);
+    const pH = sc.pH, simScore = sc.sim;
     // Evidência a favor: remetente do domínio oficial da própria marca e links só para sites oficiais/estabelecidos
     const trust = [];
-    if (trusted && crit === 0) { raw *= 0.45; trust.push(officialBrand ? `Remetente do domínio oficial de ${officialBrand.name} (${senderReg})` : `Remetente de domínio oficial (${senderReg})`); }
-    else if (reputableSender && crit === 0 && linksClean && !has("auth_fail") && !has("reply_to")) { raw *= 0.75; trust.push(`Domínio do remetente é muito acessado e estabelecido (${senderReg}, top ${topRank(senderReg).toLocaleString("pt-BR")} do ranking Tranco)`); }
+    if (trustKind === "official" && crit === 0) trust.push(officialBrand ? `Remetente do domínio oficial de ${officialBrand.name} (${senderReg})` : `Remetente de domínio oficial (${senderReg})`);
+    else if (trustKind === "reputable" && crit === 0) trust.push(`Domínio do remetente é muito acessado e estabelecido (${senderReg}, top ${topRank(senderReg).toLocaleString("pt-BR")} do ranking Tranco)`);
     if (trust.length && headersRaw && headerInfo.auth && /pass/.test(headerInfo.auth.dmarc || "")) trust.push("DMARC=pass: o domínio do remetente foi autenticado");
     if (urls.length && urls.every(u => u.official)) trust.push("Todos os links levam a domínios oficiais conhecidos");
-    if (crit >= 1) raw = Math.max(raw, 0.62);
-    if (crit >= 2 || (crit >= 1 && high >= 2)) raw = Math.max(raw, 0.8);
-    if (H === 0 && (!useML || ai.ml < 0.55)) raw = Math.min(raw, 0.18);
-    if (H < 12 && crit === 0) raw = Math.min(raw, 0.45);
-    const percent = Math.max(1, Math.min(99, Math.round(raw * 100)));
+    const percent = sc.percent;
     const level = percent >= 75 ? LEVELS.extreme : percent >= 50 ? LEVELS.high : percent >= 25 ? LEVELS.med : LEVELS.low;
 
     // Confiança da análise
@@ -821,7 +842,7 @@
     signals.sort((a, b) => (SEV_ORDER[b.sev] - SEV_ORDER[a.sev]) || (b.pts - a.pts));
 
     const res = {
-      percent, level, confidence, useML,
+      percent, level, confidence, useML, feat,
       parts: { heuristic: pH, heuristicPoints: H, ml: ai.ml, lr: ai.lr, nb: ai.nb, similarity: simScore, topSim },
       signals, urls, sender: senderInfo, headers: headerInfo,
       platform: detectPlatform(input.uiText || "", headersRaw, input.platformChoice),
@@ -937,5 +958,5 @@
     return { now, report, safe, ifClicked };
   }
 
-  K.engine = { analyze, fold, escapeHtml, extractUrls, inspectUrl, parseHeaders, parseAddress, registeredDomain, lookalike, domainMarks, defang, detectPlatform, LEVELS, RULES, AI_INFO, retrain };
+  K.engine = { analyze, scoreFeat, PESOS, PESOS_PADRAO, buildAI, fold, escapeHtml, extractUrls, inspectUrl, parseHeaders, parseAddress, registeredDomain, lookalike, domainMarks, defang, detectPlatform, LEVELS, RULES, AI_INFO, retrain };
 })();
