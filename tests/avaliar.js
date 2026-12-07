@@ -16,7 +16,7 @@ files.forEach(f => {
   if (fs.existsSync(p)) vm.runInContext(fs.readFileSync(p, "utf8"), ctx, { filename: f });
 });
 const E = ctx.ISCA.engine;
-const which = process.argv.includes("--cegos") ? "./casos-cegos.js" : process.argv.includes("--dificeis") ? "./casos-dificeis.js" : "./casos-teste.js";
+const which = process.argv.includes("--cegos2") ? "./casos-cegos-2.js" : process.argv.includes("--cegos") ? "./casos-cegos.js" : process.argv.includes("--dificeis") ? "./casos-dificeis.js" : "./casos-teste.js";
 const cases = require(which);
 const useML = !process.argv.includes("--sem-ia");
 

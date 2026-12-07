@@ -20,7 +20,7 @@ Tudo (bibliotecas, fontes e o modelo de OCR) vem dentro do projeto, na pasta `ve
 - **OCR local** (Tesseract, modelo “best” de português) com tratamento automático do print: amplia imagens pequenas, inverte tema escuro, aumenta o contraste e corrige erros típicos (`@` lido como `Q`, ponto lido como espaço em links). Também lê **QR Code** dentro do print (quishing).
 - **Plataforma:** detecta Gmail, Outlook/Microsoft 365, Yahoo, Apple/iCloud, Proton, UOL/BOL/Terra (ou escolha manual).
 - **Análise:** 30+ regras baseadas na Microsoft, Fortinet e Access Security; domínios que imitam marcas (paypa1, itau-seguranca…), links com IP/encurtador/redirect, texto do link ≠ destino, SPF/DKIM/DMARC, Reply-To trocado, BEC, callback, anexos/macros etc.
-- **IA local:** TF-IDF + Regressão Logística + Naive Bayes treinados no próprio navegador com 214 exemplos: golpes reais parafraseados (a maioria registrada no Catálogo de Fraudes da RNP entre jun e out/2026: Correios/Receita, pedágio, CNH, DAS, Desenrola, pontos BB/Livelo, Claro, Netflix…) e e-mails legítimos "difíceis" (fatura, extrato, alerta de login real, NF-e, guia do contador).
+- **IA local:** TF-IDF + Regressão Logística + Naive Bayes treinados no próprio navegador com 504 exemplos: golpes reais parafraseados (a maioria registrada no Catálogo de Fraudes da RNP entre jun e out/2026: Correios/Receita, pedágio, CNH, DAS, Desenrola, pontos BB/Livelo, Claro, Netflix…) e e-mails legítimos "difíceis" (fatura, extrato, alerta de login real, NF-e, guia do contador). Em 06/12/2026 a base ganhou 290 exemplos escritos à mão por tipo de golpe (bancos, governo, entregas, BEC, vagas falsas, falso parente, cripto, SMS curtos) e de mensagens legítimas parecidas com golpe (promoções reais, códigos de verificação, contas de consumo, recados de trabalho).
 - **Listas embutidas (offline):** Public Suffix List (domínio real de qualquer endereço), Tranco top 10 mil (reputação do domínio e imitações de sites populares) e caracteres confundíveis do Unicode (detecta `аpple.com` com “а” cirílico, `itaú-…` etc.).
 - **Fatos oficiais com fonte:** quando a mensagem cita Receita, Correios, Nubank, Santander, Itaú ou Febraban, o resultado mostra o que a instituição diz que **nunca** faz, e acusa quando o e-mail pede justamente isso.
 - **Resultado:** % de chance de phishing — Baixo (0–24), Médio (25–49), Alto (50–74), Extremo (75–100) — com tipo de ataque provável, checklist dos 10 sinais da Microsoft e plano de ação (agora / denunciar na sua plataforma / acessar com segurança / se já clicou).
@@ -68,6 +68,17 @@ Rode `node tests/avaliar.js` (ou `--dificeis`, `--cegos`, `--sem-ia`, `--erros`)
 | Teste (100 casos) | 95,0% | 99,0% |
 | Difíceis (24 casos, feitos para enganar) | 45,8% | 95,8%* |
 | **Cego (30 casos, escrito depois dos ajustes e rodado uma vez)** | 93,3% | **96,7%** (0 alarmes falsos) |
+
+**Cego 2 (06/12/2026, 151 casos: 75 golpes e 76 legítimos)** — escrito antes de ampliar a base de treino (`node tests/avaliar.js --cegos2`):
+
+| | Antes (214 exemplos) | Depois (504 exemplos) |
+|---|---|---|
+| Acurácia (Alto/Extremo = golpe) | 93,4% | **95,4%** |
+| Alarmes falsos (Alto/Extremo) | 4 de 76 | 3 de 76 |
+| Golpes perdidos | 6 de 75 | 4 de 75 |
+| Legítimos marcados como Médio ou mais | 13 de 76 | 6 de 76 |
+
+Os 3 alarmes falsos que sobraram vêm das regras, não da IA: um e-mail real que cita outra marca (ex.: banco falando em "Correios") ou um domínio oficial que o motor ainda não conhece. O próximo passo é ajustar os pesos das regras com dados, sem olhar este conjunto.
 
 \* As regras foram ajustadas olhando esses casos, então esse número é otimista. O conjunto cego é o mais honesto. Todos os casos foram escritos à mão com base em golpes reais; isso não substitui um teste com e-mails reais da sua caixa.
 

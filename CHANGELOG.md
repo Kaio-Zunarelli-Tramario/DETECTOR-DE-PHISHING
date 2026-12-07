@@ -1,5 +1,13 @@
 # Mudanças do ISCA
 
+## 06/12/2026 — IA com mais que o dobro de exemplos e um teste cego maior
+
+- **Teste cego novo** (`tests/casos-cegos-2.js`): 151 casos (75 golpes, 76 legítimos), escritos **antes** de mexer no treino. Entra na verificação automática com mínimo de 93% de acurácia e no máximo 4 alarmes falsos.
+- **Base da IA de 214 para 504 exemplos** (`js/corpus-br.js`): 152 golpes (bancos, governo, entregas, lojas, BEC, vagas falsas, falso parente, falso sequestro, cripto, chantagem, SMS curtos) e 138 mensagens legítimas parecidas com golpe (promoções reais, códigos de verificação, alertas de login, contas de consumo, recados de trabalho e de família).
+- Resultado no teste cego novo: acurácia de 93,4% para **95,4%**, golpes perdidos de 6 para 4, alarmes falsos de 4 para 3. Legítimos marcados como "Médio" caíram de 13 para 6.
+- As regras e os pesos **não** foram alterados. Os alarmes falsos que sobraram vêm das regras e ficam para o próximo passo.
+- `node tests/avaliar.js --cegos2` mede o conjunto novo. A extensão foi remontada com a base nova.
+
 ## 06/12/2026 — Passo a passo mostra um resultado de verdade
 
 No passo "5. Leia o resultado", a Concha apontava para o vazio quando ainda não havia nenhuma análise na tela. Agora:
