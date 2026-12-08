@@ -105,5 +105,10 @@ module.exports = [
   { y: 0, sender: "Caixa <caixa@caixa.gov.br>", subject: "Seu FGTS foi atualizado", body: "O saldo do seu FGTS foi atualizado. Consulte pelo app FGTS." },
   { y: 0, sender: "PayPal <service@paypal.com.br>", subject: "Recibo de pagamento", body: "Você enviou um pagamento de R$ 120,00 para Loja X. Veja os detalhes na sua conta." },
   { y: 0, sender: "Fornecedor <comercial@fornecedorabc.com.br>", subject: "Proposta comercial", body: "Conforme conversamos, segue a proposta comercial em PDF. Fico à disposição para ajustes." },
-  { y: 0, sender: "Newsletter <news@blogtech.com.br>", subject: "As novidades da semana", body: "Nesta edição: 5 dicas de produtividade, novidades em IA e o lançamento do nosso curso. Boa leitura!" }
+  { y: 0, sender: "Newsletter <news@blogtech.com.br>", subject: "As novidades da semana", body: "Nesta edição: 5 dicas de produtividade, novidades em IA e o lançamento do nosso curso. Boa leitura!" },
+  // golpe do adiantamento (07/12/2026)
+  { y: 1, sender: "Dr. Paul Smith <paul.smith.law@gmail.com>", subject: "Assunto confidencial", body: "Represento um cliente falecido que deixou US$ 27.000.000,00 sem herdeiros. Você pode receber como beneficiário e dividimos o valor. Envie seu nome completo e telefone." },
+  { y: 1, sender: "Fundação <premios@fundacao-internacional.org>", subject: "Você foi escolhido", body: "Sua conta de e-mail foi sorteada para receber uma doação de 850 mil dólares... digo, 1,5 milhão de dólares. Responda para receber." },
+  { y: 0, sender: "Financeiro <financeiro@construtoraalfa.com.br>", subject: "Orçamento 2027", body: "O orçamento de 2027 ficou em R$ 12 milhões. A planilha está na pasta compartilhada de sempre." },
+  { y: 0, sender: "Boletim <boletim@economia.gov.br>", subject: "Resultado do leilão", body: "O leilão arrecadou 3,4 bilhões de reais. O resultado completo está no site oficial." },
 ];

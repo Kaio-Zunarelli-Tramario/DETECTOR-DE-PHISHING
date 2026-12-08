@@ -1,5 +1,12 @@
 # Mudanças do ISCA
 
+## 08/12/2026 — Golpe da fortuna (adiantamento) e acertos de texto
+
+- **Novo sinal "golpe do adiantamento":** e-mails que prometem uma fortuna a um desconhecido (herança sem herdeiros, doação de viúva doente, fundo de compensação, loteria internacional, "proposta de negócio" para transferir milhões) davam entre 25% e 59%. O sinal só dispara quando há um valor de milhões **junto** com a promessa de que o dinheiro vai para você. Se ainda pede dados, contato ou uma taxa, é crítico. Notícias e orçamentos com valores grandes continuam Baixo. Agora esses golpes ficam entre 68% e 87%.
+- A base da IA ganhou 6 exemplos desse golpe e 3 mensagens legítimas com valores grandes (513 no total). Os casos de teste ganharam 2 golpes e 2 legítimos.
+- Precisão: teste 100% (104 casos), difíceis 100% (antes 95,8%), cego 1 96,7%, cego 2 96,7%, nenhum alarme falso a mais.
+- **Textos (crítica do Gemini):** o nome ficou padronizado como "o ISCA" (havia "a ISCA" em 7 lugares). O crédito do detector de links não diz mais que ele checa a idade do domínio, já que isso exige internet e o ISCA só avisa como conferir.
+
 ## 07/12/2026 — Celular: abertura centralizada e ajustes de toque
 
 - **Abertura:** no celular, o Tico e o Doutor Siba entram de fora da tela e isso "alargava" a página durante a abertura. O navegador afastava o zoom, e o anel de bolhas nascia fora do centro. Agora a página não alarga (`overflow-x: clip` durante a abertura) e o anel nasce no meio da tela.

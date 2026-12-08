@@ -379,7 +379,7 @@
           <div class="hint">O link não é aberto nem enviado a lugar nenhum: a análise é feita aqui, só olhando o endereço.</div>
           <div class="sub-h">Testar com exemplos</div>
           <div class="chips" id="ld-presets"></div>
-          <div class="ld-credit">Checagens clássicas (tamanho, IP, palavras suspeitas, HTTPS e idade do domínio) inspiradas no projeto
+          <div class="ld-credit">Checagens clássicas (tamanho, IP, palavras suspeitas e HTTPS) inspiradas no projeto
             <a href="https://github.com/malalassia4-hash/phishing-link-detector-1" target="_blank" rel="noopener noreferrer">Phishing Link Detector, de Assia Malal</a>,
             reescritas para rodar 100% no navegador e somadas às checagens do ISCA.</div>
         </div>
@@ -402,7 +402,7 @@
         <div>
           <span class="mascot-tag">Doutor Siba apresenta</span>
           <h2>Biblioteca de golpes</h2>
-          <p>Os tipos de phishing que a ISCA procura, reunidos a partir da Fortinet, da Access Security (Top 20) e da Microsoft.</p>
+          <p>Os tipos de phishing que o ISCA procura, reunidos a partir da Fortinet, da Access Security (Top 20) e da Microsoft.</p>
           <p class="lib-dica"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-1.5a1.5 1.5 0 0 1 3 0V11m0-1a1.5 1.5 0 0 1 3 0v4.5c0 3.6-2.4 6.5-6 6.5h-.6c-2 0-3.4-.9-4.6-2.6L4.2 14.6a1.6 1.6 0 0 1 2.5-2L9 15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Clique em qualquer golpe para ver um exemplo de verdade, com a turma explicando o que aconteceu.</p>
         </div>
         <input id="lib-search" class="input" style="max-width:280px" placeholder="Buscar: BEC, QR Code, SMS…" />
@@ -460,15 +460,15 @@
   <!-- Privacidade -->
   <div class="modal-bg hidden" id="privacy-modal">
     <div class="panel modal">
-      <div class="panel-head"><h3><i data-lucide="lock" class="i"></i> Como a ISCA trata seus dados</h3><button class="btn ghost sm" data-close>&times;</button></div>
+      <div class="panel-head"><h3><i data-lucide="lock" class="i"></i> Como o ISCA trata seus dados</h3><button class="btn ghost sm" data-close>&times;</button></div>
       <ul>
-        <li><b>Nada é enviado.</b> Texto, prints e arquivos .eml são processados só no seu navegador. Não existe servidor da ISCA.</li>
+        <li><b>Nada é enviado.</b> Texto, prints e arquivos .eml são processados só no seu navegador. Não existe servidor do ISCA.</li>
         <li><b>Nada é salvo.</b> Sem cookies, sem localStorage, sem banco de dados. O histórico vive na memória da aba e some ao fechar.</li>
         <li><b>Política de segurança (CSP)</b> no arquivo impede a página de enviar dados para qualquer site. Todas as bibliotecas, fontes e o modelo de OCR estão <i>dentro</i> do ISCA: a página não fala com nenhum site externo, só com o Ollama no seu próprio PC (opcional).</li>
         <li><b>App instalável:</b> para abrir sem internet, o navegador guarda só os arquivos do próprio ISCA (código e modelo de OCR). E-mails, prints e resultados nunca são guardados.</li>
         <li><b>OCR local:</b> o Tesseract roda em WebAssembly com o modelo “best” de português e inglês, que vem junto com o ISCA. A imagem nunca sai daqui.</li>
         <li><b>Treino pessoal:</b> o que você marca como “era golpe / era legítimo” fica só na memória da aba. Para guardar, você mesmo exporta um arquivo (com e-mails, telefones e números mascarados).</li>
-        <li><b>Links desarmados:</b> nenhum link do e-mail é clicável dentro da ISCA.</li>
+        <li><b>Links desarmados:</b> nenhum link do e-mail é clicável dentro do ISCA.</li>
         <li><b>PDF</b> é gerado no seu PC e baixado direto para a sua pasta de Downloads.</li>
       </ul>
     </div>

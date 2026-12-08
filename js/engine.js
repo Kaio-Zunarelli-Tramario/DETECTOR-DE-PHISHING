@@ -790,6 +790,21 @@
     const linksClean = urls.every(u => u.official || (u.rank && !u.flags.some(fl => fl.sev === "critical" || fl.sev === "high")));
     const trusted = officialSender && linksClean && !has("auth_fail") && !has("reply_to") && !has("anchor_mismatch");
     const reputableSender = !!(senderReg && topRank(senderReg) && !provider.free && !senderLook);
+    // Golpe do adiantamento ("419", herança, doação, prêmio milionário): promete uma fortuna (milhões)
+    // a um desconhecido. O valor sozinho não basta (notícia, orçamento); precisa vir com a promessa de
+    // que o dinheiro vai para você. Se ainda pede dados, contato ou taxa, é crítico.
+    {
+      const VALOR_ALTO = /(?:r\$|us\$|u\$s|usd|eur|€|£|\$)\s?\d{1,3}(?:[.,]\d{3}){2,}(?:,\d{2})?|\d+(?:[.,]\d+)?\s?(?:milhoes|milhao|bilhoes|bilhao|million|millions|billion|billions)\b|\d{1,3}(?:[.,]\d{3}){2,}(?:,\d{2})?\s?(?:de\s)?(?:dolares|euros|reais|libras|usd|eur|dollars|euros|pounds)\b/g;
+      const SORTE = /\b(herancas?|herdeiros?|next of kin|parente proximo|falecid[oa]|deceased|viuva|widow|doar|doacao|donation|donate|compensacao|indenizacao|fundos? (?:de|nao reclamad)|unclaimed|nao reclamad[oa]|loteria|lottery|sortead[oa]|voce ganhou|you (?:have )?won|beneficiari[oa]|beneficiary|dividir (?:o valor|com voce|a quantia)|partilhar|share (?:the|this)|\d{1,2} ?% (?:do|da|of the|of)|business proposal|proposta de negocio|parceria confidencial|diplomat\w*|caixa diplomatica|consignment|cancer terminal|terminal cancer|transferir (?:o valor|a quantia|para (?:sua|a sua) conta)|transfer (?:the|of) (?:funds|sum|\$))\b/;
+      const PEDE = /\b(dados bancarios|numero da conta|conta bancaria|bank details|account number|telefone|phone number|whatsapp|responda|reply|entre em contato|contact (?:me|our)|taxa|fee|pague|pagar|envie (?:seu|sua|seus)|send (?:me )?your|nome completo|full name|passaporte|passport)\b/;
+      const valores = []; let mv; VALOR_ALTO.lastIndex = 0;
+      while ((mv = VALOR_ALTO.exec(f))) { valores.push(content.slice(mv.index, mv.index + mv[0].length)); ranges.push({ start: mv.index, end: mv.index + mv[0].length, sev: "high" }); }
+      if (valores.length && SORTE.test(f)) {
+        const pede = PEDE.test(f);
+        addSignal({ id: "advance_fee", label: pede ? "Promete uma fortuna (milhões) e pede seus dados, contato ou uma taxa — golpe do adiantamento" : "Promete uma fortuna (milhões) a um desconhecido — golpe do adiantamento (herança, doação, prêmio)",
+          pts: pede ? 32 : 24, sev: pede ? "critical" : "high", types: ["social_engineering", "deceptive"], ms: 2, matches: [...new Set(valores)].slice(0, 3) });
+      }
+    }
     if (has("urgency") && (has("threat") || has("prize")) && (has("cta") || has("credentials") || has("personal_data"))) {
       addSignal({ id: "triple", label: "Combinação clássica: urgência + ameaça/recompensa + pedido de ação", pts: 10, sev: "high", types: ["social_engineering"], matches: [] });
     }

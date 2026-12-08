@@ -523,6 +523,16 @@
     L("Your package has been delivered. Thank you for shopping with us", "Delivered (EN, legítimo)"),
     L("Your password was changed. If you did this, you can ignore this email", "Password changed (EN, legítimo)"),
     L("Meeting reminder: project sync tomorrow at 10am", "Meeting reminder (EN, legítimo)"),
-    L("Your invoice for this month is available in the billing section of your account", "Invoice available (EN, legítimo)")
+    L("Your invoice for this month is available in the billing section of your account", "Invoice available (EN, legítimo)"),
+    // ---- Golpe do adiantamento (herança, doação, prêmio milionário — o antigo "419"), 07/12/2026
+    P("Sou advogado de um cliente estrangeiro falecido sem herdeiros que deixou 18 milhões de dólares no banco. Proponho que você se apresente como parente próximo e dividimos o valor. Envie seus dados para começarmos", "Golpe do adiantamento — herança de cliente falecido", "social_engineering"),
+    P("Viúva de um empresário, com doença grave, desejo doar 6 milhões de euros para obras de caridade por meio de uma pessoa de confiança. Responda para receber os detalhes", "Golpe do adiantamento — doação de viúva doente", "social_engineering"),
+    P("Fundo de compensação para vítimas de golpes aprovou o pagamento de 1.200.000 dólares em seu nome. Para liberar, pague a taxa de processamento", "Golpe do adiantamento — fundo de compensação com taxa", "social_engineering"),
+    P("I am a diplomat holding a consignment box with 10 million dollars for you. Send your full name, address and phone number to release it", "Golpe do adiantamento — caixa diplomática (EN)", "social_engineering"),
+    P("Proposta de negócio confidencial: preciso transferir 35 milhões de dólares de uma conta inativa e você receberá 30% do total", "Golpe do adiantamento — transferência de conta inativa", "social_engineering"),
+    P("Seu endereço de e-mail ganhou 2.500.000 euros na loteria internacional. Entre em contato com o agente de pagamentos e pague a taxa de envio", "Golpe do adiantamento — loteria internacional", "social_engineering"),
+    L("O conselho aprovou investimento de 2 bilhões de reais na ampliação da fábrica nos próximos cinco anos", "Notícia de investimento (legítimo)"),
+    L("O contrato de R$ 3,2 milhões foi assinado e o cronograma da obra começa em fevereiro", "Contrato de obra (legítimo)"),
+    L("A arrecadação do município chegou a 450 milhões no ano, segundo o relatório publicado hoje", "Relatório público (legítimo)")
   );
 })();
