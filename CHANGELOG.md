@@ -1,5 +1,20 @@
 # Mudanças do ISCA
 
+## 08/12/2026 — Remetente verificado e marketing comum ficam mais baixos (extensão 1.1.6)
+
+- **Selo azul do Gmail (remetente verificado) baixa a porcentagem.** Quando o Gmail mostra que o dono do domínio do remetente foi confirmado, a extensão:
+  - multiplica o risco por 0,45 se não há nenhum sinal crítico (ou por 0,75 se há);
+  - mostra "Remetente verificado pelo Gmail (selo azul)" nos motivos de confiança.
+  - O selo só conta se estiver no cabeçalho do e-mail. Selo colado no corpo ou "verificado" escrito no nome não vale. Também não vale para domínio parecido com marca ou e-mail gratuito (gmail, outlook…).
+  - Só existe na extensão: o site não vê o selo.
+- **Link longo no próprio domínio de quem envia** (`email.loja.com.br` para `@loja.com.br`, rastreamento de campanha) não pesa mais.
+- **"Clique no botão" como único sinal:** se todos os links são do próprio remetente (ou rodapé de redes e lojas de apps) e a IA também acha o texto normal (abaixo de 35%), o resultado fica em Baixo.
+  - Um golpe que linka para o próprio domínio falso não escapa: a IA dá mais de 90% para ele.
+- **Resultado:**
+  - Um e-mail real de marketing que dava 30% agora dá 18% (8% com selo).
+  - Nenhum golpe de nenhum conjunto caiu abaixo de 25%.
+  - Teste: 100% (137 casos). Difíceis: 100%. Cego 1: 96,7%. Cego 2: 98,7%.
+
 ## 08/12/2026 — Marca parceira não é imitação (extensão 1.1.5)
 
 O e-mail real da Uber continuava em 62% na extensão. A versão parafraseada usada no teste anterior não tinha o trecho que causava o problema: "ganhe pontos Livelo com o Uber One… conta Livelo vinculada". O motor lia isso como "fala em nome da Livelo, mas o remetente é `uber.com`". Esse sinal é crítico e põe um piso de 62%, exatamente o número que aparecia.

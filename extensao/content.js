@@ -32,8 +32,24 @@
     const from = msg.querySelector("span.gD[email]") || lastVisible("span.gD[email]");
     return {
       sender: from ? `${from.getAttribute("name") || from.textContent.trim()} <${from.getAttribute("email")}>` : "",
-      subject: subject.textContent.trim(), bodyEl: body
+      subject: subject.textContent.trim(), bodyEl: body, verified: gmailVerificado(msg, body, from)
     };
+  }
+
+  // Selo azul do Gmail ("O remetente deste e-mail confirmou que é o proprietário do domínio…").
+  // Só vale o selo do CABEÇALHO, desenhado pelo Gmail: nada dentro do corpo (que o golpista escreve)
+  // nem o nome de exibição (que o golpista escolhe) conta.
+  const SELO = /(confirmou que (?:e|é) o propriet[aá]rio do dom[ií]nio|remetente verificado|verified sender|verified that they own|owns the domain|verified the domain)/i;
+  function gmailVerificado(msg, body, from) {
+    if (!msg || msg === document) return false;
+    for (const el of msg.querySelectorAll("img, svg, [role='img'], [aria-label], [data-tooltip], [alt]")) {
+      if (body.contains(el) || (from && (from === el || from.contains(el)))) continue;
+      const attrs = [el.getAttribute("aria-label"), el.getAttribute("data-tooltip"), el.getAttribute("alt"), el.getAttribute("title")].filter(Boolean).join(" ");
+      if (SELO.test(attrs)) return true;
+      const src = el.getAttribute("src") || "";
+      if (el.tagName === "IMG" && /gstatic\.com\/.*verified/i.test(src)) return true;
+    }
+    return false;
   }
 
   function readOutlook() {
@@ -63,7 +79,7 @@
     // Links reais (que podem estar escondidos atrás de botões) também entram na análise
     const hrefs = [...new Set(anchors.map(a => a.href))].filter(h => !bodyText.includes(h)).slice(0, 30);
     return {
-      sender: d.sender, subject: d.subject,
+      sender: d.sender, subject: d.subject, senderVerified: !!d.verified,
       body: bodyText + (hrefs.length ? "\n\n[Links do e-mail: " + hrefs.join(" ") + "]" : ""),
       anchors, platformChoice: isGmail ? "gmail" : "outlook", source: "extensão (" + (isGmail ? "Gmail" : "Outlook") + ")"
     };
@@ -224,7 +240,8 @@
     clearTimeout(t);
     t = setTimeout(() => {
       const d = isGmail ? readGmail() : readOutlook();
-      const key = d ? d.subject + "|" + d.sender + "|" + (d.bodyEl.innerText || "").length : "";
+      // O selo azul pode aparecer depois do cabeçalho: entra na chave para reanalisar quando surgir
+      const key = d ? d.subject + "|" + d.sender + "|" + (d.bodyEl.innerText || "").length + "|" + !!d.verified : "";
       if (key === lastKey) return;
       lastKey = key;
       if (!d) { $("fab-p").classList.add("hidden"); $("fab-t").textContent = "Analisar e-mail"; $("panel").classList.add("hidden"); return; }

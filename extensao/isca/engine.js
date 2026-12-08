@@ -681,6 +681,10 @@
     if (H < 12 && crit === 0) raw = Math.min(raw, P.tetoFraco);
     // Aviso de segurança que manda não usar links, sem botão, sem telefone e sem imitar marca: no máximo Médio
     if (F.conselho && crit === 0) raw = Math.min(raw, P.tetoFraco);
+    // ...e a IA também acha o texto normal: fica em Baixo (golpe que linka para o próprio domínio costuma ter IA alta)
+    if (F.soCtaDaCasa && crit === 0 && (!F.useML || F.ml < 0.35)) raw = Math.min(raw, P.tetoZero);
+    // Remetente verificado pelo Gmail: sempre uma % menor (menos da metade sem sinal crítico; 25% a menos com sinal crítico)
+    if (F.verificado) raw *= crit === 0 ? 0.45 : 0.75;
     return { raw, pH, sim, H, percent: Math.max(1, Math.min(99, Math.round(raw * 100))) };
   }
 
@@ -829,7 +833,7 @@
     const urlFlagAgg = {};
     urls.forEach(u => u.flags.forEach(fl => {
       // Link de "definir senha"/"minha conta" no mesmo domínio de quem enviou é o normal de e-mail transacional
-      if (fl.label === "Termos de login/validação na URL" && mesmaOrg(u.host)) return;
+      if ((fl.label === "Termos de login/validação na URL" || fl.label === "URL muito longa (pode esconder o destino)") && mesmaOrg(u.host)) return;
       const key = fl.label.startsWith("Domínio imitando") ? "url_lookalike" : "url_" + fl.label;
       if (!urlFlagAgg[key]) urlFlagAgg[key] = { id: key, label: key === "url_lookalike" ? "Link com domínio imitando marca conhecida" : "Link: " + fl.label, pts: fl.pts, sev: fl.sev, types: [fl.type], ms: 1, matches: [] };
       urlFlagAgg[key].matches.push(u.host || u.url);
@@ -988,11 +992,16 @@
     const topSim = ai.phish[0] ? ai.phish[0].similarity : 0;
     const crit = signals.filter(s => s.sev === "critical").length;
     const trustKind = trusted ? "official" : (reputableSender && linksClean && !has("auth_fail") && !has("reply_to")) ? "reputable" : null;
-    const feat = { sig: signals.map(s => [grupoSinal(s.id), s.pts, s.sev]), conselho, ml: ai.ml, topSim, legitSim: ai.legitSim, useML, trustKind };
+    // Marketing comum: o único pedido é "clique no botão" e todos os links são do próprio remetente
+    const soCtaDaCasa = !!(urls.length && urls.every(u => mesmaOrg(u.host) || ehDe(u, REDES_E_LOJAS)) && signals.length && signals.every(s => ["cta", "format", "seasonal"].includes(s.id)));
+    // Selo azul do Gmail (BIMI): o dono do domínio do remetente foi confirmado. Só a extensão no Gmail informa isso.
+    const verificado = !!(input.senderVerified && senderDomain && !senderLook && !provider.free);
+    const feat = { sig: signals.map(s => [grupoSinal(s.id), s.pts, s.sev]), conselho, soCtaDaCasa, verificado, ml: ai.ml, topSim, legitSim: ai.legitSim, useML, trustKind };
     const sc = scoreFeat(feat, PESOS);
     const pH = sc.pH, simScore = sc.sim;
     // Evidência a favor: remetente do domínio oficial da própria marca e links só para sites oficiais/estabelecidos
     const trust = [];
+    if (verificado) trust.push(`Remetente verificado pelo Gmail (selo azul): o dono de ${senderDomain} foi confirmado`);
     if (trustKind === "official" && crit === 0) trust.push(officialBrand ? `Remetente do domínio oficial de ${officialBrand.name} (${senderReg})` : `Remetente de domínio oficial (${senderReg})`);
     else if (trustKind === "reputable" && crit === 0) trust.push(`Domínio do remetente é muito acessado e estabelecido (${senderReg}, top ${topRank(senderReg).toLocaleString("pt-BR")} do ranking Tranco)`);
     if (trust.length && headersRaw && headerInfo.auth && /pass/.test(headerInfo.auth.dmarc || "")) trust.push("DMARC=pass: o domínio do remetente foi autenticado");
