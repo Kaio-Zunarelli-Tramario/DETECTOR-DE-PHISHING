@@ -1,5 +1,10 @@
 # Mudanças do ISCA
 
+## 08/12/2026 — Passo a passo da extensão mais claro
+
+- No passo 2, ficou claro que o endereço (`edge://extensions` etc.) vai na **barra de endereço** do navegador, e não na busca de um site. Colado na busca da loja de complementos do Edge, ele só pesquisa o texto.
+- Ganhou também o caminho pelo menu, certo para cada navegador. No Edge é ⋯ → Extensões → Gerenciar extensões; no Chrome, ⋮ → Extensões → Gerenciar extensões; no Brave, ☰ → Extensões.
+
 ## 08/12/2026 — Extensão direto pelas Configurações
 
 - **Configurações → "Extensão para Gmail e Outlook" → Baixar e instalar:** baixa `isca-extensao.zip` do próprio site e abre um passo a passo de 4 passos. O endereço da página de extensões já vem certo para o navegador (`chrome://`, `edge://` ou `brave://extensions`) e há um botão para copiá-lo, porque sites não podem abrir esse endereço por link.

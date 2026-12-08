@@ -699,3 +699,4 @@ details.tecnico[open] > summary { margin-bottom: 16px; }
 .ext-copiar code { padding: 6px 10px; }
 .ext-pronto { display: flex; gap: 8px; align-items: flex-start; margin: 16px 0 0; font-size: 13.5px; line-height: 1.5; color: var(--muted); }
 .ext-pronto .i { width: 18px; height: 18px; flex: none; color: #3ddc97; margin-top: 2px; }
+.ext-menu { display: block; margin-top: 6px; font-size: 13px; color: var(--muted); }

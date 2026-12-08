@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="vendor/fonts.css" />
   <link rel="stylesheet" href="assets/styles.css" />
   <link rel="stylesheet" href="assets/oceano.css" />
-  <link rel="stylesheet" href="assets/personagens.css?v=54" />
+  <link rel="stylesheet" href="assets/personagens.css?v=55" />
   <link rel="stylesheet" href="assets/intro.css?v=7" />
   <script src="vendor/lucide.min.js"></script>
   <script src="vendor/tesseract/tesseract.min.js"></script>
@@ -480,8 +480,9 @@
       <p class="ext-aviso" id="ext-aviso">Por segurança, o navegador não deixa nenhum site instalar extensões sozinho. São 4 passos, uma vez só:</p>
       <ol class="ext-passos" id="ext-passos">
         <li><b>Descompacte</b> o arquivo <code>isca-extensao.zip</code> que acabou de baixar (botão direito → <i>Extrair tudo</i>). <a href="extensao/isca-extensao.zip" download="isca-extensao.zip" id="ext-link">Baixar de novo</a></li>
-        <li><b>Abra a página de extensões:</b> copie o endereço e cole na barra do navegador (sites não podem abrir esse endereço por link).
-          <span class="ext-copiar"><code id="ext-url">chrome://extensions</code><button class="btn ghost sm" id="ext-copiar" type="button"><i data-lucide="copy" class="i"></i>Copiar</button></span></li>
+        <li><b>Abra a página de extensões:</b> copie o endereço e cole na <b>barra de endereço</b>, lá no topo do navegador, onde aparece o endereço do site. Não cole na busca de um site (como a loja de complementos), porque lá ele só pesquisa o texto.
+          <span class="ext-copiar"><code id="ext-url">chrome://extensions</code><button class="btn ghost sm" id="ext-copiar" type="button"><i data-lucide="copy" class="i"></i>Copiar</button></span>
+          <span class="ext-menu">Ou pelo menu: <span id="ext-menu-caminho">⋮ → Extensões → Gerenciar extensões</span>.</span></li>
         <li><b>Ligue o Modo do desenvolvedor</b>, no canto superior direito da página.</li>
         <li>Clique em <b>Carregar sem compactação</b> e escolha a pasta que você descompactou.</li>
       </ol>
