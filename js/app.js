@@ -48,6 +48,25 @@
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
   });
   $("btn-privacy").addEventListener("click", () => $("privacy-modal").classList.remove("hidden"));
+  // Extensão: baixa o .zip do próprio site e abre o passo a passo certo para o navegador da pessoa
+  {
+    const ua = navigator.userAgent, celular = /Android|iPhone|iPad|Mobile/i.test(ua) || matchMedia("(hover: none) and (pointer: coarse)").matches;
+    const nav = ua.includes("Edg/") ? "edge" : navigator.brave ? "brave" : ua.includes("Firefox/") ? "firefox" : "chrome";
+    $("ext-url").textContent = nav === "edge" ? "edge://extensions" : nav === "brave" ? "brave://extensions" : "chrome://extensions";
+    if (celular || nav === "firefox") {
+      $("ext-aviso").textContent = celular
+        ? "A extensão funciona só no navegador do computador (Chrome, Edge ou Brave): o navegador do celular não aceita extensões. Abra o ISCA no computador para instalar."
+        : "A extensão funciona no Chrome, no Edge e no Brave. O Firefox ainda não é aceito.";
+      $("ext-passos").classList.add("hidden"); document.querySelector("#ext-modal .ext-pronto").classList.add("hidden");
+    }
+    const abrir = () => { $("settings-menu").classList.add("hidden"); $("ext-modal").classList.remove("hidden"); };
+    $("ext-baixar").addEventListener("click", () => { if (!celular && nav !== "firefox") $("ext-link").click(); abrir(); });
+    $("ext-copiar").addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText($("ext-url").textContent); toast("Endereço copiado: cole na barra do navegador"); }
+      catch { toast("Não deu para copiar: digite " + $("ext-url").textContent); }
+    });
+    $("ext-modal").addEventListener("click", e => { if (e.target.id === "ext-modal" || e.target.closest("[data-close]")) $("ext-modal").classList.add("hidden"); });
+  }
   $("privacy-modal").addEventListener("click", e => { if (e.target.id === "privacy-modal" || e.target.closest("[data-close]")) $("privacy-modal").classList.add("hidden"); });
 
   let toastT;

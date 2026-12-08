@@ -5,6 +5,11 @@ Usa o mesmo motor do site e roda **só no seu computador**: a extensão não ped
 nenhuma requisição de rede e não guarda nada.
 
 ## Instalar (Chrome, Edge, Brave)
+**Pelo site (mais fácil):** abra o ISCA, clique na engrenagem (Configurações) → **Baixar e instalar**. O site baixa
+`isca-extensao.zip` e mostra os passos, com o endereço certo para o seu navegador e um botão para copiá-lo.
+Por segurança, nenhum navegador deixa um site instalar extensões sozinho; por isso os passos abaixo são manuais.
+
+**Pelo GitHub:**
 1. Baixe o projeto: no GitHub, botão **Code → Download ZIP**, e descompacte.
 2. Abra `chrome://extensions` (no Edge: `edge://extensions`).
 3. Ligue o **Modo do desenvolvedor** (canto superior direito).
@@ -18,5 +23,6 @@ nenhuma requisição de rede e não guarda nada.
 - A extensão desembrulha os links reescritos pelo Gmail (`google.com/url?q=`) e pelo Outlook (SafeLinks), então mostra para onde o link vai de verdade.
 
 ## Atualizar
-Depois de baixar uma versão nova do projeto, rode `python tools/montar-extensao.py` (copia o motor atualizado para `extensao/isca/`)
-e clique em **Recarregar** na página de extensões.
+Baixe o .zip de novo pelo site (ou rode `python tools/montar-extensao.py`, que copia o motor atualizado para `extensao/isca/`
+e refaz o .zip), troque a pasta e clique em **Recarregar** na página de extensões. A verificação automática do GitHub falha se o
+.zip publicado ficar diferente da extensão.

@@ -1,16 +1,26 @@
-# Copia o motor do site para a extensão (extensao/isca/) e gera o .zip para instalar.
+# Copia o motor do site para a extensão (extensao/isca/) e gera o .zip que o site oferece para baixar
+# (Configurações → Extensão). O .zip é sempre igual para o mesmo conteúdo (ordem e data fixas), então
+# só muda no git quando a extensão muda de verdade.
 # Uso: python tools/montar-extensao.py
 import os, shutil, zipfile
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-dst = os.path.join(root, "extensao", "isca")
+ext = os.path.join(root, "extensao")
+dst = os.path.join(ext, "isca")
 os.makedirs(dst, exist_ok=True)
 for f in ["knowledge.js", "datasets.js", "corpus-br.js", "engine.js"]:
     shutil.copyfile(os.path.join(root, "js", f), os.path.join(dst, f))
-out = os.path.join(root, "extensao", "isca-extensao.zip")
+arquivos = []
+for base, _, files in os.walk(ext):
+    for f in files:
+        if f.endswith(".zip") or f == "LEIA-ME.md": continue
+        p = os.path.join(base, f)
+        arquivos.append((os.path.relpath(p, ext).replace(os.sep, "/"), p))
+arquivos.sort()
+out = os.path.join(ext, "isca-extensao.zip")
 with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
-    for base, _, files in os.walk(os.path.join(root, "extensao")):
-        for f in files:
-            p = os.path.join(base, f)
-            if f.endswith(".zip") or f == "LEIA-ME.md": continue
-            z.write(p, os.path.relpath(p, os.path.join(root, "extensao")))
-print("ok:", out)
+    for nome, p in arquivos:
+        info = zipfile.ZipInfo(nome, date_time=(2026, 1, 1, 0, 0, 0))
+        info.compress_type = zipfile.ZIP_DEFLATED
+        info.external_attr = 0o644 << 16
+        with open(p, "rb") as fh: z.writestr(info, fh.read())
+print("ok:", out, len(arquivos), "arquivos")

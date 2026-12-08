@@ -29,6 +29,8 @@ jobs:
           unzip -o -q tranco.zip
       - name: Gerar js/datasets.js
         run: python -I tools/gerar-listas.py "$RUNNER_TEMP/listas" js/datasets.js
+      - name: Atualizar a extensão com as listas novas
+        run: python -I tools/montar-extensao.py
       - name: Testar antes de publicar
         run: node tests/ci.js
       - name: Publicar se mudou (o site atualiza sozinho)
@@ -36,6 +38,6 @@ jobs:
           if git diff --quiet js/datasets.js; then echo "Sem mudanças."; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add js/datasets.js
+          git add js/datasets.js extensao/isca/datasets.js extensao/isca-extensao.zip
           git commit -m "Atualiza listas públicas (PSL, Tranco, Unicode) — $(date +%Y-%m)"
           git push

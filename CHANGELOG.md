@@ -1,5 +1,13 @@
 # Mudanças do ISCA
 
+## 08/12/2026 — Extensão direto pelas Configurações
+
+- **Configurações → "Extensão para Gmail e Outlook" → Baixar e instalar:** baixa `isca-extensao.zip` do próprio site e abre um passo a passo de 4 passos. O endereço da página de extensões já vem certo para o navegador (`chrome://`, `edge://` ou `brave://extensions`) e há um botão para copiá-lo, porque sites não podem abrir esse endereço por link.
+- Nenhum navegador deixa um site instalar extensão sozinho; isso só fica em um clique se a extensão for publicada na Chrome Web Store.
+- No celular e no Firefox, onde a extensão não funciona, o botão explica isso em vez de baixar.
+- O `.zip` agora é publicado junto com o site. `tools/montar-extensao.py` gera sempre o mesmo arquivo para o mesmo conteúdo, e a verificação automática falha se o .zip ficar diferente da extensão.
+- **Correção:** a atualização mensal das listas (PSL, Tranco, Unicode) não atualizava a cópia do motor dentro da extensão, então a própria verificação teria barrado a publicação. Agora ela remonta a extensão antes de testar.
+
 ## 08/12/2026 — Resultado mais enxuto: análise técnica recolhida
 
 - O resultado mostrava 10 seções de uma vez, o que pode assustar quem só quer saber o que fazer (sugestão da crítica do Gemini). Agora aparecem direto só o **veredito**, a reação do Tico, os **sinais encontrados (02)** e o **plano de ação (03)**.

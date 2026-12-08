@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="vendor/fonts.css" />
   <link rel="stylesheet" href="assets/styles.css" />
   <link rel="stylesheet" href="assets/oceano.css" />
-  <link rel="stylesheet" href="assets/personagens.css?v=53" />
+  <link rel="stylesheet" href="assets/personagens.css?v=54" />
   <link rel="stylesheet" href="assets/intro.css?v=7" />
   <script src="vendor/lucide.min.js"></script>
   <script src="vendor/tesseract/tesseract.min.js"></script>
@@ -82,6 +82,11 @@
                 <button class="btn ghost sm" id="fb-export" type="button" title="Baixar seus exemplos para usar de novo depois"><i data-lucide="download" class="i"></i>Exportar</button>
               </span>
               <input type="file" id="fb-file" accept=".json,application/json" class="hidden" />
+            </div>
+            <div class="item col-item" id="ext-item">
+              <span><i data-lucide="puzzle" class="i" style="width:15px;height:15px;vertical-align:-2px"></i> Extensão para Gmail e Outlook</span>
+              <span class="menu-help">Mostra a % do e-mail aberto direto no Gmail ou no Outlook, sem print. Funciona no Chrome, Edge e Brave do computador.</span>
+              <span class="row-btns"><button class="btn primary sm" id="ext-baixar" type="button"><i data-lucide="download" class="i"></i>Baixar e instalar</button></span>
             </div>
             <div class="item hidden" id="install-item"><button class="btn primary sm" id="btn-install" type="button" style="width:100%"><i data-lucide="monitor-down" class="i"></i>Instalar o ISCA como app</button></div>
           </div>
@@ -467,6 +472,22 @@
       <span id="ollama-wrap" class="hidden">LLM: <select id="ollama-model"></select></span>
     </div>
   </aside>
+
+  <!-- Extensão: o navegador não deixa um site instalar extensões, então o ISCA baixa o pacote e guia os passos -->
+  <div class="modal-bg hidden" id="ext-modal">
+    <div class="panel modal">
+      <div class="panel-head"><h3><i data-lucide="puzzle" class="i"></i> Instalar a extensão do ISCA</h3><button class="btn ghost sm" data-close>&times;</button></div>
+      <p class="ext-aviso" id="ext-aviso">Por segurança, o navegador não deixa nenhum site instalar extensões sozinho. São 4 passos, uma vez só:</p>
+      <ol class="ext-passos" id="ext-passos">
+        <li><b>Descompacte</b> o arquivo <code>isca-extensao.zip</code> que acabou de baixar (botão direito → <i>Extrair tudo</i>). <a href="extensao/isca-extensao.zip" download="isca-extensao.zip" id="ext-link">Baixar de novo</a></li>
+        <li><b>Abra a página de extensões:</b> copie o endereço e cole na barra do navegador (sites não podem abrir esse endereço por link).
+          <span class="ext-copiar"><code id="ext-url">chrome://extensions</code><button class="btn ghost sm" id="ext-copiar" type="button"><i data-lucide="copy" class="i"></i>Copiar</button></span></li>
+        <li><b>Ligue o Modo do desenvolvedor</b>, no canto superior direito da página.</li>
+        <li>Clique em <b>Carregar sem compactação</b> e escolha a pasta que você descompactou.</li>
+      </ol>
+      <p class="ext-pronto"><i data-lucide="check-circle-2" class="i"></i><span>Pronto: abra o Gmail ou o Outlook e o botão <b>ISCA</b> aparece no canto inferior direito. A extensão não pede nenhuma permissão, não acessa a internet e não guarda nada.</span></p>
+    </div>
+  </div>
 
   <!-- Privacidade -->
   <div class="modal-bg hidden" id="privacy-modal">
