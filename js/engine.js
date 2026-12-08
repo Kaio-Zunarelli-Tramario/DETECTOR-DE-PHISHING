@@ -251,6 +251,8 @@
   // vivo.gupy.io ou no-reply@gupy.com.br falando da Vivo não é imitação de marca.
   const PLATAFORMAS = new Set(["gupy.io", "gupy.com.br", "kenoby.com", "solides.jobs", "solides.com.br", "vagas.com.br", "catho.com.br", "infojobs.com.br", "recrutei.com.br", "pandape.com.br", "99jobs.com", "ciadetalentos.com.br", "myworkdayjobs.com", "workday.com", "greenhouse.io", "lever.co", "smartrecruiters.com", "successfactors.com", "webex.com", "netacad.com", "cisco.com", "sympla.com.br", "eventbrite.com", "hotmart.com", "alura.com.br", "udemy.com", "coursera.org"]);
   PLATAFORMAS.forEach(d => OFFICIAL.add(d));
+  // Túneis de desenvolvedor que expõem o computador do golpista na internet (vídeos: Zphisher/PyPhisher)
+  const TUNEIS = ["trycloudflare.com", "ngrok.io", "ngrok.app", "ngrok-free.app", "ngrok-free.dev", "loclx.io", "loca.lt", "localtunnel.me", "lhr.life", "localhost.run", "serveo.net", "serveousercontent.com", "pinggy.link", "pinggy.online", "pinggy.io", "devtunnels.ms", "tunnelmole.net", "bore.pub", "telebit.io", "localto.net", "playit.gg"];
   const EMBED_EXCLUDE = new Set(["inter", "uber", "meta", "live", "office", "apple", "google"]);
 
   function isOfficialFor(host, brand) {
@@ -450,18 +452,22 @@
     if (/login|signin|sign-in|verify|verifica|secure|seguranca|update|atualiza|account|conta|auth|confirm|valida|acesso|recadastr|desbloq|token|senha|password|wallet|boleto|fatura|pagamento|webscr/i.test(path + search) || /login|secure|verify|verifica|seguranca|conta|account|auth|update|atualiza/i.test(host.replace(reg, ""))) add("Termos de login/validação na URL", "med", 8, "credential_harvest");
     // Em site comum, página .htm/.html é normal; em armazenamento/hospedagem gratuita (storage.googleapis, r2.dev, ipfs…) é truque clássico
     if (K.RISKY_EXT.test(host && freeHosting(host, path) ? path.toLowerCase() : path.toLowerCase().replace(/\.(html?|shtml)\b/g, ""))) add("Link baixa arquivo de tipo perigoso", "critical", 22, "attachment");
-    if (host.split(".").length >= 5) add("Muitos subdomínios encadeados", "med", 8, "domain_spoofing");
+    // Endereços oficiais (detran.sp.gov.br, servicos.receita.fazenda.gov.br) têm muitos níveis por natureza
+    if (host.split(".").length >= 5 && !isKnownOfficial(host)) add("Muitos subdomínios encadeados", "med", 8, "domain_spoofing");
+    // Túnel aberto no computador do golpista pelos kits de phishing (Zphisher, PyPhisher…): some em horas
+    const tunel = host ? TUNEIS.find(t => host === t || host.endsWith("." + t)) : null;
+    if (tunel) add(`Link por túnel temporário (${tunel}) — usado por kits de phishing, sai do ar em horas`, "high", 18, "website_spoofing");
     if (raw.length > 120) add("URL muito longa (pode esconder o destino)", "low", 4, "open_redirect");
     if (!reg.startsWith("xn--") && /-{2,}|\d{4,}/.test(reg.split(".")[0]) || (reg.split(".")[0].match(/-/g) || []).length >= 2) add("Domínio com hífens/números em excesso", "med", 8, "domain_spoofing");
     if (protocol === "http:") add("Sem HTTPS (conexão não cifrada)", "low", 5, "https_phishing");
     if (fromQr) add("Link escondido em QR Code", "high", 14, "quishing");
     if (!host) add("Endereço inválido ou malformado", "med", 6, "website_spoofing");
     const fh = host ? freeHosting(host, path) : null;
-    if (fh && (!isKnownOfficial(host) || /forms|sites\.google|storage\.googleapis|firebasestorage/.test(fh))) add(`Página em hospedagem gratuita (${fh}) — qualquer pessoa cria um site assim`, "high", 12, "website_spoofing");
+    if (fh && !tunel && (!isKnownOfficial(host) || /forms|sites\.google|storage\.googleapis|firebasestorage/.test(fh))) add(`Página em hospedagem gratuita (${fh}) — qualquer pessoa cria um site assim`, "high", 12, "website_spoofing");
 
     const score = flags.reduce((s, f) => s + f.pts, 0);
     const rank = host ? topRank(reg) : 0;
-    return { url: raw, host, display: host ? unicodeHost(host) : "", reg, protocol, flags, score, defanged: defang(raw), nomeLink: nl, lookalike: lk, marks: domainMarks(host, lk), fromQr: !!fromQr, official: host ? isKnownOfficial(host) : false, rank, freeHosting: fh };
+    return { url: raw, host, display: host ? unicodeHost(host) : "", reg, protocol, flags, score, defanged: defang(raw), nomeLink: nl, tunel, lookalike: lk, marks: domainMarks(host, lk), fromQr: !!fromQr, official: host ? isKnownOfficial(host) : false, rank, freeHosting: fh };
   }
 
   // Nome de banco, marca ou órgão público DENTRO do endereço de um site que não é o oficial
@@ -603,6 +609,8 @@
     R("secrecy", "Pedido de sigilo ou indisponibilidade suspeita", /\b(nao comente|confidencial|sigilo|sigilos[ao]|em segredo|nao conte (?:a|para) ninguem|entre nos|estou em (?:uma )?reuniao|discret[oa]|nao posso (?:falar|atender) agora|keep this confidential|between us|i am in a meeting)\b/g, 14, "high", ["whaling", "bec"]),
     R("macro", "Pede para habilitar macros/conteúdo", /\b(habilit(?:e|ar) (?:o )?(?:conteudo|edicao|macros?)|ativ(?:e|ar) (?:o )?(?:conteudo|macros?)|enable (?:content|editing|macros))\b/g, 22, "critical", ["attachment"], 5),
     R("risky_file", "Menciona arquivo de tipo perigoso", /\b[\w-]+\.(exe|scr|iso|img|zip|rar|7z|html?|js|vbs|docm|xlsm|apk|msi|bat|lnk|hta|one)\b/g, 16, "high", ["attachment"]),
+    // "fatura.pdf.html": finge ser documento, mas abre página (ou programa)
+    R("double_ext", "Arquivo com dupla extensão: finge ser documento, mas é página ou programa", /\b[\w-]+\.(?:pdf|docx?|xlsx?|pptx?|jpe?g|png|txt|csv|rtf|odt)\s?\.(?:html?|shtml|svg|exe|scr|js|vbs|hta|lnk|iso|img|zip|rar|bat|cmd|msi|com|pif)\b/g, 24, "critical", ["attachment"]),
     R("attachment", "Menciona anexo", /\b(em anexo|anexad[ao]|arquivo anexo|segue (?:o )?(?:arquivo|anexo|documento)|attached|attachment)\b/g, 3, "low", ["attachment", "clone"]),
     R("install", "Pede para instalar programa ou dar acesso remoto", /\b(instal(?:e|ar) (?:o|um|nosso)|baixe o (?:app|aplicativo|programa)|anydesk|teamviewer|acesso remoto|modulo de seguranca|plugin de seguranca|aplicativo de seguranca|install the|download the)\b/g, 16, "high", ["popup", "attachment"], 5),
     R("qr", "Pede para escanear QR Code", /\b(qr ?code|codigo qr|escaneie|escanear o|aponte a camera|scan the qr)\b/g, 16, "high", ["quishing"]),
@@ -851,8 +859,27 @@
       }
     });
 
+    // 9b) O próprio Gmail/Outlook já avisou (aparece no print, no texto colado ou na leitura da extensão)
+    const fUi = f + "\n" + fold(input.uiText || "");
+    const avisoGrave = fUi.match(/\b(esta mensagem parece perigosa|essa mensagem parece perigosa|mensagem parece perigosa|this message seems dangerous|this message might be dangerous|mensagem pode ser perigosa)\b/);
+    const avisoMedio = avisoGrave ? null : fUi.match(/\b(tenha cuidado com esta mensagem|tenha cuidado com essa mensagem|be careful with this message|nao foi possivel verificar se (?:este|esse) e-?mail|nao foi possivel verificar o remetente|remetente nao (?:pode ser )?verificado|(?:este|esse) remetente nao (?:pode ser|foi) verificado|we can'?t verify that this email came from the sender|unverified sender|por que esta mensagem esta (?:no|na caixa de) spam|why is this message in spam|marcado como lixo eletronico|identificad[ao] como lixo eletronico|this sender failed our fraud detection checks)\b/);
+    if (avisoGrave || avisoMedio) {
+      addSignal({ id: "provider_warning", label: "O próprio provedor de e-mail (Gmail/Outlook) avisou que a mensagem é suspeita", pts: avisoGrave ? 24 : 16, sev: avisoGrave ? "critical" : "high", types: ["deceptive"], ms: 8, matches: [(avisoGrave || avisoMedio)[0]] });
+    }
+    // 9c) Alerta de login citando um IP de rede interna/reservado: nenhum banco mostraria esse número
+    if (has("account_alert") || has("credentials") || /\b(acesso|login|entrada|tentativa)\b[^\n]{0,80}\b(suspeit|nao reconhec|incomum|novo dispositivo)/.test(f)) {
+      const ipInt = content.match(/\b(?:10\.\d{1,3}|192\.168|172\.(?:1[6-9]|2\d|3[01])|127\.0|169\.254|203\.0\.113|198\.51\.100|192\.0\.2)\.\d{1,3}(?:\.\d{1,3})?\b/);
+      if (ipInt && ipInt[0].split(".").length === 4) addSignal({ id: "fake_ip", label: "O “IP do acesso” citado é de rede interna/reservado — o alerta é inventado", pts: 10, sev: "med", types: ["deceptive"], ms: 6, matches: [ipInt[0]] });
+    }
+    // 9d) Fala de empresa brasileira, mas o link termina em domínio de outro país (.ua, .ru, .cn…)
+    const brBrands = brandsMentioned.filter(b => b.domains.some(d => /\.br$/.test(d)));
+    if (brBrands.length) {
+      const fora = urls.filter(u => u.host && !u.official && /\.(ua|ru|cn|in|vn|ng|pk|id|ir|kz|by|bd|ke|gh|ph|th|tr|ro|pl|cz|hu|bg|md|ge|am|az|uz|kg|tj|lk|np|mm|kh|la|et|tz|ug|cm|ci|sn|ma|dz|tn|eg|iq|sy|ye|ve|bo|py|pe)$/.test(u.host));
+      if (fora.length) addSignal({ id: "foreign_cctld", label: `Fala de ${brBrands[0].name}, mas o link termina em domínio de outro país`, pts: 10, sev: "med", types: ["website_spoofing"], ms: 1, matches: fora.map(u => u.host).slice(0, 3) });
+    }
+
     // 10) Remetente confiável (domínio oficial + nada de link estranho + sem falha de autenticação)
-    const hostedLinks = urls.filter(u => u.freeHosting && !u.official);
+    const hostedLinks = urls.filter(u => (u.freeHosting || u.tunel) && !u.official);
     if (hostedLinks.length && (has("credentials") || has("cta") || has("collab") || /\b(arquivo|documento|pasta|holerite|login|entrar|acesse|acessar|confirmar|verificar)/.test(f))) {
       addSignal({ id: "hosted_login", label: "Leva a página em hospedagem gratuita pedindo acesso/login — empresas sérias não fazem isso", pts: 22, sev: "critical", types: ["credential_harvest", "website_spoofing"], ms: 1, matches: hostedLinks.map(u => u.host).slice(0, 3) });
     }
@@ -1016,6 +1043,11 @@
     if (has("callback")) now.push("Não ligue para o telefone do e-mail. Use o número do site oficial ou do verso do cartão.");
     if (has("macro") || has("risky_file") || types.has("attachment")) now.push("Não abra o anexo. Se abriu, NÃO habilite macros/conteúdo e rode o antivírus.");
     if (has("qr") || has("qr_found")) now.push("Não escaneie o QR Code. Se escanear, leia a URL na prévia da câmera e não faça login.");
+    if ((lv === "extreme" || lv === "high") && (r.urls || []).some(u => u.flags.length && !u.official)) {
+      now.push("Se já abriu o link: só abrir a página já mostra ao golpista seu IP, sua cidade aproximada, o sistema e o navegador. Não digite nada e feche a página.");
+      now.push("Se digitou a senha e depois caiu no site verdadeiro, isso NÃO quer dizer que deu certo: os kits de golpe fazem isso de propósito. Troque a senha agora e ative a verificação em duas etapas por aplicativo.");
+    }
+    if (has("provider_warning")) now.push("O Gmail/Outlook já desconfiou desta mensagem: confie no aviso, não abra links nem anexos.");
     if (has("mfa")) now.push("Nunca repasse nem aprove códigos que você não pediu — nenhum suporte legítimo pede isso.");
     if (has("sextortion")) now.push("Chantagem por e-mail costuma ser blefe em massa: não pague e não responda. Troque a senha citada, se houver.");
 

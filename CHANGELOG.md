@@ -1,5 +1,23 @@
 # Mudanças do ISCA
 
+## 08/12/2026 — 6 sinais novos aprendidos em vídeos sobre phishing
+
+13 vídeos do YouTube foram analisados (o 14º não tem transcrição). O resultado está em `BASE_CONHECIMENTO_ISCA.md`, e os 6 itens mais fáceis e de maior impacto do backlog entraram no motor:
+
+- **Túnel temporário (Grave):** os kits Zphisher e PyPhisher publicam a página falsa por túneis que saem do ar em horas. Além do `trycloudflare.com`, que já estava na lista, agora também contam `loclx.io`, `loca.lt`, `lhr.life`, `localhost.run`, `serveo.net`, `pinggy`, `devtunnels.ms` e outros. No e-mail, um link de túnel com pedido de acesso vira "página de login em hospedagem gratuita". No detector de links, o link fica em 50% ou mais, e em 65% se tiver palavra de login.
+- **Dupla extensão (Grave):** `fatura.pdf.html` e `nota.pdf.exe` fingem ser documento, mas abrem uma página ou um programa.
+- **Aviso do próprio Gmail/Outlook (Grave):**
+  - O sinal vale para texto que vem do print (OCR), de texto colado ou da extensão.
+  - "Esta mensagem parece perigosa" é crítico.
+  - Avisos mais brandos contam como alto: "Tenha cuidado com esta mensagem", "Não foi possível verificar se este e-mail…", "remetente não verificado" e "Por que esta mensagem está no spam".
+  - "Confira a pasta de spam" (um site pedindo para você procurar o código) **não** conta.
+- **IP de rede interna no alerta de login (Atenção):** o golpe do "acesso suspeito" às vezes cita IP 192.168.x.x, 10.x.x.x etc. Nenhum banco mostraria esse número. Só conta quando o e-mail é um alerta de acesso; um aviso da TI com o IP da impressora não dispara.
+- **Empresa brasileira + link de outro país (Atenção):** o e-mail fala do Mercado Pago, Itaú, Correios…, mas o link termina em `.ua`, `.ru`, `.cn` etc.
+- **Plano de ação:** quando há link perigoso, explica que só abrir o link já entrega IP, cidade, sistema e navegador. Também avisa que cair no site verdadeiro depois de digitar a senha **não** quer dizer que deu certo, porque os kits fazem isso de propósito.
+- **Correção:** endereços oficiais como `www.detran.sp.gov.br` não recebem mais "muitos subdomínios encadeados".
+- **Testes:** os casos de teste ganharam 4 golpes e 4 legítimos parecidos (IP da impressora, "confira o spam", `relatorio.final.pdf`, Detran oficial). Os casos de links ganharam 4 túneis e 2 endereços oficiais com muitos níveis.
+- **Precisão (≥ 50% = golpe):** teste 100% (117 casos, 0 alarmes falsos), difíceis 100%, cego 1 96,7%, cego 2 97,4%, links 82/82. Nada mudou nos conjuntos cegos.
+
 ## 08/12/2026 — Menos alarme falso em e-mail legítimo, detector de links mais forte e aba de links na extensão
 
 - **Três e-mails legítimos davam Alto ou Extremo.** Os erros eram de regra, não de peso:

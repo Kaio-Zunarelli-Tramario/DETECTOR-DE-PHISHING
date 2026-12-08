@@ -81,6 +81,8 @@
     if (u.flags.some(fl => /^Encurtador/.test(fl.label))) score = Math.max(score, 35); // destino escondido
     // Página de login/pagamento num site gratuito ou temporário (workers.dev, ngrok, netlify…): quase sempre golpe
     if (!oficialDeVerdade(u) && !proprio && u.freeHosting && hits.length) score = Math.max(score, 50);
+    // Túnel temporário (loclx.io, loca.lt, trycloudflare…): empresa séria não manda link assim para cliente
+    if (u.tunel) score = Math.max(score, hits.length ? 65 : 50);
     score = Math.max(0, Math.min(100, score));
     const level = score >= 75 ? LV.extreme : score >= 50 ? LV.high : score >= 25 ? LV.med : LV.low;
     return { raw, u, items, score, level };

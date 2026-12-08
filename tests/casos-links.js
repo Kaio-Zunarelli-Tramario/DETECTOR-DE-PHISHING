@@ -78,4 +78,10 @@ module.exports = [
   { y: 0, url: "https://servicos.receita.fazenda.gov.br/" },
   { y: 0, url: "https://cav.receita.fazenda.gov.br/autenticacao/login" },
   { y: 0, url: "https://meu.inss.gov.br/" },
+  { y: 1, url: "https://conta-segura.loclx.io/login" },
+  { y: 1, url: "https://abc123.loca.lt/banco" },
+  { y: 1, url: "https://a1b2c3d4e5.lhr.life/" },
+  { y: 1, url: "https://perfil-verificacao.trycloudflare.com/" },
+  { y: 0, url: "https://www.detran.sp.gov.br/servicos/agendamento" },
+  { y: 0, url: "https://servicos.receita.fazenda.gov.br/servicos/cpf/consultasituacao" },
 ];

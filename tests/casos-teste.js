@@ -118,4 +118,13 @@ module.exports = [
   // os mesmos temas, mas golpe
   { y: 1, sender: "Vivo Carreiras <vagas.vivo@gmail.com>", subject: "Você foi aprovado no estágio Vivo", body: "Parabéns, você foi aprovado! Para garantir a vaga, pague a taxa de cadastro de R$ 89 via Pix e envie seus documentos e foto do CPF hoje mesmo." },
   { y: 1, sender: "Escola de Idiomas <cobranca@idiomas-negociacao.top>", subject: "Último aviso: seu nome será negativado", body: "Seu contrato possui débitos em aberto. Pague hoje via Pix com desconto ou seu nome será incluído no SPC e Serasa em 24 horas. Clique aqui: https://bit.ly/acordo-idiomas" },
+  // sinais aprendidos nos vídeos (08/12/2026): túnel, dupla extensão, aviso do provedor, IP interno, domínio de outro país
+  { y: 1, sender: "Instagram <seguranca@insta-alerta.com>", subject: "Alguém entrou na sua conta", body: "Detectamos um novo login. Se não foi você, proteja sua conta agora: https://insta-protecao.loclx.io/login" },
+  { y: 1, sender: "Financeiro <cobranca@fornecedor-online.com>", subject: "Fatura em aberto", body: "Segue a fatura do mês. Abra o anexo para ver o valor e pagar ainda hoje.\n\n[Anexos: fatura_0425.pdf.html]" },
+  { y: 1, sender: "Banco <aviso@atendimento-cliente.com>", subject: "Pendência na sua conta", body: "Tenha cuidado com esta mensagem. Ela é semelhante a mensagens usadas para roubar informações pessoais.\nSua conta tem uma pendência. Regularize pelo link abaixo." },
+  { y: 1, sender: "Mercado Pago <alerta@mp-seguranca.com>", subject: "Acesso suspeito à conta", body: "Tentativa de acesso suspeito. Dispositivo: Windows 10. IP: 192.168.0.1. Se não reconhece, verifique agora: https://verificar-conta.in.ua/acesso" },
+  { y: 0, sender: "TI <ti@empresa.com.br>", subject: "Manutenção da impressora", body: "Pessoal, a impressora do 2º andar mudou de endereço para 10.0.0.45. Quem imprime pela rede precisa adicionar de novo." },
+  { y: 0, sender: "Loja <pedidos@lojaexemplo.com.br>", subject: "Confirme seu e-mail", body: "Enviamos o código de confirmação. Se não encontrar, confira também a pasta de spam ou lixo eletrônico." },
+  { y: 0, sender: "Ana <ana@empresa.com.br>", subject: "Relatório", body: "Segue o relatório.final.pdf e a planilha custos.v2.xlsx com os números do trimestre." },
+  { y: 0, sender: "Detran-SP <naoresponda@detran.sp.gov.br>", subject: "Agendamento confirmado", body: "Seu atendimento foi agendado. Consulte os detalhes em https://www.detran.sp.gov.br/servicos" },
 ];
