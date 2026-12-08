@@ -247,6 +247,10 @@
   const OFFICIAL = new Set();
   K.BRANDS.forEach(b => b.domains.forEach(d => OFFICIAL.add(d)));
   ["googleapis.com", "googleusercontent.com", "gstatic.com", "youtube.com", "amazonses.com", "mlstatic.com", "office.net", "azure.com", "windows.net", "msn.com", "hotmail.com", "yahoo.com", "yahoo.com.br", "icloud.com"].forEach(d => OFFICIAL.add(d));
+  // Plataformas que enviam e hospedam páginas EM NOME de empresas (recrutamento, aulas, reuniões):
+  // vivo.gupy.io ou no-reply@gupy.com.br falando da Vivo não é imitação de marca.
+  const PLATAFORMAS = new Set(["gupy.io", "gupy.com.br", "kenoby.com", "solides.jobs", "solides.com.br", "vagas.com.br", "catho.com.br", "infojobs.com.br", "recrutei.com.br", "pandape.com.br", "99jobs.com", "ciadetalentos.com.br", "myworkdayjobs.com", "workday.com", "greenhouse.io", "lever.co", "smartrecruiters.com", "successfactors.com", "webex.com", "netacad.com", "cisco.com", "sympla.com.br", "eventbrite.com", "hotmart.com", "alura.com.br", "udemy.com", "coursera.org"]);
+  PLATAFORMAS.forEach(d => OFFICIAL.add(d));
   const EMBED_EXCLUDE = new Set(["inter", "uber", "meta", "live", "office", "apple", "google"]);
 
   function isOfficialFor(host, brand) {
@@ -278,7 +282,7 @@
       const sub0 = host.slice(0, Math.max(0, host.length - reg.length));
       for (const brand of K.BRANDS) for (const d of brand.domains) {
         const bl = d.split(".")[0];
-        if (bl.length >= 5 && !EMBED_EXCLUDE.has(bl) && new RegExp(`(^|[.-])${bl}([.-]|$)`).test(sub0) && !FREE_HOSTING.some(h => reg === h)) {
+        if (bl.length >= 5 && !EMBED_EXCLUDE.has(bl) && nomeAmbiguoOk(bl, host, sub0.replace(/.$/, "")) && new RegExp(`(^|[.-])${bl}([.-]|$)`).test(sub0) && !FREE_HOSTING.some(h => reg === h)) {
           return { brand, official: d, reason: `põe “${bl}” no subdomínio, mas o domínio real é ${reg}` };
         }
       }
@@ -297,12 +301,12 @@
           const parts = label.split("-").filter(x => x.length >= 4 && x !== label);
           const pHit = parts.find(x => x !== bl && (deHomoglyph(x) === bl || (bl.length >= 5 && levenshtein(x, bl) === 1)));
           if (pHit) return { brand, official: d, reason: `“${pHit}” em ${reg} imita “${bl}”` };
-          if (!EMBED_EXCLUDE.has(bl) && label.split("-").length > 1 && label.split("-").includes(bl)) return { brand, official: d, reason: `usa o nome “${bl}” num domínio que não é da marca (${reg})` };
-          if (bl.length >= 5 && !EMBED_EXCLUDE.has(bl) && label.includes(bl)) {
+          if (!EMBED_EXCLUDE.has(bl) && nomeAmbiguoOk(bl, host, label) && label.split("-").length > 1 && label.split("-").includes(bl)) return { brand, official: d, reason: `usa o nome “${bl}” num domínio que não é da marca (${reg})` };
+          if (bl.length >= 5 && !EMBED_EXCLUDE.has(bl) && nomeAmbiguoOk(bl, host, label) && label.includes(bl)) {
             return { brand, official: d, reason: `usa o nome “${bl}” dentro de outro domínio (${reg})` };
           }
         }
-        if (bl.length >= 4 && new RegExp(`(^|[.-])${bl}([.-]|$)`).test(sub)) {
+        if (bl.length >= 4 && nomeAmbiguoOk(bl, host, label) && new RegExp(`(^|[.-])${bl}([.-]|$)`).test(sub)) {
           return { brand, official: d, reason: `põe “${bl}” no subdomínio, mas o domínio real é ${reg}` };
         }
       }
@@ -438,11 +442,14 @@
     if (K.SUSPICIOUS_TLDS.some(t => host.endsWith(t))) add("Extensão de domínio comum em golpes", "high", 14, "website_spoofing");
     const lk = lookalike(host);
     if (lk) add(`Domínio imitando ${lk.brand.name}: ${lk.reason}`, "critical", 28, "domain_spoofing");
+    const nl = !lk && host ? nomeNoLink(host, path + search) : null;
+    if (nl) add(nl.onde === "endereço" ? `Usa o nome “${nl.chave}” (${nl.nome}) no endereço, mas não é o site oficial (${nl.oficial})` : `Usa o nome “${nl.chave}” (${nl.nome}) num link de hospedagem gratuita, encurtador ou IP — o site oficial é ${nl.oficial}`, "critical", 24, "website_spoofing");
     if (/@/.test(raw.replace(/^https?:\/\//i, "").split("/")[0])) add("Caractere @ antes do domínio (ofuscação do destino)", "critical", 20, "website_spoofing");
     const redir = /[?&](url|u|redirect|redirect_uri|redir|next|target|dest|destination|goto|link|continue|returnurl|r)=(https?%3a|https?:|%2f%2f|\/\/)/i.test(search);
     if (redir) add("Redirecionamento escondido na URL (open redirect)", "high", 16, "open_redirect");
     if (/login|signin|sign-in|verify|verifica|secure|seguranca|update|atualiza|account|conta|auth|confirm|valida|acesso|recadastr|desbloq|token|senha|password|wallet|boleto|fatura|pagamento|webscr/i.test(path + search) || /login|secure|verify|verifica|seguranca|conta|account|auth|update|atualiza/i.test(host.replace(reg, ""))) add("Termos de login/validação na URL", "med", 8, "credential_harvest");
-    if (K.RISKY_EXT.test(path.toLowerCase())) add("Link baixa arquivo de tipo perigoso", "critical", 22, "attachment");
+    // Em site comum, página .htm/.html é normal; em armazenamento/hospedagem gratuita (storage.googleapis, r2.dev, ipfs…) é truque clássico
+    if (K.RISKY_EXT.test(host && freeHosting(host, path) ? path.toLowerCase() : path.toLowerCase().replace(/\.(html?|shtml)\b/g, ""))) add("Link baixa arquivo de tipo perigoso", "critical", 22, "attachment");
     if (host.split(".").length >= 5) add("Muitos subdomínios encadeados", "med", 8, "domain_spoofing");
     if (raw.length > 120) add("URL muito longa (pode esconder o destino)", "low", 4, "open_redirect");
     if (!reg.startsWith("xn--") && /-{2,}|\d{4,}/.test(reg.split(".")[0]) || (reg.split(".")[0].match(/-/g) || []).length >= 2) add("Domínio com hífens/números em excesso", "med", 8, "domain_spoofing");
@@ -454,7 +461,71 @@
 
     const score = flags.reduce((s, f) => s + f.pts, 0);
     const rank = host ? topRank(reg) : 0;
-    return { url: raw, host, display: host ? unicodeHost(host) : "", reg, protocol, flags, score, defanged: defang(raw), lookalike: lk, marks: domainMarks(host, lk), fromQr: !!fromQr, official: host ? isKnownOfficial(host) : false, rank, freeHosting: fh };
+    return { url: raw, host, display: host ? unicodeHost(host) : "", reg, protocol, flags, score, defanged: defang(raw), nomeLink: nl, lookalike: lk, marks: domainMarks(host, lk), fromQr: !!fromQr, official: host ? isKnownOfficial(host) : false, rank, freeHosting: fh };
+  }
+
+  // Nome de banco, marca ou órgão público DENTRO do endereço de um site que não é o oficial
+  // (bancodobrasil.atualizacao.com, gov-br.app, meu-inss.netlify.app, caixatem2027…)
+  const NOMES_EM_LINK = [
+    ["Banco do Brasil", "bb.com.br", ["bancodobrasil", "bbdigital", "bbcliente"]], ["Caixa", "caixa.gov.br", ["caixa", "caixaeconomica", "fgts", "caixatem"]],
+    ["Itaú", "itau.com.br", ["itau", "itauunibanco", "personnalite"]], ["Bradesco", "bradesco.com.br", ["bradesco", "bradescard"]], ["Santander", "santander.com.br", ["santander"]],
+    ["Nubank", "nubank.com.br", ["nubank"]], ["Banco Inter", "inter.co", ["bancointer"]], ["C6 Bank", "c6bank.com.br", ["c6bank"]], ["PicPay", "picpay.com", ["picpay"]],
+    ["Sicredi/Sicoob", "sicredi.com.br", ["sicredi", "sicoob"]], ["Mercado Livre / Mercado Pago", "mercadolivre.com.br", ["mercadolivre", "mercadopago", "mercadolibre"]],
+    ["Correios", "correios.com.br", ["correios"]], ["Serasa", "serasa.com.br", ["serasa", "limpanome"]], ["Livelo", "livelo.com.br", ["livelo"]],
+    ["Microsoft", "microsoft.com", ["microsoft", "outlook", "office365", "hotmail", "onedrive", "sharepoint"]], ["Google", "google.com", ["google", "gmail"]],
+    ["Apple", "apple.com", ["apple", "icloud", "appleid"]], ["Netflix", "netflix.com", ["netflix"]], ["Amazon", "amazon.com.br", ["amazon"]], ["PayPal", "paypal.com", ["paypal"]],
+    ["WhatsApp/Instagram/Facebook", "facebook.com", ["whatsapp", "instagram", "facebook"]], ["LinkedIn", "linkedin.com", ["linkedin"]], ["DocuSign", "docusign.com", ["docusign"]],
+    ["Shopee", "shopee.com.br", ["shopee"]], ["Shein", "shein.com", ["shein"]], ["iFood", "ifood.com.br", ["ifood"]], ["Magalu", "magazineluiza.com.br", ["magalu", "magazineluiza"]],
+    ["Pedágio eletrônico", "semparar.com.br", ["semparar", "conectcar", "veloe"]], ["Banco Pan", "bancopan.com.br", ["bancopan"]], ["PagBank", "pagbank.com.br", ["pagbank", "pagseguro"]],
+    ["Binance", "binance.com", ["binance"]], ["Steam", "steampowered.com", ["steamcommunity", "steampowered"]], ["Smiles / LATAM Pass / Azul", "smiles.com.br", ["smiles", "latampass", "tudoazul"]],
+    ["órgão público (gov.br)", "gov.br", ["govbr", "receita", "receitafederal", "inss", "detran", "senatran", "denatran", "cnh", "cnhsocial", "irpf", "bolsafamilia", "cadunico", "conectesus", "dpvat", "pfiscal"]]
+  ];
+  const AFIXO_INI = /^(meu|minha|app|portal|site|novo|nova|area|acesso|online|oficial|cliente|clientes|atendimento|central|seguro|segura|digital|login|pix|cadastro|atualiza|atualizacao|beneficio|beneficios|web|my|get|go|suporte|servicos|conta|contas|consulta|saque|libera|liberacao)/;
+  const AFIXO_FIM = /(meu|minha|app|portal|site|online|oficial|br|brasil|cliente|clientes|atendimento|central|seguro|segura|digital|login|pix|cadastro|atualiza|atualizacao|beneficio|beneficios|tem|web|net|suporte|servicos|conta|contas|social|consulta|saque|\d+)$/;
+  function limpaAfixos(t) {
+    let prev;
+    do { prev = t; for (const re of [AFIXO_INI, AFIXO_FIM]) { const n = t.replace(re, ""); if (n.length >= 3) t = n; } } while (t !== prev);
+    return t;
+  }
+  // Palavras que também são comuns em português/inglês: só contam com uma "isca" junto
+  const NOME_AMBIGUO = new Set(["caixa", "receita", "cnh", "apple", "outlook", "smiles", "steam"]);
+  const ISCA_TOKEN = /^(gov|br|tem|fgts|saque|pix|login|conta|contas|acesso|atualiza|atualizacao|beneficio|beneficios|libera|liberacao|seguro|segura|cliente|clientes|app|online|oficial|suporte|digital|federal|cpf|regulariza|regularizar|consulta|desbloqueio|verifica|id|senha|banco)$/;
+  // "caixa", "outlook"… são também palavras comuns: só contam como marca se houver isca no endereço
+  function temIsca(host) {
+    const toks = host.split(".").slice(0, -1).join(".").split(/[.-]/).filter(Boolean);
+    return toks.some(t => ISCA_TOKEN.test(t)) || toks.some(t => limpaAfixos(t) !== t) || !!freeHosting(host, "") || K.SUSPICIOUS_TLDS.some(t => host.endsWith(t));
+  }
+  function nomeAmbiguoOk(bl, host, label) {
+    if (bl === "amazon" && /amazonas/.test(label)) return false;
+    return !NOME_AMBIGUO.has(bl) || temIsca(host);
+  }
+  function nomeNoLink(host, path) {
+    if (!host || PLATAFORMAS.has(registeredDomain(host))) return null;
+    const fh = freeHosting(host, path);
+    const encurtador = K.SHORTENERS.has(host) || K.SHORTENERS.has(registeredDomain(host));
+    if (isKnownOfficial(host) && !fh && !encurtador) return null;
+    if (!isKnownOfficial(host)) {
+      const semTld = host.split(".").slice(0, -1).join(".").replace(/\.(com|net|org|gov|edu|co)$/, "");
+      const toks = semTld.split(/[.-]/).filter(Boolean);
+      const cand = new Set();
+      toks.forEach((t, i) => { cand.add(t); cand.add(limpaAfixos(t)); if (toks[i + 1]) cand.add(t + toks[i + 1]); });
+      if (/(^|[.-])gov[.-]br([.-]|$)/.test(host) && !/\.gov\.br$/.test(host)) cand.add("govbr");
+      const comIsca = toks.some(t => ISCA_TOKEN.test(t)) || toks.some(t => limpaAfixos(t) !== t) || !!fh || K.SUSPICIOUS_TLDS.some(t => host.endsWith(t));
+      for (const [nome, oficial, chaves] of NOMES_EM_LINK) {
+        const hit = chaves.find(k => cand.has(k) && (!NOME_AMBIGUO.has(k) || comIsca));
+        if (hit) return { nome, oficial, chave: hit, onde: "endereço" };
+      }
+    }
+    if (fh || encurtador || /^\d+\.\d+\.\d+\.\d+$/.test(host) || /(^|\.)ipfs\./.test(host)) {
+      const pt = (path || "").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+      const pc = new Set(pt.concat(pt.map(limpaAfixos)));
+      const iscaNoCaminho = pt.some(t => ISCA_TOKEN.test(t)) || pt.some(t => limpaAfixos(t) !== t);
+      for (const [nome, oficial, chaves] of NOMES_EM_LINK) {
+        const hit = chaves.find(k => k.length >= 4 && pc.has(k) && (!["caixa", "receita", "smiles", "apple", "steam"].includes(k) || iscaNoCaminho));
+        if (hit) return { nome, oficial, chave: hit, onde: "caminho" };
+      }
+    }
+    return null;
   }
 
   /* --------------------------- Cabeçalhos ---------------------------- */
@@ -517,9 +588,10 @@
   /* ------------------------------ Regras ----------------------------- */
   const R = (id, label, re, pts, sev, types, ms) => ({ id, label, re, pts, sev, types, ms: ms || null });
   const RULES = [
-    R("urgency", "Pressão de urgência ou prazo curto", /\b(urgente|urgencia|imediatamente|imediato|agora mesmo|ultima chance|ultimo aviso|aviso final|hoje mesmo|so hoje|somente hoje|prazo final|expira(?:m|ra|rao)? (?:hoje|amanha|em \d+)|nas proximas \d+ ?h(?:oras)?|em ate \d+ ?h(?:oras)?|dentro de \d+ ?h(?:oras)?|o quanto antes|sem demora|urgent|immediately|act now|within \d+ hours|final notice|expires today)\b/g, 14, "high", ["deceptive", "social_engineering"]),
+    R("urgency", "Pressão de urgência ou prazo curto", /\b(urgente|urgencia|imediatamente|imediato|agora mesmo|ultima chance|ultimo aviso|aviso final|hoje mesmo|so hoje|somente hoje|prazo final|expira(?:m|ra|rao)? (?:hoje|amanha|em \d+)|nas proximas \d+ ?h(?:oras)?|em ate \d+ ?h(?:oras)?|dentro de \d+ ?h(?:oras)?|sem demora|urgent|immediately|act now|within \d+ hours|final notice|expires today)\b/g, 14, "high", ["deceptive", "social_engineering"]),
     R("threat", "Ameaça de bloqueio, suspensão ou penalidade", /\b(suspens[ao]|suspensa|suspenso|bloquead[ao]s?|bloqueio|encerrad[ao]|encerramento|desativad[ao]|desativacao|cancelad[ao]|cancelamento|restricao|restrit[ao]|irregular(?:idade)?|inativad[ao]|limitad[ao]|protesto|multa|penalidade|negativad[ao]|negativacao|acao judicial|processo judicial|mandado|intimacao|apreendid[ao]|cortad[ao]|excluid[ao]|suspended|locked|disabled|terminated|restricted|limited)\b/g, 15, "high", ["deceptive", "social_engineering"]),
     R("credentials", "Pede senha, código ou credenciais", /\b(senhas?|password|credenciais?|login e senha|codigo de acesso|i?token|codigo de seguranca|codigo de verificacao|chave de seguranca|assinatura eletronica|frase secreta|seed phrase|mesmo login|login (?:da rede|corporativo)|e-?mail e senha|conta corporativa|autenticacao|2fa|mfa|pin|selfie)\b/g, 18, "high", ["credential_harvest", "deceptive"], 2),
+    R("cred_reuse", "Pede para usar a senha do trabalho ou do e-mail em outro site", /\b(mesmo login|mesma senha|mesmas credenciais|mesmo usuario e senha|login (?:da rede|corporativo) (?:e senha )?(?:no|para (?:acessar|entrar))|senha (?:da rede|corporativa|do (?:seu )?e-?mail) (?:no|para))\b/g, 16, "high", ["credential_harvest"]),
     R("personal_data", "Pede dados pessoais ou bancários", /\b(cpf|rg|dados pessoais|data de nascimento|nome da mae|numero do cartao|cvv|cvc|validade do cartao|dados do cartao|dados bancarios|agencia e conta|chave pix|seus dados|social security|ssn|bank details|card number)\b/g, 16, "high", ["credential_harvest", "deceptive"], 2),
     R("financial", "Assunto financeiro / cobrança", /\b(cartao|pix|boletos?|faturas?|pagamento (?:recusado|pendente|em aberto|nao (?:aprovado|identificado|processado))|cobranca|reembolso|estorno|restituicao|taxa (?:de )?(?:liberacao|entrega|reentrega|desembaraco|envio|reativacao|administrativa)|debitos?|dividas?|pendencia financeira|valor em aberto|segunda via|renovacao automatica|assinatura (?:foi )?renovada|foi renovad[ao]|invoice|payment|refund)\b/g, 10, "med", ["deceptive", "bec"]),
     R("prize", "Promessa de prêmio, brinde ou benefício", /\b(premio|ganhou|voce foi (?:sorteado|selecionado|contemplado)|sorteio|contemplad[ao]|resgat(?:e|ar)|vale.?presente|voucher|cupom|brinde|gratis|gratuitamente|bonus|cashback|you (?:have )?won|winner|free gift)\b/g, 13, "med", ["deceptive", "seasonal", "social_engineering"]),
@@ -549,7 +621,7 @@
     R("authority", "Invoca autoridade (diretoria, jurídico, governo)", /\b(ceo|cfo|diretor(?:ia)?|presidente|advogad[ao]|juridico|departamento financeiro|policia federal|ministerio publico|tribunal)\b/g, 4, "low", ["whaling", "social_engineering"]),
     // ---- Golpes brasileiros em alta (Catálogo de Fraudes RNP, jun–out/2026)
     R("toll", "Golpe do pedágio/multa pendente (campanha ativa em 2026)", /\b(pedagios?|passage(?:m|ns) (?:eletronica|registrada|sem pagamento|vinculad)|portico|evasao de pedagio|free ?flow|pontos na (?:sua )?cnh|suspensao (?:da|de) cnh|cnh (?:em processo|sera suspensa|em suspensao)|direito de dirigir|consulte sua placa|infrac(?:ao|oes) (?:em aberto|grave|vinculad))\w*/g, 16, "high", ["deceptive", "smishing"]),
-    R("tax_doc", "Guia de imposto (DAS / Simples Nacional / IPTU) enviada por e-mail", /\b(guia (?:do )?das|das[ _-](?:\w+\/?\d{0,4})|simples nacional|pgdas|divida (?:com a|para a) uniao|divida ativa|iptu (?:\d{4} )?com desconto|cadin|gnre|difal|posto fiscal|carga retida)\b/g, 9, "med", ["attachment", "deceptive"]),
+    R("tax_doc", "Guia de imposto (DAS / Simples Nacional / IPTU) enviada por e-mail", /\b(guia (?:do )?das|das[_-]\w+|das (?:mei|simples|\d{1,2}\/\d{4})|simples nacional|pgdas|divida (?:com a|para a) uniao|divida ativa|iptu (?:\d{4} )?com desconto|cadin|gnre|difal|posto fiscal|carga retida)\b/g, 9, "med", ["attachment", "deceptive"]),
     R("debt_deal", "Promessa de quitar dívida / limpar nome com desconto enorme", /\b(desenrola|condicao especial de quitacao|limp(?:e|ar) (?:o )?(?:seu )?nome|nome limpo|ate \d{2}% de desconto|\d{2}% de desconto (?:somente |so )?hoje|quite (?:sua|a) divida|debito renegociavel)\b/g, 14, "high", ["deceptive"]),
     R("points", "Pontos/milhas “expirando” para resgatar agora", /\b(pontos (?:parados|acumulados|expiram|vencem hoje|vao expirar|que vencem hoje)|resgat\w+ (?:meus |seus |os )?pontos|(?:perder|perdem) (?:seus |os )?pontos|milhas expiram|pontos em dinheiro|transforme seus pontos)\b/g, 12, "high", ["deceptive", "seasonal"]),
     R("bill_discount", "Fatura com desconto para pagar hoje via PIX copia e cola", /\b(\d{1,2}% (?:de desconto|off) pagando hoje|pagando hoje|pix copia e cola|liberacao em \d+ hora)\b/g, 10, "med", ["deceptive"]),
@@ -572,8 +644,8 @@
   // entre os marcadores com valores aprendidos só nos dados de treino (nunca nos cegos).
   const PESOS_PADRAO = { escala: 55, wH: 0.55, wML: 0.30, wSim: 0.15, simMult: 1.7, legitDamp: 0.75, confOficial: 0.45, confReput: 0.75, pisoCrit: 0.62, pisoCrit2: 0.8, tetoZero: 0.18, tetoFraco: 0.45, mult: {} };
   /* PESOS:inicio */
-  // Gerado por tools/ajustar-pesos.js em 2026-12-07 com 628 exemplos de treino (sem os conjuntos cegos).
-  const PESOS_APRENDIDOS = {"escala":33,"wH":0.522,"wML":0.337,"wSim":0.141,"simMult":1.874,"tetoFraco":0.495,"mult":{"bec":1.425,"br_baits":0.6,"collab":1.05,"credentials":1.1,"crypto":1.5,"cta":0.66,"debt_deal":0.63,"financial":1.241,"install":1.283,"personal_data":1.05,"prize":0.8,"tax_doc":1.425,"toll":1.25}};
+  // Gerado por tools/ajustar-pesos.js em 2026-12-08 com 653 exemplos de treino (sem os conjuntos cegos).
+  const PESOS_APRENDIDOS = {"escala":33,"wH":0.628,"wML":0.313,"wSim":0.059,"tetoFraco":0.446,"mult":{"attachment":1.283,"bec":1.045,"br_baits":0.8,"collab":1.5,"credentials":0.9,"crypto":1.575,"cta":1.069,"debt_deal":0.63,"financial":1.25,"install":1.25,"prize":1.05,"toll":1.25}};
   /* PESOS:fim */
   const PESOS = Object.assign({}, PESOS_PADRAO, PESOS_APRENDIDOS || {});
   const grupoSinal = id => id === "brand_link_mismatch" ? id : id.startsWith("brand_") ? "brand" : id.startsWith("fact_bank_") ? "fact_bank" : id;
@@ -619,7 +691,7 @@
         const start = m.index + (m[0].length - m[0].trimStart().length);
         const end = m.index + m[0].length;
         if (end <= start) { rule.re.lastIndex++; continue; }
-        if ((rule.id === "credentials" || rule.id === "personal_data" || rule.id === "mfa") && (NEGATION.test(f.slice(Math.max(0, start - 60), start)) || /^\s*(?:e|:)\s*\d{4,8}\b/.test(f.slice(end, end + 14)))) continue;
+        if ((rule.id === "credentials" || rule.id === "personal_data" || rule.id === "mfa") && (NEGATION.test(f.slice(Math.max(0, start - 60), start)) || /^\s*(?:e|:)\s*\d{4,8}\b/.test(f.slice(end, end + 14)) || (rule.id === "credentials" && /^(?:senha|password)$/.test(f.slice(start, end)) && /^\s*(?:d[ae] (?:reuniao|sala|aula|evento|acesso)\s*)?:\s*[a-z0-9@#$*!._-]{3,20}\s*$/m.test(f.slice(end, end + 40)) && /\b(webex|zoom|teams|google meet|meet\.google|reuniao|aula|sala|evento|wi-?fi)\b/.test(f)))) continue;
         matches.push(content.slice(start, end));
         ranges.push({ start, end, sev: rule.sev });
       }
@@ -683,7 +755,7 @@
     const hasSensitiveAsk = signals.some(s => ["credentials", "personal_data", "financial", "cta", "threat", "account_alert", "mailbox", "br_baits", "prize", "bec"].includes(s.id));
     const impersonated = [];
     brandsMentioned.forEach(b => {
-      if (senderDomain && !isOfficialFor(senderDomain, b) && hasSensitiveAsk && !(senderLook && senderLook.brand === b)) {
+      if (senderDomain && !isOfficialFor(senderDomain, b) && !PLATAFORMAS.has(senderReg) && hasSensitiveAsk && !(senderLook && senderLook.brand === b)) {
         const inDisplay = b.re.test(foldDisplay);
         impersonated.push(b);
         addSignal({ id: "brand_" + b.name, label: `Fala em nome de ${b.name}, mas o remetente não é do domínio oficial`, pts: inDisplay ? 26 : 20, sev: "critical", types: ["deceptive", "domain_spoofing"], ms: 7, matches: [senderDomain + " ≠ " + b.domains[0]] });
@@ -706,7 +778,7 @@
     Object.values(urlFlagAgg).forEach(s => { s.matches = [...new Set(s.matches)].slice(0, 4); addSignal(s); });
     // Marca citada + link para outro domínio
     if (brandsMentioned.length && urls.length && signals.some(s => s.id === "cta" || s.id === "credentials")) {
-      const off = urls.filter(u => u.host && !brandsMentioned.some(b => isOfficialFor(u.host, b)) && !u.lookalike);
+      const off = urls.filter(u => u.host && !brandsMentioned.some(b => isOfficialFor(u.host, b)) && !u.lookalike && !PLATAFORMAS.has(registeredDomain(u.host)));
       if (off.length) addSignal({ id: "brand_link_mismatch", label: `Fala de ${brandsMentioned[0].name}, mas o link leva a outro site`, pts: 18, sev: "high", types: ["website_spoofing", "credential_harvest"], ms: 1, matches: off.map(u => u.host).slice(0, 3) });
     }
     if (urls.length >= 1 && body.split(/\s+/).length < 45 && signals.some(s => ["cta", "credentials", "threat", "account_alert", "mailbox"].includes(s.id))) {

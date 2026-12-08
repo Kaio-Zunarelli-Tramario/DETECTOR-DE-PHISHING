@@ -20,6 +20,7 @@ Por segurança, nenhum navegador deixa um site instalar extensões sozinho; por 
 - Ao abrir um e-mail, o botão já mostra a % (ex.: `ISCA · ALTO 72%`).
 - Clique no botão (ou `Alt+Shift+I`) para ver o resumo, os sinais, o destino real dos links e o que a instituição diz oficialmente.
 - Se o seu provedor mudar o layout e o e-mail não for encontrado, **selecione o texto do e-mail** e clique em “Analisar texto selecionado”.
+- **Conferir link:** no painel, aba **Conferir link**. Copie um link (botão direito → Copiar endereço do link), cole e clique em **Analisar link**. Mostra a % de risco e o item por item, igual ao Detector de links do site, sem abrir o link e sem enviar nada.
 - A extensão desembrulha os links reescritos pelo Gmail (`google.com/url?q=`) e pelo Outlook (SafeLinks), então mostra para onde o link vai de verdade.
 
 ## Atualizar

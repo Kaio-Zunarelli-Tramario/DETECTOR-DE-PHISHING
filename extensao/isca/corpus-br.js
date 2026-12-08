@@ -26,8 +26,8 @@
 
   /* ---------------------------- Marcas extras -------------------------- */
   K.BRANDS.push(
-    { name: "Claro", re: /\b(claro|minha claro|claro net)\b/, domains: ["claro.com.br", "netcombo.com.br", "clarotv.com.br"], site: "claro.com.br" },
-    { name: "Vivo", re: /\b(vivo fibra|vivo|meu vivo|telefonica)\b/, domains: ["vivo.com.br", "telefonica.com.br"], site: "vivo.com.br" },
+    { name: "Claro", re: /(?<!\b(?:e|deixar|deixa|deixo|deixamos|fica|ficou|ficar|esta|estar|mais|bem|muito|azul|verde|cinza|rosa|tom|fundo|tema|modo|seja|parece) )\b(claro|minha claro|claro net)\b(?! (?:que|e|como)\b)(?!\s*[,!?])/, domains: ["claro.com.br", "netcombo.com.br", "clarotv.com.br"], site: "claro.com.br" },
+    { name: "Vivo", re: /(?<!\b(?:ao|em|estou|esta|estar|estava|estamos|continua|continuar|manter|mantem|ficar|fica|ficou|sobrevivente|mais|bem|seguimos) )\b(vivo fibra|vivo|meu vivo|telefonica)\b/, domains: ["vivo.com.br", "telefonica.com.br"], site: "vivo.com.br" },
     { name: "TIM", re: /\b(tim brasil|meu tim|operadora tim)\b/, domains: ["tim.com.br"], site: "tim.com.br" },
     { name: "Pedágio eletrônico (Sem Parar/ConectCar/Veloe)", re: /\b(sem parar|conectcar|veloe|move mais|pedagio digital|sistema nacional de pedagio|free flow)\b/, domains: ["semparar.com.br", "conectcar.com", "veloe.com.br", "movemais.com"], site: "site/app da sua tag ou da concessionária" },
     { name: "Febraban", re: /\b(febraban|federacao brasileira de bancos)\b/, domains: ["febraban.org.br"], site: "febraban.org.br" },
@@ -48,7 +48,7 @@
   });
 
   // Hospedagens gratuitas fora da Public Suffix List (qualquer pessoa publica uma página)
-  K.FREE_HOSTING_EXTRA = ["glitch.me", "weebly.com", "000webhostapp.com", "godaddysites.com", "canva.site", "jimdosite.com", "ipfs.dweb.link", "dweb.link", "storage.googleapis.com", "firebasestorage.app", "replit.dev", "mystrikingly.com", "wordpress.com", "sites.google.com", "site123.me", "tilda.ws", "webcindario.com", "atwebpages.com", "forms.gle", "docs.google.com/forms", "typedream.app", "wix.com", "blogspot.com.br", "linodeobjects.com", "digitaloceanspaces.com"];
+  K.FREE_HOSTING_EXTRA = ["ipfs.io", "dweb.link", "w3s.link", "nftstorage.link", "glitch.me", "weebly.com", "000webhostapp.com", "godaddysites.com", "canva.site", "jimdosite.com", "ipfs.dweb.link", "dweb.link", "storage.googleapis.com", "firebasestorage.app", "replit.dev", "mystrikingly.com", "wordpress.com", "sites.google.com", "site123.me", "tilda.ws", "webcindario.com", "atwebpages.com", "forms.gle", "docs.google.com/forms", "typedream.app", "wix.com", "blogspot.com.br", "linodeobjects.com", "digitaloceanspaces.com"];
   // Domínios legítimos de serviços de envio em massa (e-mail de marketing usa estes no Return-Path / links)
   K.ESP_DOMAINS = ["sendgrid.net", "mailchimp.com", "mcsv.net", "mcdlv.net", "list-manage.com", "amazonses.com", "sparkpostmail.com", "rsgsv.net", "salesforce.com", "exacttarget.com", "mktomail.com", "rdstation.com.br", "hubspotemail.net", "mailgun.org", "braze.com", "sailthru.com", "e-goi.com", "allin.com.br"];
 
@@ -533,6 +533,13 @@
     P("Seu endereço de e-mail ganhou 2.500.000 euros na loteria internacional. Entre em contato com o agente de pagamentos e pague a taxa de envio", "Golpe do adiantamento — loteria internacional", "social_engineering"),
     L("O conselho aprovou investimento de 2 bilhões de reais na ampliação da fábrica nos próximos cinco anos", "Notícia de investimento (legítimo)"),
     L("O contrato de R$ 3,2 milhões foi assinado e o cronograma da obra começa em fevereiro", "Contrato de obra (legítimo)"),
-    L("A arrecadação do município chegou a 450 milhões no ano, segundo o relatório publicado hoje", "Relatório público (legítimo)")
+    L("A arrecadação do município chegou a 450 milhões no ano, segundo o relatório publicado hoje", "Relatório público (legítimo)"),
+    L("Identificamos parcelas em aberto no seu contrato. Regularize pela área do aluno. Caso o pagamento já tenha sido realizado, desconsidere esta mensagem", "Lembrete de cobrança da própria empresa (legítimo)"),
+    L("Sua mensalidade está em atraso. Veja as opções de negociação no portal do aluno ou fale com a secretaria", "Escola — mensalidade em atraso (legítimo)"),
+    L("Você avançou para a próxima etapa do processo seletivo. Acesse a plataforma de candidaturas para fazer o teste comportamental", "Processo seletivo via plataforma de recrutamento (legítimo)"),
+    L("Você não receberá um link por e-mail. Entre na sua conta da plataforma de vagas e veja a etapa atual da candidatura", "Recrutamento — orientação sem link (legítimo)"),
+    L("O link da aula ao vivo mudou. Professor, horário das aulas e senha da sala estão abaixo. O curso já está liberado na plataforma", "Curso online — link da aula ao vivo (legítimo)"),
+    L("Reunião no Webex: número da reunião e senha da sala abaixo. Entre alguns minutos antes do horário", "Convite de reunião com senha da sala (legítimo)"),
+    P("Parabéns, você foi aprovado na vaga! Para garantir sua contratação pague a taxa de cadastro via Pix e envie seus documentos", "Golpe da vaga de emprego — taxa de contratação", "social_engineering")
   );
 })();

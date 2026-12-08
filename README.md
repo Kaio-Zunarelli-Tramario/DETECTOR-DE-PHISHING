@@ -8,7 +8,7 @@ Ferramenta de consulta que roda **só no seu navegador**: não tem servidor, nã
 - **`Abrir ISCA.bat`** (recomendado se tiver Python): sobe um servidor só em `127.0.0.1:8765` e abre o navegador. Feche a janela preta para encerrar.
 
 - **Instalar como app:** no site, abra ⚙ → “Instalar o ISCA como app” (ou o ícone de instalar na barra de endereço). Depois ele abre **sem internet**.
-- **Extensão para Gmail/Outlook:** no site, Configurações (engrenagem) → **Baixar e instalar** baixa a extensão e mostra os 4 passos para instalar no Chrome, Edge ou Brave. Detalhes em [`extensao/LEIA-ME.md`](extensao/LEIA-ME.md). Mostra a % do e-mail aberto, sem print nem copiar e colar.
+- **Extensão para Gmail/Outlook:** no site, Configurações (engrenagem) → **Baixar e instalar** baixa a extensão e mostra os 4 passos para instalar no Chrome, Edge ou Brave. Detalhes em [`extensao/LEIA-ME.md`](extensao/LEIA-ME.md). Mostra a % do e-mail aberto, sem print nem copiar e colar. Tem também a aba **Conferir link**: cole um link e veja o risco ali mesmo.
 
 Tudo (bibliotecas, fontes e o modelo de OCR) vem dentro do projeto, na pasta `vendor/`. A página não chama nenhum site externo, e o conteúdo dos e-mails nunca é enviado.
 
@@ -20,7 +20,7 @@ Tudo (bibliotecas, fontes e o modelo de OCR) vem dentro do projeto, na pasta `ve
 - **OCR local** (Tesseract, modelo “best” de português) com tratamento automático do print: amplia imagens pequenas, inverte tema escuro, aumenta o contraste e corrige erros típicos (`@` lido como `Q`, ponto lido como espaço em links). Também lê **QR Code** dentro do print (quishing).
 - **Plataforma:** detecta Gmail, Outlook/Microsoft 365, Yahoo, Apple/iCloud, Proton, UOL/BOL/Terra (ou escolha manual).
 - **Análise:** 30+ regras baseadas na Microsoft, Fortinet e Access Security; golpe do adiantamento (promessa de milhões em herança, doação ou prêmio), domínios que imitam marcas (paypa1, itau-seguranca…), links com IP/encurtador/redirect, texto do link ≠ destino, SPF/DKIM/DMARC, Reply-To trocado, BEC, callback, anexos/macros etc.
-- **IA local:** TF-IDF + Regressão Logística + Naive Bayes treinados no próprio navegador com 513 exemplos: golpes reais parafraseados (a maioria registrada no Catálogo de Fraudes da RNP entre jun e out/2026: Correios/Receita, pedágio, CNH, DAS, Desenrola, pontos BB/Livelo, Claro, Netflix…) e e-mails legítimos "difíceis" (fatura, extrato, alerta de login real, NF-e, guia do contador). Em 06/12/2026 a base ganhou 290 exemplos escritos à mão por tipo de golpe (bancos, governo, entregas, BEC, vagas falsas, falso parente, cripto, SMS curtos) e de mensagens legítimas parecidas com golpe (promoções reais, códigos de verificação, contas de consumo, recados de trabalho).
+- **IA local:** TF-IDF + Regressão Logística + Naive Bayes treinados no próprio navegador com 520 exemplos: golpes reais parafraseados (a maioria registrada no Catálogo de Fraudes da RNP entre jun e out/2026: Correios/Receita, pedágio, CNH, DAS, Desenrola, pontos BB/Livelo, Claro, Netflix…) e e-mails legítimos "difíceis" (fatura, extrato, alerta de login real, NF-e, guia do contador). Em 06/12/2026 a base ganhou 290 exemplos escritos à mão por tipo de golpe (bancos, governo, entregas, BEC, vagas falsas, falso parente, cripto, SMS curtos) e de mensagens legítimas parecidas com golpe (promoções reais, códigos de verificação, contas de consumo, recados de trabalho).
 - **Listas embutidas (offline):** Public Suffix List (domínio real de qualquer endereço), Tranco top 10 mil (reputação do domínio e imitações de sites populares) e caracteres confundíveis do Unicode (detecta `аpple.com` com “а” cirílico, `itaú-…` etc.).
 - **Fatos oficiais com fonte:** quando a mensagem cita Receita, Correios, Nubank, Santander, Itaú ou Febraban, o resultado mostra o que a instituição diz que **nunca** faz, e acusa quando o e-mail pede justamente isso.
 - **Resultado:** % de chance de phishing — Baixo (0–24), Médio (25–49), Alto (50–74), Extremo (75–100) — com tipo de ataque provável, checklist dos 10 sinais da Microsoft e plano de ação (agora / denunciar na sua plataforma / acessar com segurança / se já clicou).
@@ -34,6 +34,7 @@ Tudo (bibliotecas, fontes e o modelo de OCR) vem dentro do projeto, na pasta `ve
 
 Aba para conferir um link solto (SMS, WhatsApp, rede social) sem abrir o site. Mostra, item por item, **o que preocupa**, **o que está ok** e o que não dá para saber sem internet:
 tamanho, IP no lugar do nome, palavras de isca, HTTPS e idade do domínio (só consulta manual, porque o ISCA não envia nada para fora), somados às checagens do motor (marca imitada com as letras trocadas destacadas, encurtador, Punycode, hospedagem gratuita, redirecionamento…).
+Também pega nome de banco, marca ou órgão público usado num endereço que não é o oficial (`bancodobrasil.atualizacao-cadastral.com`, `gov-br.app`, `meu-inss.netlify.app`, `sites.google.com/view/caixa-tem-…`), sem marcar palavras comuns como "caixa" ou "receita" quando não há isca junto. Plataformas que agem em nome de empresas (Gupy, Webex, Workday…) não contam como imitação. A verificação automática testa 76 links (`tests/casos-links.js`).
 As checagens clássicas foram inspiradas no projeto [Phishing Link Detector, de Assia Malal](https://github.com/malalassia4-hash/phishing-link-detector-1) e reescritas aqui em JavaScript.
 
 ## Identidade visual "oceano"
@@ -87,6 +88,8 @@ Os 3 alarmes falsos que sobraram vêm das regras, não da IA: um e-mail real que
 | Cego 2: golpes perdidos | 4 de 75 | 2 de 75 |
 | Cego 2: alarmes falsos (Alto/Extremo) | 3 de 76 | 3 de 76 |
 | Cego 1 (30 casos) | 96,7%, 0 alarmes | 96,7%, 0 alarmes |
+
+**08/12/2026 — alarmes falsos em e-mails reais:** três e-mails legítimos (curso da Cisco, estágio da Vivo pela Gupy, cobrança de escola de idiomas) davam 65% a 80%. A causa eram regras erradas, e não os pesos: "ao vivo" lido como a marca Vivo, "das 19h" lido como guia DAS, senha de reunião tratada como pedido de senha e plataforma de recrutamento tratada como imitação de marca. Corrigidas as regras, eles ficam entre 1% e 20%. Depois disso: teste 100% (109 casos), difíceis 100%, cego 1 96,7%, cego 2 **97,4%** (1 golpe perdido, 3 alarmes falsos), medido sem ajustar nada nos cegos.
 
 Em troca, alguns e-mails legítimos dos casos de treino passaram de Baixo para Médio (2 de 40 no teste, 5 de 12 nos difíceis). O cego 2 já foi medido três vezes e seus erros foram vistos depois da ampliação da base, então vale escrever um cego 3 antes do próximo ajuste.
 

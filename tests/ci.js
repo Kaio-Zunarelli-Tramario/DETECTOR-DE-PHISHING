@@ -30,6 +30,16 @@ for (const [file, lim] of Object.entries(LIMITS)) {
   acc >= lim.acc && fp <= lim.fp ? ok(msg) : fail(msg);
 }
 
+// 1a) Detector de links (aba Links do site e da extensão)
+{
+  ctx.document = { readyState: "loading", addEventListener() {}, getElementById: () => null };
+  vm.runInContext(fs.readFileSync(path.join(root, "js", "links.js"), "utf8"), ctx, { filename: "links.js" });
+  const casos = require("./casos-links.js");
+  const erros = casos.filter(c => { const r = ctx.ISCA.links.analyzeLink(c.url); return c.y ? r.score < 50 : r.score >= 25; });
+  const msg = `casos-links.js: ${casos.length - erros.length}/${casos.length} certos (máx. 1 erro)`;
+  erros.length <= 1 ? ok(msg) : fail(msg + " — errou: " + erros.map(c => c.url).join(" "));
+}
+
 // 1b) Assistente: respostas não podem mostrar HTML escapado (ex.: "&lt;code&gt;" visível na tela)
 vm.runInContext(fs.readFileSync(path.join(root, "js", "chat.js"), "utf8"), ctx, { filename: "chat.js" });
 {
@@ -80,7 +90,7 @@ const K = ctx.ISCA;
   : fail("listas embutidas incompletas (datasets.js)");
 
 // 6) Extensão usa a mesma versão do motor que o site
-const stale = ["knowledge.js", "datasets.js", "corpus-br.js", "engine.js"].filter(f => {
+const stale = ["knowledge.js", "datasets.js", "corpus-br.js", "engine.js", "links.js"].filter(f => {
   const a = path.join(root, "js", f), b = path.join(root, "extensao", "isca", f);
   const norm = p => fs.readFileSync(p, "utf8").split(String.fromCharCode(13)).join("");
   return !fs.existsSync(b) || norm(a) !== norm(b);

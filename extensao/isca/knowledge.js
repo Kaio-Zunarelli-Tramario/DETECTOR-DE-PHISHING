@@ -178,7 +178,7 @@ ISCA.MS_SIGNS = [
 ISCA.BRANDS = [
   { name: "Itaú", re: /\b(itau|iti|itoken|personnalite)\b/, domains: ["itau.com.br", "itau.com", "iti.com.br", "itaupersonnalite.com.br"], site: "itau.com.br" },
   { name: "Bradesco", re: /\b(bradesco|next banco|bradescard)\b/, domains: ["bradesco.com.br", "bradesco.com", "banconext.com.br", "bradescard.com.br"], site: "bradesco.com.br" },
-  { name: "Santander", re: /\bsantander\b/, domains: ["santander.com.br", "santander.com"], site: "santander.com.br" },
+  { name: "Santander", re: /\bsantander\b/, domains: ["santander.com.br", "santander.com", "santanderbank.com"], site: "santander.com.br" },
   { name: "Nubank", re: /\b(nubank|nu pagamentos|roxinho)\b/, domains: ["nubank.com.br", "nu.com.br", "nubank.com"], site: "nubank.com.br" },
   { name: "Caixa", re: /\b(caixa economica|caixa tem|\bcef\b|internet banking caixa)\b/, domains: ["caixa.gov.br"], site: "caixa.gov.br" },
   { name: "Banco do Brasil", re: /\b(banco do brasil|bb\.com\.br|ourocard)\b/, domains: ["bb.com.br"], site: "bb.com.br" },

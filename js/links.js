@@ -12,11 +12,12 @@
   const esc = E.escapeHtml;
   const LV = E.LEVELS;
 
-  const WORDS = ["login", "signin", "logon", "secure", "seguro", "seguranca", "update", "atualiz", "verify", "verific", "valida", "bank", "banco", "account", "conta", "confirm", "senha", "password", "desbloq", "recadastr", "token", "wallet", "premio", "resgat"];
+  const WORDS = ["login", "signin", "logon", "secure", "seguro", "seguranca", "update", "atualiz", "verify", "verific", "valida", "bank", "banco", "account", "conta", "confirm", "senha", "password", "desbloq", "recadastr", "token", "wallet", "premio", "resgat", "regulariz", "desbloqueio", "liberac", "saque", "pix", "multa", "taxa", "rastreio", "cadastr"];
   // Itens do motor que já viram checagem clássica (não repetir)
   const DUP = /^(Endereço IP|Termos de login|Sem HTTPS|URL muito longa)/;
 
   function analyzeLink(input) {
+    const oficialDeVerdade = u => u.official && !u.freeHosting && !u.nomeLink;
     let raw = String(input || "").trim();
     const found = E.extractUrls(raw);
     if (found.length) raw = found[0];
@@ -40,7 +41,7 @@
     const low = raw.toLowerCase();
     const hits = [...new Set(WORDS.filter(w => low.includes(w)))];
     if (!hits.length) add("ok", "Sem palavras de isca", "Nada de “login”, “verificar”, “senha”, “conta”… no endereço.");
-    else if (u.official) add("ok", "Palavras de login em site oficial", `Tem ${hits.map(w => "“" + w + "”").join(", ")}, mas o domínio é oficial: normal para páginas de acesso.`);
+    else if (oficialDeVerdade(u)) add("ok", "Palavras de login em site oficial", `Tem ${hits.map(w => "“" + w + "”").join(", ")}, mas o domínio é oficial: normal para páginas de acesso.`);
     else add("bad", "Palavras de isca no endereço", `Encontrei ${hits.map(w => "“" + w + "”").join(", ")}. Golpistas usam essas palavras para parecer oficial.`, Math.min(20, hits.length * 5));
 
     // 4) HTTPS
@@ -68,16 +69,18 @@
     if (!u.lookalike) add("ok", "Não imita marca conhecida", "O nome do site não parece cópia de banco, loja ou serviço famoso.");
     const proprio = isOwnSite(u.host, raw);
     if (proprio) add("ok", "É o site do próprio ISCA", "Este é o endereço oficial em que o ISCA é publicado. Ele fica no github.io, como muitos projetos abertos, por isso os alertas de hospedagem gratuita e de hífens pesam pouco aqui.");
-    if (u.official) add("ok", "Domínio oficial conhecido", `${reg} está na lista de domínios oficiais do ISCA.`);
+    if (oficialDeVerdade(u)) add("ok", "Domínio oficial conhecido", `${reg} está na lista de domínios oficiais do ISCA.`);
     else if (u.rank) add("ok", "Site popular", `${reg} está entre os sites mais acessados do mundo (Tranco #${u.rank.toLocaleString("pt-BR")}).`);
 
     let score = items.reduce((s, i) => s + (i.state === "bad" || i.state === "warn" ? i.pts : 0), 0);
-    if (u.official || proprio) score = Math.round(score * 0.3);
+    if (oficialDeVerdade(u) || proprio) score = Math.round(score * 0.3);
     else if (u.rank && !u.lookalike) score = Math.round(score * 0.6);
     // Sinais críticos (marca imitada, IP, Punycode, arquivo perigoso…) puxam o risco para cima
     const crit = u.flags.filter(fl => fl.sev === "critical").length + (/^\d{1,3}(\.\d{1,3}){3}$/.test(u.host) ? 1 : 0);
-    if (!u.official) { if (u.lookalike) score = Math.max(score, 80); if (crit >= 2) score = Math.max(score, 80); else if (crit === 1) score = Math.max(score, 60); }
+    if (!oficialDeVerdade(u)) { if (u.lookalike) score = Math.max(score, 80); if (crit >= 2) score = Math.max(score, 80); else if (crit === 1) score = Math.max(score, 60); }
     if (u.flags.some(fl => /^Encurtador/.test(fl.label))) score = Math.max(score, 35); // destino escondido
+    // Página de login/pagamento num site gratuito ou temporário (workers.dev, ngrok, netlify…): quase sempre golpe
+    if (!oficialDeVerdade(u) && !proprio && u.freeHosting && hits.length) score = Math.max(score, 50);
     score = Math.max(0, Math.min(100, score));
     const level = score >= 75 ? LV.extreme : score >= 50 ? LV.high : score >= 25 ? LV.med : LV.low;
     return { raw, u, items, score, level };

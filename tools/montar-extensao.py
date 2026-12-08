@@ -7,7 +7,7 @@ root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ext = os.path.join(root, "extensao")
 dst = os.path.join(ext, "isca")
 os.makedirs(dst, exist_ok=True)
-for f in ["knowledge.js", "datasets.js", "corpus-br.js", "engine.js"]:
+for f in ["knowledge.js", "datasets.js", "corpus-br.js", "engine.js", "links.js"]:
     shutil.copyfile(os.path.join(root, "js", f), os.path.join(dst, f))
 arquivos = []
 for base, _, files in os.walk(ext):

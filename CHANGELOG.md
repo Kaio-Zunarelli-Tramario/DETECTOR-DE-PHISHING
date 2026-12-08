@@ -1,5 +1,33 @@
 # Mudanças do ISCA
 
+## 08/12/2026 — Menos alarme falso em e-mail legítimo, detector de links mais forte e aba de links na extensão
+
+- **Três e-mails legítimos davam Alto ou Extremo.** Os erros eram de regra, não de peso:
+  - **Curso da Cisco (80% → 7%):** "aula **ao vivo**" era lido como a marca **Vivo**. Também, "das 19h às 21h" era lido como **guia DAS** (imposto), e a senha da sala de reunião que o próprio e-mail informa ("Senha: …") era tratada como pedido de senha. A marca Vivo agora ignora "ao vivo", "estou vivo" etc., e o Claro ignora "é claro", "claro que", "azul claro". A guia DAS só conta como "DAS-MEI", "DAS do Simples" ou "DAS 12/2026". Senha de Webex, Zoom, Teams, aula ou Wi-Fi que o e-mail *dá* não conta mais como pedido de senha.
+  - **Estágio da Vivo pela Gupy (80% → 1–20%):** plataformas que mandam e-mail e hospedam páginas **em nome** de empresas (Gupy, Kenoby, Sólides, Vagas, Catho, Workday, Greenhouse, Webex, Sympla, Hotmart, Alura…) não são mais tratadas como imitação de marca. Antes, `vivo.gupy.io` era lido como "domínio imitando Vivo".
+  - **Cobrança de escola de idiomas (65% → 5%):** "o quanto antes" saiu da lista de urgência, porque é educado demais para ser pressão de golpe. A base da IA ganhou 7 exemplos: 6 legítimos (cobrança da própria empresa, processo seletivo, aula ao vivo, reunião com senha) e 1 golpe de vaga com taxa.
+- Os casos de teste ganharam esses 3 legítimos, parafraseados e sem dados pessoais, mais 2 golpes dos mesmos temas (vaga com taxa via Pix, cobrança com ameaça de negativação).
+- **Novo sinal:** pedir para usar "o mesmo login da rede" ou a senha do e-mail em outro site. Um golpe dos casos difíceis estava no limite (49%) e agora dá 61%.
+- **Detector de links mais forte.** A nova checagem é o nome de banco, marca ou órgão público **dentro** do endereço de um site que não é o oficial:
+  - `bancodobrasil.atualizacao-cadastral.com`, `gov-br.app`, `receita-federal.org`, `pagamento-detran.top`;
+  - `meu-inss.netlify.app`, `sites.google.com/view/caixa-tem-…`, `tinyurl.com/caixatem…`.
+
+  Palavras que também são comuns ("caixa", "receita", "outlook", "apple") só contam com uma isca junto ("tem", "gov", "login", "pix", "saque"…), para não marcar `caixa-escolar.org.br` ou `receitas.globo.com`. Também mudou:
+  - Página de login em hospedagem gratuita (workers.dev, ngrok, IPFS…) já começa em Alto.
+  - Links IPFS contam como hospedagem gratuita.
+  - Página `.html` num site comum não é mais "arquivo perigoso" (como anexo, continua sendo).
+  - Novas palavras de isca: pix, taxa, multa, saque, regularizar, rastreio.
+- Corrigidos alarmes falsos antigos: `amazonasenergia.com` (lido como Amazon), `caixadagua.com.br` (lido como Caixa) e matérias `.htm` de sites de notícia.
+- **Novo teste de links:** `tests/casos-links.js` tem 27 golpes e 49 legítimos, e a verificação automática exige no máximo 1 erro. Hoje acerta 76 de 76; antes desta mudança, 11 golpes passavam abaixo de 50%.
+- **Extensão 1.1 — aba "Conferir link":** clique no botão do ISCA no Gmail ou Outlook → **Conferir link**, cole o endereço e veja a % e o item por item. É o mesmo detector do site; ele não abre o link e não envia nada. As teclas digitadas ali não acionam os atalhos do Gmail. A extensão agora inclui `links.js`, e a verificação confere que ele é igual ao do site.
+- **Precisão (≥ 50% = golpe):**
+  - teste: 100% (109 casos);
+  - difíceis: 100%;
+  - cego 1: 96,7%;
+  - cego 2: 97,4% (antes 96,7%).
+
+  Os conjuntos cegos não foram usados para ajustar nada, só medidos. O cego 2 já foi medido várias vezes; o ideal é montar um cego 3 novo antes da próxima rodada de ajustes.
+
 ## 08/12/2026 — Passo a passo da extensão mais claro
 
 - No passo 2, ficou claro que o endereço (`edge://extensions` etc.) vai na **barra de endereço** do navegador, e não na busca de um site. Colado na busca da loja de complementos do Edge, ele só pesquisa o texto.

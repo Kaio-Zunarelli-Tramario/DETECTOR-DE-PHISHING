@@ -100,6 +100,15 @@
     button.b:hover { border-color: #1688ff; }
     .foot { margin-top: 10px; font-size: 11px; color: #7487a8; }
     .x { margin-left: auto; background: none; border: 0; color: #7487a8; font-size: 18px; cursor: pointer; }
+    .tabs { display: flex; align-items: center; gap: 4px; margin: -4px 0 12px; }
+    .tab { padding: 6px 11px; border-radius: 999px; border: 1px solid #1d3354; background: #0d1a2e; color: #9fb0cc; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .tab[aria-selected="true"] { background: #1688ff; border-color: #1688ff; color: #fff; }
+    .tab:focus-visible, .url:focus-visible, button.b:focus-visible { outline: 2px solid #4fb0ff; outline-offset: 2px; }
+    .url { width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid #1d3354; background: #0a1322; color: #e6eefc; font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; }
+    .url::placeholder { color: #5b6d8c; }
+    button.b.pri { background: #1688ff; border-color: #1688ff; color: #fff; font-weight: 600; }
+    .it { display: flex; gap: 9px; margin: 7px 0; align-items: flex-start; }
+    .ic { flex: none; width: 18px; height: 18px; margin-top: 1px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 800; color: #04121f; }
   </style>
   <button class="fab" id="fab" title="ISCA — analisar este e-mail (Alt+Shift+I)"><span class="logo"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M14 3v10.5a4.5 4.5 0 1 1-9 0V12"/><path d="M5 12l-2.5 2.5"/></svg></span><span id="fab-t">Analisar e-mail</span><span class="pct hidden" id="fab-p"></span></button>
   <div class="panel hidden" id="panel" role="dialog" aria-label="Resultado do ISCA"></div>`;
@@ -121,10 +130,60 @@
     return r;
   }
 
+  /* ---------------------------- Aba "Link" ---------------------------- */
+  let tab = "email", linkTxt = "", linkRes = null;
+  const ICON = { ok: ["✓", "#22d39a"], warn: ["!", "#fbbf24"], bad: ["✕", "#ff3d6e"], unk: ["?", "#7487a8"] };
+  const tabsHtml = () => `<div class="tabs" role="tablist">
+      <button class="tab" role="tab" data-tab="email" aria-selected="${tab === "email"}">E-mail aberto</button>
+      <button class="tab" role="tab" data-tab="link" aria-selected="${tab === "link"}">Conferir link</button>
+      <button class="x" id="x" aria-label="Fechar">×</button></div>`;
+  function linkHtml() {
+    let out = `<p class="of" style="margin:0 0 8px">Copie o link (botão direito → <b>Copiar endereço do link</b>) e cole aqui. O ISCA só lê o endereço: não abre o site e não envia nada.</p>
+      <form id="lf"><input class="url" id="lu" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Cole o link aqui, ex.: https://exemplo.com/login" value="${esc(linkTxt)}">
+      <div class="row" style="margin-top:8px"><button class="b pri" type="submit">Analisar link</button></div></form>`;
+    const r = linkRes;
+    if (r && r.error) out += `<p class="hl" style="--c:#fbbf24">${esc(r.error)}</p>`;
+    else if (r) {
+      const c = COLORS[r.level.id];
+      const ord = { bad: 0, warn: 1, unk: 2, ok: 3 };
+      const its = r.items.slice().sort((a, b) => ord[a.state] - ord[b.state]).map(i => {
+        const [ch, col] = ICON[i.state] || ICON.unk;
+        // a explicação da idade do domínio é longa e aponta para site externo: no painel fica só o resumo
+        const desc = /^Idade do domínio/.test(i.title) ? "Domínio recém-criado é típico de golpe. Para ver a data, use o detector de links no site do ISCA." : i.desc;
+        return `<div class="it"><span class="ic" style="background:${col}">${ch}</span><div><b>${esc(i.title)}</b>${desc ? `<div class="of">${esc(desc)}</div>` : ""}</div></div>`;
+      }).join("");
+      const m = r.u.marks;
+      const mk = !m ? "" : `<div class="dm">${m.parts.map(x => x.k === "ok" || x.k === "plain" ? esc(x.t) : x.k === "miss" ? `<mark class="sw">‸</mark>` : `<mark class="${x.k === "swap" || x.k === "real" ? "sw" : "ex"}" title="${esc(x.hint || "")}">${esc(x.t)}</mark>`).join("")} <span class="of">≠ ${esc(m.official)}</span></div>`;
+      const frase = r.score >= 75 ? "Tem cara de golpe. Não abra e não digite nada nele." : r.score >= 50 ? "Arriscado. Só abra se tiver certeza de quem mandou — melhor entrar pelo app ou digitar o site oficial." : r.score >= 25 ? "Atenção: há sinais de cuidado. Confira o domínio antes de abrir." : "Sem sinais de golpe no endereço. Mesmo assim, desconfie se pedirem senha, Pix ou dados.";
+      out += `<div class="top" style="margin-top:14px;--c:${c}"><span class="big">${r.score}%</span><div><span class="lv">${esc(r.level.label)}</span><div style="color:#7487a8;font-size:12px;margin-top:4px">risco do link</div></div></div>
+        <div class="hl" style="--c:${c}">${esc(frase)}</div>
+        <div class="of">Domínio: <code>${esc(r.u.display || r.u.host)}</code></div>${mk}
+        <h4>Item por item</h4>${its}`;
+    }
+    return out + `<div class="foot">Analisado neste computador. Nada foi enviado nem salvo.</div>`;
+  }
+  function bindLink() {
+    const f = sh.getElementById("lf"), u = sh.getElementById("lu");
+    if (!f) return;
+    // O Gmail/Outlook têm atalhos de teclado: as teclas digitadas aqui não podem vazar para a página
+    ["keydown", "keypress", "keyup"].forEach(ev => u.addEventListener(ev, e => e.stopPropagation()));
+    u.addEventListener("input", () => { linkTxt = u.value; });
+    f.addEventListener("submit", e => {
+      e.preventDefault(); linkTxt = u.value.trim();
+      linkRes = linkTxt ? (K.links ? K.links.analyzeLink(linkTxt) : { error: "Detector de links indisponível." }) : { error: "Cole um link primeiro." };
+      showPanel(last);
+      const nu = sh.getElementById("lu"); if (nu) nu.focus();
+    });
+    if (!linkRes) setTimeout(() => u.focus(), 0);
+  }
+
   function showPanel(r) {
     const p = $("panel");
-    if (!r) {
-      p.innerHTML = `<div class="top"><b>ISCA</b><button class="x" id="x" aria-label="Fechar">×</button></div><p>Abra um e-mail (ou selecione o texto dele) e clique de novo.</p>`;
+    if (tab === "link") {
+      p.style.setProperty("--c", "#1688ff");
+      p.innerHTML = tabsHtml() + linkHtml();
+    } else if (!r) {
+      p.innerHTML = tabsHtml() + `<p>Abra um e-mail (ou selecione o texto dele) e clique de novo.</p><p class="of">Recebeu um link solto (WhatsApp, SMS, e-mail)? Use a aba <b>Conferir link</b>.</p>`;
     } else {
       const c = COLORS[r.level.id];
       const sigs = r.signals.slice(0, 6).map(s => `<li>${esc(s.label)}${s.matches[0] ? ` — <code>${esc(String(s.matches[0]).slice(0, 60))}</code>` : ""}</li>`).join("");
@@ -133,8 +192,8 @@
       const sMk = r.sender && r.sender.marks ? `<h4>Remetente</h4>${mk(r.sender.marks)}` : "";
       const fact = r.facts && r.facts[0] ? `<h4>Oficialmente</h4><p>${esc(r.facts[0].facts[0])}</p>` : "";
       p.style.setProperty("--c", c);
-      p.innerHTML = `
-        <div class="top"><span class="big">${r.percent}%</span><div><span class="lv">${esc(r.level.label)}</span><div style="color:#7487a8;font-size:12px;margin-top:4px">chance de phishing</div></div><button class="x" id="x" aria-label="Fechar">×</button></div>
+      p.innerHTML = tabsHtml() + `
+        <div class="top"><span class="big">${r.percent}%</span><div><span class="lv">${esc(r.level.label)}</span><div style="color:#7487a8;font-size:12px;margin-top:4px">chance de phishing</div></div></div>
         <div class="hl">${esc(r.headline)}</div>
         ${sigs ? `<h4>O que pesou</h4><ul>${sigs}</ul>` : `<p class="ok">Nenhum sinal suspeito nas regras.</p>`}
         ${r.trust && r.trust.length ? `<h4>A favor</h4><ul>${r.trust.map(t => `<li class="ok">${esc(t)}</li>`).join("")}</ul>` : ""}
@@ -148,6 +207,8 @@
     const x = sh.getElementById("x"); if (x) x.onclick = () => p.classList.add("hidden");
     const a = sh.getElementById("again"); if (a) a.onclick = () => showPanel(analyze(false));
     const s = sh.getElementById("sel"); if (s) s.onclick = () => showPanel(analyze(true));
+    p.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { tab = b.dataset.tab; showPanel(tab === "email" ? (analyze(false) || last) : last); });
+    bindLink();
   }
 
   $("fab").addEventListener("click", () => {
@@ -168,7 +229,7 @@
       lastKey = key;
       if (!d) { $("fab-p").classList.add("hidden"); $("fab-t").textContent = "Analisar e-mail"; $("panel").classList.add("hidden"); return; }
       const r = analyze(false);
-      if (r && !$("panel").classList.contains("hidden")) showPanel(r);
+      if (r && tab === "email" && !$("panel").classList.contains("hidden")) showPanel(r);
     }, 700);
   };
   new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
