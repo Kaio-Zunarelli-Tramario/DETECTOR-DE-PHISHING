@@ -249,7 +249,7 @@
   ["googleapis.com", "googleusercontent.com", "gstatic.com", "youtube.com", "amazonses.com", "mlstatic.com", "office.net", "azure.com", "windows.net", "msn.com", "hotmail.com", "yahoo.com", "yahoo.com.br", "icloud.com"].forEach(d => OFFICIAL.add(d));
   // Plataformas que enviam e hospedam páginas EM NOME de empresas (recrutamento, aulas, reuniões):
   // vivo.gupy.io ou no-reply@gupy.com.br falando da Vivo não é imitação de marca.
-  const PLATAFORMAS = new Set(["credly.com", "gupy.io", "gupy.com.br", "kenoby.com", "solides.jobs", "solides.com.br", "vagas.com.br", "catho.com.br", "infojobs.com.br", "recrutei.com.br", "pandape.com.br", "99jobs.com", "ciadetalentos.com.br", "myworkdayjobs.com", "workday.com", "greenhouse.io", "lever.co", "smartrecruiters.com", "successfactors.com", "webex.com", "netacad.com", "cisco.com", "sympla.com.br", "eventbrite.com", "hotmart.com", "alura.com.br", "udemy.com", "coursera.org"]);
+  const PLATAFORMAS = new Set(["credly.com", "coderbyte.com", "hackerrank.com", "codility.com", "gupy.io", "gupy.com.br", "kenoby.com", "solides.jobs", "solides.com.br", "vagas.com.br", "catho.com.br", "infojobs.com.br", "recrutei.com.br", "pandape.com.br", "99jobs.com", "ciadetalentos.com.br", "myworkdayjobs.com", "workday.com", "greenhouse.io", "lever.co", "smartrecruiters.com", "successfactors.com", "webex.com", "netacad.com", "cisco.com", "sympla.com.br", "eventbrite.com", "hotmart.com", "alura.com.br", "udemy.com", "coursera.org"]);
   PLATAFORMAS.forEach(d => OFFICIAL.add(d));
   // Domínios oficiais de envio que não são marcas monitoradas: Sistema S (Senac, Senai, Sesc, Sesi) e Samsung (samsung-mail.com é o remetente real da conta Samsung)
   ["senac.br", "sp.senac.br", "senai.br", "sc.senai.br", "sp.senai.br", "sesc.com.br", "sescsp.org.br", "sesi.org.br", "samsung.com", "samsung-mail.com"].forEach(d => OFFICIAL.add(d));
@@ -782,7 +782,21 @@
     const brandText = fold((addr.display || "") + "\n" + content)
       .replace(/https?:\/\/\S+|\bwww\.\S+/g, " ")
       .replace(/\b(?:por|pelo|pela|via|no|na|nosso|nossa|seu|sua|ou|e)\s+(?:whatsapp|instagram|facebook|telegram)\b|\b(?:whatsapp|instagram|facebook|telegram)\s+(?:ou|e)\b/g, " ");
-    const brandsMentioned = K.BRANDS.filter(b => b.re.test(brandText));
+    // Redes sociais aparecem em quase todo e-mail ("siga a gente no LinkedIn e no Instagram").
+    // Só contam como marca imitada se estiverem no nome/assunto ou perto de conta, login, senha, bloqueio, denúncia…
+    const REDE_SOCIAL = /^(Meta|LinkedIn)\b/;
+    const subjF = fold(subject);
+    function redeComoAssunto(b) {
+      if (b.re.test(foldDisplay) || b.re.test(subjF)) return true;
+      const re = new RegExp(b.re.source, "g"); let m;
+      while ((m = re.exec(brandText))) {
+        const w = brandText.slice(Math.max(0, m.index - 70), m.index + m[0].length + 70);
+        if (/\b(conta|perfil|pagina|login|entrar|senha|codigo|verifica\w*|confirm\w*|desativ\w*|suspen\w*|bloque\w*|restri\w*|denuncia\w*|violac\w*|direitos autorais|selo|business|anuncio\w*|account|password|suspended|disabled)\b/.test(w)) return true;
+        if (!m[0].length) re.lastIndex++;
+      }
+      return false;
+    }
+    const brandsMentioned = K.BRANDS.filter(b => b.re.test(brandText) && (!REDE_SOCIAL.test(b.name) || redeComoAssunto(b)));
     // Mesma organização do remetente: mesmo domínio registrado, ou um nome contém o outro (fluency.io ↔ fluencyacademy.io, samsung.com ↔ samsung-mail.com)
     const senderLabel = senderReg.split(".")[0];
     function mesmaOrg(host) {
@@ -824,7 +838,9 @@
       const remetenteOficial = !!senderDomain && brandsMentioned.some(b => isOfficialFor(senderDomain, b));
       const off = urls.filter(u => u.host && !brandsMentioned.some(b => isOfficialFor(u.host, b)) && !u.lookalike && !PLATAFORMAS.has(registeredDomain(u.host))
         && !(remetenteOficial && LINKS_DE_APP.some(d => u.host === d || u.host.endsWith("." + d)))
-        && !REDES_E_LOJAS.some(d => u.host === d || u.host.endsWith("." + d)));
+        && !REDES_E_LOJAS.some(d => u.host === d || u.host.endsWith("." + d))
+        // Remetente é o domínio oficial da marca: link para parceiro (plataforma de teste, pagamento) só conta se o link tiver problema grave
+        && !(remetenteOficial && !u.flags.some(fl => fl.sev === "critical" || fl.sev === "high")));
       if (off.length) addSignal({ id: "brand_link_mismatch", label: `Fala de ${brandsMentioned[0].name}, mas o link leva a outro site`, pts: 18, sev: "high", types: ["website_spoofing", "credential_harvest"], ms: 1, matches: off.map(u => u.host).slice(0, 3) });
     }
     if (urls.length >= 1 && body.split(/\s+/).length < 45 && signals.some(s => ["cta", "credentials", "threat", "account_alert", "mailbox"].includes(s.id))) {

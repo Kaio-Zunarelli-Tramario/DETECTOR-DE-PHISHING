@@ -1,5 +1,18 @@
 # Mudanças do ISCA
 
+## 08/12/2026 — Segundo lote da caixa real: redes sociais no rodapé (extensão 1.1.4)
+
+Mais 12 e-mails legítimos da mesma caixa foram testados, de novo só para leitura e sem nada no repositório: vagas, código de login, recibo, plataforma de aulas, avisos de conta e de CI. Só 1 passou de 50%: um convite para teste técnico de um programa de estágio, com 80%.
+
+- **"Siga a gente no LinkedIn e no Instagram" não é imitar o LinkedIn ou a Meta.** As redes sociais só contam como marca imitada quando aparecem no nome de quem envia ou no assunto, ou perto de palavras como conta, perfil, login, senha, bloqueio, restrição ou denúncia.
+- **Remetente oficial com link para parceiro:** quando quem envia é o domínio oficial da marca citada, o link para outro site, como uma plataforma de teste ou de pagamento, só conta se tiver problema grave.
+- **Plataformas novas:** Coderbyte, HackerRank e Codility, usadas em processos seletivos.
+
+**Resultado:**
+- Os 24 e-mails reais testados até agora ficam todos abaixo de 50%. O convite de teste técnico caiu de 80% para 19%.
+- Três golpes inventados contra essas exceções continuam entre 86% e 94%: LinkedIn falso com "conta restrita", banco falso com "siga no Instagram" e vaga falsa de Gmail com taxa via Pix e link do Coderbyte.
+- Teste: 100% (133 casos). Difíceis: 100%. Cego 1: 96,7%. Cego 2: 97,4%, sem mudança.
+
 ## 08/12/2026 — Alarmes falsos numa caixa de entrada real (extensão 1.1.3)
 
 O motor foi rodado em 12 e-mails legítimos de uma caixa real, só para leitura. Nada desses e-mails entrou no repositório. **6 dos 12 davam Alto ou Extremo**, entre 52% e 92%: fatura de banco, link de login de fabricante, aviso de vazamento, definição de senha, boleto de escola e newsletter sobre golpes.

@@ -98,7 +98,7 @@ Os 3 alarmes falsos que sobraram vêm das regras, não da IA: um e-mail real que
 - telefone de SAC em e-mail de banco oficial era tratado como golpe por telefone;
 - números e nomes de arquivo dentro de links eram lidos como texto.
 
-Depois das correções, todos os 12 ficam abaixo de 50%. Golpes inventados para abusar das exceções novas continuam entre 70% e 98%, e os conjuntos cegos não mudaram. Versões reescritas e sem dados pessoais desses e-mails estão em `tests/casos-teste.js`.
+Depois das correções, todos os 12 ficam abaixo de 50%. Num segundo lote de 12 (vagas, códigos de login, recibos, plataforma de aulas), só um passava: "siga a gente no LinkedIn e no Instagram" era lido como imitação dessas redes. Corrigido isso, os 24 ficam abaixo de 50%. Golpes inventados para abusar das exceções novas continuam entre 70% e 98%, e os conjuntos cegos não mudaram. Versões reescritas e sem dados pessoais desses e-mails estão em `tests/casos-teste.js`.
 
 Em troca, alguns e-mails legítimos dos casos de treino passaram de Baixo para Médio (2 de 40 no teste, 5 de 12 nos difíceis). O cego 2 já foi medido três vezes e seus erros foram vistos depois da ampliação da base, então vale escrever um cego 3 antes do próximo ajuste.
 
