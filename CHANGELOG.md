@@ -1,5 +1,18 @@
 # Mudanças do ISCA
 
+## 08/12/2026 — Marca parceira não é imitação (extensão 1.1.5)
+
+O e-mail real da Uber continuava em 62% na extensão. A versão parafraseada usada no teste anterior não tinha o trecho que causava o problema: "ganhe pontos Livelo com o Uber One… conta Livelo vinculada". O motor lia isso como "fala em nome da Livelo, mas o remetente é `uber.com`". Esse sinal é crítico e põe um piso de 62%, exatamente o número que aparecia.
+
+- **Co-marketing:** se quem envia já é o domínio oficial de outra marca conhecida (Uber, um banco, um órgão `.gov.br`), citar uma marca parceira não conta mais como imitação. Exemplos: `uber.com` citando a Livelo, um banco citando os Correios. Golpista não consegue enviar de `uber.com`, e remetente de e-mail gratuito ou com domínio parecido continua sendo marcado.
+- **Uber real:** de 62% para 15%.
+- **Golpes de teste:** Livelo falso de domínio parecido ficou em 98%. Livelo + Uber falso de Gmail ficou em 95%.
+- **Conjuntos:**
+  - Teste: 100% (136 casos).
+  - Difíceis: 100%.
+  - Cego 1: 96,7%.
+  - Cego 2: **98,7%**. Os alarmes falsos caíram de 3 para 1, sem perder golpe. Os cegos só são medidos, nada foi ajustado neles.
+
 ## 08/12/2026 — Segundo lote da caixa real: redes sociais no rodapé (extensão 1.1.4)
 
 Mais 12 e-mails legítimos da mesma caixa foram testados, de novo só para leitura e sem nada no repositório: vagas, código de login, recibo, plataforma de aulas, avisos de conta e de CI. Só 1 passou de 50%: um convite para teste técnico de um programa de estágio, com 80%.

@@ -808,8 +808,11 @@
     }
     const hasSensitiveAsk = signals.some(s => ["credentials", "personal_data", "financial", "cta", "threat", "account_alert", "mailbox", "br_baits", "prize", "bec"].includes(s.id));
     const impersonated = [];
+    // Remetente que já é o domínio oficial de OUTRA marca conhecida (uber@uber.com citando a parceira Livelo,
+    // banco citando Correios) faz co-marketing, não imitação. Golpista não envia de uber.com.
+    const remetenteDeOutraMarca = !!(senderDomain && !senderLook && !provider.free && (K.BRANDS.some(x => isOfficialFor(senderDomain, x)) || isKnownOfficial(senderDomain)));
     brandsMentioned.forEach(b => {
-      if (senderDomain && !isOfficialFor(senderDomain, b) && !PLATAFORMAS.has(senderReg) && hasSensitiveAsk && !(senderLook && senderLook.brand === b)) {
+      if (senderDomain && !isOfficialFor(senderDomain, b) && !PLATAFORMAS.has(senderReg) && !remetenteDeOutraMarca && hasSensitiveAsk && !(senderLook && senderLook.brand === b)) {
         const inDisplay = b.re.test(foldDisplay);
         impersonated.push(b);
         addSignal({ id: "brand_" + b.name, label: `Fala em nome de ${b.name}, mas o remetente não é do domínio oficial`, pts: inDisplay ? 26 : 20, sev: "critical", types: ["deceptive", "domain_spoofing"], ms: 7, matches: [senderDomain + " ≠ " + b.domains[0]] });
