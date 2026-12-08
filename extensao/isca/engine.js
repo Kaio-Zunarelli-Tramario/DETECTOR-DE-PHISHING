@@ -253,6 +253,8 @@
   PLATAFORMAS.forEach(d => OFFICIAL.add(d));
   // Túneis de desenvolvedor que expõem o computador do golpista na internet (vídeos: Zphisher/PyPhisher)
   const TUNEIS = ["trycloudflare.com", "ngrok.io", "ngrok.app", "ngrok-free.app", "ngrok-free.dev", "loclx.io", "loca.lt", "localtunnel.me", "lhr.life", "localhost.run", "serveo.net", "serveousercontent.com", "pinggy.link", "pinggy.online", "pinggy.io", "devtunnels.ms", "tunnelmole.net", "bore.pub", "telebit.io", "localto.net", "playit.gg"];
+  // Serviços de "deep link" que as empresas usam para abrir o próprio app (Singular, Branch, AppsFlyer, Adjust, Firebase)
+  const LINKS_DE_APP = ["sng.link", "app.link", "bnc.lt", "onelink.me", "adj.st", "go.link", "page.link"];
   const EMBED_EXCLUDE = new Set(["inter", "uber", "meta", "live", "office", "apple", "google"]);
 
   function isOfficialFor(host, brand) {
@@ -449,7 +451,8 @@
     if (/@/.test(raw.replace(/^https?:\/\//i, "").split("/")[0])) add("Caractere @ antes do domínio (ofuscação do destino)", "critical", 20, "website_spoofing");
     const redir = /[?&](url|u|redirect|redirect_uri|redir|next|target|dest|destination|goto|link|continue|returnurl|r)=(https?%3a|https?:|%2f%2f|\/\/)/i.test(search);
     if (redir) add("Redirecionamento escondido na URL (open redirect)", "high", 16, "open_redirect");
-    if (/login|signin|sign-in|verify|verifica|secure|seguranca|update|atualiza|account|conta|auth|confirm|valida|acesso|recadastr|desbloq|token|senha|password|wallet|boleto|fatura|pagamento|webscr/i.test(path + search) || /login|secure|verify|verifica|seguranca|conta|account|auth|update|atualiza/i.test(host.replace(reg, ""))) add("Termos de login/validação na URL", "med", 8, "credential_harvest");
+    // No site oficial da própria empresa, /account ou ?token= é normal (descadastro, minha conta)
+    if (!(host && isKnownOfficial(host)) && (/login|signin|sign-in|verify|verifica|secure|seguranca|update|atualiza|account|conta|auth|confirm|valida|acesso|recadastr|desbloq|token|senha|password|wallet|boleto|fatura|pagamento|webscr/i.test(path + search) || /login|secure|verify|verifica|seguranca|conta|account|auth|update|atualiza/i.test(host.replace(reg, "")))) add("Termos de login/validação na URL", "med", 8, "credential_harvest");
     // Em site comum, página .htm/.html é normal; em armazenamento/hospedagem gratuita (storage.googleapis, r2.dev, ipfs…) é truque clássico
     if (K.RISKY_EXT.test(host && freeHosting(host, path) ? path.toLowerCase() : path.toLowerCase().replace(/\.(html?|shtml)\b/g, ""))) add("Link baixa arquivo de tipo perigoso", "critical", 22, "attachment");
     // Endereços oficiais (detran.sp.gov.br, servicos.receita.fazenda.gov.br) têm muitos níveis por natureza
@@ -699,6 +702,8 @@
         const start = m.index + (m[0].length - m[0].trimStart().length);
         const end = m.index + m[0].length;
         if (end <= start) { rule.re.lastIndex++; continue; }
+        // Palavra dentro de um link (ex.: ?token= no link de descadastro) não é pedido de senha; o link já é avaliado à parte
+        if ((rule.id === "credentials" || rule.id === "personal_data" || rule.id === "mfa") && /https?:\/\/\S*$/.test(f.slice(Math.max(0, start - 400), start))) continue;
         if ((rule.id === "credentials" || rule.id === "personal_data" || rule.id === "mfa") && (NEGATION.test(f.slice(Math.max(0, start - 60), start)) || /^\s*(?:e|:)\s*\d{4,8}\b/.test(f.slice(end, end + 14)) || (rule.id === "credentials" && /^(?:senha|password)$/.test(f.slice(start, end)) && /^\s*(?:d[ae] (?:reuniao|sala|aula|evento|acesso)\s*)?:\s*[a-z0-9@#$*!._-]{3,20}\s*$/m.test(f.slice(end, end + 40)) && /\b(webex|zoom|teams|google meet|meet\.google|reuniao|aula|sala|evento|wi-?fi)\b/.test(f)))) continue;
         matches.push(content.slice(start, end));
         ranges.push({ start, end, sev: rule.sev });
@@ -786,7 +791,10 @@
     Object.values(urlFlagAgg).forEach(s => { s.matches = [...new Set(s.matches)].slice(0, 4); addSignal(s); });
     // Marca citada + link para outro domínio
     if (brandsMentioned.length && urls.length && signals.some(s => s.id === "cta" || s.id === "credentials")) {
-      const off = urls.filter(u => u.host && !brandsMentioned.some(b => isOfficialFor(u.host, b)) && !u.lookalike && !PLATAFORMAS.has(registeredDomain(u.host)));
+      // Links de app (sng.link, app.link, onelink.me…) são o padrão em e-mail de marketing quando o remetente já é o domínio oficial da marca
+      const remetenteOficial = !!senderDomain && brandsMentioned.some(b => isOfficialFor(senderDomain, b));
+      const off = urls.filter(u => u.host && !brandsMentioned.some(b => isOfficialFor(u.host, b)) && !u.lookalike && !PLATAFORMAS.has(registeredDomain(u.host))
+        && !(remetenteOficial && LINKS_DE_APP.some(d => u.host === d || u.host.endsWith("." + d))));
       if (off.length) addSignal({ id: "brand_link_mismatch", label: `Fala de ${brandsMentioned[0].name}, mas o link leva a outro site`, pts: 18, sev: "high", types: ["website_spoofing", "credential_harvest"], ms: 1, matches: off.map(u => u.host).slice(0, 3) });
     }
     if (urls.length >= 1 && body.split(/\s+/).length < 45 && signals.some(s => ["cta", "credentials", "threat", "account_alert", "mailbox"].includes(s.id))) {

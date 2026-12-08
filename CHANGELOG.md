@@ -1,5 +1,15 @@
 # Mudanças do ISCA
 
+## 08/12/2026 — Alarme falso no e-mail de marketing da Uber
+
+Um e-mail legítimo da Uber (Uber One, de `uber@uber.com`) dava 62% (Alto) na extensão. Três regras estavam erradas:
+
+- **"token" dentro de link era lido como pedido de senha.** O link de descadastro tinha `?token=…`. Agora, palavras dentro de um link não contam como pedido de senha, dados pessoais ou código. O link é avaliado à parte.
+- **"Termos de login na URL" no site oficial.** `/account` ou `?token=` em `uber.com`, `itau.com.br` etc. é normal. Agora o sinal só vale em sites que não são oficiais.
+- **Link de app tratado como "link para outro site".** Empresas usam serviços como Singular (`sng.link`), Branch (`app.link`), AppsFlyer (`onelink.me`), Adjust e Firebase para abrir o próprio app. Eles não contam mais como link para outro site, mas só quando o remetente é o domínio oficial da marca citada. Golpe com remetente falso continua marcado.
+
+Com isso, o e-mail cai para 13% (Baixo). Extensão versão 1.1.2. Uma versão parafraseada entrou nos casos de teste. Nenhum outro conjunto mudou: teste 100% (118 casos), difíceis 100%, cego 1 96,7%, cego 2 97,4%.
+
 ## 08/12/2026 — Extensão com a logo nova (versão 1.1.1)
 
 - A extensão ainda usava a logo antiga: um anzol branco num quadrado azul.

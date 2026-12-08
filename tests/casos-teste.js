@@ -127,4 +127,6 @@ module.exports = [
   { y: 0, sender: "Loja <pedidos@lojaexemplo.com.br>", subject: "Confirme seu e-mail", body: "Enviamos o código de confirmação. Se não encontrar, confira também a pasta de spam ou lixo eletrônico." },
   { y: 0, sender: "Ana <ana@empresa.com.br>", subject: "Relatório", body: "Segue o relatório.final.pdf e a planilha custos.v2.xlsx com os números do trimestre." },
   { y: 0, sender: "Detran-SP <naoresponda@detran.sp.gov.br>", subject: "Agendamento confirmado", body: "Seu atendimento foi agendado. Consulte os detalhes em https://www.detran.sp.gov.br/servicos" },
+  // Marketing legítimo: link de app (sng.link) + ?token= no descadastro
+  { y: 0, sender: "Uber <uber@uber.com>", subject: "Benefits you may be missing", body: "Ride for less with a membership. Members get credits on eligible trips and no delivery fee on eligible orders. Join today.\nUnsubscribe | Privacy\n\n[Links do e-mail: https://rides.sng.link/Ab1cd/9xy8?_dl=uber%3A%2F%2Fmembership&_fallback_redirect=https%3A%2F%2Fm.uber.com%2Fmembership%3Futm_source%3Demail https://www.uber.com/unsubscribe?token=a1b2c3d4]" },
 ];
