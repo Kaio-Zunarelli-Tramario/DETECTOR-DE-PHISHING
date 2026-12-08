@@ -540,6 +540,13 @@
     L("Você não receberá um link por e-mail. Entre na sua conta da plataforma de vagas e veja a etapa atual da candidatura", "Recrutamento — orientação sem link (legítimo)"),
     L("O link da aula ao vivo mudou. Professor, horário das aulas e senha da sala estão abaixo. O curso já está liberado na plataforma", "Curso online — link da aula ao vivo (legítimo)"),
     L("Reunião no Webex: número da reunião e senha da sala abaixo. Entre alguns minutos antes do horário", "Convite de reunião com senha da sala (legítimo)"),
-    P("Parabéns, você foi aprovado na vaga! Para garantir sua contratação pague a taxa de cadastro via Pix e envie seus documentos", "Golpe da vaga de emprego — taxa de contratação", "social_engineering")
+    P("Parabéns, você foi aprovado na vaga! Para garantir sua contratação pague a taxa de cadastro via Pix e envie seus documentos", "Golpe da vaga de emprego — taxa de contratação", "social_engineering"),
+    // ---- Legítimos comuns parecidos com golpe (fatura, boleto, login, vazamento), escritos com outras palavras
+    L("Sua mensalidade de dezembro já tem boleto. Valor e vencimento abaixo. Prefira pagar pelo DDA. Para abrir o PDF anexo, digite os três primeiros números do CPF do responsável financeiro. O boleto também fica no portal do aluno", "Escola — boleto da mensalidade com PDF protegido pelo CPF (legítimo)"),
+    L("A fatura do seu cartão está no anexo. A senha para abrir o arquivo é o CPF do titular, só números. Pagar o total evita juros. Dúvidas: central de atendimento, SAC e ouvidoria", "Banco — fatura em PDF com senha do CPF (legítimo)"),
+    L("Informamos um incidente de segurança: um terceiro acessou sistemas da empresa e seus dados de contato e a senha cifrada podem ter sido vistos. Troque sua senha abrindo o app ou o site como de costume, sem usar links recebidos por mensagem. Não pedimos senhas, códigos ou pagamentos por e-mail", "Empresa — aviso de vazamento de dados, sem links (legítimo)"),
+    L("Bem-vindo à área do aluno! Para definir sua senha, clique no botão abaixo. Se você não fez essa solicitação, não precisa fazer nada", "Plataforma — definir senha no primeiro acesso (legítimo)"),
+    L("Para continuar o login na sua conta, use o botão abaixo. O link vale por 30 minutos. Para deixar a conta mais segura, cadastre uma senha", "Conta de fabricante — link de login de uso único (legítimo)"),
+    L("Detectamos um novo acesso à sua conta, com o aparelho, a data e a cidade. Se foi você, desconsidere este e-mail. Se não foi, troque a senha no app", "App — aviso de novo acesso (legítimo)")
   );
 })();

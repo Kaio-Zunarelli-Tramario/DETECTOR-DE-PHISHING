@@ -249,12 +249,16 @@
   ["googleapis.com", "googleusercontent.com", "gstatic.com", "youtube.com", "amazonses.com", "mlstatic.com", "office.net", "azure.com", "windows.net", "msn.com", "hotmail.com", "yahoo.com", "yahoo.com.br", "icloud.com"].forEach(d => OFFICIAL.add(d));
   // Plataformas que enviam e hospedam páginas EM NOME de empresas (recrutamento, aulas, reuniões):
   // vivo.gupy.io ou no-reply@gupy.com.br falando da Vivo não é imitação de marca.
-  const PLATAFORMAS = new Set(["gupy.io", "gupy.com.br", "kenoby.com", "solides.jobs", "solides.com.br", "vagas.com.br", "catho.com.br", "infojobs.com.br", "recrutei.com.br", "pandape.com.br", "99jobs.com", "ciadetalentos.com.br", "myworkdayjobs.com", "workday.com", "greenhouse.io", "lever.co", "smartrecruiters.com", "successfactors.com", "webex.com", "netacad.com", "cisco.com", "sympla.com.br", "eventbrite.com", "hotmart.com", "alura.com.br", "udemy.com", "coursera.org"]);
+  const PLATAFORMAS = new Set(["credly.com", "gupy.io", "gupy.com.br", "kenoby.com", "solides.jobs", "solides.com.br", "vagas.com.br", "catho.com.br", "infojobs.com.br", "recrutei.com.br", "pandape.com.br", "99jobs.com", "ciadetalentos.com.br", "myworkdayjobs.com", "workday.com", "greenhouse.io", "lever.co", "smartrecruiters.com", "successfactors.com", "webex.com", "netacad.com", "cisco.com", "sympla.com.br", "eventbrite.com", "hotmart.com", "alura.com.br", "udemy.com", "coursera.org"]);
   PLATAFORMAS.forEach(d => OFFICIAL.add(d));
+  // Domínios oficiais de envio que não são marcas monitoradas: Sistema S (Senac, Senai, Sesc, Sesi) e Samsung (samsung-mail.com é o remetente real da conta Samsung)
+  ["senac.br", "sp.senac.br", "senai.br", "sc.senai.br", "sp.senai.br", "sesc.com.br", "sescsp.org.br", "sesi.org.br", "samsung.com", "samsung-mail.com"].forEach(d => OFFICIAL.add(d));
   // Túneis de desenvolvedor que expõem o computador do golpista na internet (vídeos: Zphisher/PyPhisher)
   const TUNEIS = ["trycloudflare.com", "ngrok.io", "ngrok.app", "ngrok-free.app", "ngrok-free.dev", "loclx.io", "loca.lt", "localtunnel.me", "lhr.life", "localhost.run", "serveo.net", "serveousercontent.com", "pinggy.link", "pinggy.online", "pinggy.io", "devtunnels.ms", "tunnelmole.net", "bore.pub", "telebit.io", "localto.net", "playit.gg"];
   // Serviços de "deep link" que as empresas usam para abrir o próprio app (Singular, Branch, AppsFlyer, Adjust, Firebase)
   const LINKS_DE_APP = ["sng.link", "app.link", "bnc.lt", "onelink.me", "adj.st", "go.link", "page.link"];
+  // Rodapé com redes sociais e lojas de apps aparece em quase todo e-mail de empresa: não é "link para outro site"
+  const REDES_E_LOJAS = ["facebook.com", "instagram.com", "twitter.com", "x.com", "youtube.com", "linkedin.com", "tiktok.com", "itunes.apple.com", "apps.apple.com", "play.google.com"];
   const EMBED_EXCLUDE = new Set(["inter", "uber", "meta", "live", "office", "apple", "google"]);
 
   function isOfficialFor(host, brand) {
@@ -303,7 +307,8 @@
             return { brand, official: d, reason: `“${reg}” imita “${d}” (letras trocadas/parecidas)` };
           }
           const parts = label.split("-").filter(x => x.length >= 4 && x !== label);
-          const pHit = parts.find(x => x !== bl && (deHomoglyph(x) === bl || (bl.length >= 5 && levenshtein(x, bl) === 1)));
+          // x com 5+ letras: "mail" em samsung-mail.com não é imitação de "gmail"
+          const pHit = parts.find(x => x !== bl && (deHomoglyph(x) === bl || (bl.length >= 5 && x.length >= 5 && levenshtein(x, bl) === 1)));
           if (pHit) return { brand, official: d, reason: `“${pHit}” em ${reg} imita “${bl}”` };
           if (!EMBED_EXCLUDE.has(bl) && nomeAmbiguoOk(bl, host, label) && label.split("-").length > 1 && label.split("-").includes(bl)) return { brand, official: d, reason: `usa o nome “${bl}” num domínio que não é da marca (${reg})` };
           if (bl.length >= 5 && !EMBED_EXCLUDE.has(bl) && nomeAmbiguoOk(bl, host, label) && label.includes(bl)) {
@@ -627,7 +632,7 @@
     R("sextortion", "Chantagem / sextorsão", /\b(hackeei|invadi (?:seu|o seu) (?:computador|dispositivo|celular|e-?mail)|gravei voce|sua webcam|videos? intimos?|conteudo adulto|pornografic\w*)\b/g, 25, "critical", ["social_engineering"]),
     R("job", "Falsa oferta de emprego / renda fácil", /\b(vaga (?:de emprego |home office)|trabalhe de casa|ganhe (?:ate )?r\$ ?[\d.,]+ por (?:dia|hora|semana)|renda extra|curtir (?:videos|produtos)|tarefas simples)\b/g, 14, "high", ["social_engineering"]),
     R("emotional", "Apelo emocional / familiar em apuros", /\b(troquei de numero|numero novo|meu celular (?:quebrou|caiu)|preciso de (?:um )?pix|ajuda urgente|emergencia|fui assaltad[ao])\b/g, 12, "high", ["social_engineering", "vishing"]),
-    R("scareware", "Alerta falso de vírus", /\b(virus detectado|(?:computador|dispositivo|celular) (?:esta |foi )?infectado|ameacas? (?:detectadas?|encontradas?)|antivirus (?:expirou|vencido)|your (?:computer|device) is infected)\b/g, 18, "high", ["popup"]),
+    R("scareware", "Alerta falso de vírus", /\b(virus detectado|(?:computador|dispositivo|celular) (?:esta |foi )?infectado|(?<!\b(?:das|de|of the) )ameacas? (?:detectadas?|encontradas?)|antivirus (?:expirou|vencido)|your (?:computer|device) is infected)\b/g, 18, "high", ["popup"]),
     R("too_good", "Oferta boa demais para ser verdade", /\b(\d{2}% de desconto|ate \d{2}% off|desconto de \d{2}%|liquidacao total|queima de estoque|ultimas unidades|frete gratis)\b/g, 6, "low", ["search_engine", "seasonal"]),
     R("authority", "Invoca autoridade (diretoria, jurídico, governo)", /\b(ceo|cfo|diretor(?:ia)?|presidente|advogad[ao]|juridico|departamento financeiro|policia federal|ministerio publico|tribunal)\b/g, 4, "low", ["whaling", "social_engineering"]),
     // ---- Golpes brasileiros em alta (Catálogo de Fraudes RNP, jun–out/2026)
@@ -674,6 +679,8 @@
     if (crit >= 2 || (crit >= 1 && high >= 2)) raw = Math.max(raw, P.pisoCrit2);
     if (H === 0 && (!F.useML || F.ml < 0.55)) raw = Math.min(raw, P.tetoZero);
     if (H < 12 && crit === 0) raw = Math.min(raw, P.tetoFraco);
+    // Aviso de segurança que manda não usar links, sem botão, sem telefone e sem imitar marca: no máximo Médio
+    if (F.conselho && crit === 0) raw = Math.min(raw, P.tetoFraco);
     return { raw, pH, sim, H, percent: Math.max(1, Math.min(99, Math.round(raw * 100))) };
   }
 
@@ -703,7 +710,14 @@
         const end = m.index + m[0].length;
         if (end <= start) { rule.re.lastIndex++; continue; }
         // Palavra dentro de um link (ex.: ?token= no link de descadastro) não é pedido de senha; o link já é avaliado à parte
-        if ((rule.id === "credentials" || rule.id === "personal_data" || rule.id === "mfa") && /https?:\/\/\S*$/.test(f.slice(Math.max(0, start - 400), start))) continue;
+        if ((rule.id === "credentials" || rule.id === "personal_data" || rule.id === "mfa" || rule.id === "risky_file") && /https?:\/\/\S*$/.test(f.slice(Math.max(0, start - 400), start))) continue;
+        // "A senha para abrir o anexo é o CPF" / "informe os 5 primeiros dígitos do CPF": padrão de fatura e boleto de banco/escola,
+        // pede o dado para abrir o PDF no seu computador, não para enviar a alguém
+        if ((rule.id === "credentials" || rule.id === "personal_data") && /\b(?:cpf|cnpj|senha)\b/.test(f.slice(start, end + 2)) && (() => {
+          const w = f.slice(Math.max(0, start - 160), end + 160);
+          return /\b(?:abertura|abrir|acessar|acessa-la|visualizar)\b[^.\n]{0,60}\b(?:anexo|anexa|fatura|boleto|documento|pdf)\b|\b(?:anexo|fatura anexa|documento anexo)\b[^.\n]{0,60}\b(?:digite|informe|e o|sera)\b/.test(w)
+            && /\b(?:cpf|cnpj)\b/.test(w) && /\b(?:primeiros|apenas numeros|digitos|numeros)\b/.test(w);
+        })()) continue;
         if ((rule.id === "credentials" || rule.id === "personal_data" || rule.id === "mfa") && (NEGATION.test(f.slice(Math.max(0, start - 60), start)) || /^\s*(?:e|:)\s*\d{4,8}\b/.test(f.slice(end, end + 14)) || (rule.id === "credentials" && /^(?:senha|password)$/.test(f.slice(start, end)) && /^\s*(?:d[ae] (?:reuniao|sala|aula|evento|acesso)\s*)?:\s*[a-z0-9@#$*!._-]{3,20}\s*$/m.test(f.slice(end, end + 40)) && /\b(webex|zoom|teams|google meet|meet\.google|reuniao|aula|sala|evento|wi-?fi)\b/.test(f)))) continue;
         matches.push(content.slice(start, end));
         ranges.push({ start, end, sev: rule.sev });
@@ -763,8 +777,21 @@
     }
 
     // 4) Marcas mencionadas x domínio do remetente
-    const brandText = fold((addr.display || "") + "\n" + content);
+    // Fora: endereços de links (rodapé com facebook.com/empresa) e redes citadas como canal de contato
+    // ("atendimento por WhatsApp ou chat", "telefone ou WhatsApp") — isso não é falar em nome da Meta
+    const brandText = fold((addr.display || "") + "\n" + content)
+      .replace(/https?:\/\/\S+|\bwww\.\S+/g, " ")
+      .replace(/\b(?:por|pelo|pela|via|no|na|nosso|nossa|seu|sua|ou|e)\s+(?:whatsapp|instagram|facebook|telegram)\b|\b(?:whatsapp|instagram|facebook|telegram)\s+(?:ou|e)\b/g, " ");
     const brandsMentioned = K.BRANDS.filter(b => b.re.test(brandText));
+    // Mesma organização do remetente: mesmo domínio registrado, ou um nome contém o outro (fluency.io ↔ fluencyacademy.io, samsung.com ↔ samsung-mail.com)
+    const senderLabel = senderReg.split(".")[0];
+    function mesmaOrg(host) {
+      if (!host || !senderReg || provider.free || senderLook) return false;
+      const reg = registeredDomain(host), lab = reg.split(".")[0];
+      if (reg === senderReg) return true;
+      const curto = lab.length <= senderLabel.length ? lab : senderLabel, longo = curto === lab ? senderLabel : lab;
+      return curto.length >= 5 && (longo.startsWith(curto) || longo.split("-").includes(curto));
+    }
     const hasSensitiveAsk = signals.some(s => ["credentials", "personal_data", "financial", "cta", "threat", "account_alert", "mailbox", "br_baits", "prize", "bec"].includes(s.id));
     const impersonated = [];
     brandsMentioned.forEach(b => {
@@ -784,6 +811,8 @@
     const urls = urlSources.map(x => inspectUrl(x.u, x.qr));
     const urlFlagAgg = {};
     urls.forEach(u => u.flags.forEach(fl => {
+      // Link de "definir senha"/"minha conta" no mesmo domínio de quem enviou é o normal de e-mail transacional
+      if (fl.label === "Termos de login/validação na URL" && mesmaOrg(u.host)) return;
       const key = fl.label.startsWith("Domínio imitando") ? "url_lookalike" : "url_" + fl.label;
       if (!urlFlagAgg[key]) urlFlagAgg[key] = { id: key, label: key === "url_lookalike" ? "Link com domínio imitando marca conhecida" : "Link: " + fl.label, pts: fl.pts, sev: fl.sev, types: [fl.type], ms: 1, matches: [] };
       urlFlagAgg[key].matches.push(u.host || u.url);
@@ -794,7 +823,8 @@
       // Links de app (sng.link, app.link, onelink.me…) são o padrão em e-mail de marketing quando o remetente já é o domínio oficial da marca
       const remetenteOficial = !!senderDomain && brandsMentioned.some(b => isOfficialFor(senderDomain, b));
       const off = urls.filter(u => u.host && !brandsMentioned.some(b => isOfficialFor(u.host, b)) && !u.lookalike && !PLATAFORMAS.has(registeredDomain(u.host))
-        && !(remetenteOficial && LINKS_DE_APP.some(d => u.host === d || u.host.endsWith("." + d))));
+        && !(remetenteOficial && LINKS_DE_APP.some(d => u.host === d || u.host.endsWith("." + d)))
+        && !REDES_E_LOJAS.some(d => u.host === d || u.host.endsWith("." + d)));
       if (off.length) addSignal({ id: "brand_link_mismatch", label: `Fala de ${brandsMentioned[0].name}, mas o link leva a outro site`, pts: 18, sev: "high", types: ["website_spoofing", "credential_harvest"], ms: 1, matches: off.map(u => u.host).slice(0, 3) });
     }
     if (urls.length >= 1 && body.split(/\s+/).length < 45 && signals.some(s => ["cta", "credentials", "threat", "account_alert", "mailbox"].includes(s.id))) {
@@ -812,8 +842,10 @@
 
     // 6) Callback (TOAD): telefone + cobrança/renovação e nenhum link
     const phoneRe = /(0800[\s.-]?\d{3}[\s.-]?\d{4}|\(?\+?\d{0,3}\)?\s?\(?\d{2}\)?\s?9?\d{4}[\s.-]?\d{4}|\+1[\s.-]?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4})/;
-    const phone = content.match(phoneRe);
-    if (phone && /(renova|assinatura|cobran|compra|pedido|estorn|cancelar|cancelamento|debitad|aprovad|central|ligue|telefone|call)/.test(f)) {
+    // Números dentro de links não são telefone; SAC/Ouvidoria em e-mail do domínio oficial é obrigação legal, não golpe
+    const phone = content.replace(/https?:\/\/\S+/g, " ").match(phoneRe);
+    const remOficialCb = !!(senderDomain && !senderLook && !provider.free && (K.BRANDS.some(b => isOfficialFor(senderDomain, b)) || isKnownOfficial(senderDomain)));
+    if (phone && !remOficialCb && /(renova|assinatura|cobran|compra|pedido|estorn|cancelar|cancelamento|debitad|aprovad|central|ligue|telefone|call)/.test(f)) {
       addSignal({ id: "callback", label: urls.length ? "Pede para ligar para um número (possível golpe por telefone)" : "Sem link, mas pede para LIGAR para um número (callback/TOAD)", pts: urls.length ? 10 : 20, sev: urls.length ? "med" : "high", types: ["callback", "vishing"], matches: [phone[0].trim()] });
     }
 
@@ -894,8 +926,13 @@
 
     const officialBrand = K.BRANDS.find(b => senderDomain && isOfficialFor(senderDomain, b)) || null;
     const officialSender = !!(senderDomain && !senderLook && (officialBrand || isKnownOfficial(senderDomain)) && !provider.free);
-    const linksClean = urls.every(u => u.official || (u.rank && !u.flags.some(fl => fl.sev === "critical" || fl.sev === "high")));
+    const semFlagGrave = u => !u.flags.some(fl => fl.sev === "critical" || fl.sev === "high");
+    const ehDe = (u, lista) => !!u.host && lista.some(d => u.host === d || u.host.endsWith("." + d));
+    // Link "da casa": mesmo domínio do remetente, rodapé de redes/lojas, ou link de app quando o remetente é oficial
+    const linkDaCasa = u => semFlagGrave(u) && (mesmaOrg(u.host) || ehDe(u, REDES_E_LOJAS) || (officialSender && ehDe(u, LINKS_DE_APP)));
+    const linksClean = urls.every(u => u.official || (u.rank && semFlagGrave(u)) || linkDaCasa(u));
     const trusted = officialSender && linksClean && !has("auth_fail") && !has("reply_to") && !has("anchor_mismatch");
+    // (Domínio desconhecido com links para ele mesmo NÃO ganha confiança: golpista faz isso com o próprio domínio, ex.: globoplay-pagamento.com)
     const reputableSender = !!(senderReg && topRank(senderReg) && !provider.free && !senderLook);
     // Golpe do adiantamento ("419", herança, doação, prêmio milionário): promete uma fortuna (milhões)
     // a um desconhecido. O valor sozinho não basta (notícia, orçamento); precisa vir com a promessa de
@@ -916,6 +953,15 @@
       addSignal({ id: "triple", label: "Combinação clássica: urgência + ameaça/recompensa + pedido de ação", pts: 10, sev: "high", types: ["social_engineering"], matches: [] });
     }
 
+    // Aviso de segurança/vazamento: fala muito de senha e dados, mas manda NÃO usar links e não tem botão de ação.
+    // Golpe precisa do seu clique ou resposta; quem diz "abra o app como de costume, sem usar links" não está pescando.
+    let conselho = false;
+    // Sem botão, ameaça, urgência ou isca: golpe com "não use links" + "confirme sua senha em 24h" não ganha esse desconto
+    if (!["cta", "threat", "urgency", "triple", "short_link", "prize", "br_baits"].some(has) && !hostedLinks.length && /\b(sem (?:usar|clicar em) (?:os )?links|nao (?:traz|contem|tem) links|nao (?:clique|use|utilize) (?:em )?links|abrindo o (?:app|aplicativo)(?: ou o site)?[^.\n]{0,30}como de costume|digitando o endereco)/.test(f)) {
+      conselho = !signals.some(s => s.sev === "critical" || s.id.startsWith("brand_") || ["callback", "reply_to", "auth_fail", "display_email"].includes(s.id));
+      signals.forEach(s => { if (["credentials", "personal_data", "cred_reuse", "account_alert", "mfa", "financial"].includes(s.id)) s.pts = Math.round(s.pts * 0.35); });
+    }
+
     // ---------- Pontuação ----------
     // Os sinais não dependem dos pesos; o cálculo da % fica em scoreFeat() com os pesos de PESOS.
     const H = signals.reduce((s, x) => s + x.pts, 0);
@@ -923,7 +969,7 @@
     const topSim = ai.phish[0] ? ai.phish[0].similarity : 0;
     const crit = signals.filter(s => s.sev === "critical").length;
     const trustKind = trusted ? "official" : (reputableSender && linksClean && !has("auth_fail") && !has("reply_to")) ? "reputable" : null;
-    const feat = { sig: signals.map(s => [grupoSinal(s.id), s.pts, s.sev]), ml: ai.ml, topSim, legitSim: ai.legitSim, useML, trustKind };
+    const feat = { sig: signals.map(s => [grupoSinal(s.id), s.pts, s.sev]), conselho, ml: ai.ml, topSim, legitSim: ai.legitSim, useML, trustKind };
     const sc = scoreFeat(feat, PESOS);
     const pH = sc.pH, simScore = sc.sim;
     // Evidência a favor: remetente do domínio oficial da própria marca e links só para sites oficiais/estabelecidos

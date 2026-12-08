@@ -1,5 +1,33 @@
 # Mudanças do ISCA
 
+## 08/12/2026 — Alarmes falsos numa caixa de entrada real (extensão 1.1.3)
+
+O motor foi rodado em 12 e-mails legítimos de uma caixa real, só para leitura. Nada desses e-mails entrou no repositório. **6 dos 12 davam Alto ou Extremo**, entre 52% e 92%: fatura de banco, link de login de fabricante, aviso de vazamento, definição de senha, boleto de escola e newsletter sobre golpes.
+
+**Regras corrigidas:**
+- **Redes sociais não são "a Meta".** Endereços de links não contam mais como menção de marca: o rodapé com `facebook.com/itau` não é a Meta. "Atendimento por WhatsApp ou chat" e "telefone ou WhatsApp" também não contam, porque citam a rede como canal de contato. "Sua conta do WhatsApp será desativada" continua contando.
+- **Rodapé de redes e lojas de apps** (facebook, instagram, x, youtube, linkedin, App Store, Google Play) não gera mais "link para outro site". O Credly entrou nas plataformas.
+- **Imitação por pedaço curto:** "mail" em `samsung-mail.com` era visto como imitação de "gmail". Agora o pedaço precisa ter 5 letras ou mais.
+- **Senha do PDF é o CPF:** "para abrir o anexo, digite os 3 primeiros números do CPF" é o padrão de fatura e boleto de bancos e escolas. O PDF abre no seu computador e nada é enviado a ninguém, então isso não conta mais como pedido de dados.
+- **Telefone de SAC:** em e-mail de domínio oficial, SAC e Ouvidoria são obrigação legal e não contam mais como golpe por telefone. Números dentro de links também não contam como telefone.
+- **Texto dentro de links:** `privacy.html` num link da Cisco era lido como "arquivo perigoso" no texto. O link continua sendo avaliado à parte.
+- **"Das ameaças detectadas na semana"** (estatística) não é mais "alerta falso de vírus".
+- **Links da mesma empresa:**
+  - `fluency.io` para `fluencyacademy.io` e `samsung.com` para `samsung-mail.com` contam como a mesma empresa, desde que o nome em comum tenha 5 letras ou mais.
+  - O link de "definir senha" no próprio domínio de quem enviou não gera mais "termos de login na URL".
+  - Esses links, o rodapé de redes e os links de app não impedem mais a confiança num remetente oficial.
+- **Domínios oficiais novos:** Sistema S (Senac, Senai, Sesc, Sesi), `samsung.com` e `samsung-mail.com`.
+- **Aviso de segurança sem pedido de ação:** e-mail que manda trocar a senha "abrindo o app como de costume, sem usar links" e não tem botão, ameaça, urgência nem isca fica no máximo em Médio. Os pontos de senha e dados contam só 35%.
+
+**Testado e descartado:** dar confiança a domínio desconhecido cujos links vão todos para ele mesmo. O conjunto cego mostrou o problema na hora: `globoplay-pagamento.com` linkando para si mesmo caiu de Alto para Médio, porque golpista faz exatamente isso.
+
+**Base da IA (+6 exemplos legítimos, 526 no total):** boleto com PDF protegido pelo CPF, fatura com senha do CPF, aviso de vazamento sem links, definir senha, link de login de uso único e aviso de novo acesso.
+
+**Resultado:**
+- Os 12 e-mails reais agora ficam entre 5% e 45%, e nenhum passa de Médio.
+- Golpes inventados para abusar das exceções continuam entre 70% e 98%. Entre eles: um "vazamento" com botão e prazo, um boleto de Gmail com senha CPF, Itaú falso usando `adj.st`, Uber falso usando `sng.link`, Instagram falso e Samsung falso.
+- Teste: 100% (129 casos, +11 reescritos sem dados pessoais). Difíceis: 100%. Cego 1: 96,7%. Cego 2: 97,4%. Nenhum dos quatro mudou nos acertos.
+
 ## 08/12/2026 — Alarme falso no e-mail de marketing da Uber
 
 Um e-mail legítimo da Uber (Uber One, de `uber@uber.com`) dava 62% (Alto) na extensão. Três regras estavam erradas:
