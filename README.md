@@ -43,7 +43,7 @@ Phishing é uma pescaria: o ISCA usa um ambiente submarino com aparência de fer
 - **Paleta única** em `assets/oceano.css` (tokens `--oc-*`): azul profundo #031B43, oceano #064A91, azul principal #087FF5, ciano #45D9FF, azul claro #8DEBFF, branco #F4FAFF; corais (#8B5CF6, #F472B6, #FF944D) só em detalhes.
 - **Fundo:** água em degradê, raios de luz suaves, bolhas discretas, silhuetas de peixes e recife apenas nas bordas.
 - **Componentes:** painéis de vidro, botões com estados normal/hover/foco/pressionado/desabilitado/carregando, campos e upload com o mesmo padrão, abas, chips, menus, modais e notificações.
-- **Logo:** escudo azul com anzol prateado e um peixinho laranja (`assets/personagens/logo.webp`), também usado no ícone da aba e do app.
+- **Logo:** escudo azul com anzol prateado e um peixinho laranja (`assets/personagens/logo.webp`), também usado no ícone da aba, do app e da extensão (ícone da barra e botão "Analisar e-mail").
 - **Assistente:** a Lumi (veja abaixo) abre o chat; ao passar o mouse ela se apresenta. Indicador de "digitando" em bolhas.
 - Animações respeitam "reduzir movimento" do sistema. Recife e cardume em SVG gerados por `tools/gerar-oceano.py`.
 

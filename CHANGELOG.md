@@ -1,5 +1,12 @@
 # Mudanças do ISCA
 
+## 08/12/2026 — Extensão com a logo nova (versão 1.1.1)
+
+- A extensão ainda usava a logo antiga: um anzol branco num quadrado azul.
+- O ícone da barra do navegador agora é o escudo com anzol prateado e peixinho laranja, o mesmo do site e do app. Ele vem nos tamanhos 16, 32, 48 e 128 px (`extensao/icons/`).
+- O botão "Analisar e-mail" no canto da tela também mostra o escudo. A imagem vai embutida no `content.js`, então a extensão continua sem nenhuma permissão.
+- Para ver a logo nova, baixe o zip de novo ou clique em "Recarregar" na extensão, em `chrome://extensions`.
+
 ## 08/12/2026 — 6 sinais novos aprendidos em vídeos sobre phishing
 
 13 vídeos do YouTube foram analisados (o 14º não tem transcrição). O resultado está em `BASE_CONHECIMENTO_ISCA.md`, e os 6 itens mais fáceis e de maior impacto do backlog entraram no motor:
