@@ -6,6 +6,9 @@
    movimento no sistema nem nos prints automáticos (?shot=1). Nada é salvo: toca a cada abertura. */
 .intro { display: none; }
 @media (prefers-reduced-motion: no-preference) {
+  /* o Tico e o Siba entram de fora da tela: sem isso, no celular a página "alarga" durante a abertura
+     (o navegador afasta o zoom e o anel nasce fora do centro) */
+  html.abrindo, html.abrindo body { overflow-x: clip; }
   .abrindo .intro { display: block; position: fixed; inset: 0; z-index: 9999; pointer-events: none; overflow: hidden; }
   /* anel de bolhas: cada bolha sai de um ponto espalhado, gira até o anel e depois se espalha para fora */
   .intro-anel { position: absolute; left: 50%; top: 52%; width: 0; height: 0; }
@@ -25,6 +28,12 @@
   }
   /* o painel nasce do anel: vidro desfocado que cresce e fica nítido */
   .abrindo .layout:not(.tem-resultado) .entrada-card { animation: intro-painel .85s cubic-bezier(.2, .9, .3, 1.1) 1.15s both; }
+  /* no celular: desfoque menor (o desfoque grande pesa em aparelhos simples e a animação engasga) */
+  @media (max-width: 760px) {
+    .abrindo .layout:not(.tem-resultado) .entrada-card { animation-name: intro-painel-cel; }
+    @keyframes intro-painel-cel { from { opacity: 0; transform: scale(.7); filter: blur(4px); } 60% { opacity: 1; filter: none; } to { opacity: 1; transform: none; filter: none; } }
+    .intro-anel i { box-shadow: none; }
+  }
   @keyframes intro-painel { from { opacity: 0; transform: scale(.55); filter: blur(12px); } 60% { opacity: 1; filter: blur(2px); } to { opacity: 1; transform: none; filter: none; } }
   /* o Tico entra nadando pela esquerda e o Doutor Siba pela direita */
   .abrindo .cena-tico { animation: intro-esq .9s cubic-bezier(.22, .9, .3, 1) 1.55s both; }

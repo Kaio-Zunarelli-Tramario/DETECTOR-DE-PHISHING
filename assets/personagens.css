@@ -655,3 +655,19 @@ body.lm-open { overflow: hidden; }
 }
 /* tela inicial sem rolagem: não há nada embaixo do painel para rolar */
 @media (min-width: 761px) { main:has(#view-analyze:not(.hidden) .layout:not(.tem-resultado)) { padding-bottom: 10px; } }
+
+/* ------------------------------------------------------------ Celular (07/12/2026) */
+/* área de envio: no toque não existe arrastar nem Ctrl+V, então o texto muda */
+.dz-toque { display: none; }
+@media (hover: none) and (pointer: coarse) {
+  .dz-mouse { display: none; }
+  .dz-toque { display: inline; }
+  .dz-sub.dz-toque { display: block; }
+}
+@media (max-width: 760px) {
+  /* Lumi menor, no canto de baixo, e espaço no fim da página para ela não cobrir o conteúdo */
+  .chat-fab { width: 54px; height: 54px; bottom: calc(14px + env(safe-area-inset-bottom)); right: 12px; }
+  .chat-fab .mascot { width: 60px; left: -4px; bottom: -3px; }
+  main { padding-bottom: 84px; }
+}
+

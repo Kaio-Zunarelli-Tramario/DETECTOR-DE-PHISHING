@@ -65,8 +65,15 @@
       cy = r.bottom + 14 + CH < H - 8 ? r.bottom + 14 : Math.max(8, r.top - CH - 14);
       if (r.height > H * 0.6) cy = Math.min(H - CH - 16, r.top + r.height * 0.5);
     } else {
-      spot.style.cssText = "opacity:1;left:50%;top:50%;width:0;height:0"; // só escurece o fundo
+      spot.style.cssText = "opacity:1;left:50%;top:50%;width:0;height:0;border-width:0"; // só escurece o fundo
       cx = W / 2 - CW - 40; cy = H / 2 - CH / 2;
+    }
+    // celular: o balão fica fixo embaixo e a Concha senta em cima dele, no canto direito,
+    // para não cobrir o que está sendo explicado
+    if (mobile) {
+      bubble.className = "tour-bubble bottom"; bubble.style.transform = "";
+      const topoBalao = bubble.getBoundingClientRect().top || (H - 200);
+      cx = W - CW - 14; cy = Math.max(8, topoBalao - CH + 6);
     }
     // vira para o lado em que está andando
     crab.classList.toggle("left", lastX !== null && cx < lastX);
@@ -74,7 +81,7 @@
     lastX = cx;
     crab.style.width = CW + "px"; crab.style.transform = `translate(${cx}px, ${cy}px)`;
     // balão ao lado da Concha
-    if (mobile) { bubble.className = "tour-bubble bottom"; bubble.style.transform = ""; return; }
+    if (mobile) return;
     const BW = 340, right = cx + CW + 16 + BW < W - 8;
     const bx = right ? cx + CW + 16 : Math.max(8, cx - BW - 16);
     bubble.className = "tour-bubble " + (right ? "from-left" : "from-right");

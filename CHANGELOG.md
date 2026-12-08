@@ -1,5 +1,13 @@
 # Mudanças do ISCA
 
+## 07/12/2026 — Celular: abertura centralizada e ajustes de toque
+
+- **Abertura:** no celular, o Tico e o Doutor Siba entram de fora da tela e isso "alargava" a página durante a abertura. O navegador afastava o zoom, e o anel de bolhas nascia fora do centro. Agora a página não alarga (`overflow-x: clip` durante a abertura) e o anel nasce no meio da tela.
+- **Abertura mais leve no celular:** o painel aparece com desfoque menor e as bolhas sem sombra, para não engasgar em aparelhos simples.
+- **Área de envio:** em telas de toque, o texto passa a ser "Envie o print do e-mail — toque para escolher…", no lugar de "arraste" e "Ctrl+V".
+- **Lumi:** o botão ficou menor (54 px) e desceu para o canto de baixo, e a página ganhou espaço no fim para ele não cobrir o conteúdo.
+- **Passo a passo:** no celular, a Concha senta em cima do balão, no canto direito, e não cobre mais o que está sendo explicado (antes cobria o texto do resultado no passo 5). O pontinho amarelo no meio da tela, nos passos sem alvo, sumiu.
+
 ## 06/12/2026 — Pesos da pontuação ajustados com dados
 
 - O cálculo da % saiu do meio de `analyze()` e virou `scoreFeat()` no `js/engine.js`, com todos os pesos num lugar só (`PESOS_PADRAO`, os escolhidos à mão, e `PESOS_APRENDIDOS`, os ajustados).
