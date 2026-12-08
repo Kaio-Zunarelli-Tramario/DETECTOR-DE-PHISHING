@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="vendor/fonts.css" />
   <link rel="stylesheet" href="assets/styles.css" />
   <link rel="stylesheet" href="assets/oceano.css" />
-  <link rel="stylesheet" href="assets/personagens.css?v=52" />
+  <link rel="stylesheet" href="assets/personagens.css?v=53" />
   <link rel="stylesheet" href="assets/intro.css?v=7" />
   <script src="vendor/lucide.min.js"></script>
   <script src="vendor/tesseract/tesseract.min.js"></script>
@@ -293,20 +293,9 @@
               <ul class="sig-list" id="signals"></ul>
             </div>
 
-            <div class="grid-2">
-              <div class="panel">
-                <div class="panel-head"><h3 class="panel-title"><span class="idx">03</span> Remetente & plataforma</h3></div>
-                <dl class="kv" id="sender-info"></dl>
-              </div>
-              <div class="panel">
-                <div class="panel-head"><h3 class="panel-title"><span class="idx">04</span> Links <span class="mono muted" id="link-count"></span></h3><span class="panel-note">desarmados — não clicáveis</span></div>
-                <div id="links"></div>
-              </div>
-            </div>
-
             <div class="panel">
               <div class="panel-head">
-                <h3 class="panel-title"><span class="idx">05</span> Plano de ação</h3>
+                <h3 class="panel-title"><span class="idx">03</span> Plano de ação</h3>
                 <div class="tabs" id="plan-tabs">
                   <button data-tab="now" class="active">Agora</button>
                   <button data-tab="report">Denunciar</button>
@@ -317,40 +306,62 @@
               <div id="plan"></div>
             </div>
 
-            <div class="grid-2">
-              <div class="panel">
-                <div class="panel-head"><h3 class="panel-title"><span class="idx">06</span> Tipo de ataque provável</h3></div>
-                <div id="vectors"></div>
-              </div>
-              <div class="panel">
-                <div class="panel-head"><h3 class="panel-title"><span class="idx">07</span> Golpes parecidos</h3><span class="panel-note">similaridade com campanhas conhecidas</span></div>
-                <div id="campaigns"></div>
-              </div>
-            </div>
-
-            <div class="grid-2">
-              <div class="panel">
-                <div class="panel-head"><h3 class="panel-title"><span class="idx">08</span> Checklist Microsoft</h3><span class="panel-note mono" id="ms-score"></span></div>
-                <div id="ms-check"></div>
-              </div>
-              <div class="panel">
-                <div class="panel-head"><h3 class="panel-title"><span class="idx">09</span> Motor de decisão</h3><span class="panel-note">como o % foi calculado</span></div>
-                <div id="engine"></div>
-              </div>
-            </div>
-
-            <div class="panel">
-              <div class="panel-head">
-                <h3 class="panel-title"><span class="idx">10</span> Inspeção do texto</h3>
-                <div class="tabs" id="text-tabs">
-                  <button data-tab="hl" class="active">Trechos destacados</button>
-                  <button data-tab="raw">Texto bruto / OCR</button>
+            <!-- Detalhes técnicos: recolhidos por padrão para não assustar quem só quer saber o que fazer -->
+            <details class="tecnico" id="tecnico">
+              <summary>
+                <i data-lucide="microscope" class="i"></i>
+                <span class="tecnico-txt"><b>Análise técnica detalhada</b><small>remetente, links desarmados, tipo de ataque, golpes parecidos, checklist Microsoft, motor de decisão e texto</small></span>
+                <i data-lucide="chevron-down" class="i tecnico-seta"></i>
+              </summary>
+              <div class="tecnico-corpo col">
+              <div class="grid-2">
+                <div class="panel">
+                  <div class="panel-head"><h3 class="panel-title"><span class="idx">04</span> Remetente & plataforma</h3></div>
+                  <dl class="kv" id="sender-info"></dl>
+                </div>
+                <div class="panel">
+                  <div class="panel-head"><h3 class="panel-title"><span class="idx">05</span> Links <span class="mono muted" id="link-count"></span></h3><span class="panel-note">desarmados — não clicáveis</span></div>
+                  <div id="links"></div>
                 </div>
               </div>
-              <div id="text-hl" class="text-view"></div>
-              <div id="text-raw" class="text-view mono hidden"></div>
-              <div class="legend"><span><i style="background:var(--mark-hi);box-shadow:inset 0 -2px 0 var(--extreme)"></i>sinal grave</span><span><i style="background:var(--mark-md);box-shadow:inset 0 -2px 0 var(--med)"></i>sinal de atenção</span></div>
-            </div>
+
+              <div class="grid-2">
+                <div class="panel">
+                  <div class="panel-head"><h3 class="panel-title"><span class="idx">06</span> Tipo de ataque provável</h3></div>
+                  <div id="vectors"></div>
+                </div>
+                <div class="panel">
+                  <div class="panel-head"><h3 class="panel-title"><span class="idx">07</span> Golpes parecidos</h3><span class="panel-note">similaridade com campanhas conhecidas</span></div>
+                  <div id="campaigns"></div>
+                </div>
+              </div>
+
+              <div class="grid-2">
+                <div class="panel">
+                  <div class="panel-head"><h3 class="panel-title"><span class="idx">08</span> Checklist Microsoft</h3><span class="panel-note mono" id="ms-score"></span></div>
+                  <div id="ms-check"></div>
+                </div>
+                <div class="panel">
+                  <div class="panel-head"><h3 class="panel-title"><span class="idx">09</span> Motor de decisão</h3><span class="panel-note">como o % foi calculado</span></div>
+                  <div id="engine"></div>
+                </div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-head">
+                  <h3 class="panel-title"><span class="idx">10</span> Inspeção do texto</h3>
+                  <div class="tabs" id="text-tabs">
+                    <button data-tab="hl" class="active">Trechos destacados</button>
+                    <button data-tab="raw">Texto bruto / OCR</button>
+                  </div>
+                </div>
+                <div id="text-hl" class="text-view"></div>
+                <div id="text-raw" class="text-view mono hidden"></div>
+                <div class="legend"><span><i style="background:var(--mark-hi);box-shadow:inset 0 -2px 0 var(--extreme)"></i>sinal grave</span><span><i style="background:var(--mark-md);box-shadow:inset 0 -2px 0 var(--med)"></i>sinal de atenção</span></div>
+              </div>
+
+              </div>
+            </details>
 
             <div class="panel disclaimer"><i data-lucide="info" class="i" style="margin-top:2px"></i><div>Resultado indicativo: a análise não comprova fraude nem garante segurança absoluta. Na dúvida, confirme pelo canal oficial da empresa. Baseado nas orientações da Microsoft, Fortinet e Access Security (veja a aba Sobre).</div></div>
           </div>

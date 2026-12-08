@@ -1,5 +1,12 @@
 # Mudanças do ISCA
 
+## 08/12/2026 — Resultado mais enxuto: análise técnica recolhida
+
+- O resultado mostrava 10 seções de uma vez, o que pode assustar quem só quer saber o que fazer (sugestão da crítica do Gemini). Agora aparecem direto só o **veredito**, a reação do Tico, os **sinais encontrados (02)** e o **plano de ação (03)**.
+- O resto fica num bloco **"Análise técnica detalhada"**, fechado por padrão: remetente e plataforma (04), links desarmados (05), tipo de ataque (06), golpes parecidos (07), checklist Microsoft (08), motor de decisão (09) e inspeção do texto (10). Um clique ou toque abre e fecha. Se ficar aberto, continua aberto nas próximas análises até recarregar a página.
+- No celular, a página de resultado caiu de cerca de 8.600 px para 4.700 px de altura.
+- O laudo PDF não muda: continua com todas as seções.
+
 ## 08/12/2026 — Golpe da fortuna (adiantamento) e acertos de texto
 
 - **Novo sinal "golpe do adiantamento":** e-mails que prometem uma fortuna a um desconhecido (herança sem herdeiros, doação de viúva doente, fundo de compensação, loteria internacional, "proposta de negócio" para transferir milhões) davam entre 25% e 59%. O sinal só dispara quando há um valor de milhões **junto** com a promessa de que o dinheiro vai para você. Se ainda pede dados, contato ou uma taxa, é crítico. Notícias e orçamentos com valores grandes continuam Baixo. Agora esses golpes ficam entre 68% e 87%.

@@ -671,3 +671,21 @@ body.lm-open { overflow: hidden; }
   main { padding-bottom: 84px; }
 }
 
+
+/* ------------------------------------------------------------ Resultado: análise técnica recolhível (08/12/2026) */
+details.tecnico > summary {
+  display: flex; align-items: center; gap: 14px; cursor: pointer; list-style: none; padding: 16px 20px;
+  background: var(--panel); border: 1px solid var(--border-strong); border-radius: var(--r-lg); box-shadow: var(--shadow);
+  backdrop-filter: blur(8px) saturate(1.1); -webkit-backdrop-filter: blur(8px) saturate(1.1);
+  transition: border-color .2s ease;
+}
+details.tecnico > summary::-webkit-details-marker { display: none; }
+details.tecnico > summary:hover { border-color: var(--accent-2); }
+details.tecnico > summary:focus-visible { outline: none; box-shadow: var(--ring); }
+details.tecnico > summary > .i { width: 22px; height: 22px; flex: none; color: var(--accent-2); }
+.tecnico-txt { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
+.tecnico-txt b { font-size: 16px; color: var(--text-strong); }
+.tecnico-txt small { font-size: 12.5px; color: var(--muted); line-height: 1.4; }
+details.tecnico > summary > .tecnico-seta { color: var(--muted); transition: transform .25s ease; }
+details.tecnico[open] > summary > .tecnico-seta { transform: rotate(180deg); }
+details.tecnico[open] > summary { margin-bottom: 16px; }

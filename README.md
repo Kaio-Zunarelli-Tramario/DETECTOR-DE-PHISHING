@@ -25,6 +25,7 @@ Tudo (bibliotecas, fontes e o modelo de OCR) vem dentro do projeto, na pasta `ve
 - **Fatos oficiais com fonte:** quando a mensagem cita Receita, Correios, Nubank, Santander, Itaú ou Febraban, o resultado mostra o que a instituição diz que **nunca** faz, e acusa quando o e-mail pede justamente isso.
 - **Resultado:** % de chance de phishing — Baixo (0–24), Médio (25–49), Alto (50–74), Extremo (75–100) — com tipo de ataque provável, checklist dos 10 sinais da Microsoft e plano de ação (agora / denunciar na sua plataforma / acessar com segurança / se já clicou).
 - **Resumo de uma linha** no topo do resultado: o que é e o que fazer.
+- **Resultado enxuto:** aparecem direto o veredito, os sinais e o plano de ação; remetente, links, tipo de ataque, golpes parecidos, checklist Microsoft, motor de decisão e texto ficam no bloco "Análise técnica detalhada", fechado por padrão.
 - **Treino pessoal:** botões “Era golpe / Era legítimo” retreinam a IA na hora. Exporte/importe seus exemplos em ⚙ (o arquivo mascara e-mails, telefones, CPF e números).
 - **Biblioteca de golpes:** 27 tipos de ataque, com busca e filtros por canal (e-mail, sites, SMS e ligação, redes e Wi-Fi). Ao clicar em um, abre uma janela no tema fundo do mar com um exemplo fictício (e-mail, SMS, site, ligação…), os trechos suspeitos destacados, um personagem explicando o que aconteceu, os sinais e como se proteger.
 - **Laudo PDF** estilo “threat report”, com a turma explicando cada seção em balões, e **assistente de chat** local.
