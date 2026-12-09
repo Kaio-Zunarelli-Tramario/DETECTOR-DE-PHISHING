@@ -1,5 +1,17 @@
 # Mudanças do ISCA
 
+## 08/12/2026 — Janela do golpe com fundo do mar de verdade e personagem certo para cada golpe
+
+- **Fundo:** a janela de cada golpe da biblioteca agora usa a foto do fundo do mar (`assets/oceano/fundo.webp`).
+  - No topo aparece a luz da superfície com os raios de sol; mais abaixo, ela escurece até o azul profundo.
+  - Saiu a faixa de areia. Os corais sobem por trás do rodapé, e os botões ficam por cima deles.
+  - No celular a foto é ampliada para mostrar só a luz da superfície.
+- **Personagem de cada golpe:**
+  - **Doutor Siba** (disfarces): golpes de imitação (e-mail genérico, clone, página de login falsa, domínio e site imitando marca, redirecionamento, pharming) e o anexo `.pdf.exe`, que é um disfarce de arquivo.
+  - **Tico** (o guia): golpes do dia a dia (SMS, link com cadeado, QR Code, perfil falso de atendimento, pop-up, anúncio na busca, datas comemorativas).
+  - **Concha** (privacidade): golpes que caçam dados e códigos pessoais (spear phishing, bypass de MFA, site confiável invadido, Wi-Fi falso, "troquei de número").
+  - **Lumi** (assistente local): golpes de conversa e IA (CEO falso, diretoria, ligação, telefone no e-mail, apps de trabalho), o phishing gerado por IA e o e-mail que é só imagem.
+
 ## 08/12/2026 — Golpes vistos em posts sobre phishing (extensão 1.1.7)
 
 Testei 10 golpes inventados a partir de três relatos públicos: phishing personalizado por IA para acadêmicos, conta real de fornecedor invadida mandando "comprovante em PDF" que é link, e nome da marca na frente de outro domínio (`twint.fortfahrenzu.rest`).

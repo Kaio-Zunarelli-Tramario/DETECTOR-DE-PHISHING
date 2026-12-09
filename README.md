@@ -27,7 +27,7 @@ Tudo (bibliotecas, fontes e o modelo de OCR) vem dentro do projeto, na pasta `ve
 - **Resumo de uma linha** no topo do resultado: o que é e o que fazer.
 - **Resultado enxuto:** aparecem direto o veredito, os sinais e o plano de ação; remetente, links, tipo de ataque, golpes parecidos, checklist Microsoft, motor de decisão e texto ficam no bloco "Análise técnica detalhada", fechado por padrão.
 - **Treino pessoal:** botões “Era golpe / Era legítimo” retreinam a IA na hora. Exporte/importe seus exemplos em ⚙ (o arquivo mascara e-mails, telefones, CPF e números).
-- **Biblioteca de golpes:** 27 tipos de ataque, com busca e filtros por canal (e-mail, sites, SMS e ligação, redes e Wi-Fi). Ao clicar em um, abre uma janela no tema fundo do mar com um exemplo fictício (e-mail, SMS, site, ligação…), os trechos suspeitos destacados, um personagem explicando o que aconteceu, os sinais e como se proteger.
+- **Biblioteca de golpes:** 27 tipos de ataque, com busca e filtros por canal (e-mail, sites, SMS e ligação, redes e Wi-Fi). Ao clicar em um, abre uma janela com a foto do fundo do mar (luz da superfície no topo, corais embaixo) e um exemplo fictício (e-mail, SMS, site, ligação…), os trechos suspeitos destacados, o personagem que mais combina com o golpe explicando o que aconteceu (Siba nos disfarces, Tico nos golpes do dia a dia, Concha nos que caçam dados e códigos, Lumi nos de conversa e IA), os sinais e como se proteger.
 - **Laudo PDF** estilo “threat report”, com a turma explicando cada seção em balões, e **assistente de chat** local.
 
 ## Detector de links
