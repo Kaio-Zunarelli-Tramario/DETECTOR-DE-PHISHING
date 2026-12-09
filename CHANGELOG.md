@@ -1,5 +1,20 @@
 # Mudanças do ISCA
 
+## 08/12/2026 — Golpes vistos em posts sobre phishing (extensão 1.1.7)
+
+Testei 10 golpes inventados a partir de três relatos públicos: phishing personalizado por IA para acadêmicos, conta real de fornecedor invadida mandando "comprovante em PDF" que é link, e nome da marca na frente de outro domínio (`twint.fortfahrenzu.rest`).
+
+- **O selo azul não protege mais conta invadida.** Na 1.1.6 o selo baixava a % mesmo com link para site desconhecido: o golpe do fornecedor caía para 19%. Agora o selo só vale se nenhum link vai para site desconhecido de fora e nenhum link tem problema crítico. Esse golpe fica em 59% com ou sem selo.
+- **"PDF" que é link:** o texto cita `arquivo.pdf` (ou .doc/.xls), mas o que existe é um link para site desconhecido de fora (+16, alto). Boleto em anexo com link para o portal da própria escola não dispara.
+- **Nome da marca na frente de outro domínio,** mesmo para marca fora da lista: o nome do remetente é "TWINT" e o endereço é `twint.fortfahrenzu.rest` (crítico). Não dispara se outra palavra do nome está no domínio real (`noticias.jornalexemplo.com.br`) ou se o domínio é conhecido.
+- **Login com conta institucional/da universidade/da empresa** passa a contar como pedido de credencial.
+- **"Caro fornecedor" / "Dear vendor"** passam a contar como saudação genérica.
+- **Resultado:**
+  - Golpes dos posts: TWINT 43% para 80%; fornecedor invadido 43% para 59%; proposta de colaboração 39% para 58%; convite para conferência 35% para 48%.
+  - Continua escapando: o sorteio em francês (24%). As regras de prêmio são em português e inglês.
+  - E-mails legítimos reais testados localmente continuam abaixo de 50%.
+  - Teste: 100% (142 casos, 5 novos inventados). Difíceis: 100%. Cego 1: 96,7%. Cego 2: 98,7% (sem mudança).
+
 ## 08/12/2026 — Remetente verificado e marketing comum ficam mais baixos (extensão 1.1.6)
 
 - **Selo azul do Gmail (remetente verificado) baixa a porcentagem.** Quando o Gmail mostra que o dono do domínio do remetente foi confirmado, a extensão:
