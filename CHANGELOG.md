@@ -1,5 +1,21 @@
 # Mudanças do ISCA
 
+## 08/12/2026 — Extensão 1.1.9: e-mail de processo seletivo encerrado não é mais alarme
+
+E-mails de recusa enviados por plataformas de recrutamento chegavam a 62% (Alto). Eram dois sinais errados:
+
+- **"O texto do link mostra um site, mas o destino real é outro":**
+  - Problema: o link mostrava a página de carreiras (`empresa.plataforma.io`), mas passava pelo rastreador de cliques da própria plataforma (`email.plataforma.com.br`).
+  - Correção: o sinal não dispara quando o destino é da mesma organização do remetente e os dois domínios têm o mesmo nome (`plataforma.io` → `plataforma.com.br`).
+  - Golpes que mostram o site do banco e levam a outro domínio continuam críticos.
+- **"Ameaça de bloqueio":**
+  - Problema: o sinal disparava em "encerrado".
+  - Correção: "encerrado" não conta mais como ameaça quando, na mesma frase, fala de processo seletivo, vaga, inscrições, candidatura, promoção, campanha, evento ou pré-venda.
+  - "Sua conta foi encerrada" continua contando.
+- **Testes:** dois casos novos inventados, uma recusa legítima e um golpe de "conta encerrada" com link disfarçado.
+  - Resultado nos testes: 100% (147 casos).
+  - Conjuntos cegos inalterados.
+
 ## 08/12/2026 — Concha e Lumi sem borda branca; Concha em alta resolução
 
 - **Borda branca:** a Concha e a Lumi tinham restos do fundo branco original na borda e sombra cinza embaixo, que apareciam no fundo azul. Refiz o recorte das imagens originais em alta resolução:
