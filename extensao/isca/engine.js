@@ -603,7 +603,7 @@
   const R = (id, label, re, pts, sev, types, ms) => ({ id, label, re, pts, sev, types, ms: ms || null });
   const RULES = [
     R("urgency", "Pressão de urgência ou prazo curto", /\b(urgente|urgencia|imediatamente|imediato|agora mesmo|ultima chance|ultimo aviso|aviso final|hoje mesmo|so hoje|somente hoje|prazo final|expira(?:m|ra|rao)? (?:hoje|amanha|em \d+)|nas proximas \d+ ?h(?:oras)?|em ate \d+ ?h(?:oras)?|dentro de \d+ ?h(?:oras)?|sem demora|urgent|immediately|act now|within \d+ hours|final notice|expires today)\b/g, 14, "high", ["deceptive", "social_engineering"]),
-    R("threat", "Ameaça de bloqueio, suspensão ou penalidade", /\b(suspens[ao]|suspensa|suspenso|bloquead[ao]s?|bloqueio|(?<!(?:processo seletivo|selecao|vagas?|inscricoes|candidaturas?|promocao|campanha|evento|pre-?venda)[^.\n]{0,120})encerrad[ao]s?|encerramento|desativad[ao]|desativacao|cancelad[ao]|cancelamento|restricao|restrit[ao]|irregular(?:idade)?|inativad[ao]|limitad[ao](?!s?\s+(?:a|ao|aos|as)\s+(?:estoques?|disponibilidade|unidades?|vagas?|quantidade))|protesto|multa|penalidade|negativad[ao]|negativacao|acao judicial|processo judicial|mandado|intimacao|apreendid[ao]|cortad[ao]|excluid[ao]|suspended|locked|disabled|terminated|restricted|limited)\b/g, 15, "high", ["deceptive", "social_engineering"]),
+    R("threat", "Ameaça de bloqueio, suspensão ou penalidade", /\b(suspens[ao]|suspensa|suspenso|bloquead[ao]s?|bloqueio|(?<!(?:processo seletivo|selecao|vagas?|inscricoes|candidaturas?|promocao|campanha|evento|pre-?venda)[^.\n]{0,120})encerrad[ao]s?|encerramento(?!\s+d[aoe]s?\s+(?:prazo|curso|acesso|inscric|evento|promoc|campanha|vagas?|processo|periodo|semestre|turma|matricula|pre-?venda))|desativad[ao]|desativacao|cancelad[ao]|cancelamento|restricao|restrit[ao]|irregular(?:idade)?|inativad[ao]|limitad[ao](?!s?\s+(?:a|ao|aos|as)\s+(?:estoques?|disponibilidade|unidades?|vagas?|quantidade))|protesto|multa|penalidade|negativad[ao]|negativacao|acao judicial|processo judicial|mandado|intimacao|apreendid[ao]|cortad[ao]|excluid[ao]|suspended|locked|disabled|terminated|restricted|limited)\b/g, 15, "high", ["deceptive", "social_engineering"]),
     R("credentials", "Pede senha, código ou credenciais", /\b(senhas?|password|credenciais?|login e senha|codigo de acesso|i?token|codigo de seguranca|codigo de verificacao|chave de seguranca|assinatura eletronica|frase secreta|seed phrase|mesmo login|login (?:da rede|corporativo)|e-?mail e senha|conta corporativa|conta institucional|(?:e-?mail|conta) (?:institucional|da universidade|da faculdade|da empresa)|institutional account|(?:work|school|university) (?:email|account)|autenticacao|2fa|mfa|pin|selfie)\b/g, 18, "high", ["credential_harvest", "deceptive"], 2),
     R("cred_reuse", "Pede para usar a senha do trabalho ou do e-mail em outro site", /\b(mesmo login|mesma senha|mesmas credenciais|mesmo usuario e senha|login (?:da rede|corporativo) (?:e senha )?(?:no|para (?:acessar|entrar))|senha (?:da rede|corporativa|do (?:seu )?e-?mail) (?:no|para))\b/g, 16, "high", ["credential_harvest"]),
     R("personal_data", "Pede dados pessoais ou bancários", /\b(cpf|rg|dados pessoais|data de nascimento|nome da mae|numero do cartao|cvv|cvc|validade do cartao|dados do cartao|dados bancarios|agencia e conta|chave pix|seus dados|social security|ssn|bank details|card number)\b/g, 16, "high", ["credential_harvest", "deceptive"], 2),
@@ -683,6 +683,10 @@
     if (F.conselho && crit === 0) raw = Math.min(raw, P.tetoFraco);
     // ...e a IA também acha o texto normal: fica em Baixo (golpe que linka para o próprio domínio costuma ter IA alta)
     if (F.soCtaDaCasa && crit === 0 && (!F.useML || F.ml < 0.35)) raw = Math.min(raw, P.tetoZero);
+    // Nenhuma regra disparou, o remetente usa domínio próprio e todos os links ficam na organização dele: não há por onde enganar.
+    // (Sem link nenhum a regra não vale: num print ou texto colado o link pode ter se perdido.)
+    // A IA (que só compara palavras com golpes conhecidos) sozinha não sobe o risco.
+    if (F.semVetor && H === 0) raw = Math.min(raw, P.tetoZero);
     // Remetente verificado pelo Gmail: sempre uma % menor (menos da metade sem sinal crítico; 25% a menos com sinal crítico)
     if (F.verificado) raw *= crit === 0 ? 0.45 : 0.75;
     return { raw, pH, sim, H, percent: Math.max(1, Math.min(99, Math.round(raw * 100))) };
@@ -1012,7 +1016,8 @@
     // Selo azul do Gmail (BIMI): o dono do domínio do remetente foi confirmado. Só a extensão no Gmail informa isso.
     // Não vale se há link para site desconhecido de fora: conta verdadeira invadida manda o golpe por fora (ex.: "PDF" que é link)
     const verificado = !!(input.senderVerified && senderDomain && !senderLook && !provider.free && !has("sender_lookalike") && !linkDeFora && !urls.some(u => u.flags.some(fl => fl.sev === "critical")));
-    const feat = { sig: signals.map(s => [grupoSinal(s.id), s.pts, s.sev]), conselho, soCtaDaCasa, verificado, ml: ai.ml, topSim, legitSim: ai.legitSim, useML, trustKind };
+    const semVetor = !!(urls.length && senderDomain && !provider.free && !senderLook && !has("sender_lookalike") && !linkDeFora);
+    const feat = { sig: signals.map(s => [grupoSinal(s.id), s.pts, s.sev]), conselho, soCtaDaCasa, semVetor, verificado, ml: ai.ml, topSim, legitSim: ai.legitSim, useML, trustKind };
     const sc = scoreFeat(feat, PESOS);
     const pH = sc.pH, simScore = sc.sim;
     // Evidência a favor: remetente do domínio oficial da própria marca e links só para sites oficiais/estabelecidos

@@ -1,5 +1,25 @@
 # Mudanças do ISCA
 
+## 09/12/2026 — Extensão 1.1.10: a IA sozinha não transforma e-mail limpo em golpe
+
+Um aviso de "último dia para concluir o curso", enviado pela plataforma da própria escola, chegava a 51% (Alto) com o rótulo de um golpe de pontos. As regras tinham achado só um sinal fraco. Quem empurrou foi a IA local, que compara palavras com golpes conhecidos: "Hoje é o último dia…" parece muito com "seus pontos vencem hoje".
+
+- **Contexto acima de palavras:** a IA não pode mais subir o risco sozinha quando todas estas condições valem:
+  - nenhuma regra disparou;
+  - o remetente usa domínio próprio (não é Gmail/Hotmail etc. e não imita marca);
+  - existe pelo menos um link;
+  - todos os links ficam na organização do remetente ou em serviços conhecidos de envio de e-mail.
+  - Nesse caso o e-mail não tem por onde enganar, então fica em Baixo.
+  - Sem link nenhum a regra não vale, porque num print ou texto colado o link pode ter se perdido.
+- **"Encerramento" não é ameaça** quando é "encerramento do prazo / curso / acesso / inscrições / evento / promoção / semestre / matrícula…". "Sua conta foi encerrada" continua contando.
+- **Testes:** dois casos novos inventados.
+  - A versão legítima (curso, link para a plataforma da escola) fica em Baixo.
+  - O golpe com a mesma urgência ("último dia para resgatar seus pontos", link para outro domínio) fica em Alto.
+- **Resultados:**
+  - Testes: 100% (149 casos).
+  - Ataques: nenhum perdeu pontos.
+  - Conjuntos cegos: inalterados.
+
 ## 08/12/2026 — Detector de links: anatomia do endereço, copiar desarmado e abrir com #link=
 
 - **Anatomia do endereço:** o resultado mostra o link em partes: protocolo, subdomínio em amarelo, domínio registrado destacado e o caminho. Embaixo vem a frase "Quem controla o site de verdade: …". Em `seguranca-itau.com.br.atualizacao-cadastro.xyz`, fica claro que o dono é `atualizacao-cadastro.xyz`.
