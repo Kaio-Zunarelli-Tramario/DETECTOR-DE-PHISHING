@@ -1,5 +1,17 @@
 # Mudanças do ISCA
 
+## 08/12/2026 — Letra miúda de promoção não é ameaça (extensão 1.1.8)
+
+Um e-mail real de pré-venda de ingressos de uma corretora brasileira dava 67% (Alto). Três coisas pesavam:
+
+- **"Desconto limitado aos estoques"** era lido como ameaça de "conta limitada". Agora "limitado aos estoques / à disponibilidade / às vagas" não conta. "Sua conta foi limitada" continua contando.
+- **"3 meses grátis"** da anuidade era lido como prêmio. Agora "N dias/meses/anos grátis" (período de teste) não conta. "Grátis" sozinho continua contando, e um golpe de "3 meses grátis" que pede o cartão continua em Alto.
+- **Domínios oficiais:** a corretora (`xpi.com.br`, `xpinc.com`) entrou na lista.
+- **Resultado:**
+  - O e-mail foi de 67% para 19%.
+  - E-mails legítimos reais testados localmente continuam abaixo de 50%. Nenhum golpe de nenhum conjunto caiu.
+  - Teste: 100% (145 casos, 3 novos inventados). Difíceis: 100%. Cego 1: 96,7%. Cego 2: 98,7% (sem mudança).
+
 ## 08/12/2026 — Janela do golpe com fundo do mar de verdade e personagem certo para cada golpe
 
 - **Fundo:** a janela de cada golpe da biblioteca agora usa a foto do fundo do mar (`assets/oceano/fundo.webp`).
