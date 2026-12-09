@@ -1,5 +1,15 @@
 # Mudanças do ISCA
 
+## 08/12/2026 — Detector de links: anatomia do endereço, copiar desarmado e abrir com #link=
+
+- **Anatomia do endereço:** o resultado mostra o link em partes: protocolo, subdomínio em amarelo, domínio registrado destacado e o caminho. Embaixo vem a frase "Quem controla o site de verdade: …". Em `seguranca-itau.com.br.atualizacao-cadastro.xyz`, fica claro que o dono é `atualizacao-cadastro.xyz`.
+- **Copiar desarmado:** um botão copia o link já neutralizado (`hxxps://exemplo[.]com`), pronto para colar num chamado ou num relato sem virar link clicável.
+- **Abrir já analisando:** `…/index.html#link=<endereço>` abre o Detector de links já com o resultado. Depois o ISCA tira o endereço da barra.
+  - Por que `#` e não `?url=`: o que vem depois do `#` nunca é enviado ao servidor do site.
+- **O que não entrou, e por quê:**
+  - **Entropia (subdomínio "aleatório"):** daria alarme em links normais de rastreamento e CDN.
+  - **Já existiam:** "@" antes do domínio, Punycode, letra trocada (Levenshtein), open redirect, extensões de risco, encurtadores e hospedagem gratuita.
+
 ## 08/12/2026 — Extensão 1.1.9: e-mail de processo seletivo encerrado não é mais alarme
 
 E-mails de recusa enviados por plataformas de recrutamento chegavam a 62% (Alto). Eram dois sinais errados:

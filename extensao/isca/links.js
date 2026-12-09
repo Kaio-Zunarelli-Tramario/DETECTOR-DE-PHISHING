@@ -136,6 +136,17 @@
     $("siba-react-title").textContent = SIBA[m][0]; $("siba-react-msg").textContent = SIBA[m][1];
   }
 
+  // Anatomia do endereço: o domínio registrado é quem manda; o que vem antes é só rótulo
+  function anatomia(u) {
+    const host = u.display || u.host, regN = (u.reg || u.host).split(".").length;
+    const lab = host.split("."), sub = lab.slice(0, Math.max(0, lab.length - regN)).join(".");
+    const dono = lab.slice(lab.length - regN).join(".");
+    let resto = ""; try { const x = new URL(/^https?:\/\//i.test(u.url) ? u.url : "http://" + u.url); resto = x.pathname === "/" && !x.search ? "" : x.pathname + x.search; } catch { /* sem caminho */ }
+    const prot = /^https?:\/\//i.test(u.url) ? u.url.match(/^https?:\/\//i)[0].toLowerCase() : "";
+    return `<div class="ld-host ld-anat" aria-label="Partes do endereço">${prot ? `<span class="a-prot">${esc(prot)}</span>` : ""}${sub ? `<span class="a-sub" title="Subdomínio: só um rótulo, qualquer um pode escrever o que quiser aqui">${esc(sub)}.</span>` : ""}<span class="a-dono" title="Domínio registrado: quem controla o site de verdade">${esc(dono)}</span>${resto ? `<span class="a-resto">${esc(resto.length > 70 ? resto.slice(0, 70) + "…" : resto)}</span>` : ""}</div>
+      <div class="ld-dono">Quem controla o site de verdade: <b>${esc(dono)}</b>${sub && sub !== "www" ? ` <span class="faint">(o “${esc(sub)}” antes dele é só um rótulo)</span>` : ""}</div>`;
+  }
+
   function render(res) {
     const out = $("ld-out");
     siba(res && !res.error ? res : null);
@@ -152,8 +163,8 @@
           <div style="min-width:0">
             <span class="lv-badge" style="--lv:${c}"><span class="dot"></span>${esc(res.level.label)}</span>
             <div class="ld-verdict" style="--lv:${c}">${esc(VERDICT[res.level.id])}</div>
-            <div class="ld-host">${esc(res.u.display || res.u.host)}</div>
-            <div class="faint mono" style="word-break:break-all;margin-top:4px">${esc(res.u.defanged)}</div>
+            ${anatomia(res.u)}
+            <div class="ld-defang"><span class="faint mono">${esc(res.u.defanged)}</span><button type="button" class="chip" id="ld-copiar" title="Copia o link desarmado (hxxp e [.]), que ninguém clica sem querer">Copiar desarmado</button></div>
           </div>
         </div>
         ${group("O que preocupa", res.items.filter(i => i.state === "bad" || i.state === "warn"))}
@@ -177,6 +188,19 @@
     $("ld-presets").innerHTML = PRESETS.map((p, i) => `<button class="chip" type="button" data-i="${i}">${esc(p[0])}</button>`).join("");
     $("ld-presets").addEventListener("click", e => { const b = e.target.closest("[data-i]"); if (!b) return; $("ld-url").value = PRESETS[+b.dataset.i][1]; render(analyzeLink($("ld-url").value)); });
     $("ld-form").addEventListener("submit", e => { e.preventDefault(); render(analyzeLink($("ld-url").value)); });
+    $("ld-out").addEventListener("click", e => {
+      const b = e.target.closest("#ld-copiar"); if (!b) return;
+      const t = b.previousElementSibling.textContent;
+      (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { b.textContent = "Copiado!"; setTimeout(() => { b.textContent = "Copiar desarmado"; }, 1500); }, () => { b.textContent = "Selecione e copie"; });
+    });
+    // isca/#link=<endereço>: o que vem depois do # nunca sai do navegador (não vai nem para o servidor do site)
+    const h = location.hash.match(/^#link=(.+)$/);
+    if (h) {
+      let v = h[1]; try { v = decodeURIComponent(v); } catch { /* usa como veio */ }
+      history.replaceState(null, "", location.pathname + location.search);
+      const bt = document.querySelector('[data-view="links"]'); if (bt) bt.click();
+      $("ld-url").value = v; render(analyzeLink(v));
+    }
   }
   K.links = { analyzeLink };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();

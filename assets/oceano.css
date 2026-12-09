@@ -318,6 +318,14 @@ main { padding-bottom: clamp(140px, 22vh, 240px); }
 .ld-res { display: flex; flex-direction: column; gap: 16px; }
 .ld-top { display: grid; grid-template-columns: 220px 1fr; gap: 20px; align-items: center; }
 .ld-host { font-family: "JetBrains Mono", monospace; font-size: 15px; color: var(--text-strong); word-break: break-all; }
+.ld-anat .a-prot, .ld-anat .a-resto { color: var(--muted); }
+.ld-anat .a-sub { color: #ffd166; }
+.ld-anat .a-dono { color: var(--text-strong); font-weight: 700; background: color-mix(in srgb, var(--lv, var(--accent)) 22%, transparent); border: 1px solid color-mix(in srgb, var(--lv, var(--accent)) 55%, transparent); border-radius: 6px; padding: 0 5px; }
+.ld-dono { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+.ld-dono b { color: var(--text-strong); }
+.ld-defang { display: flex; gap: 8px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
+.ld-defang .mono { word-break: break-all; min-width: 0; flex: 1; font-size: 12px; }
+.ld-defang .chip { flex: none; font-size: 12px; }
 .ld-verdict { font-size: 22px; font-weight: 800; color: var(--lv); margin: 6px 0; }
 .ld-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .ld-item { display: grid; grid-template-columns: 30px 1fr auto; gap: 10px; align-items: start; padding: 10px 12px; border: 1px solid var(--border); background: var(--surface-2); }
