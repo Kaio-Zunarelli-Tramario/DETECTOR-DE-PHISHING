@@ -1,5 +1,15 @@
 # Mudanças do ISCA
 
+## 08/12/2026 — Concha e Lumi sem borda branca; Concha em alta resolução
+
+- **Borda branca:** a Concha e a Lumi tinham restos do fundo branco original na borda e sombra cinza embaixo, que apareciam no fundo azul. Refiz o recorte das imagens originais em alta resolução:
+  - a silhueta antiga serve de guia (sem o vão entre as antenas da Concha);
+  - a borda é recalculada tirando o branco que se misturava à cor;
+  - a sombra cinza do chão é removida.
+  - Também voltou a parte de baixo da casca da Concha, que o recorte antigo tinha cortado em degrau.
+- **Resolução:** a Concha passou de 520 para cerca de 900 px de largura (feliz, alerta e as duas partes da animação, casca e corpo). Os personagens continuam os mesmos e a proporção não mudou, então o layout fica igual.
+- A Lumi continua com 520 px.
+
 ## 08/12/2026 — Letra miúda de promoção não é ameaça (extensão 1.1.8)
 
 Um e-mail real de pré-venda de ingressos de uma corretora brasileira dava 67% (Alto). Três coisas pesavam:

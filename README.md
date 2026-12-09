@@ -49,7 +49,7 @@ Phishing é uma pescaria: o ISCA usa um ambiente submarino com aparência de fer
 
 ## A turma do ISCA
 
-Quatro personagens originais deixam o site mais amigável sem atrapalhar a análise. Todos ficam se movendo devagar, cada um tem o seu movimento ao passar o mouse e todos mudam de expressão conforme o resultado (tranquilo, desconfiado ou em alerta).
+Quatro personagens originais deixam o site mais amigável sem atrapalhar a análise. Todos ficam se movendo devagar, cada um tem o seu movimento ao passar o mouse e todos mudam de expressão conforme o resultado (tranquilo, desconfiado ou em alerta). As imagens são recortadas do fundo branco original sem deixar borda branca nem sombra; a Concha está em alta resolução (cerca de 900 px de largura).
 
 | Personagem | Quem é | Onde aparece |
 |---|---|---|

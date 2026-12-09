@@ -30,7 +30,7 @@
   }
   function prepare() {
     // Logo e personagens (Tico, Concha, Doutor Siba e Lumi) que aparecem no laudo
-    ["tico-feliz", "tico-alerta", "concha-feliz", "concha-alerta", "siba-feliz", "siba-alerta", "lumi-feliz", "lumi-alerta", "logo"].forEach(n => { if (!IMG[n]) loadImg("assets/personagens/" + n + ".webp?v=22", im => {
+    ["tico-feliz", "tico-alerta", "concha-feliz", "concha-alerta", "siba-feliz", "siba-alerta", "lumi-feliz", "lumi-alerta", "logo"].forEach(n => { if (!IMG[n]) loadImg("assets/personagens/" + n + ".webp?v=23", im => {
       // reduzidas para o laudo ficar leve (o maior desenho no PDF tem uns 3 cm)
       const k = Math.min(1, 260 / Math.max(im.naturalWidth, im.naturalHeight));
       const c = document.createElement("canvas"); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
