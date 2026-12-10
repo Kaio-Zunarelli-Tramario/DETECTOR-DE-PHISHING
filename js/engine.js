@@ -470,7 +470,11 @@
     if (K.SUSPICIOUS_TLDS.some(t => host.endsWith(t))) add("Extensão de domínio comum em golpes", "high", 14, "website_spoofing");
     const lk = lookalike(host);
     if (lk) add(`Domínio imitando ${lk.brand.name}: ${lk.reason}`, "critical", 28, "domain_spoofing");
-    const nl = !lk && host ? nomeNoLink(host, path + search) : null;
+    // Domínio oficial inteiro no começo do endereço (samsung.com.login-seguro.xyz, xp.com.br.login.xyz): o site real é o do fim
+    const ehIP = /^\d+\.\d+\.\d+\.\d+$/.test(host) || (host.includes(":") && /^[0-9a-f:.]+$/i.test(host));
+    const ofIni = !lk && host && !ehIP ? oficialNoComeco(host, reg) : "";
+    if (ofIni) add(`Começa com ${ofIni}, mas o site real é ${reg}`, "critical", 28, "domain_spoofing");
+    const nl = !lk && !ofIni && host ? nomeNoLink(host, path + search) : null;
     if (nl) add(nl.onde === "endereço" ? `Usa o nome “${nl.chave}” (${nl.nome}) no endereço, mas não é o site oficial (${nl.oficial})` : `Usa o nome “${nl.chave}” (${nl.nome}) num link de hospedagem gratuita, encurtador ou IP — o site oficial é ${nl.oficial}`, "critical", 24, "website_spoofing");
     if (/@/.test(raw.replace(/^https?:\/\//i, "").split("/")[0])) add("Caractere @ antes do domínio (ofuscação do destino)", "critical", 20, "website_spoofing");
     const redir = /[?&](url|u|redirect|redirect_uri|redir|next|target|dest|destination|goto|link|continue|returnurl|r)=(https?%3a|https?:|%2f%2f|\/\/)/i.test(search);
@@ -485,7 +489,7 @@
     const tunel = host ? TUNEIS.find(t => host === t || host.endsWith("." + t)) : null;
     if (tunel) add(`Link por túnel temporário (${tunel}) — usado por kits de phishing, sai do ar em horas`, "high", 18, "website_spoofing");
     if (raw.length > 120) add("URL muito longa (pode esconder o destino)", "low", 4, "open_redirect");
-    if (!reg.startsWith("xn--") && /-{2,}|\d{4,}/.test(reg.split(".")[0]) || (reg.split(".")[0].match(/-/g) || []).length >= 2) add("Domínio com hífens/números em excesso", "med", 8, "domain_spoofing");
+    if (!ehIP && !reg.startsWith("xn--") && /-{2,}|\d{4,}/.test(reg.split(".")[0]) || (reg.split(".")[0].match(/-/g) || []).length >= 2) add("Domínio com hífens/números em excesso", "med", 8, "domain_spoofing");
     if (protocol === "http:") add("Sem HTTPS (conexão não cifrada)", "low", 5, "https_phishing");
     if (fromQr) add("Link escondido em QR Code", "high", 14, "quishing");
     if (!host) add("Endereço inválido ou malformado", "med", 6, "website_spoofing");
@@ -495,6 +499,18 @@
     const score = flags.reduce((s, f) => s + f.pts, 0);
     const rank = host ? topRank(reg) : 0;
     return { url: raw, host, display: host ? unicodeHost(host) : "", reg, protocol, flags, score, defanged: defang(raw), nomeLink: nl, tunel, lookalike: lk, marks: domainMarks(host, lk), fromQr: !!fromQr, official: host ? isKnownOfficial(host) : false, rank, freeHosting: fh };
+  }
+
+  // Procura um domínio oficial conhecido inteiro antes do domínio real (nunca o próprio domínio real: google.com.br não conta).
+  // CDNs conhecidas (www.apple.com.edgekey.net) ficam de fora.
+  function oficialNoComeco(host, reg) {
+    const lab = host.split("."), ini = lab.length - reg.split(".").length;
+    if (ini < 2 || topRank(reg)) return "";
+    for (let i = 0; i < ini - 1; i++) for (let j = ini; j >= i + 2; j--) {
+      const c = lab.slice(i, j).join(".");
+      if (isKnownOfficial(c) && registeredDomain(c).includes(".")) return c;
+    }
+    return "";
   }
 
   // Nome de banco, marca ou órgão público DENTRO do endereço de um site que não é o oficial
@@ -510,7 +526,7 @@
     ["WhatsApp/Instagram/Facebook", "facebook.com", ["whatsapp", "instagram", "facebook"]], ["LinkedIn", "linkedin.com", ["linkedin"]], ["DocuSign", "docusign.com", ["docusign"]],
     ["Shopee", "shopee.com.br", ["shopee"]], ["Shein", "shein.com", ["shein"]], ["iFood", "ifood.com.br", ["ifood"]], ["Magalu", "magazineluiza.com.br", ["magalu", "magazineluiza"]],
     ["Pedágio eletrônico", "semparar.com.br", ["semparar", "conectcar", "veloe"]], ["Banco Pan", "bancopan.com.br", ["bancopan"]], ["PagBank", "pagbank.com.br", ["pagbank", "pagseguro"]],
-    ["Binance", "binance.com", ["binance"]], ["Steam", "steampowered.com", ["steamcommunity", "steampowered"]], ["Smiles / LATAM Pass / Azul", "smiles.com.br", ["smiles", "latampass", "tudoazul"]],
+    ["Binance", "binance.com", ["binance"]], ["Samsung", "samsung.com", ["samsung"]], ["Steam", "steampowered.com", ["steamcommunity", "steampowered"]], ["Smiles / LATAM Pass / Azul", "smiles.com.br", ["smiles", "latampass", "tudoazul"]],
     ["órgão público (gov.br)", "gov.br", ["govbr", "receita", "receitafederal", "inss", "detran", "senatran", "denatran", "cnh", "cnhsocial", "irpf", "bolsafamilia", "cadunico", "conectesus", "dpvat", "pfiscal"]]
   ];
   const AFIXO_INI = /^(meu|minha|app|portal|site|novo|nova|area|acesso|online|oficial|cliente|clientes|atendimento|central|seguro|segura|digital|login|pix|cadastro|atualiza|atualizacao|beneficio|beneficios|web|my|get|go|suporte|servicos|conta|contas|consulta|saque|libera|liberacao)/;

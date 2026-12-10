@@ -37,7 +37,7 @@ chrome.runtime.onStartup.addListener(async () => {
 chrome.alarms.onAlarm.addListener(a => { if (a.name === "lista") atualizarLista(); });
 
 /* ------------------------- 2) Idade do domínio (RDAP, só com clique) ------------------------- */
-const DOMINIO_OK = /^(?=.{3,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
+const DOMINIO_OK = /^(?=.{3,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]{2,59})$/;
 async function idadeDominio(dominio) {
   dominio = String(dominio || "").toLowerCase().trim();
   if (!DOMINIO_OK.test(dominio)) return { erro: "Domínio inválido." };

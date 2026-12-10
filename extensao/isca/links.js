@@ -67,7 +67,10 @@
     const br = /\.br$/.test(icann);
     const whois = br ? `https://registro.br/tecnologia/ferramentas/whois/?search=${encodeURIComponent(icann)}` : "https://lookup.icann.org/en";
     const onde = br ? " (a consulta do registro.br já abre com o domínio preenchido)." : `: na página da ICANN, digite só ${icann} (sem “https://” e sem o resto do link) e veja a data de criação (“Created”).`;
-    if (!fh && conhecido) add("ok", "Idade do domínio", oficialDeVerdade(u) ? `${reg} é um domínio oficial conhecido: não é um site recém-criado.` : `${reg} está entre os sites mais acessados do mundo: não é um site recém-criado.`);
+    // Endereço IP não tem registro de domínio: o item não se aplica (o alerta de IP já aparece)
+    const ipHost = /^[0-9.]+$/.test(u.host || "") || /^[0-9a-f:.]+$/i.test(u.host || "") && (u.host || "").includes(":");
+    if (ipHost) { /* sem item de idade */ }
+    else if (!fh && conhecido) add("ok", "Idade do domínio", oficialDeVerdade(u) ? `${reg} é um domínio oficial conhecido: não é um site recém-criado.` : `${reg} está entre os sites mais acessados do mundo: não é um site recém-criado.`);
     else if (fh) add("unk", "Idade do domínio", `Este endereço é uma página dentro de ${fh}, um serviço de hospedagem. Só o domínio do serviço (${icann}) tem registro, então a consulta mostra a idade do serviço, não a da página: quem a criou pode ter feito isso ontem. Se quiser conferir mesmo assim`
       + onde, 0, `<a href="${esc(whois)}" target="_blank" rel="noopener noreferrer">consultar ${esc(icann)} em ${br ? "registro.br" : "lookup.icann.org"} (abre site externo)</a>`);
     else add("unk", "Idade do domínio", "Domínios criados há poucos dias são típicos de golpe, mas descobrir a data exige consultar a internet, e o ISCA não envia nada para fora. Se quiser, confira você mesmo"

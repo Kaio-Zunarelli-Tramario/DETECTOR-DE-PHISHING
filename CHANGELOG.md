@@ -1,5 +1,19 @@
 # Mudanças do ISCA
 
+## 09/12/2026 — Extensão 1.2.2: correções da auditoria do verificador de links
+
+- **Domínio oficial no começo do endereço:**
+  - Antes, `samsung.com.login-seguro.xyz` ficava em 24%.
+  - Agora qualquer domínio oficial conhecido escrito inteiro antes do domínio real vira alerta crítico: "Começa com samsung.com, mas o site real é login-seguro.xyz".
+  - Vale para todos os domínios da lista oficial, não só a Samsung (ex.: `receita.fazenda.gov.br.consulta-cpf.com`).
+  - Não dispara no próprio domínio (`google.com.br`) nem em CDNs conhecidas (`www.apple.com.edgekey.net`).
+- **Samsung na lista de nomes em links:** `samsung-conta.xyz` agora é pego. `samsung.com` e `samsung-mail.com` continuam em 0%.
+- **Endereço IP:**
+  - O item "Idade do domínio" não aparece mais, porque IP não tem registro de domínio. Antes, o painel da extensão mostrava por engano a frase sobre "serviço de hospedagem".
+  - IPv6 não recebe mais "hífens/números em excesso".
+- **Consulta de idade:** aceita domínios com extensão internacional em Punycode (`xn--…`).
+- **Testes:** novo caso inventado com `samsung.com.<site-falso>`.
+
 ## 09/12/2026 — Extensão 1.2.1: boletins de notícias e Conferir link mais prático
 
 - **Boletim de notícias não é mais confundido com golpe:**

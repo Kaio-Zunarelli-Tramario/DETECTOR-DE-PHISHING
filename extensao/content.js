@@ -250,7 +250,7 @@
           const st = idades[r.icann] || {};
           desc = st.carregando ? `Consultando ${r.icann}…` : (st.erro ? st.erro + " " : "") + "Site recém-criado é típico de golpe. Descobrir a data exige perguntar ao registro do domínio.";
           extra = st.carregando ? "" : `<button class="b mini" type="button" id="idade" data-dom="${esc(r.icann)}">Consultar idade de ${esc(r.icann)}</button><div class="of" style="margin-top:4px">Envia só “${esc(r.icann)}” para ${/\.br$/.test(r.icann) ? "rdap.registro.br" : "rdap.org"}. Nada do e-mail sai do computador.</div>`;
-        } else if (i.title === "Idade do domínio" && i.state === "unk") desc = "Este endereço fica dentro de um serviço de hospedagem: a idade do serviço não diz nada sobre a página.";
+        } else if (i.title === "Idade do domínio" && i.state === "unk" && /hospedagem/.test(i.desc || "")) desc = "Este endereço fica dentro de um serviço de hospedagem: a idade do serviço não diz nada sobre a página.";
         return `<div class="it"><span class="ic" style="background:${col}">${ch}</span><div><b>${esc(i.title)}</b>${desc ? `<div class="of">${esc(desc)}</div>` : ""}${extra}</div></div>`;
       };
       const grupo = (t, l) => l.length ? `<h4>${t} (${l.length})</h4>${l.map(item).join("")}` : "";
