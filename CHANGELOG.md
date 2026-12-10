@@ -1,5 +1,21 @@
 # Mudanças do ISCA
 
+## 09/12/2026 — Extensão 1.1.12: "Conferir link" entende o e-mail de onde o link veio
+
+Antes, a aba "Conferir link" da extensão olhava só o endereço. Agora ela também usa o contexto do e-mail aberto, tudo no computador, sem abrir o site:
+
+- **Links deste e-mail:** a aba lista os links do e-mail aberto, um por destino, com o texto do botão e o site para onde ele leva de verdade. Basta clicar, sem copiar e colar.
+- **Contexto do e-mail:** vale só quando o link está mesmo no e-mail aberto; um link colado de outro lugar não herda o remetente.
+  - **"Combina com quem mandou o e-mail":** o link é da mesma organização do remetente (`br.email.samsung.com` → `t6.br.email.samsung.com`).
+  - **"Leva a outro site, diferente de quem mandou":** o e-mail veio da loja, mas o link vai para um site desconhecido. Fica em Médio.
+  - **"O texto do link mostra outro site":** o botão mostra `bancoexemplo.com.br` e leva a outro domínio. Fica no mínimo em Alto.
+  - **Remetente que imita marca:** bater com ele não conta a favor.
+- **Destino escondido:** quando o link repassa para outro endereço (`…/url?q=https://golpe.xyz`), o ISCA confere também esse destino e mostra para onde você vai parar. Um redirecionador oficial levando a golpe vira Extremo.
+- **Sites oficiais e populares:**
+  - O link longo deixou de ser marcado em vermelho, porque é o rastreio de clique normal de e-mail de marca.
+  - A idade do domínio aparece como ok, porque domínio oficial ou entre os mais acessados não é recém-criado.
+- **O mesmo vale no site:** o Detector de links usa as melhorias de destino escondido e de site conhecido.
+
 ## 09/12/2026 — Extensão 1.1.11: newsletter longa e com selo de verificado não vira golpe por uma palavra solta
 
 Uma newsletter de cinema em inglês, com selo de remetente verificado do Gmail, chegava a 62% (Alto). Os motivos eram três palavras sem contexto.

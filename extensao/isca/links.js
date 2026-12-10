@@ -16,7 +16,9 @@
   // Itens do motor que já viram checagem clássica (não repetir)
   const DUP = /^(Endereço IP|Termos de login|Sem HTTPS|URL muito longa)/;
 
-  function analyzeLink(input) {
+  // ctx (opcional, só na extensão): o e-mail aberto { sender, verified, anchors: [{ text, href }] }.
+  // Só é usado se o link conferido estiver mesmo nesse e-mail; um link colado de outro lugar não herda o remetente.
+  function analyzeLink(input, ctx, nivel = 0) {
     const oficialDeVerdade = u => u.official && !u.freeHosting && !u.nomeLink;
     let raw = String(input || "").trim();
     const found = E.extractUrls(raw);
@@ -29,7 +31,9 @@
 
     // 1) Tamanho
     const len = raw.length;
-    if (len <= 54) add("ok", "Tamanho do link", `${len} caracteres: curto e fácil de conferir.`);
+    const conhecido = oficialDeVerdade(u) || (u.rank && !u.lookalike);
+    if (len > 54 && conhecido) add("ok", "Tamanho do link", `${len} caracteres: longo, mas normal em site conhecido (links de e-mail de marca levam códigos de rastreio do clique).`);
+    else if (len <= 54) add("ok", "Tamanho do link", `${len} caracteres: curto e fácil de conferir.`);
     else if (len <= 75) add("warn", "Tamanho do link", `${len} caracteres: um pouco longo, confira o começo do endereço.`, 5);
     else add("bad", "Tamanho do link", `${len} caracteres: links muito longos costumam esconder o destino real.`, 10);
 
@@ -57,7 +61,8 @@
     const br = /\.br$/.test(icann);
     const whois = br ? `https://registro.br/tecnologia/ferramentas/whois/?search=${encodeURIComponent(icann)}` : "https://lookup.icann.org/en";
     const onde = br ? " (a consulta do registro.br já abre com o domínio preenchido)." : `: na página da ICANN, digite só ${icann} (sem “https://” e sem o resto do link) e veja a data de criação (“Created”).`;
-    if (fh) add("unk", "Idade do domínio", `Este endereço é uma página dentro de ${fh}, um serviço de hospedagem. Só o domínio do serviço (${icann}) tem registro, então a consulta mostra a idade do serviço, não a da página: quem a criou pode ter feito isso ontem. Se quiser conferir mesmo assim`
+    if (!fh && conhecido) add("ok", "Idade do domínio", oficialDeVerdade(u) ? `${reg} é um domínio oficial conhecido: não é um site recém-criado.` : `${reg} está entre os sites mais acessados do mundo: não é um site recém-criado.`);
+    else if (fh) add("unk", "Idade do domínio", `Este endereço é uma página dentro de ${fh}, um serviço de hospedagem. Só o domínio do serviço (${icann}) tem registro, então a consulta mostra a idade do serviço, não a da página: quem a criou pode ter feito isso ontem. Se quiser conferir mesmo assim`
       + onde, 0, `<a href="${esc(whois)}" target="_blank" rel="noopener noreferrer">consultar ${esc(icann)} em ${br ? "registro.br" : "lookup.icann.org"} (abre site externo)</a>`);
     else add("unk", "Idade do domínio", "Domínios criados há poucos dias são típicos de golpe, mas descobrir a data exige consultar a internet, e o ISCA não envia nada para fora. Se quiser, confira você mesmo"
       + onde + " Se a consulta disser que o domínio não existe, ele não está registrado: é um exemplo inventado ou um site de golpe que já saiu do ar.",
@@ -72,6 +77,45 @@
     if (oficialDeVerdade(u)) add("ok", "Domínio oficial conhecido", `${reg} está na lista de domínios oficiais do ISCA.`);
     else if (u.rank) add("ok", "Site popular", `${reg} está entre os sites mais acessados do mundo (Tranco #${u.rank.toLocaleString("pt-BR")}).`);
 
+    // 7) Destino final escondido num parâmetro (…?url=https://outro-site…): confere também o destino
+    let dentro = null;
+    if (nivel === 0) {
+      try {
+        const q = new URL(/^https?:\/\//i.test(raw) ? raw : "http://" + raw).searchParams;
+        for (const [, v] of q) { let d = v; try { d = decodeURIComponent(v); } catch { /* já decodificado */ } if (/^https?:\/\/[^/\s]+\.[^/\s]+/i.test(d)) { dentro = analyzeLink(d, null, 1); break; } }
+      } catch { /* sem parâmetros */ }
+      if (dentro && !dentro.error && dentro.u.reg !== u.reg) {
+        const st = dentro.score >= 50 ? "bad" : dentro.score >= 25 ? "warn" : "ok";
+        add(st, "Destino final escondido no link", `Este link repassa você para ${dentro.u.display || dentro.u.host} (risco ${dentro.score}%). É lá que você vai parar.`, st === "ok" ? 0 : 10);
+      } else dentro = null;
+    }
+
+    // 8) Contexto do e-mail aberto (extensão): quem mandou e o que o botão dizia
+    const norm = h => String(h || "").trim().replace(/[#/]+$/, "");
+    const ancora = ctx && ctx.anchors ? ctx.anchors.find(a => norm(a.href) === norm(raw)) : null;
+    let ctxCrit = false;
+    if (ancora) {
+      const sEmail = (String(ctx.sender || "").match(/<([^<>\s]+@[^<>\s]+)>/) || String(ctx.sender || "").match(/([^\s<>]+@[^\s<>]+)/) || [])[1] || "";
+      const sDom = sEmail.split("@")[1] ? sEmail.split("@")[1].toLowerCase() : "", sReg = sDom ? E.registeredDomain(sDom) : "";
+      const sLab = sReg.split(".")[0], lLab = reg.split(".")[0];
+      const gratis = !!(K.FREE_PROVIDERS && sReg && K.FREE_PROVIDERS[sReg]);
+      const curto = lLab.length <= sLab.length ? lLab : sLab, longo = curto === lLab ? sLab : lLab;
+      const sLook = sDom ? E.lookalike(sDom) : null;
+      const mesma = !!sReg && !gratis && !sLook && (sReg === reg || (curto.length >= 5 && (longo.startsWith(curto) || longo.split("-").includes(curto))) || (ctx.verified && lLab.length >= 4 && sLab.includes(lLab)));
+      // Bater com o remetente só tranquiliza se o próprio domínio não for suspeito (golpista também linka para o próprio site falso)
+      const suspeito = !!(u.lookalike || u.flags.some(fl => fl.sev === "critical" || fl.sev === "high"));
+      if (mesma && !suspeito) add("ok", "Combina com quem mandou o e-mail", `O link é de ${reg}, a mesma organização do remetente (${sDom}).`);
+      else if (mesma) add("unk", "Mesmo site de quem mandou, mas suspeito", `O link e o remetente são de ${reg}, mas esse domínio tem sinais de golpe: isso não conta a favor.`);
+      else if (sLook && sLook.brand && !conhecido) add("unk", "Mesmo site de quem mandou, mas suspeito", `O remetente (${sDom}) imita ${sLook.brand.name}: o link ir para lá não conta a favor.`);
+      else if (sReg && conhecido) add("ok", "Leva a um site conhecido", `O remetente é ${sDom}, e o link vai para ${reg}, um site conhecido.`);
+      else if (sReg) add("warn", "Leva a outro site, diferente de quem mandou", `O e-mail veio de ${sDom}, mas o link vai para ${reg}. Empresas costumam usar o próprio site.`, 18);
+      const txt = (ancora.text || "").replace(/\s+/g, " ").trim();
+      const mostra = (txt.match(/(?:https?:\/\/)?(?:www\.)?([a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,})/i) || [])[1];
+      if (mostra && E.registeredDomain(mostra.toLowerCase()) !== reg && !(dentro && E.registeredDomain(mostra.toLowerCase()) === dentro.u.reg)) {
+        add("bad", "O texto do link mostra outro site", `No e-mail aparece “${txt.slice(0, 60)}”, mas o destino real é ${reg}.`, 24); ctxCrit = true;
+      } else if (txt) add("ok", "Encontrado no e-mail aberto", `Aparece como “${txt.slice(0, 60)}”${mostra ? " e o endereço mostrado bate com o destino" : ""}.`);
+    }
+
     let score = items.reduce((s, i) => s + (i.state === "bad" || i.state === "warn" ? i.pts : 0), 0);
     if (oficialDeVerdade(u) || proprio) score = Math.round(score * 0.3);
     else if (u.rank && !u.lookalike) score = Math.round(score * 0.6);
@@ -83,6 +127,8 @@
     if (!oficialDeVerdade(u) && !proprio && u.freeHosting && hits.length) score = Math.max(score, 50);
     // Túnel temporário (loclx.io, loca.lt, trycloudflare…): empresa séria não manda link assim para cliente
     if (u.tunel) score = Math.max(score, hits.length ? 65 : 50);
+    if (ctxCrit) score = Math.max(score, 60);
+    if (dentro && dentro.score >= 50) score = Math.max(score, dentro.score);
     score = Math.max(0, Math.min(100, score));
     const level = score >= 75 ? LV.extreme : score >= 50 ? LV.high : score >= 25 ? LV.med : LV.low;
     return { raw, u, items, score, level };

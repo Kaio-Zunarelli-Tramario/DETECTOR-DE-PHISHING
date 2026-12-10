@@ -124,6 +124,11 @@
     .url::placeholder { color: #5b6d8c; }
     button.b.pri { background: #1688ff; border-color: #1688ff; color: #fff; font-weight: 600; }
     .it { display: flex; gap: 9px; margin: 7px 0; align-items: flex-start; }
+    .lks { display: flex; flex-direction: column; gap: 5px; max-height: 190px; overflow: auto; }
+    .lk { display: flex; justify-content: space-between; gap: 10px; text-align: left; padding: 7px 10px; border-radius: 9px; border: 1px solid #1d3354; background: #0d1a2e; color: #e6eefc; font-size: 12px; cursor: pointer; }
+    .lk:hover { border-color: #1688ff; }
+    .lk b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .lk span { color: #7487a8; font-family: ui-monospace, Consolas, monospace; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 55%; }
     .ic { flex: none; width: 18px; height: 18px; margin-top: 1px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 800; color: #04121f; }
   </style>
   <button class="fab" id="fab" title="ISCA — analisar este e-mail (Alt+Shift+I)"><img class="logo" alt="" src="data:image/png;base64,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"><span id="fab-t">Analisar e-mail</span><span class="pct hidden" id="fab-p"></span></button>
@@ -133,10 +138,11 @@
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const COLORS = { low: "#22d39a", med: "#fbbf24", high: "#fb7a3c", extreme: "#ff3d6e" };
 
-  let last = null, lastKey = "";
+  let last = null, lastKey = "", lastInput = null;
   function analyze(useSelection) {
     const input = collect(useSelection);
     if (!input) return null;
+    lastInput = input;
     const r = E.analyze(input);
     last = r;
     const c = COLORS[r.level.id];
@@ -153,8 +159,30 @@
       <button class="tab" role="tab" data-tab="email" aria-selected="${tab === "email"}">E-mail aberto</button>
       <button class="tab" role="tab" data-tab="link" aria-selected="${tab === "link"}">Conferir link</button>
       <button class="x" id="x" aria-label="Fechar">×</button></div>`;
+  // Links do e-mail aberto (um por destino), para conferir com um clique em vez de copiar e colar
+  function linksDoEmail() {
+    if (!lastInput || !lastInput.anchors) return [];
+    const vistos = new Set(), out = [];
+    for (const a of lastInput.anchors) {
+      let h = ""; try { h = new URL(a.href).hostname; } catch { continue; }
+      const chave = a.href.split("?")[0];
+      if (vistos.has(chave)) continue; vistos.add(chave);
+      out.push({ href: a.href, host: h, text: (a.text || "").replace(/\s+/g, " ").trim().slice(0, 40) });
+      if (out.length >= 8) break;
+    }
+    return out;
+  }
+  const ctxLink = () => lastInput ? { sender: lastInput.sender, verified: lastInput.senderVerified, anchors: lastInput.anchors } : null;
+  function conferir(txt) {
+    linkTxt = txt;
+    linkRes = linkTxt ? (K.links ? K.links.analyzeLink(linkTxt, ctxLink()) : { error: "Detector de links indisponível." }) : { error: "Cole um link primeiro." };
+    showPanel(last);
+  }
   function linkHtml() {
-    let out = `<p class="of" style="margin:0 0 8px">Copie o link (botão direito → <b>Copiar endereço do link</b>) e cole aqui. O ISCA só lê o endereço: não abre o site e não envia nada.</p>
+    const lista = linksDoEmail();
+    let out = (lista.length ? `<h4 style="margin-top:0">Links deste e-mail</h4><div class="lks">${lista.map((l, i) => `<button class="lk" type="button" data-lk="${i}" title="${esc(l.href)}"><b>${esc(l.text || l.host)}</b><span>${esc(l.host)}</span></button>`).join("")}</div>
+      <p class="of" style="margin:8px 0">Clique num link acima ou cole outro aqui (botão direito → <b>Copiar endereço do link</b>).</p>`
+      : `<p class="of" style="margin:0 0 8px">Copie o link (botão direito → <b>Copiar endereço do link</b>) e cole aqui.</p>`) + `<p class="of" style="margin:0 0 8px">O ISCA só lê o endereço: não abre o site e não envia nada.</p>
       <form id="lf"><input class="url" id="lu" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Cole o link aqui, ex.: https://exemplo.com/login" value="${esc(linkTxt)}">
       <div class="row" style="margin-top:8px"><button class="b pri" type="submit">Analisar link</button></div></form>`;
     const r = linkRes;
@@ -185,11 +213,11 @@
     ["keydown", "keypress", "keyup"].forEach(ev => u.addEventListener(ev, e => e.stopPropagation()));
     u.addEventListener("input", () => { linkTxt = u.value; });
     f.addEventListener("submit", e => {
-      e.preventDefault(); linkTxt = u.value.trim();
-      linkRes = linkTxt ? (K.links ? K.links.analyzeLink(linkTxt) : { error: "Detector de links indisponível." }) : { error: "Cole um link primeiro." };
-      showPanel(last);
+      e.preventDefault(); conferir(u.value.trim());
       const nu = sh.getElementById("lu"); if (nu) nu.focus();
     });
+    const lista = linksDoEmail();
+    sh.querySelectorAll("[data-lk]").forEach(b => b.onclick = () => conferir(lista[+b.dataset.lk].href));
     if (!linkRes) setTimeout(() => u.focus(), 0);
   }
 
