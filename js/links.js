@@ -21,6 +21,12 @@
   function analyzeLink(input, ctx, nivel = 0) {
     const oficialDeVerdade = u => u.official && !u.freeHosting && !u.nomeLink;
     let raw = String(input || "").trim();
+    // javascript:, data:, blob:, vbscript: não levam a um site: rodam código ou abrem um arquivo montado ali mesmo
+    const esq = raw.match(/^\s*(javascript|data|blob|vbscript|file):/i);
+    if (esq) {
+      const items = [{ state: "bad", title: `Link do tipo “${esq[1].toLowerCase()}:”`, desc: esq[1].toLowerCase() === "file" ? "Abre um arquivo do computador, não um site. Em e-mail isso não tem uso legítimo." : "Não é um endereço de site: ele roda código ou abre um arquivo montado dentro do próprio link. Em e-mail isso não tem uso legítimo.", pts: 90, extra: "" }];
+      return { raw, u: { url: raw, host: "", display: esq[1].toLowerCase() + ":", reg: "", flags: [], defanged: raw.slice(0, 60), marks: null }, items, score: 90, level: LV.extreme };
+    }
     const found = E.extractUrls(raw);
     if (found.length) raw = found[0];
     if (!raw) return null;
@@ -68,6 +74,23 @@
       + onde + " Se a consulta disser que o domínio não existe, ele não está registrado: é um exemplo inventado ou um site de golpe que já saiu do ar.",
       0, `<a href="${esc(whois)}" target="_blank" rel="noopener noreferrer">consultar ${esc(icann)} em ${br ? "registro.br" : "lookup.icann.org"} (abre site externo)</a>`);
 
+    let pisoIdade = 0;
+    const id = ctx && ctx.idades ? ctx.idades[icann] : null;
+    if (id && !id.erro) {
+      const it = items.find(i => i.title === "Idade do domínio");
+      const set = (state, desc, pts = 0) => Object.assign(it, { state, desc, pts, extra: "", consultado: true });
+      if (id.naoExiste) { set("warn", `O registro (${id.fonte}) diz que ${icann} não está registrado: o site não existe mais ou nunca existiu.`, 10); }
+      else {
+        const dias = Math.floor((Date.now() - Date.parse(id.criado)) / 864e5), data = new Date(id.criado).toLocaleDateString("pt-BR");
+        const quando = dias < 1 ? "hoje" : dias === 1 ? "ontem" : `há ${dias} dias`;
+        if (dias < 15) { set("bad", `${icann} foi criado ${quando} (${data}). Site com poucos dias de vida é típico de golpe.`, 30); pisoIdade = hits.length || u.lookalike || u.nomeLink ? 75 : 60; }
+        else if (dias < 90) set("warn", `${icann} foi criado há ${dias} dias (${data}). Ainda é recente: desconfie se pedir senha, Pix ou dados.`, 12);
+        else if (dias < 365) set("unk", `${icann} foi criado em ${data} (menos de 1 ano). Não é recém-criado, mas também não é antigo.`);
+        else set("ok", `${icann} existe desde ${data} (${Math.floor(dias / 365)} ano${dias >= 730 ? "s" : ""}). Golpes costumam usar sites recém-criados.`);
+      }
+      it.title = "Idade do domínio (consultada)";
+    }
+
     // 6) Checagens do motor do ISCA
     u.flags.filter(fl => !DUP.test(fl.label)).forEach(fl => add(fl.sev === "low" || fl.sev === "med" ? "warn" : "bad", fl.label, "", fl.pts));
     if (u.lookalike) items.find(i => /^Domínio imitando/.test(i.title)).extra = marksHtml(u.marks);
@@ -109,6 +132,11 @@
       else if (sLook && sLook.brand && !conhecido) add("unk", "Mesmo site de quem mandou, mas suspeito", `O remetente (${sDom}) imita ${sLook.brand.name}: o link ir para lá não conta a favor.`);
       else if (sReg && conhecido) add("ok", "Leva a um site conhecido", `O remetente é ${sDom}, e o link vai para ${reg}, um site conhecido.`);
       else if (sReg) add("warn", "Leva a outro site, diferente de quem mandou", `O e-mail veio de ${sDom}, mas o link vai para ${reg}. Empresas costumam usar o próprio site.`, 18);
+      // Texto ao redor do botão (cerca de 150 caracteres de cada lado), lido no próprio e-mail
+      const perto = E.fold(String(ancora.around || ""));
+      const press = [...new Set((perto.match(/\b(bloque\w*|suspens\w*|cancelad[ao]|encerrad[ao]|24 ?h(?:oras)?|ultim[ao] (?:dia|chance|aviso)|vence\w* hoje|fatura vencida|pague|pagamento pendente|taxa|pix|senha|codigo de (?:verificacao|seguranca)|confirm\w* (?:seus )?dados|atualiz\w* (?:seus )?dados|cpf|multa)\b/g) || []))];
+      if (press.length >= 2) add("warn", "Texto perto do botão pressiona ou pede dados", `Perto do link aparece ${press.slice(0, 4).map(w => "“" + w + "”").join(", ")}.`, 10);
+      if (ancora.oculto) add("bad", "Link escondido no e-mail", "Este link está invisível (transparente, minúsculo ou fora da tela). Golpistas escondem links para burlar filtros.", 20);
       const txt = (ancora.text || "").replace(/\s+/g, " ").trim();
       const mostra = (txt.match(/(?:https?:\/\/)?(?:www\.)?([a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,})/i) || [])[1];
       if (mostra && E.registeredDomain(mostra.toLowerCase()) !== reg && !(dentro && E.registeredDomain(mostra.toLowerCase()) === dentro.u.reg)) {
@@ -128,10 +156,11 @@
     // Túnel temporário (loclx.io, loca.lt, trycloudflare…): empresa séria não manda link assim para cliente
     if (u.tunel) score = Math.max(score, hits.length ? 65 : 50);
     if (ctxCrit) score = Math.max(score, 60);
+    if (pisoIdade) score = Math.max(score, pisoIdade);
     if (dentro && dentro.score >= 50) score = Math.max(score, dentro.score);
     score = Math.max(0, Math.min(100, score));
     const level = score >= 75 ? LV.extreme : score >= 50 ? LV.high : score >= 25 ? LV.med : LV.low;
-    return { raw, u, items, score, level };
+    return { raw, u, items, score, level, icann, idadeConsultavel: !fh && !conhecido && !/^[0-9a-f:.]+$/i.test(u.host), destinoFinal: dentro ? (dentro.u.display || dentro.u.host) : "" };
   }
 
   // Domínio registrável na ICANN (ignora as "suffixes" privadas da PSL, como github.io)

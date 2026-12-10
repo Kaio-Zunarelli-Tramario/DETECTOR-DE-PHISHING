@@ -1,7 +1,9 @@
 /* =====================================================================
    ISCA — extensão para Gmail e Outlook na web
    Lê o e-mail ABERTO na tela e roda o mesmo motor do site, aqui mesmo.
-   Não faz nenhuma requisição de rede e não guarda nada.
+   Nada do e-mail sai do computador. A internet só é usada pelo background.js
+   para baixar a lista pública de golpes (1x por dia) e, se você clicar no botão,
+   para consultar a idade de um domínio (vai só o nome do domínio).
    ===================================================================== */
 (function () {
   if (window.__iscaLoaded) return;
@@ -70,14 +72,32 @@
     return sel.length > 20 ? { sender: "", subject: "", bodyText: sel } : null;
   }
 
+  // Cerca de 150 caracteres antes e depois do link, no bloco em que ele está
+  function emVolta(a) {
+    const bloco = a.closest("td, p, li, div") || a.parentElement;
+    const t = ((bloco && bloco.innerText) || "").replace(/\s+/g, " "), x = (a.innerText || "").replace(/\s+/g, " ").trim();
+    const i = x ? t.indexOf(x) : -1;
+    return i < 0 ? t.slice(0, 300) : t.slice(Math.max(0, i - 150), i + x.length + 150);
+  }
+  // Link desenhado na tela, mas invisível: transparente, minúsculo ou jogado para fora.
+  // (O Gmail esconde a parte citada de respostas com display:none: isso não conta, porque não é desenhado.)
+  function escondido(a, raiz) {
+    const r = a.getBoundingClientRect();
+    if (!a.getClientRects().length) return false;
+    let op = 1;
+    for (let el = a; el && el !== raiz; el = el.parentElement) op *= parseFloat(getComputedStyle(el).opacity || "1");
+    const cs = getComputedStyle(a);
+    return op < 0.1 || parseFloat(cs.fontSize) < 3 && !a.querySelector("img") || (r.width < 2 && r.height < 2) || r.right < -500 || cs.visibility === "hidden";
+  }
+
   function collect(useSelection) {
     const d = useSelection ? readSelection() : (isGmail ? readGmail() : readOutlook()) || readSelection();
     if (!d) return null;
     const bodyText = d.bodyText || (d.bodyEl.innerText || "").trim();
-    const anchors = d.bodyEl ? [...d.bodyEl.querySelectorAll("a[href]")].slice(0, 80).map(a => ({ text: (a.innerText || "").trim().slice(0, 200), href: realHref(a.getAttribute("href")) }))
-      .filter(a => /^https?:/i.test(a.href)) : [];
+    const anchors = d.bodyEl ? [...d.bodyEl.querySelectorAll("a[href]")].slice(0, 80).map(a => ({ text: (a.innerText || "").trim().slice(0, 200), href: realHref(a.getAttribute("href")), around: emVolta(a), oculto: escondido(a, d.bodyEl) }))
+      .filter(a => /^(https?|javascript|data|blob|vbscript|file):/i.test(a.href)) : [];
     // Links reais (que podem estar escondidos atrás de botões) também entram na análise
-    const hrefs = [...new Set(anchors.map(a => a.href))].filter(h => !bodyText.includes(h)).slice(0, 30);
+    const hrefs = [...new Set(anchors.map(a => a.href))].filter(h => /^https?:/i.test(h) && !bodyText.includes(h)).slice(0, 30);
     return {
       sender: d.sender, subject: d.subject, senderVerified: !!d.verified,
       body: bodyText + (hrefs.length ? "\n\n[Links do e-mail: " + hrefs.join(" ") + "]" : ""),
@@ -124,6 +144,11 @@
     .url::placeholder { color: #5b6d8c; }
     button.b.pri { background: #1688ff; border-color: #1688ff; color: #fff; font-weight: 600; }
     .it { display: flex; gap: 9px; margin: 7px 0; align-items: flex-start; }
+    .dest { margin-top: 8px; padding: 7px 10px; border-radius: 9px; background: rgba(251,191,36,.1); border: 1px solid rgba(251,191,36,.35); color: #fde68a; font-size: 12px; }
+    button.b.mini { margin-top: 6px; padding: 5px 10px; font-size: 11.5px; }
+    .opt { display: flex; gap: 7px; align-items: center; margin-top: 14px; color: #9fb0cc; font-size: 11.5px; cursor: pointer; }
+    .dica { position: fixed; z-index: 2147483647; width: 320px; padding: 9px 11px; border-radius: 10px; background: #0b1424; border: 1px solid var(--c); color: #e6eefc; font: 12px/1.45 system-ui, sans-serif; box-shadow: 0 8px 24px rgba(0,0,0,.35); pointer-events: none; }
+    .dica b { color: var(--c); display: block; margin-bottom: 2px; }
     .lks { display: flex; flex-direction: column; gap: 5px; max-height: 190px; overflow: auto; }
     .lk { display: flex; justify-content: space-between; gap: 10px; text-align: left; padding: 7px 10px; border-radius: 9px; border: 1px solid #1d3354; background: #0d1a2e; color: #e6eefc; font-size: 12px; cursor: pointer; }
     .lk:hover { border-color: #1688ff; }
@@ -139,6 +164,19 @@
   const COLORS = { low: "#22d39a", med: "#fbbf24", high: "#fb7a3c", extreme: "#ff3d6e" };
 
   let last = null, lastKey = "", lastInput = null;
+  const temChrome = typeof chrome !== "undefined" && chrome.storage && chrome.storage.local;
+  let lista = null, avisoHover = false;
+  if (temChrome) {
+    chrome.storage.local.get(["ameacas", "avisoHover"], d => {
+      if (d.ameacas) { lista = d.ameacas; E.carregarAmeacas(d.ameacas); setTimeout(() => { lastKey = ""; schedule(); }, 0); }
+      avisoHover = !!d.avisoHover;
+    });
+    chrome.storage.onChanged.addListener((ch, area) => {
+      if (area !== "local") return;
+      if (ch.ameacas && ch.ameacas.newValue) { lista = ch.ameacas.newValue; E.carregarAmeacas(lista); setTimeout(() => { lastKey = ""; schedule(); }, 0); }
+      if (ch.avisoHover) avisoHover = !!ch.avisoHover.newValue;
+    });
+  }
   function analyze(useSelection) {
     const input = collect(useSelection);
     if (!input) return null;
@@ -172,39 +210,59 @@
     }
     return out;
   }
-  const ctxLink = () => lastInput ? { sender: lastInput.sender, verified: lastInput.senderVerified, anchors: lastInput.anchors } : null;
+  const idades = {}; // resultados da consulta de idade (só desta aba; o background guarda 24 h)
+  const ctxLink = () => Object.assign({ idades }, lastInput ? { sender: lastInput.sender, verified: lastInput.senderVerified, anchors: lastInput.anchors } : {});
+  function consultarIdade(dominio) {
+    if (!temChrome || !chrome.runtime || !chrome.runtime.sendMessage) { idades[dominio] = { erro: "Consulta indisponível aqui." }; conferir(linkTxt); return; }
+    idades[dominio] = { carregando: true }; showPanel(last);
+    chrome.runtime.sendMessage({ tipo: "idade", dominio }, res => {
+      idades[dominio] = res || { erro: "Sem resposta da extensão." };
+      conferir(linkTxt);
+    });
+  }
   function conferir(txt) {
     linkTxt = txt;
     linkRes = linkTxt ? (K.links ? K.links.analyzeLink(linkTxt, ctxLink()) : { error: "Detector de links indisponível." }) : { error: "Cole um link primeiro." };
     showPanel(last);
   }
   function linkHtml() {
-    const lista = linksDoEmail();
-    let out = (lista.length ? `<h4 style="margin-top:0">Links deste e-mail</h4><div class="lks">${lista.map((l, i) => `<button class="lk" type="button" data-lk="${i}" title="${esc(l.href)}"><b>${esc(l.text || l.host)}</b><span>${esc(l.host)}</span></button>`).join("")}</div>
+    const lks = linksDoEmail();
+    let out = (lks.length ? `<h4 style="margin-top:0">Links deste e-mail</h4><div class="lks">${lks.map((l, i) => `<button class="lk" type="button" data-lk="${i}" title="${esc(l.href)}"><b>${esc(l.text || l.host)}</b><span>${esc(l.host)}</span></button>`).join("")}</div>
       <p class="of" style="margin:8px 0">Clique num link acima ou cole outro aqui (botão direito → <b>Copiar endereço do link</b>).</p>`
-      : `<p class="of" style="margin:0 0 8px">Copie o link (botão direito → <b>Copiar endereço do link</b>) e cole aqui.</p>`) + `<p class="of" style="margin:0 0 8px">O ISCA só lê o endereço: não abre o site e não envia nada.</p>
+      : `<p class="of" style="margin:0 0 8px">Copie o link (botão direito → <b>Copiar endereço do link</b>) e cole aqui.</p>`) + `<p class="of" style="margin:0 0 8px">O ISCA só lê o endereço: não abre o site e não envia o link.</p>
       <form id="lf"><input class="url" id="lu" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Cole o link aqui, ex.: https://exemplo.com/login" value="${esc(linkTxt)}">
       <div class="row" style="margin-top:8px"><button class="b pri" type="submit">Analisar link</button></div></form>`;
     const r = linkRes;
     if (r && r.error) out += `<p class="hl" style="--c:#fbbf24">${esc(r.error)}</p>`;
     else if (r) {
       const c = COLORS[r.level.id];
-      const ord = { bad: 0, warn: 1, unk: 2, ok: 3 };
-      const its = r.items.slice().sort((a, b) => ord[a.state] - ord[b.state]).map(i => {
+      const item = i => {
         const [ch, col] = ICON[i.state] || ICON.unk;
-        // a explicação da idade do domínio é longa e aponta para site externo: no painel fica só o resumo
-        const desc = /^Idade do domínio/.test(i.title) ? "Domínio recém-criado é típico de golpe. Para ver a data, use o detector de links no site do ISCA." : i.desc;
-        return `<div class="it"><span class="ic" style="background:${col}">${ch}</span><div><b>${esc(i.title)}</b>${desc ? `<div class="of">${esc(desc)}</div>` : ""}</div></div>`;
-      }).join("");
+        let desc = i.desc, extra = "";
+        // Idade do domínio: só é consultada se você clicar (vai apenas o nome do domínio)
+        if (i.title === "Idade do domínio" && i.state === "unk" && r.idadeConsultavel) {
+          const st = idades[r.icann] || {};
+          desc = st.carregando ? `Consultando ${r.icann}…` : (st.erro ? st.erro + " " : "") + "Site recém-criado é típico de golpe. Descobrir a data exige perguntar ao registro do domínio.";
+          extra = st.carregando ? "" : `<button class="b mini" type="button" id="idade" data-dom="${esc(r.icann)}">Consultar idade de ${esc(r.icann)}</button><div class="of" style="margin-top:4px">Envia só “${esc(r.icann)}” para ${/\.br$/.test(r.icann) ? "rdap.registro.br" : "rdap.org"}. Nada do e-mail sai do computador.</div>`;
+        } else if (i.title === "Idade do domínio" && i.state === "unk") desc = "Este endereço fica dentro de um serviço de hospedagem: a idade do serviço não diz nada sobre a página.";
+        return `<div class="it"><span class="ic" style="background:${col}">${ch}</span><div><b>${esc(i.title)}</b>${desc ? `<div class="of">${esc(desc)}</div>` : ""}${extra}</div></div>`;
+      };
+      const grupo = (t, l) => l.length ? `<h4>${t} (${l.length})</h4>${l.map(item).join("")}` : "";
+      const its = grupo("Alertas", r.items.filter(i => i.state === "bad" || i.state === "warn"))
+        + grupo("Notas", r.items.filter(i => i.state === "unk"))
+        + grupo("Verificações aprovadas", r.items.filter(i => i.state === "ok"));
       const m = r.u.marks;
       const mk = !m ? "" : `<div class="dm">${m.parts.map(x => x.k === "ok" || x.k === "plain" ? esc(x.t) : x.k === "miss" ? `<mark class="sw">‸</mark>` : `<mark class="${x.k === "swap" || x.k === "real" ? "sw" : "ex"}" title="${esc(x.hint || "")}">${esc(x.t)}</mark>`).join("")} <span class="of">≠ ${esc(m.official)}</span></div>`;
       const frase = r.score >= 75 ? "Tem cara de golpe. Não abra e não digite nada nele." : r.score >= 50 ? "Arriscado. Só abra se tiver certeza de quem mandou — melhor entrar pelo app ou digitar o site oficial." : r.score >= 25 ? "Atenção: há sinais de cuidado. Confira o domínio antes de abrir." : "Sem sinais de golpe no endereço. Mesmo assim, desconfie se pedirem senha, Pix ou dados.";
       out += `<div class="top" style="margin-top:14px;--c:${c}"><span class="big">${r.score}%</span><div><span class="lv">${esc(r.level.label)}</span><div style="color:#7487a8;font-size:12px;margin-top:4px">risco do link</div></div></div>
         <div class="hl" style="--c:${c}">${esc(frase)}</div>
         <div class="of">Domínio: <code>${esc(r.u.display || r.u.host)}</code></div>${mk}
-        <h4>Item por item</h4>${its}`;
+        ${r.destinoFinal ? `<div class="dest">Destino final: <code>${esc(r.destinoFinal)}</code></div>` : ""}
+        ${its}`;
     }
-    return out + `<div class="foot">Analisado neste computador. Nada foi enviado nem salvo.</div>`;
+    const quando = lista && lista.em ? new Date(lista.em).toLocaleDateString("pt-BR") : "";
+    return out + `<label class="opt"><input type="checkbox" id="hov"${avisoHover ? " checked" : ""}${temChrome ? "" : " disabled"}> Avisar quando eu passar o mouse num link arriscado do e-mail</label>
+      <div class="foot">Analisado neste computador. Nada do e-mail é enviado.${quando ? ` Lista pública de golpes (${esc(lista.fonte)}): ${lista.urls.length} endereços, baixada em ${quando}.` : temChrome ? " A lista pública de golpes ainda não foi baixada." : ""}</div>`;
   }
   function bindLink() {
     const f = sh.getElementById("lf"), u = sh.getElementById("lu");
@@ -216,8 +274,10 @@
       e.preventDefault(); conferir(u.value.trim());
       const nu = sh.getElementById("lu"); if (nu) nu.focus();
     });
-    const lista = linksDoEmail();
-    sh.querySelectorAll("[data-lk]").forEach(b => b.onclick = () => conferir(lista[+b.dataset.lk].href));
+    const lks = linksDoEmail();
+    sh.querySelectorAll("[data-lk]").forEach(b => b.onclick = () => conferir(lks[+b.dataset.lk].href));
+    const bi = sh.getElementById("idade"); if (bi) bi.onclick = () => consultarIdade(bi.dataset.dom);
+    const hv = sh.getElementById("hov"); if (hv) hv.onchange = () => { avisoHover = hv.checked; if (temChrome) chrome.storage.local.set({ avisoHover }); };
     if (!linkRes) setTimeout(() => u.focus(), 0);
   }
 
@@ -254,6 +314,28 @@
     p.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { tab = b.dataset.tab; showPanel(tab === "email" ? (analyze(false) || last) : last); });
     bindLink();
   }
+
+  const dica = document.createElement("div");
+  dica.className = "dica hidden"; dica.setAttribute("role", "tooltip");
+  sh.appendChild(dica);
+  const cacheHover = new Map();
+  document.addEventListener("mouseover", e => {
+    if (!avisoHover) return;
+    const a = e.target.closest && e.target.closest("a[href]");
+    const corpo = a && a.closest(isGmail ? "div.a3s" : '[id^="UniqueMessageBody"], div[aria-label="Corpo da mensagem"], div[aria-label="Message body"]');
+    if (!corpo) return;
+    const href = realHref(a.getAttribute("href"));
+    if (!cacheHover.has(href)) { if (!lastInput) analyze(false); cacheHover.set(href, K.links ? K.links.analyzeLink(href, ctxLink()) : null); }
+    const r = cacheHover.get(href);
+    if (!r || r.error || r.score < 50) return;
+    const rc = a.getBoundingClientRect(), alerta = r.items.filter(i => i.state === "bad" || i.state === "warn").sort((x, y) => (y.pts || 0) - (x.pts || 0))[0];
+    dica.style.setProperty("--c", COLORS[r.level.id]);
+    dica.innerHTML = `<b>ISCA: link arriscado (${r.score}%)</b><div>Leva a <code>${esc(r.destinoFinal || r.u.display || r.u.host || r.u.url.slice(0, 40))}</code>${alerta ? " — " + esc(alerta.title) : ""}</div>`;
+    dica.style.left = Math.min(innerWidth - 340, Math.max(8, rc.left)) + "px";
+    dica.style.top = (rc.bottom + 8 + 90 > innerHeight ? rc.top - 90 : rc.bottom + 8) + "px";
+    dica.classList.remove("hidden");
+  }, true);
+  document.addEventListener("mouseout", e => { if (e.target.closest && e.target.closest("a[href]")) dica.classList.add("hidden"); }, true);
 
   $("fab").addEventListener("click", () => {
     const p = $("panel");

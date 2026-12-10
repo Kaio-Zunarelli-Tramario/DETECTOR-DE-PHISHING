@@ -1,5 +1,40 @@
 # Mudanças do ISCA
 
+## 09/12/2026 — Extensão 1.2.0: lista pública de golpes, idade do domínio com clique e verificador de links mais completo
+
+**Privacidade (o que mudou e o que não mudou):** a análise continua 100% no computador, e nada do e-mail é enviado (texto, remetente, links). A extensão passou a usar a internet em só dois casos, os dois feitos pelo `background.js`, sem cookies:
+- **Lista pública de golpes (OpenPhish):**
+  - É baixada automaticamente uma vez por dia e guardada na extensão.
+  - A conferência é feita no computador. Nenhum link seu sai daqui.
+- **Idade do domínio:**
+  - Só é consultada quando você clica em "Consultar idade de …".
+  - Vai apenas o nome do domínio, para `rdap.registro.br` (domínios `.br`) ou `rdap.org` (os demais).
+  - Espera no máximo 3 s e guarda o resultado por 24 h.
+- **O que ficou de fora de propósito:**
+  - **Seguir o link (HEAD):** acessaria o servidor do golpista, confirmaria que o e-mail está ativo pelos códigos no link e poderia gastar links de uso único.
+  - **DNS:** não foi pedido no botão.
+- **Permissões novas:** `storage`, `alarms` e acesso a três endereços: o da lista e os dois do RDAP.
+- **CI:** garante essa lista exata e que o código que lê o e-mail (`content.js` e o motor) não chama a rede.
+
+**Verificador de links:**
+- **Lista pública de golpes:**
+  - Link que está na lista vira alerta crítico, tanto no e-mail quanto na aba Conferir link.
+  - Em domínio oficial ou popular (ex.: um formulário do Google), só conta o link exato, nunca o site inteiro.
+- **Idade do domínio consultada:**
+  - Menos de 15 dias é alerta crítico. Com palavra de isca ou marca imitada, o risco vai a no mínimo 75%.
+  - De 15 a 90 dias é atenção; até 1 ano é nota; mais de 1 ano é aprovado.
+  - Em sites oficiais e populares, o item já aparece aprovado sem consulta.
+- **Texto perto do botão:** cerca de 150 caracteres de cada lado. Pressão ou pedido de dados ("bloqueada", "24h", "senha", "Pix", "confirme seus dados") vira atenção.
+- **Links escondidos no e-mail:** link transparente, minúsculo ou fora da tela vira alerta. A parte citada que o Gmail recolhe não conta.
+- **Links `javascript:`, `data:`, `blob:`, `vbscript:` e `file:`:** agora são listados e marcados como Extremo; antes eram ignorados.
+- **IPv6:** endereço IPv6 no link (`http://[2001:db8::1]/…`) é lido e marcado como IP no lugar de domínio.
+  - IPs em hexadecimal, octal ou número inteiro já eram pegos.
+- **Painel:**
+  - Os itens ficam separados em **Alertas**, **Notas** e **Verificações aprovadas**.
+  - Aparece **Destino final** quando o link repassa para outro endereço.
+  - O rodapé mostra quantos endereços tem a lista de golpes e quando foi baixada.
+- **Aviso ao passar o mouse (opcional, desligado por padrão):** com a opção marcada, passar o mouse num link arriscado do e-mail mostra o risco, o destino real e o alerta mais grave.
+
 ## 09/12/2026 — Extensão 1.1.12: "Conferir link" entende o e-mail de onde o link veio
 
 Antes, a aba "Conferir link" da extensão olhava só o endereço. Agora ela também usa o contexto do e-mail aberto, tudo no computador, sem abrir o site:

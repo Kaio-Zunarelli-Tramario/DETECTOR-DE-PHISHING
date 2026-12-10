@@ -1,8 +1,21 @@
 # Extensão ISCA para Gmail e Outlook
 
 Mostra no canto da tela a chance de phishing do e-mail que você abriu no **Gmail** ou no **Outlook na web**.
-Usa o mesmo motor do site e roda **só no seu computador**: a extensão não pede nenhuma permissão, não faz
-nenhuma requisição de rede e não guarda nada.
+Usa o mesmo motor do site e a análise roda **só no seu computador**: nada do e-mail (texto, remetente, links) é enviado.
+
+**O que usa a internet, e só isso:**
+- **Lista pública de golpes (OpenPhish):**
+  - É baixada uma vez por dia e guardada na extensão.
+  - A conferência dos links é feita no computador. Nenhum link seu sai daqui.
+- **Idade do domínio:**
+  - Só é consultada quando você clica em **Consultar idade de …** na aba Conferir link.
+  - Vai apenas o nome do domínio (ex.: `golpe.xyz`) para `rdap.registro.br` (domínios `.br`) ou `rdap.org` (os demais), sem cookies.
+  - O resultado fica guardado por 24 h.
+
+**Permissões pedidas:**
+- `storage`: guardar a lista e a preferência de aviso.
+- `alarms`: atualizar a lista a cada 24 h.
+- acesso a esses três endereços.
 
 ## Instalar (Chrome, Edge, Brave)
 **Pelo site (mais fácil):** abra o ISCA, clique na engrenagem (Configurações) → **Baixar e instalar**. O site baixa
@@ -20,7 +33,17 @@ Por segurança, nenhum navegador deixa um site instalar extensões sozinho; por 
 - Ao abrir um e-mail, o botão já mostra a % (ex.: `ISCA · ALTO 72%`).
 - Clique no botão (ou `Alt+Shift+I`) para ver o resumo, os sinais, o destino real dos links e o que a instituição diz oficialmente.
 - Se o seu provedor mudar o layout e o e-mail não for encontrado, **selecione o texto do e-mail** e clique em “Analisar texto selecionado”.
-- **Conferir link:** no painel, aba **Conferir link**. Copie um link (botão direito → Copiar endereço do link), cole e clique em **Analisar link**. Mostra a % de risco e o item por item, igual ao Detector de links do site, sem abrir o link e sem enviar nada.
+- **Conferir link:** no painel, aba **Conferir link**.
+  - Os links do e-mail aberto aparecem listados, com o texto do botão e o destino real; é só clicar. Também dá para colar qualquer link.
+  - Mostra a % de risco e os itens separados em **Alertas**, **Notas** e **Verificações aprovadas**, sem abrir o link.
+  - Compara o link com:
+    - o remetente;
+    - o texto do botão;
+    - o texto em volta (pressão, pedido de senha ou Pix);
+    - a lista pública de golpes.
+  - Também detecta links escondidos e links `javascript:`/`data:`.
+  - Quando o link repassa para outro endereço, mostra o **Destino final**.
+- **Aviso ao passar o mouse (opcional):** marque “Avisar quando eu passar o mouse num link arriscado” na aba Conferir link. Fica desligado até você ligar.
 - A extensão desembrulha os links reescritos pelo Gmail (`google.com/url?q=`) e pelo Outlook (SafeLinks), então mostra para onde o link vai de verdade.
 
 ## Atualizar

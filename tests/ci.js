@@ -97,7 +97,13 @@ const stale = ["knowledge.js", "datasets.js", "corpus-br.js", "engine.js", "link
 });
 stale.length ? fail("extensão desatualizada (rode python tools/montar-extensao.py): " + stale.join(", ")) : ok("extensão usa o mesmo motor do site");
 const mf = JSON.parse(fs.readFileSync(path.join(root, "extensao", "manifest.json"), "utf8"));
-(mf.permissions || []).length || mf.host_permissions ? fail("extensão pede permissões extras") : ok("extensão não pede nenhuma permissão");
+// Só o necessário: guardar a lista (storage), atualizar 1x/dia (alarms) e falar com a lista pública e o RDAP
+const PERM_OK = ["alarms", "storage"], HOST_OK = ["https://raw.githubusercontent.com/openphish/*", "https://rdap.org/*", "https://rdap.registro.br/*"];
+const igual = (x, y) => JSON.stringify((x || []).slice().sort()) === JSON.stringify(y.slice().sort());
+igual(mf.permissions, PERM_OK) && igual(mf.host_permissions, HOST_OK) ? ok("extensão pede só storage, alarms e os 3 endereços públicos") : fail("permissões da extensão mudaram: " + JSON.stringify([mf.permissions, mf.host_permissions]));
+// Quem lê o e-mail nunca usa a rede: só o background.js (lista pública e RDAP com clique)
+const usaRede = ["content.js", "isca/engine.js", "isca/links.js"].filter(f => /(?<![\w.])(fetch|XMLHttpRequest|sendBeacon|WebSocket|EventSource)\s*\(/.test(fs.readFileSync(path.join(root, "extensao", f), "utf8")));
+usaRede.length ? fail("código que lê o e-mail acessa a rede: " + usaRede.join(", ")) : ok("código que lê o e-mail não acessa a rede");
 
 // 6b) O .zip que o site oferece para baixar (Configurações → Extensão) tem exatamente os arquivos da extensão
 {

@@ -413,7 +413,7 @@
   function extractUrls(text) {
     const t = normalizeForUrls(text);
     const found = [];
-    const full = /(?:https?:\/\/|www\.)[^\s<>"'`{}|\\^\]]+/gi;
+    const full = /https?:\/\/\[[0-9a-f:.]+\][^\s<>"'`{}|\\^\]]*|(?:https?:\/\/|www\.)[^\s<>"'`{}|\\^\]]+/gi;
     let m;
     while ((m = full.exec(t))) found.push(m[0]);
     const bare = new RegExp(`(^|[\\s(\\[:;,])((?:[a-z0-9-]+\\.)+(?:${BARE_TLDS})(?:\\.[a-z]{2})?(?:\\/[^\\s<>"']*)?)`, "gi");
@@ -432,6 +432,23 @@
     return url.replace(/^http/i, "hxxp").replace(/\./g, "[.]");
   }
 
+  // Site inteiro na lista: só se o domínio não for oficial nem popular (num docs.google.com só o link exato conta)
+  function naListaDeGolpes(raw, host) {
+    const A = K.AMEACAS;
+    if (!A || !A.urls || !A.urls.size) return false;
+    const n = String(raw).trim().replace(/^http:/i, "https:").replace(/[#/]+$/, "").toLowerCase();
+    if (A.urls.has(n)) return true;
+    return A.hosts.has(host) && !isKnownOfficial(host) && !topRank(registeredDomain(host));
+  }
+  // Recebe a lista (array de URLs) e monta os conjuntos usados acima
+  function carregarAmeacas(lista) {
+    const urls = new Set(), hosts = new Set();
+    (lista && lista.urls || []).forEach(u => {
+      try { const x = new URL(u); urls.add(u.trim().replace(/^http:/i, "https:").replace(/[#/]+$/, "").toLowerCase()); hosts.add(x.hostname.toLowerCase()); } catch { /* linha inválida */ }
+    });
+    K.AMEACAS = { urls, hosts, fonte: (lista && lista.fonte) || "lista pública", em: lista && lista.em };
+  }
+
   function inspectUrl(raw, fromQr) {
     const forParse = /^https?:\/\//i.test(raw) ? raw : "http://" + raw.replace(/^\/\//, "");
     let host = "", protocol = "", path = "", search = "";
@@ -445,7 +462,9 @@
     const flags = [];
     const add = (label, sev, pts, type) => flags.push({ label, sev, pts, type });
 
-    if (/^\d+\.\d+\.\d+\.\d+$/.test(host)) add("Endereço IP no lugar de domínio", "critical", 25, "website_spoofing");
+    if (/^\d+\.\d+\.\d+\.\d+$/.test(host) || (host.includes(":") && /^[0-9a-f:.]+$/i.test(host))) add("Endereço IP no lugar de domínio", "critical", 25, "website_spoofing");
+    // Lista pública de golpes baixada pela extensão (K.AMEACAS); no site ela não existe e nada muda
+    if (host && naListaDeGolpes(raw, host)) add(`Endereço está numa lista pública de golpes já denunciados (${K.AMEACAS.fonte})`, "critical", 30, "website_spoofing");
     if (host.split(".").some(p => p.startsWith("xn--"))) add("Domínio Punycode (caracteres disfarçados)", "critical", 25, "domain_spoofing");
     if (K.SHORTENERS.has(host) || K.SHORTENERS.has(reg)) add("Encurtador de URL (esconde o destino)", "high", 16, "smishing");
     if (K.SUSPICIOUS_TLDS.some(t => host.endsWith(t))) add("Extensão de domínio comum em golpes", "high", 14, "website_spoofing");
@@ -1191,5 +1210,5 @@
     return { now, report, safe, ifClicked };
   }
 
-  K.engine = { analyze, scoreFeat, PESOS, PESOS_PADRAO, buildAI, fold, escapeHtml, extractUrls, inspectUrl, parseHeaders, parseAddress, registeredDomain, lookalike, domainMarks, defang, detectPlatform, LEVELS, RULES, AI_INFO, retrain };
+  K.engine = { carregarAmeacas, analyze, scoreFeat, PESOS, PESOS_PADRAO, buildAI, fold, escapeHtml, extractUrls, inspectUrl, parseHeaders, parseAddress, registeredDomain, lookalike, domainMarks, defang, detectPlatform, LEVELS, RULES, AI_INFO, retrain };
 })();
