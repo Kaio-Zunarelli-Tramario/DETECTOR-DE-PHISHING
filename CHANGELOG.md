@@ -1,5 +1,17 @@
 # Mudanças do ISCA
 
+## 09/12/2026 — Extensão 1.2.1: boletins de notícias e Conferir link mais prático
+
+- **Boletim de notícias não é mais confundido com golpe:**
+  - Antes, uma newsletter que citava Spotify, bitcoin, multa, Receita Federal ou "ganhou" como notícia chegava a 65–80%.
+  - O motor agora reconhece um **boletim**: texto com mais de 700 palavras e 10 ou mais links, remetente com domínio próprio (não gratuito, não imitando marca) e nenhum pedido direto (senha, dados, código, transferência, instalar programa).
+  - Num boletim, uma marca, a Receita ou um banco só contam como "fala em nome de" quando estão no nome de quem envia ou no assunto. As palavras de alarme são tratadas como notícia sobre terceiros, e o risco fica em Baixo.
+  - **Proteção:** sem sinal crítico. Se o boletim tiver link imitando marca, IP, página de login em hospedagem gratuita ou endereço da lista de golpes, ou se pedir senha ou dados, continua Alto ou Extremo.
+  - Três casos inventados nos testes cobrem isso: o boletim legítimo, o mesmo boletim pedindo senha e o boletim com link imitando o Spotify.
+- **Conferir link:**
+  - O link colado e o resultado são apagados ao abrir outro e-mail.
+  - Novo botão **×** dentro do campo, para apagar o link de uma vez.
+
 ## 09/12/2026 — Extensão 1.2.0: lista pública de golpes, idade do domínio com clique e verificador de links mais completo
 
 **Privacidade (o que mudou e o que não mudou):** a análise continua 100% no computador, e nada do e-mail é enviado (texto, remetente, links). A extensão passou a usar a internet em só dois casos, os dois feitos pelo `background.js`, sem cookies:

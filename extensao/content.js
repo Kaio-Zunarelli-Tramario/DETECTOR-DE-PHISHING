@@ -140,6 +140,10 @@
     .tab { padding: 6px 11px; border-radius: 999px; border: 1px solid #1d3354; background: #0d1a2e; color: #9fb0cc; font-size: 12px; font-weight: 600; cursor: pointer; }
     .tab[aria-selected="true"] { background: #1688ff; border-color: #1688ff; color: #fff; }
     .tab:focus-visible, .url:focus-visible, button.b:focus-visible { outline: 2px solid #4fb0ff; outline-offset: 2px; }
+    .campo { position: relative; }
+    .campo .url { padding-right: 34px; }
+    button.limpa { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; border: 0; border-radius: 50%; background: #1d3354; color: #cfe0ff; font-size: 16px; line-height: 24px; padding: 0; cursor: pointer; }
+    button.limpa:hover { background: #2a4a78; }
     .url { width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid #1d3354; background: #0a1322; color: #e6eefc; font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; }
     .url::placeholder { color: #5b6d8c; }
     button.b.pri { background: #1688ff; border-color: #1688ff; color: #fff; font-weight: 600; }
@@ -220,6 +224,8 @@
       conferir(linkTxt);
     });
   }
+  // Apaga o link colado e o resultado (botão × e troca de e-mail)
+  function limparLink() { linkTxt = ""; linkRes = null; }
   function conferir(txt) {
     linkTxt = txt;
     linkRes = linkTxt ? (K.links ? K.links.analyzeLink(linkTxt, ctxLink()) : { error: "Detector de links indisponível." }) : { error: "Cole um link primeiro." };
@@ -230,7 +236,7 @@
     let out = (lks.length ? `<h4 style="margin-top:0">Links deste e-mail</h4><div class="lks">${lks.map((l, i) => `<button class="lk" type="button" data-lk="${i}" title="${esc(l.href)}"><b>${esc(l.text || l.host)}</b><span>${esc(l.host)}</span></button>`).join("")}</div>
       <p class="of" style="margin:8px 0">Clique num link acima ou cole outro aqui (botão direito → <b>Copiar endereço do link</b>).</p>`
       : `<p class="of" style="margin:0 0 8px">Copie o link (botão direito → <b>Copiar endereço do link</b>) e cole aqui.</p>`) + `<p class="of" style="margin:0 0 8px">O ISCA só lê o endereço: não abre o site e não envia o link.</p>
-      <form id="lf"><input class="url" id="lu" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Cole o link aqui, ex.: https://exemplo.com/login" value="${esc(linkTxt)}">
+      <form id="lf"><div class="campo"><input class="url" id="lu" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Cole o link aqui, ex.: https://exemplo.com/login" value="${esc(linkTxt)}"><button class="limpa${linkTxt ? "" : " hidden"}" id="lx" type="button" title="Apagar o link" aria-label="Apagar o link">×</button></div>
       <div class="row" style="margin-top:8px"><button class="b pri" type="submit">Analisar link</button></div></form>`;
     const r = linkRes;
     if (r && r.error) out += `<p class="hl" style="--c:#fbbf24">${esc(r.error)}</p>`;
@@ -269,7 +275,9 @@
     if (!f) return;
     // O Gmail/Outlook têm atalhos de teclado: as teclas digitadas aqui não podem vazar para a página
     ["keydown", "keypress", "keyup"].forEach(ev => u.addEventListener(ev, e => e.stopPropagation()));
-    u.addEventListener("input", () => { linkTxt = u.value; });
+    const lx = sh.getElementById("lx");
+    u.addEventListener("input", () => { linkTxt = u.value; lx.classList.toggle("hidden", !linkTxt); });
+    lx.onclick = () => { limparLink(); showPanel(last); const nu = sh.getElementById("lu"); if (nu) nu.focus(); };
     f.addEventListener("submit", e => {
       e.preventDefault(); conferir(u.value.trim());
       const nu = sh.getElementById("lu"); if (nu) nu.focus();
@@ -345,7 +353,7 @@
   document.addEventListener("keydown", e => { if (e.altKey && e.shiftKey && (e.key === "I" || e.key === "i")) { e.preventDefault(); $("fab").click(); } });
 
   // Análise automática quando um e-mail é aberto (só mostra a % no botão)
-  let t = null;
+  let t = null, ultimoEmail = "";
   const schedule = () => {
     clearTimeout(t);
     t = setTimeout(() => {
@@ -354,6 +362,12 @@
       const key = d ? d.subject + "|" + d.sender + "|" + (d.bodyEl.innerText || "").length + "|" + !!d.verified : "";
       if (key === lastKey) return;
       lastKey = key;
+      // Abriu outro e-mail: o link conferido no e-mail anterior sai da aba Conferir link
+      const idEmail = d ? d.subject + "|" + d.sender : "";
+      if (idEmail !== ultimoEmail) {
+        ultimoEmail = idEmail; limparLink(); cacheHover.clear(); dica.classList.add("hidden");
+        if (d && tab === "link" && !$("panel").classList.contains("hidden")) { analyze(false); showPanel(last); }
+      }
       if (!d) { $("fab-p").classList.add("hidden"); $("fab-t").textContent = "Analisar e-mail"; $("panel").classList.add("hidden"); return; }
       const r = analyze(false);
       if (r && tab === "email" && !$("panel").classList.contains("hidden")) showPanel(r);

@@ -706,6 +706,8 @@
     // (Sem link nenhum a regra não vale: num print ou texto colado o link pode ter se perdido.)
     // A IA (que só compara palavras com golpes conhecidos) sozinha não sobe o risco.
     if (F.semVetor && H === 0) raw = Math.min(raw, P.tetoZero);
+    // Boletim de notícias sem nenhum sinal crítico (link imitando marca, IP, lista de golpes…): fica em Baixo
+    if (F.boletim && crit === 0) raw = Math.min(raw, P.tetoZero);
     // Remetente verificado pelo Gmail: sempre uma % menor (menos da metade sem sinal crítico; 25% a menos com sinal crítico)
     if (F.verificado) raw *= crit === 0 ? 0.45 : 0.75;
     return { raw, pH, sim, H, percent: Math.max(1, Math.min(99, Math.round(raw * 100))) };
@@ -833,6 +835,7 @@
       const curto = lab.length <= senderLabel.length ? lab : senderLabel, longo = curto === lab ? senderLabel : lab;
       return curto.length >= 5 && (longo.startsWith(curto) || longo.split("-").includes(curto));
     }
+    const has0 = id => signals.some(s => s.id === id);
     const hasSensitiveAsk = signals.some(s => ["credentials", "personal_data", "financial", "cta", "threat", "account_alert", "mailbox", "br_baits", "prize", "bec"].includes(s.id));
     const impersonated = [];
     // Remetente que já é o domínio oficial de OUTRA marca conhecida (uber@uber.com citando a parceira Livelo,
@@ -840,9 +843,16 @@
     const remetenteDeOutraMarca = !!(senderDomain && !senderLook && !provider.free && (K.BRANDS.some(x => isOfficialFor(senderDomain, x)) || isKnownOfficial(senderDomain)));
     // Quem fala em nome de uma marca a põe no nome, no assunto, no começo ou na assinatura (ou repete).
     // Uma citação solta no meio de uma newsletter longa ("full steam ahead") não é imitação.
-    const fBody = fold(content), longo = fBody.split(/\s+/).length > 250;
+    const fBody = fold(content), nPal = fBody.split(/\s+/).length, longo = nPal > 250;
+    // Boletim de notícias: texto longo, muitos links, remetente com domínio próprio e nenhum pedido direto
+    // (senha, dados, transferência, código, instalar). Ali marcas, bitcoin, multa e Receita são assunto de notícia
+    // sobre terceiros, não um pedido a você.
+    const PEDIDO_DIRETO = ["credentials", "cred_reuse", "personal_data", "bec", "bank_change", "mfa", "install", "macro", "seed", "reply_bait", "mailbox", "account_alert", "bank_update", "sextortion"];
+    const boletim = nPal > 700 && extractUrls(content).length >= 10 && !!senderDomain && !provider.free && !senderLook && !has0("sender_lookalike") && !signals.some(s => PEDIDO_DIRETO.includes(s.id));
     function protagonista(b) {
-      if (!longo || b.re.test(foldDisplay) || b.re.test(subjF)) return true;
+      if (b.re.test(foldDisplay) || b.re.test(subjF)) return true;
+      if (boletim) return false;
+      if (!longo) return true;
       const re = new RegExp(b.re.source, "g"); let m, n = 0, borda = false;
       while ((m = re.exec(fBody))) { n++; if (m.index < 400 || m.index > fBody.length - 400) borda = true; if (!m[0].length) re.lastIndex++; }
       return n >= 2 || borda;
@@ -872,15 +882,16 @@
     }));
     Object.values(urlFlagAgg).forEach(s => { s.matches = [...new Set(s.matches)].slice(0, 4); addSignal(s); });
     // Marca citada + link para outro domínio
-    if (brandsMentioned.length && urls.length && signals.some(s => s.id === "cta" || s.id === "credentials")) {
+    const marcasDoAssunto = brandsMentioned.filter(protagonista);
+    if (marcasDoAssunto.length && urls.length && signals.some(s => s.id === "cta" || s.id === "credentials")) {
       // Links de app (sng.link, app.link, onelink.me…) são o padrão em e-mail de marketing quando o remetente já é o domínio oficial da marca
-      const remetenteOficial = !!senderDomain && brandsMentioned.some(b => isOfficialFor(senderDomain, b));
-      const off = urls.filter(u => u.host && !brandsMentioned.some(b => isOfficialFor(u.host, b)) && !u.lookalike && !PLATAFORMAS.has(registeredDomain(u.host))
+      const remetenteOficial = !!senderDomain && marcasDoAssunto.some(b => isOfficialFor(senderDomain, b));
+      const off = urls.filter(u => u.host && !marcasDoAssunto.some(b => isOfficialFor(u.host, b)) && !u.lookalike && !PLATAFORMAS.has(registeredDomain(u.host))
         && !(remetenteOficial && LINKS_DE_APP.some(d => u.host === d || u.host.endsWith("." + d)))
         && !REDES_E_LOJAS.some(d => u.host === d || u.host.endsWith("." + d))
         // Remetente é o domínio oficial da marca: link para parceiro (plataforma de teste, pagamento) só conta se o link tiver problema grave
         && !(remetenteOficial && !u.flags.some(fl => fl.sev === "critical" || fl.sev === "high")));
-      if (off.length) addSignal({ id: "brand_link_mismatch", label: `Fala de ${brandsMentioned[0].name}, mas o link leva a outro site`, pts: 18, sev: "high", types: ["website_spoofing", "credential_harvest"], ms: 1, matches: off.map(u => u.host).slice(0, 3) });
+      if (off.length) addSignal({ id: "brand_link_mismatch", label: `Fala de ${marcasDoAssunto[0].name}, mas o link leva a outro site`, pts: 18, sev: "high", types: ["website_spoofing", "credential_harvest"], ms: 1, matches: off.map(u => u.host).slice(0, 3) });
     }
     // "Segue o PDF": o nome do arquivo está escrito no texto, mas o que existe é um link para um site de fora
     const arqNoTexto = body.match(/\b[\w-]{3,}\.(?:pdf|docx?|xlsx?)\b/i);
@@ -952,7 +963,8 @@
     const has = id => signals.some(s => s.id === id);
 
     // 9) Fatos oficiais: a mensagem pede algo que a própria instituição diz que nunca faz
-    const factsHit = (K.OFFICIAL_FACTS || []).filter(fx => fx.re.test(brandText));
+    // Num boletim, a Receita/Correios/um banco só conta se estiver no nome de quem envia ou no assunto
+    const factsHit = (K.OFFICIAL_FACTS || []).filter(fx => fx.re.test(brandText) && (!boletim || fx.re.test(foldDisplay) || fx.re.test(subjF)));
     const senderIsFor = fx => fx.senders.some(d => senderDomain === d || senderDomain.endsWith("." + d));
     const offSender = fx => senderDomain && !senderIsFor(fx);
     const payAsk = /\b(pix|qr ?code|pague|pagar|pagamento|quite|quitar|taxa|tributo|boleto|guia)\b/.test(f);
@@ -1047,7 +1059,7 @@
     // Não vale se há link para site desconhecido de fora: conta verdadeira invadida manda o golpe por fora (ex.: "PDF" que é link)
     const verificado = !!(input.senderVerified && senderDomain && !senderLook && !provider.free && !has("sender_lookalike") && !linkDeFora && !urls.some(u => u.flags.some(fl => fl.sev === "critical")));
     const semVetor = !!(urls.length && senderDomain && !provider.free && !senderLook && !has("sender_lookalike") && !linkDeFora);
-    const feat = { sig: signals.map(s => [grupoSinal(s.id), s.pts, s.sev]), conselho, soCtaDaCasa, semVetor, verificado, ml: ai.ml, topSim, legitSim: ai.legitSim, useML, trustKind };
+    const feat = { sig: signals.map(s => [grupoSinal(s.id), s.pts, s.sev]), conselho, soCtaDaCasa, semVetor, boletim, verificado, ml: ai.ml, topSim, legitSim: ai.legitSim, useML, trustKind };
     const sc = scoreFeat(feat, PESOS);
     const pH = sc.pH, simScore = sc.sim;
     // Evidência a favor: remetente do domínio oficial da própria marca e links só para sites oficiais/estabelecidos

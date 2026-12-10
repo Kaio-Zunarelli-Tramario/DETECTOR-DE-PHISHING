@@ -34,7 +34,7 @@ Por segurança, nenhum navegador deixa um site instalar extensões sozinho; por 
 - Clique no botão (ou `Alt+Shift+I`) para ver o resumo, os sinais, o destino real dos links e o que a instituição diz oficialmente.
 - Se o seu provedor mudar o layout e o e-mail não for encontrado, **selecione o texto do e-mail** e clique em “Analisar texto selecionado”.
 - **Conferir link:** no painel, aba **Conferir link**.
-  - Os links do e-mail aberto aparecem listados, com o texto do botão e o destino real; é só clicar. Também dá para colar qualquer link.
+  - Os links do e-mail aberto aparecem listados, com o texto do botão e o destino real; é só clicar. Também dá para colar qualquer link. O **×** apaga o link, e ao abrir outro e-mail ele é apagado sozinho.
   - Mostra a % de risco e os itens separados em **Alertas**, **Notas** e **Verificações aprovadas**, sem abrir o link.
   - Compara o link com:
     - o remetente;
