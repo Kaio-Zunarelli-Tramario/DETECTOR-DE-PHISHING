@@ -67,7 +67,6 @@
 
       <div class="top-right">
         <button class="pill" id="btn-privacy" title="Concha, a guardiã da privacidade: ver como seus dados são tratados"><span class="mascot mascot-concha pill-mascot" aria-hidden="true"><img id="concha-pill" src="assets/personagens/concha-feliz.webp" alt="" /></span>100% Local · Nada é salvo</button>
-        <a class="pill pill-star" id="btn-star" href="https://github.com/Kaio-Zunarelli-Tramario/DETECTOR-DE-PHISHING" target="_blank" rel="noopener noreferrer" title="Abre o ISCA no GitHub: clique em Star para apoiar o projeto"><i data-lucide="star" class="i"></i><span>Star no GitHub</span></a>
         <div class="settings">
           <button class="icon-btn" id="btn-settings" title="Configurações"><i data-lucide="settings" class="i" style="width:22px;height:22px"></i></button>
           <div class="settings-menu hidden" id="settings-menu" role="dialog" aria-label="Configurações">
@@ -84,14 +83,20 @@
             </div>
             <div class="st-pane hidden" data-pane="treino">
               <div class="item col-item">
-                <span class="menu-help">Quando o ISCA errar, clique em <b>Era golpe</b> ou <b>Era legítimo</b> embaixo do resultado. O ISCA aprende na hora e mostra a % antes e depois.</span>
-                <div class="st-nums"><span><b id="st-conf">0</b>remetentes de confiança</span><span><b id="st-bloq">0</b>bloqueados</span><span><b id="st-ex">0</b>exemplos</span></div>
-                <button class="btn primary sm" id="treino-abrir" type="button"><i data-lucide="graduation-cap" class="i"></i>Abrir meu treino</button>
-                <span class="row-btns">
-                  <button class="btn ghost sm" id="fb-import" type="button" title="Carregar um arquivo de treino do ISCA (do site ou da extensão)"><i data-lucide="upload" class="i"></i>Importar</button>
-                  <button class="btn ghost sm" id="fb-export" type="button" title="Baixar seu treino para usar de novo depois (no site ou na extensão)"><i data-lucide="download" class="i"></i>Exportar</button>
-                </span>
-                <span class="menu-help">Fica só nesta aba. Para não perder, exporte o arquivo e importe da próxima vez. O mesmo arquivo serve na extensão.</span>
+                <span class="menu-help">Quando o ISCA errar, clique embaixo da %:</span>
+                <div class="tr-cards">
+                  <div class="tr-card ok"><b><i data-lucide="badge-check" class="i"></i>Era legítimo</b><span>O remetente vira <b>confiável</b>: e-mails dele ficam em Baixo.</span><em><b id="st-conf">0</b> confiáveis</em></div>
+                  <div class="tr-card mau"><b><i data-lucide="shield-alert" class="i"></i>Era golpe</b><span>O remetente e os links são <b>bloqueados</b>: viram alerta vermelho.</span><em><b id="st-bloq">0</b> bloqueados</em></div>
+                </div>
+                <button class="btn primary sm" id="treino-abrir" type="button"><i data-lucide="list-checks" class="i"></i>Ver e editar meu treino</button>
+                <div class="tr-guardar">
+                  <span><i data-lucide="info" class="i"></i>O ISCA não salva nada: o treino <b>some ao fechar a aba</b>. Para guardar, clique em <b>Exportar</b>. Na próxima vez, <b>Importar</b> (serve também na extensão).</span>
+                  <span class="row-btns">
+                    <button class="btn sm" id="fb-export" type="button"><i data-lucide="download" class="i"></i>Exportar</button>
+                    <button class="btn sm" id="fb-import" type="button"><i data-lucide="upload" class="i"></i>Importar</button>
+                  </span>
+                </div>
+                <span class="faint" style="font-size:11.5px"><b id="st-ex">0</b> textos aprendidos pela IA</span>
                 <input type="file" id="fb-file" accept=".json,application/json" class="hidden" />
               </div>
             </div>
@@ -104,7 +109,7 @@
               <div class="item col-item">
                 <span><i data-lucide="monitor-down" class="i" style="width:15px;height:15px;vertical-align:-2px"></i> ISCA como aplicativo</span>
                 <span class="menu-help">Abre numa janela própria, pelo menu Iniciar, e funciona sem internet.</span>
-                <button class="btn ghost sm" id="btn-install" type="button"><i data-lucide="monitor-down" class="i"></i>Instalar o ISCA como app</button>
+                <button class="btn primary sm" id="btn-install" type="button"><i data-lucide="monitor-down" class="i"></i>Instalar o ISCA como app</button>
               </div>
             </div>
             <div class="st-pane hidden" data-pane="apoiar">
@@ -116,8 +121,8 @@
               <div class="item col-item">
                 <span class="menu-help">Achou um erro ou tem uma ideia? Mande para o autor:</span>
                 <span class="row-btns">
-                  <a class="btn ghost sm" href="https://github.com/Kaio-Zunarelli-Tramario/DETECTOR-DE-PHISHING/issues/new?template=sugestao.yml" target="_blank" rel="noopener noreferrer"><i data-lucide="lightbulb" class="i"></i>Sugestão</a>
-                  <a class="btn ghost sm" href="https://github.com/Kaio-Zunarelli-Tramario/DETECTOR-DE-PHISHING/issues/new?template=erro.yml" target="_blank" rel="noopener noreferrer"><i data-lucide="bug" class="i"></i>Erro</a>
+                  <a class="btn sm fb-sug" href="https://github.com/Kaio-Zunarelli-Tramario/DETECTOR-DE-PHISHING/issues/new?template=sugestao.yml" target="_blank" rel="noopener noreferrer"><i data-lucide="lightbulb" class="i"></i>Sugestão</a>
+                  <a class="btn sm fb-erro" href="https://github.com/Kaio-Zunarelli-Tramario/DETECTOR-DE-PHISHING/issues/new?template=erro.yml" target="_blank" rel="noopener noreferrer"><i data-lucide="bug" class="i"></i>Erro</a>
                 </span>
                 <span class="menu-help">Abre um formulário no GitHub. Não cole e-mails reais nem dados pessoais: o feedback é público.</span>
               </div>
@@ -314,8 +319,8 @@
               </div>
               <div class="feedback-bar" id="feedback-bar" role="group" aria-label="Ensinar o ISCA">
                 <span class="faint">O ISCA errou? Ensine:</span>
-                <button class="btn sm" id="fb-phish" type="button"><i data-lucide="shield-alert" class="i"></i>Era golpe</button>
-                <button class="btn sm" id="fb-legit" type="button"><i data-lucide="badge-check" class="i"></i>Era legítimo</button>
+                <button class="btn sm" id="fb-phish" type="button" title="Bloqueia o remetente e os sites dos links"><i data-lucide="shield-alert" class="i"></i>Era golpe <span class="fb-dica">· bloquear</span></button>
+                <button class="btn sm" id="fb-legit" type="button" title="Passa a confiar neste remetente"><i data-lucide="badge-check" class="i"></i>Era legítimo <span class="fb-dica">· confiar</span></button>
               </div>
               </div>
             </div>
@@ -528,25 +533,26 @@
   <div class="modal-bg hidden" id="treino-modal">
     <div class="panel modal modal-largo">
       <div class="panel-head"><h3><i data-lucide="graduation-cap" class="i"></i> Meu treino</h3><button class="btn ghost sm" data-close>&times;</button></div>
-      <ol class="tr-como">
-        <li><b>Analise um e-mail.</b> Se o ISCA errar, clique em <b>Era golpe</b> ou <b>Era legítimo</b> embaixo do resultado.</li>
-        <li><b>O ISCA aprende na hora:</b> o remetente vai para a lista abaixo e a IA aprende com o texto (com e-mails, CPFs e números mascarados).</li>
-        <li><b>Exporte</b> para guardar. O mesmo arquivo funciona no site e na extensão.</li>
-      </ol>
+      <div class="tr-passos">
+        <div><span>1</span><b>Analise um e-mail</b><small>Na tela Análise, como sempre.</small></div>
+        <div><span>2</span><b>O ISCA errou?</b><small>Clique em <b>Era golpe</b> ou <b>Era legítimo</b>, embaixo da %.</small></div>
+        <div><span>3</span><b>Ele aprende na hora</b><small>O endereço entra nas listas abaixo e a % muda.</small></div>
+        <div><span>4</span><b>Exporte para guardar</b><small>Ao fechar a aba, tudo some. O arquivo serve no site e na extensão.</small></div>
+      </div>
       <div class="tr-grid">
-        <section><h4><i data-lucide="badge-check" class="i"></i> Remetentes de confiança <span class="faint" id="tr-n-conf"></span></h4>
-          <p class="faint">E-mails deles, sem sinal grave, ficam em Baixo.</p><ul class="tr-lista" id="tr-conf"></ul>
+        <section><h4><i data-lucide="badge-check" class="i"></i> Confiáveis <span class="faint" id="tr-n-conf"></span></h4>
+          <p class="faint">E-mails desses remetentes ficam em Baixo (a não ser que tenham um sinal grave, como link imitando banco).</p><ul class="tr-lista" id="tr-conf"></ul>
           <form class="tr-add" data-tipo="conf"><input type="text" placeholder="ex.: minhaescola.com.br ou fulano@gmail.com" autocomplete="off" spellcheck="false" /><button class="btn sm" type="submit">Adicionar</button></form></section>
         <section><h4><i data-lucide="shield-alert" class="i"></i> Bloqueados <span class="faint" id="tr-n-bloq"></span></h4>
-          <p class="faint">Remetentes e sites que você marcou como golpe: viram alerta crítico. Sites oficiais nunca entram aqui.</p><ul class="tr-lista" id="tr-bloq"></ul>
+          <p class="faint">E-mails desses remetentes, ou com links para esses sites, viram alerta vermelho. Sites oficiais nunca entram aqui.</p><ul class="tr-lista" id="tr-bloq"></ul>
           <form class="tr-add" data-tipo="bloq"><input type="text" placeholder="ex.: site-estranho.xyz" autocomplete="off" spellcheck="false" /><button class="btn sm" type="submit">Adicionar</button></form></section>
       </div>
-      <section class="tr-ensinar"><h4><i data-lucide="pencil-line" class="i"></i> Ensinar um exemplo sem analisar</h4>
-        <p class="faint">Cole o texto de um e-mail que você já sabe o que é. Bom para ensinar e-mails que o ISCA marcou alto, mas eram legítimos.</p>
+      <details class="tr-ensinar"><summary><i data-lucide="pencil-line" class="i"></i> Ensinar colando um e-mail (opcional)</summary>
+        <p class="faint">Para ensinar um e-mail sem analisar antes. Ex.: e-mails do seu curso que o ISCA costuma marcar alto.</p>
         <input type="text" id="tr-rem" placeholder="Remetente (opcional): ex.: avisos@minhaescola.com.br" autocomplete="off" spellcheck="false" />
         <textarea id="tr-txt" rows="4" placeholder="Cole aqui o texto do e-mail"></textarea>
-        <div class="row-btns"><button class="btn sm" type="button" id="tr-golpe"><i data-lucide="shield-alert" class="i"></i>É golpe</button><button class="btn sm" type="button" id="tr-legit"><i data-lucide="badge-check" class="i"></i>É legítimo</button></div></section>
-      <section><h4><i data-lucide="list" class="i"></i> Exemplos ensinados <span class="faint" id="tr-n-ex"></span></h4><ul class="tr-lista tr-ex" id="tr-ex"></ul></section>
+        <div class="row-btns"><button class="btn sm" type="button" id="tr-golpe"><i data-lucide="shield-alert" class="i"></i>É golpe</button><button class="btn sm" type="button" id="tr-legit"><i data-lucide="badge-check" class="i"></i>É legítimo</button></div></details>
+      <section><h4><i data-lucide="list" class="i"></i> Textos que a IA aprendeu <span class="faint" id="tr-n-ex"></span></h4><p class="faint">Cada e-mail que você marcou, com e-mails, CPFs e números escondidos.</p><ul class="tr-lista tr-ex" id="tr-ex"></ul></section>
       <div class="row-btns tr-pe"><button class="btn ghost sm" type="button" id="tr-import"><i data-lucide="upload" class="i"></i>Importar</button><button class="btn ghost sm" type="button" id="tr-export"><i data-lucide="download" class="i"></i>Exportar</button><button class="btn ghost sm" type="button" id="tr-limpar"><i data-lucide="trash-2" class="i"></i>Apagar tudo</button></div>
     </div>
   </div>
@@ -565,6 +571,12 @@
         <li><b>PDF</b> é gerado no seu PC e baixado direto para a sua pasta de Downloads.</li>
       </ul>
     </div>
+  </div>
+
+  <!-- Estrela: convite para dar uma estrela no GitHub -->
+  <div class="estrela-gh" id="estrela-gh">
+    <span class="estrela-fala" id="estrela-fala" role="note">Gostou do ISCA? <b>Deixe sua estrela</b> no GitHub ⭐<button type="button" id="estrela-x" aria-label="Fechar o recado">×</button></span>
+    <a class="estrela-btn" id="btn-star" href="https://github.com/Kaio-Zunarelli-Tramario/DETECTOR-DE-PHISHING" target="_blank" rel="noopener noreferrer" title="Abre o ISCA no GitHub: clique em Star para apoiar o projeto"><img src="assets/personagens/estrela.webp" alt="Estrela: dar uma estrela no GitHub" /></a>
   </div>
 
   <div class="toast hidden" id="toast"><i data-lucide="check-circle-2" class="i"></i><span id="toast-msg"></span></div>

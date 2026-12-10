@@ -123,7 +123,7 @@
   }
 
   /* ------------------- Base de conhecimento (TF-IDF) ------------------- */
-  const STOP = new Set("a o as os um uma uns umas de do da dos das no na nos nas em por para pra pro com sem e ou que se eu me meu minha voce vc ele ela isso isto esse essa este esta foi ser ter tem ja nao sim mais muito como qual quais quando onde porque por que o que e ai la aqui so tambem mas ao aos sua seu suas seus fazer faco fiz".split(" "));
+  const STOP = new Set("a o as os um uma uns umas de do da dos das no na nos nas em por para pra pro com sem e ou que se eu me meu minha voce vc ele ela isso isto esse essa este esta foi ser ter tem ja nao sim mais muito como qual quais quando onde porque por que o que e ai la aqui so tambem mas ao aos sua seu suas seus fazer faco fiz posso pode podem quero queria devo tenho consigo algum alguma coisa ta ne entao sobre ajuda ajudar".split(" "));
   const stem = w => w.length > 5 ? w.slice(0, 5) : w;
   const toks = t => E.fold(String(t)).toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 1 && !STOP.has(w)).map(stem);
   const KB = (K.LUMI_KB || []).map(x => ({ x, set: new Set(toks(x.t + " " + x.t + " " + x.k)) }));
@@ -207,7 +207,12 @@
   /* --------------------------- Ollama (opcional) --------------------------- */
   const OLLAMA = ["http://127.0.0.1:11434", "http://localhost:11434"];
   let ollamaBase = null;
+  // Só procura o Ollama quando o ISCA está aberto no próprio PC (Abrir ISCA.bat, arquivo local).
+  // No site publicado, o Chrome pediria permissão de "acessar apps e dispositivos da rede local" a cada visita.
+  const loc = typeof location !== "undefined" ? location : { protocol: "", hostname: "" };
+  const localOrigem = loc.protocol === "file:" || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(loc.hostname);
   async function probeOllama() {
+    if (!localOrigem) return [];
     for (const base of OLLAMA) {
       try {
         const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 1200);

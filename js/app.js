@@ -208,6 +208,7 @@
     const r = E.analyze(input);
     state.last = r;
     render(r);
+    if (save) document.dispatchEvent(new Event("isca:analisou"));
     if (save) {
       state.history.unshift({ input, percent: r.percent, level: r.level, time: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) });
       state.history = state.history.slice(0, 10);
@@ -763,6 +764,15 @@
   $("tr-import").addEventListener("click", () => $("fb-file").click());
   $("tr-export").addEventListener("click", exportar);
   $("tr-limpar").addEventListener("click", () => { if (!FB.count()) return; if (confirm("Apagar todo o seu treino desta aba? (O arquivo que você exportou continua guardado.)")) { FB.limpar(); if (state.last) run(false); } });
+
+  // Estrela: aparece falando depois da primeira análise (uma vez nesta aba); o × cala
+  let estrelaFalou = false;
+  const estrela = $("estrela-gh");
+  $("estrela-x").addEventListener("click", e => { e.preventDefault(); estrela.classList.remove("falando"); estrela.classList.add("calada"); });
+  document.addEventListener("isca:analisou", () => {
+    if (estrelaFalou) return; estrelaFalou = true;
+    setTimeout(() => { estrela.classList.add("falando"); setTimeout(() => estrela.classList.remove("falando"), 7000); }, 1800);
+  });
 
   // Configurações em abas
   document.querySelector(".st-tabs").addEventListener("click", e => {

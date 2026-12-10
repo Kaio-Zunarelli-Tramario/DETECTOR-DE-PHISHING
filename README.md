@@ -8,6 +8,7 @@ Ferramenta de consulta que roda **só no seu navegador**: não tem servidor, nã
 - **`Abrir ISCA.bat`** (recomendado se tiver Python): sobe um servidor só em `127.0.0.1:8765` e abre o navegador. Feche a janela preta para encerrar.
 
 - **Configurações (⚙)** em abas: Geral (tema e IA), Treino, App (extensão e instalar) e Apoiar (estrela no GitHub e feedback). O site sempre abre no tema escuro (Mar profundo).
+- **Feedback:** os botões Sugestão e Erro abrem um formulário no GitHub. As respostas aparecem na aba **Issues** do repositório, com as etiquetas `sugestão` e `erro`.
 - **Instalar como app:** no site, abra ⚙ → App → “Instalar o ISCA como app” (ou o ícone de instalar na barra de endereço). Depois ele abre **sem internet**.
 - **Extensão para Gmail/Outlook:** no site, Configurações (engrenagem) → App → **Baixar e instalar** baixa a extensão e mostra os 4 passos para instalar no Chrome, Edge ou Brave. Detalhes em [`extensao/LEIA-ME.md`](extensao/LEIA-ME.md). Mostra a % do e-mail aberto, sem print nem copiar e colar. Tem também a aba **Conferir link**: cole um link e veja o risco ali mesmo. No Gmail, e-mail com o **selo azul de remetente verificado** recebe uma % menor, desde que os links sejam do próprio remetente ou de sites conhecidos (conta verdadeira invadida não ganha o desconto).
 
@@ -52,7 +53,7 @@ Phishing é uma pescaria: o ISCA usa um ambiente submarino com aparência de fer
 
 ## A turma do ISCA
 
-Quatro personagens originais deixam o site mais amigável sem atrapalhar a análise. Todos ficam se movendo devagar, cada um tem o seu movimento ao passar o mouse e todos mudam de expressão conforme o resultado (tranquilo, desconfiado ou em alerta). As imagens são recortadas do fundo branco original sem deixar borda branca nem sombra; a Concha está em alta resolução (cerca de 900 px de largura).
+Cinco personagens originais deixam o site mais amigável sem atrapalhar a análise. Todos ficam se movendo devagar, cada um tem o seu movimento ao passar o mouse e todos mudam de expressão conforme o resultado (tranquilo, desconfiado ou em alerta). As imagens são recortadas do fundo branco original sem deixar borda branca nem sombra; a Concha está em alta resolução (cerca de 900 px de largura).
 
 | Personagem | Quem é | Onde aparece |
 |---|---|---|
@@ -60,6 +61,7 @@ Quatro personagens originais deixam o site mais amigável sem atrapalhar a anál
 | **Concha** (ermitão com casca de cadeado) | Guardiã da privacidade | No selo "100% Local" do topo e no **Passo a passo**, onde anda pela tela explicando cada parte do site (se ainda não houver análise, ela roda um exemplo para mostrar o resultado). No mouse: chacoalha o cadeado. |
 | **Doutor Siba** (choco de monóculo) | Especialista em disfarces | Canto da tela inicial (some quando você começa a colar o e-mail), Detector de links (comenta o link analisado) e Biblioteca de golpes. No mouse: muda de cor. |
 | **Lumi** (nudibrânquio que brilha) | Assistente local | Botão do chat e avatar das respostas. No mouse: gira, brilha e diz que é a assistente local. |
+| **Estrela** (estrela-do-mar) | Convida a apoiar o projeto | Canto de baixo à esquerda. Clicar abre o GitHub para dar uma estrela. Depois da primeira análise, fala "Gostou do ISCA? Deixe sua estrela". |
 
 O laudo PDF também traz a turma: o recado do Tico depois do veredito, o Doutor Siba no quadro "O que preocupa", a Concha em "O que está ok" e a Lumi em "O que fazer agora". As imagens ficam em `assets/personagens/` (WebP, entram no modo offline) e os estilos em `assets/personagens.css`.
 
@@ -110,7 +112,7 @@ Em troca, alguns e-mails legítimos dos casos de treino passaram de Baixo para M
 **Limites conhecidos:** mensagens curtíssimas sem link (“Está disponível?”), conta legítima invadida mandando texto normal e golpes totalmente novos podem passar como Médio ou Baixo.
 
 ## Chat com LLM local (opcional)
-Se você tiver o [Ollama](https://ollama.com) instalado com algum modelo (ex.: `ollama pull llama3.2`), o assistente detecta e mostra um seletor de modelo. Funciona direto quando aberto pelo `Abrir ISCA.bat`. Abrindo o `index.html` direto, pode ser necessário liberar a origem: defina a variável de ambiente `OLLAMA_ORIGINS=*` e reinicie o Ollama. Sem Ollama, o motor próprio offline responde.
+Se você tiver o [Ollama](https://ollama.com) instalado com algum modelo (ex.: `ollama pull llama3.2`), o assistente detecta e mostra um seletor de modelo. Funciona com o ISCA aberto no próprio PC, pelo `Abrir ISCA.bat`. No site publicado o ISCA não procura o Ollama, para o navegador não pedir acesso à rede local. Abrindo o `index.html` direto, pode ser necessário liberar a origem: defina a variável de ambiente `OLLAMA_ORIGINS=*` e reinicie o Ollama. Sem Ollama, o motor próprio offline responde.
 
 ## Arquivos
 - `js/knowledge.js` — tipos de ataque, marcas, corpus base

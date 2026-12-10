@@ -1,5 +1,19 @@
 # Mudanças do ISCA
 
+## 10/12/2026 — Site: topo em uma linha, Estrela, treino mais claro, Lumi sem pedir acesso à rede
+
+- **Topo:** voltou a caber em uma linha só. O botão "Star no GitHub" saiu do topo.
+- **Estrela:** nova personagem, uma estrela-do-mar no canto de baixo à esquerda. Clicar nela abre o GitHub para dar uma estrela. Depois da primeira análise ela fala "Gostou do ISCA? Deixe sua estrela" por alguns segundos; o × cala o recado.
+- **Treino mais claro:**
+  - Os botões dizem o que fazem: "Era golpe · bloquear" e "Era legítimo · confiar".
+  - A aba Treino mostra dois quadros, **Confiáveis** (verde) e **Bloqueados** (vermelho), com a quantidade de cada um, e um aviso amarelo: o treino some ao fechar a aba, então use Exportar e Importar.
+  - A tela "Meu treino" começa com 4 passos numerados. "Ensinar colando um e-mail" ficou recolhido, e "Exemplos" passou a se chamar "Textos que a IA aprendeu".
+- **Cores:** "Instalar o ISCA como app" em azul. Sugestão em amarelo e Erro em vermelho. As issues recebem as etiquetas `sugestão` e `erro`.
+- **Lumi:**
+  - No site publicado ela não procura mais o Ollama. Antes, o Chrome pedia permissão para o site "acessar outros apps e dispositivos" da rede local. O Ollama continua funcionando com o ISCA aberto no próprio PC (`Abrir ISCA.bat`).
+  - Novos assuntos: como parar de receber spam, se é seguro clicar em "descadastrar" e ligações de telemarketing.
+  - Palavras como "posso", "fazer" e "quero" não decidem mais o assunto. Antes, "o que posso fazer para parar de vir spam" respondia sobre conferir links.
+
 ## 10/12/2026 — Site e extensão 1.3.0: treino que funciona, Lumi nova, configurações em abas
 
 - **Treino pessoal refeito (site e extensão):**
