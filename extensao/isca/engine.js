@@ -608,7 +608,7 @@
     R("cred_reuse", "Pede para usar a senha do trabalho ou do e-mail em outro site", /\b(mesmo login|mesma senha|mesmas credenciais|mesmo usuario e senha|login (?:da rede|corporativo) (?:e senha )?(?:no|para (?:acessar|entrar))|senha (?:da rede|corporativa|do (?:seu )?e-?mail) (?:no|para))\b/g, 16, "high", ["credential_harvest"]),
     R("personal_data", "Pede dados pessoais ou bancários", /\b(cpf|rg|dados pessoais|data de nascimento|nome da mae|numero do cartao|cvv|cvc|validade do cartao|dados do cartao|dados bancarios|agencia e conta|chave pix|seus dados|social security|ssn|bank details|card number)\b/g, 16, "high", ["credential_harvest", "deceptive"], 2),
     R("financial", "Assunto financeiro / cobrança", /\b(cartao|pix|boletos?|faturas?|pagamento (?:recusado|pendente|em aberto|nao (?:aprovado|identificado|processado))|cobranca|reembolso|estorno|restituicao|taxa (?:de )?(?:liberacao|entrega|reentrega|desembaraco|envio|reativacao|administrativa)|debitos?|dividas?|pendencia financeira|valor em aberto|segunda via|renovacao automatica|assinatura (?:foi )?renovada|foi renovad[ao]|invoice|payment|refund)\b/g, 10, "med", ["deceptive", "bec"]),
-    R("prize", "Promessa de prêmio, brinde ou benefício", /\b(premio|ganhou|voce foi (?:sorteado|selecionado|contemplado)|sorteio|contemplad[ao]|resgat(?:e|ar)|vale.?presente|voucher|cupom|brinde|(?<!\b(?:\d+|um|dois|tres|seis|doze) (?:dias?|mes|meses|anos?) )gratis|gratuitamente|bonus|cashback|you (?:have )?won|winner|free gift)\b/g, 13, "med", ["deceptive", "seasonal", "social_engineering"]),
+    R("prize", "Promessa de prêmio, brinde ou benefício", /\b(premio|ganhou|voce foi (?:sorteado|selecionado|contemplado)|sorteio|contemplad[ao]|resgat(?:e|ar)|vale.?presente|voucher|cupom|brinde|(?<!\b(?:\d+|um|dois|tres|seis|doze) (?:dias?|mes|meses|anos?) )gratis|gratuitamente|bonus|cashback|you (?:have )?won|(?:you(?: are|.?re)? (?:the |a |our )?|lucky |grand prize )winner|free gift)\b/g, 13, "med", ["deceptive", "seasonal", "social_engineering"]),
     R("cta", "Chamada para clicar, entrar ou validar", /\b(clique aqui|clique no (?:link|botao)|clique abaixo|acesse (?:o link|agora|aqui|o site|o portal)|toque (?:aqui|no link)|faca (?:o )?login|entre na sua conta|verifi(?:que|car) (?:sua|a) conta|regularize|atualize (?:seu|o) cadastro|atualize seus dados|confirme (?:seus|os) dados|confirme (?:sua|a) (?:conta|identidade)|valid(?:e|ar) (?:sua|seus|seu|a)|desbloqueie|reative|recadastr\w*|click here|verify your|log ?in now|update your|confirm your|sign in to)\b/g, 12, "med", ["credential_harvest", "https_phishing"]),
     R("br_baits", "Isca típica de golpe brasileiro (entrega, CPF, dívida, benefício)", /\b(encomenda (?:retida|taxada|tributada)|objeto (?:retido|taxado|tributado)|desembaraco aduaneiro|aguardando pagamento|cpf (?:irregular|suspenso|pendente|cancelado|bloqueado)|malha fina|declaracao (?:retida|pendente)|divida ativa|serasa|spc|nome (?:sujo|negativado)|cnh (?:suspensa|bloqueada|cassada)|multas? de transito|ipva (?:atrasado|em atraso|pendente)|fgts|valores a receber|auxilio|beneficio (?:liberado|bloqueado|suspenso)|pontos (?:expiram|vao expirar|expirando)|nivel ouro|conta gov)\b/g, 16, "high", ["deceptive", "seasonal"]),
     R("generic_greeting", "Saudação genérica / impessoal", /(?:^|\n)\s*(prezad[oa]s? (?:cliente|usuario|correntista|senhor|colaborador|fornecedor)|car[oa] (?:cliente|usuario|fornecedor)|ola,? cliente|estimad[oa] cliente|dear (?:customer|user|client|account holder|member|valued|vendor|supplier)|sr\.?\(a\)|cliente \w+ bank)/g, 8, "med", ["deceptive"], 9),
@@ -819,8 +819,17 @@
     // Remetente que já é o domínio oficial de OUTRA marca conhecida (uber@uber.com citando a parceira Livelo,
     // banco citando Correios) faz co-marketing, não imitação. Golpista não envia de uber.com.
     const remetenteDeOutraMarca = !!(senderDomain && !senderLook && !provider.free && (K.BRANDS.some(x => isOfficialFor(senderDomain, x)) || isKnownOfficial(senderDomain)));
+    // Quem fala em nome de uma marca a põe no nome, no assunto, no começo ou na assinatura (ou repete).
+    // Uma citação solta no meio de uma newsletter longa ("full steam ahead") não é imitação.
+    const fBody = fold(content), longo = fBody.split(/\s+/).length > 250;
+    function protagonista(b) {
+      if (!longo || b.re.test(foldDisplay) || b.re.test(subjF)) return true;
+      const re = new RegExp(b.re.source, "g"); let m, n = 0, borda = false;
+      while ((m = re.exec(fBody))) { n++; if (m.index < 400 || m.index > fBody.length - 400) borda = true; if (!m[0].length) re.lastIndex++; }
+      return n >= 2 || borda;
+    }
     brandsMentioned.forEach(b => {
-      if (senderDomain && !isOfficialFor(senderDomain, b) && !PLATAFORMAS.has(senderReg) && !remetenteDeOutraMarca && hasSensitiveAsk && !(senderLook && senderLook.brand === b)) {
+      if (senderDomain && protagonista(b) && !isOfficialFor(senderDomain, b) && !PLATAFORMAS.has(senderReg) && !remetenteDeOutraMarca && hasSensitiveAsk && !(senderLook && senderLook.brand === b)) {
         const inDisplay = b.re.test(foldDisplay);
         impersonated.push(b);
         addSignal({ id: "brand_" + b.name, label: `Fala em nome de ${b.name}, mas o remetente não é do domínio oficial`, pts: inDisplay ? 26 : 20, sev: "critical", types: ["deceptive", "domain_spoofing"], ms: 7, matches: [senderDomain + " ≠ " + b.domains[0]] });
@@ -856,7 +865,9 @@
     }
     // "Segue o PDF": o nome do arquivo está escrito no texto, mas o que existe é um link para um site de fora
     const arqNoTexto = body.match(/\b[\w-]{3,}\.(?:pdf|docx?|xlsx?)\b/i);
-    const linkDeFora = urls.find(u => u.host && !u.official && !u.rank && !mesmaOrg(u.host) && !REDES_E_LOJAS.some(d => u.host === d || u.host.endsWith("." + d)) && !PLATAFORMAS.has(registeredDomain(u.host)));
+    // Remetente verificado pelo Gmail (selo azul) usando um domínio curto com o próprio nome (letterboxd.com -> boxd.it)
+    const curtoDaMarca = host => { if (!input.senderVerified || !senderLabel || provider.free || senderLook) return false; const lab = registeredDomain(host).split(".")[0]; return lab.length >= 4 && lab !== senderLabel && senderLabel.includes(lab); };
+    const linkDeFora = urls.find(u => u.host && !u.official && !u.rank && !mesmaOrg(u.host) && !curtoDaMarca(u.host) && !REDES_E_LOJAS.some(d => u.host === d || u.host.endsWith("." + d)) && !PLATAFORMAS.has(registeredDomain(u.host)));
     if (arqNoTexto && linkDeFora)
       addSignal({ id: "fake_attachment", label: `Cita o arquivo “${arqNoTexto[0]}”, mas o que tem é um link para outro site`, pts: 16, sev: "high", types: ["credential_harvest", "attachment"], matches: [arqNoTexto[0], linkDeFora.host] });
     // Nome da marca na frente de outro domínio (twint.qualquercoisa.rest), mesmo para marcas fora da lista

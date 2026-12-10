@@ -1,5 +1,24 @@
 # Mudanças do ISCA
 
+## 09/12/2026 — Extensão 1.1.11: newsletter longa e com selo de verificado não vira golpe por uma palavra solta
+
+Uma newsletter de cinema em inglês, com selo de remetente verificado do Gmail, chegava a 62% (Alto). Os motivos eram três palavras sem contexto.
+
+- **Marca citada de passagem não é imitação:**
+  - O problema: "full **steam** ahead" (expressão em inglês) virou "fala em nome da Steam". Era um sinal crítico, que fixa um piso de 62%.
+  - A correção: num texto com mais de 250 palavras, a marca só conta como "quem está falando" se aparecer no nome do remetente, no assunto, no começo ou no fim do texto (assinatura), ou mais de uma vez.
+  - Textos curtos seguem como antes.
+- **"Winner" sozinho não é prêmio:**
+  - O problema: "the big winner of the night" fala de quem venceu uma premiação.
+  - A correção: agora só conta como promessa de prêmio "you're the winner", "you are a winner", "lucky winner" e afins.
+- **Domínio curto da própria marca:**
+  - O problema: com o selo de verificado, links para um domínio curto com o nome do remetente (`letterboxd.com` → `boxd.it`) eram tratados como "link para outro site". Isso também impedia o selo de baixar a %.
+  - A correção: esses links agora contam como da própria marca. Vale só com o selo, porque aí o Gmail já confirmou que o remetente é real.
+- **Testes:** dois casos novos inventados.
+  - Uma newsletter longa de cinema com "full steam ahead" e "winner" fica em Baixo.
+  - O golpe "you're the winner" com cartão-presente Steam falso fica em Alto.
+- **Resultados:** testes em 100% (151 casos), ataques sem mudança e conjuntos cegos inalterados.
+
 ## 09/12/2026 — Extensão 1.1.10: a IA sozinha não transforma e-mail limpo em golpe
 
 Um aviso de "último dia para concluir o curso", enviado pela plataforma da própria escola, chegava a 51% (Alto) com o rótulo de um golpe de pontos. As regras tinham achado só um sinal fraco. Quem empurrou foi a IA local, que compara palavras com golpes conhecidos: "Hoje é o último dia…" parece muito com "seus pontos vencem hoje".
