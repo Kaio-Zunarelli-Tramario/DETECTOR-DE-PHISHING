@@ -43,7 +43,8 @@ Por segurança, nenhum navegador deixa um site instalar extensões sozinho; por 
     - a lista pública de golpes.
   - Também detecta links escondidos e links `javascript:`/`data:`.
   - Quando o link repassa para outro endereço, mostra o **Destino final**.
-- **Aviso ao passar o mouse (opcional):** marque “Avisar quando eu passar o mouse num link arriscado” na aba Conferir link. Fica desligado até você ligar.
+- **% ao passar o mouse (opcional):** marque “Mostrar a % de cada link quando eu passar o mouse” na aba Conferir link. Cada link do e-mail mostra a % em cima dele, na cor do risco; os arriscados dizem o motivo. Fica desligado até você ligar.
+- **Treino pessoal:** no painel do e-mail, “Era golpe” bloqueia o remetente e os sites dos links; “Era legítimo” põe o remetente na lista de confiança. Fica guardado neste navegador. **Exportar/Importar** usa o mesmo arquivo do site.
 - A extensão desembrulha os links reescritos pelo Gmail (`google.com/url?q=`) e pelo Outlook (SafeLinks), então mostra para onde o link vai de verdade.
 
 ## Atualizar

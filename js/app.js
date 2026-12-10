@@ -638,9 +638,10 @@
     </details>`;
 
   /* ------------------------------ Chat ------------------------------ */
-  const SUGS = ["Por que deu esse resultado?", "Posso clicar no link?", "Como denuncio?", "O remetente é confiável?", "Já cliquei, e agora?", "Informei minha senha", "O que é BEC?", "Vocês salvam meus dados?"];
+  const SUGS = ["Por que deu esse resultado?", "Posso clicar no link?", "Caí num golpe do Pix", "Clonaram meu WhatsApp", "Como sei se um e-mail é golpe?", "Já cliquei, e agora?", "O que é passkey?", "Como denuncio?"];
   $("chat-sugs").innerHTML = SUGS.map(s => `<button class="chip" type="button">${esc(s)}</button>`).join("");
   $("chat-sugs").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) ask(b.textContent); });
+  $("chat-body").addEventListener("click", e => { const b = e.target.closest("[data-q]"); if (b) ask(b.dataset.q); });
   let chatOpened = false;
   function openChat() {
     $("chat-panel").classList.remove("hidden"); $("chat-fab").classList.add("hidden");
@@ -698,20 +699,75 @@
 
   /* --------------------------- Treino pessoal --------------------------- */
   const FB = K.feedback;
+  // Marca o e-mail atual e mostra, na hora, o que mudou (com Desfazer)
   function teach(label) {
     if (!state.last || !FB) return;
     const before = state.last.percent;
-    if (!FB.add(state.last, label)) return;
+    const m = FB.add(state.last, label);
+    if (!m) return;
     run(false);
-    toast(`Aprendido (${FB.count()} exemplo${FB.count() === 1 ? "" : "s"} seu${FB.count() === 1 ? "" : "s"}). Risco: ${before}% → ${state.last.percent}%. Exporte em ⚙ para não perder ao fechar.`);
+    const depois = state.last.percent;
+    const det = label ? (m.bloqueados.length ? `Bloqueado: <b>${m.bloqueados.map(esc).join(", ")}</b>. E-mails e links desses endereços passam a ser alerta crítico.` : "Nenhum endereço novo foi bloqueado (sites oficiais nunca entram na lista).")
+      : (m.confiavel ? `<b>${esc(m.confiavel)}</b> entrou nos remetentes de confiança: e-mails dele sem sinal grave ficam em Baixo.` : "O remetente não entrou na lista de confiança (ele imita uma marca).");
+    const av = $("treino-aviso");
+    av.className = "panel treino-aviso " + (label ? "golpe" : "legit");
+    av.innerHTML = `<div class="ta-top"><i data-lucide="graduation-cap" class="i"></i><b>Você ensinou: ${label ? "era golpe" : "era legítimo"}</b><span class="ta-pct">${before}% → <b>${depois}%</b></span></div>
+      <p>${det} A IA também aprendeu com o texto.</p>
+      <div class="row-btns"><button class="btn ghost sm" type="button" id="ta-desfazer"><i data-lucide="undo-2" class="i"></i>Desfazer</button><button class="btn ghost sm" type="button" id="ta-ver"><i data-lucide="graduation-cap" class="i"></i>Ver meu treino</button><button class="btn ghost sm" type="button" id="ta-exp"><i data-lucide="download" class="i"></i>Exportar</button></div>`;
+    icons();
+    $("ta-desfazer").onclick = () => { m.desfazer(); av.classList.add("hidden"); run(false); toast("Desfeito."); };
+    $("ta-ver").onclick = abrirTreino;
+    $("ta-exp").onclick = () => FB.exportFile();
   }
   $("fb-phish").addEventListener("click", () => teach(1));
   $("fb-legit").addEventListener("click", () => teach(0));
-  $("fb-export").addEventListener("click", () => { if (!FB.count()) { toast("Ainda não há exemplos seus para exportar."); return; } FB.exportFile(); });
+  const exportar = () => { if (!FB.count()) { toast("Ainda não há nada ensinado para exportar."); return; } FB.exportFile(); };
+  $("fb-export").addEventListener("click", exportar);
   $("fb-import").addEventListener("click", () => $("fb-file").click());
   $("fb-file").addEventListener("change", async () => {
     const f = $("fb-file").files[0]; $("fb-file").value = "";
-    try { const n = await FB.importFile(f); toast(`${n} exemplo(s) importado(s). A IA foi retreinada.`); if (state.last) run(false); }
+    try { const n = await FB.importFile(f); toast(`Importado: ${n.exemplos} exemplo(s) e ${n.listas} endereço(s). O ISCA já está usando.`); if (state.last) run(false); }
     catch (err) { toast("Não consegui importar: " + (err.message || "arquivo inválido")); }
+  });
+
+  // Tela "Meu treino"
+  function desenharTreino() {
+    const T = FB.estado();
+    $("st-conf").textContent = T.confiaveis.length; $("st-bloq").textContent = T.bloqueados.length; $("st-ex").textContent = T.exemplos.length;
+    $("model-info").textContent = `Modelo: ${E.AI_INFO.docs} amostras · ${E.AI_INFO.vocab} termos${T.exemplos.length ? ` · ${T.exemplos.length} seus` : ""}`;
+    if ($("treino-modal").classList.contains("hidden")) return;
+    const vazio = t => `<li class="tr-vazio">${t}</li>`;
+    $("tr-n-conf").textContent = `(${T.confiaveis.length})`; $("tr-n-bloq").textContent = `(${T.bloqueados.length})`; $("tr-n-ex").textContent = `(${T.exemplos.length})`;
+    $("tr-conf").innerHTML = T.confiaveis.map((x, i) => `<li><span><code>${esc(x.chave)}</code>${x.nome ? ` <span class="faint">${esc(x.nome)}</span>` : ""}<small>${esc(x.origem || "")} · ${esc(x.quando || "")}</small></span><button class="tr-x" data-rm="confiaveis" data-i="${i}" title="Remover">×</button></li>`).join("") || vazio("Nenhum ainda. Clique em <b>Era legítimo</b> num e-mail ou adicione abaixo.");
+    $("tr-bloq").innerHTML = T.bloqueados.map((x, i) => `<li><span><code>${esc(x.chave)}</code><small>${esc(x.origem || "")} · ${esc(x.quando || "")}</small></span><button class="tr-x" data-rm="bloqueados" data-i="${i}" title="Remover">×</button></li>`).join("") || vazio("Nenhum ainda. Clique em <b>Era golpe</b> num e-mail ou adicione abaixo.");
+    $("tr-ex").innerHTML = T.exemplos.map((x, i) => [x, i]).reverse().map(([x, i]) => { const m = x[4] || {};
+      return `<li><span><span class="tr-tag ${x[1] ? "golpe" : "legit"}">${x[1] ? "golpe" : "legítimo"}</span> ${m.assunto ? `<b>${esc(m.assunto)}</b> ` : ""}<span class="faint">${esc(x[0].slice(0, 110))}…</span><small>${m.remetente ? esc(m.remetente) + " · " : ""}${m.antes != null ? `estava em ${m.antes}% · ` : ""}${esc(m.quando || "")}</small></span><button class="tr-x" data-rm="exemplos" data-i="${i}" title="Remover">×</button></li>`; }).join("") || vazio("Nenhum exemplo ainda.");
+  }
+  function abrirTreino() { $("settings-menu").classList.add("hidden"); $("treino-modal").classList.remove("hidden"); desenharTreino(); icons(); }
+  FB.onChange(desenharTreino);
+  desenharTreino();
+  $("treino-abrir").addEventListener("click", abrirTreino);
+  $("treino-modal").addEventListener("click", e => {
+    if (e.target.id === "treino-modal" || e.target.closest("[data-close]")) { $("treino-modal").classList.add("hidden"); return; }
+    const x = e.target.closest("[data-rm]"); if (x) { FB.remover(x.dataset.rm, +x.dataset.i); if (state.last) run(false); }
+  });
+  $("treino-modal").addEventListener("submit", e => {
+    const f = e.target.closest(".tr-add"); if (!f) return; e.preventDefault();
+    const v = f.querySelector("input").value.trim(); if (!v) return;
+    const ok = f.dataset.tipo === "conf" ? FB.confiar(v) : FB.bloquear(v);
+    if (ok) { f.querySelector("input").value = ""; if (state.last) run(false); } else toast(f.dataset.tipo === "bloq" ? "Esse endereço é de um site oficial ou muito acessado: não dá para bloquear." : "Endereço inválido.");
+  });
+  const ensinar = label => { const ok = FB.ensinarTexto($("tr-txt").value, label, $("tr-rem").value.trim()); if (!ok) { toast("Cole um texto um pouco maior."); return; } $("tr-txt").value = ""; $("tr-rem").value = ""; toast("Aprendido. A IA já foi retreinada."); if (state.last) run(false); };
+  $("tr-golpe").addEventListener("click", () => ensinar(1));
+  $("tr-legit").addEventListener("click", () => ensinar(0));
+  $("tr-import").addEventListener("click", () => $("fb-file").click());
+  $("tr-export").addEventListener("click", exportar);
+  $("tr-limpar").addEventListener("click", () => { if (!FB.count()) return; if (confirm("Apagar todo o seu treino desta aba? (O arquivo que você exportou continua guardado.)")) { FB.limpar(); if (state.last) run(false); } });
+
+  // Configurações em abas
+  document.querySelector(".st-tabs").addEventListener("click", e => {
+    const b = e.target.closest("[data-st]"); if (!b) return; e.stopPropagation();
+    document.querySelectorAll(".st-tabs [data-st]").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-selected", x === b); });
+    document.querySelectorAll(".st-pane").forEach(p => p.classList.toggle("hidden", p.dataset.pane !== b.dataset.st));
   });
 })();

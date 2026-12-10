@@ -1,5 +1,27 @@
 # Mudanças do ISCA
 
+## 10/12/2026 — Site e extensão 1.3.0: treino que funciona, Lumi nova, configurações em abas
+
+- **Treino pessoal refeito (site e extensão):**
+  - Antes, "Era golpe/Era legítimo" só retreinava a IA, que vale 30% da nota. Quase nada mudava e não dava para ver o que tinha sido ensinado.
+  - **Era legítimo:** o remetente vira **de confiança**. E-mails dele sem sinal crítico ficam em Baixo (ex.: um curso que manda "último dia" foi de 91% para 18%). Remetente imitando marca não entra.
+  - **Era golpe:** o remetente e os sites dos links viram **bloqueados** (alerta crítico). Site oficial ou muito acessado nunca é bloqueado.
+  - A IA continua aprendendo com o texto, com e-mails, CPFs, telefones e números mascarados.
+  - Depois de clicar aparece um aviso com a % antes e depois, o que mudou e um botão **Desfazer**.
+  - Nova tela **Meu treino** (⚙ → Treino): lista de confiança, bloqueados e exemplos, com remover, adicionar à mão e "ensinar um exemplo sem analisar".
+  - Arquivo de treino **versão 2**, o mesmo no site e na extensão (o arquivo antigo continua sendo aceito).
+  - Na extensão, os botões ficam no painel do e-mail e o treino é guardado no próprio navegador (`chrome.storage.local`).
+- **Lumi:**
+  - Nova base com cerca de 70 assuntos de golpes e segurança digital (Pix e MED, WhatsApp clonado, falsa central, mão fantasma, boleto falso, loja falsa, deepfake, 2FA, passkeys, SPF/DKIM/DMARC, o que fazer depois de cair num golpe, como denunciar…). A busca é por TF-IDF, tudo no navegador.
+  - **Cole um link** no chat e ela confere sem abrir. **Cole o texto de um e-mail** e ela analisa.
+  - Perguntas de continuação ("e agora?", "e como evito?") seguem o assunto anterior. Cada resposta traz botões de assuntos relacionados.
+  - Perguntas fora do tema recebem uma resposta honesta em vez de um palpite.
+- **Configurações em abas:** Geral, Treino, App e Apoiar.
+- **Apoiar:** botão para dar uma estrela no GitHub (também no topo do site) e formulários de **Sugestão** e **Erro** (GitHub Issues, com aviso para não colar dados pessoais).
+- **Tema:** o site sempre abre no **Mar profundo** (escuro). Águas rasas só se você trocar.
+- **Extensão: % em todo link ao passar o mouse.** Com a opção ligada, cada link do e-mail mostra a % em cima dele (verde, amarelo, laranja ou vermelho). Os arriscados também dizem o motivo.
+- Testes, conjuntos difíceis e cegos: sem mudança.
+
 ## 09/12/2026 — Extensão 1.2.2: correções da auditoria do verificador de links
 
 - **Domínio oficial no começo do endereço:**

@@ -7,8 +7,9 @@ Ferramenta de consulta que roda **só no seu navegador**: não tem servidor, nã
 - **Duplo clique em `index.html`**, ou
 - **`Abrir ISCA.bat`** (recomendado se tiver Python): sobe um servidor só em `127.0.0.1:8765` e abre o navegador. Feche a janela preta para encerrar.
 
-- **Instalar como app:** no site, abra ⚙ → “Instalar o ISCA como app” (ou o ícone de instalar na barra de endereço). Depois ele abre **sem internet**.
-- **Extensão para Gmail/Outlook:** no site, Configurações (engrenagem) → **Baixar e instalar** baixa a extensão e mostra os 4 passos para instalar no Chrome, Edge ou Brave. Detalhes em [`extensao/LEIA-ME.md`](extensao/LEIA-ME.md). Mostra a % do e-mail aberto, sem print nem copiar e colar. Tem também a aba **Conferir link**: cole um link e veja o risco ali mesmo. No Gmail, e-mail com o **selo azul de remetente verificado** recebe uma % menor, desde que os links sejam do próprio remetente ou de sites conhecidos (conta verdadeira invadida não ganha o desconto).
+- **Configurações (⚙)** em abas: Geral (tema e IA), Treino, App (extensão e instalar) e Apoiar (estrela no GitHub e feedback). O site sempre abre no tema escuro (Mar profundo).
+- **Instalar como app:** no site, abra ⚙ → App → “Instalar o ISCA como app” (ou o ícone de instalar na barra de endereço). Depois ele abre **sem internet**.
+- **Extensão para Gmail/Outlook:** no site, Configurações (engrenagem) → App → **Baixar e instalar** baixa a extensão e mostra os 4 passos para instalar no Chrome, Edge ou Brave. Detalhes em [`extensao/LEIA-ME.md`](extensao/LEIA-ME.md). Mostra a % do e-mail aberto, sem print nem copiar e colar. Tem também a aba **Conferir link**: cole um link e veja o risco ali mesmo. No Gmail, e-mail com o **selo azul de remetente verificado** recebe uma % menor, desde que os links sejam do próprio remetente ou de sites conhecidos (conta verdadeira invadida não ganha o desconto).
 
 Tudo (bibliotecas, fontes e o modelo de OCR) vem dentro do projeto, na pasta `vendor/`. A página não chama nenhum site externo, e o conteúdo dos e-mails nunca é enviado.
 
@@ -26,9 +27,9 @@ Tudo (bibliotecas, fontes e o modelo de OCR) vem dentro do projeto, na pasta `ve
 - **Resultado:** % de chance de phishing — Baixo (0–24), Médio (25–49), Alto (50–74), Extremo (75–100) — com tipo de ataque provável, checklist dos 10 sinais da Microsoft e plano de ação (agora / denunciar na sua plataforma / acessar com segurança / se já clicou).
 - **Resumo de uma linha** no topo do resultado: o que é e o que fazer.
 - **Resultado enxuto:** aparecem direto o veredito, os sinais e o plano de ação; remetente, links, tipo de ataque, golpes parecidos, checklist Microsoft, motor de decisão e texto ficam no bloco "Análise técnica detalhada", fechado por padrão.
-- **Treino pessoal:** botões “Era golpe / Era legítimo” retreinam a IA na hora. Exporte/importe seus exemplos em ⚙ (o arquivo mascara e-mails, telefones, CPF e números).
+- **Treino pessoal:** quando o ISCA errar, clique em “Era golpe” ou “Era legítimo”. *Era legítimo* põe o remetente na lista de confiança (e-mails dele sem sinal crítico ficam em Baixo). *Era golpe* bloqueia o remetente e os sites dos links (nunca sites oficiais). A IA também aprende com o texto (e-mails, telefones, CPF e números são mascarados). Aparece a % antes e depois, com Desfazer. Tudo fica em ⚙ → Treino → **Meu treino**. O arquivo exportado serve no site e na extensão.
 - **Biblioteca de golpes:** 27 tipos de ataque, com busca e filtros por canal (e-mail, sites, SMS e ligação, redes e Wi-Fi). Ao clicar em um, abre uma janela com a foto do fundo do mar (luz da superfície no topo, corais embaixo) e um exemplo fictício (e-mail, SMS, site, ligação…), os trechos suspeitos destacados, o personagem que mais combina com o golpe explicando o que aconteceu (Siba nos disfarces, Tico nos golpes do dia a dia, Concha nos que caçam dados e códigos, Lumi nos de conversa e IA), os sinais e como se proteger.
-- **Laudo PDF** estilo “threat report”, com a turma explicando cada seção em balões, e **assistente de chat** local.
+- **Laudo PDF** estilo “threat report”, com a turma explicando cada seção em balões, e **Lumi**, a assistente de chat local: responde sobre cerca de 70 assuntos de golpes e segurança digital (`js/lumi-kb.js`, busca TF-IDF), confere um link colado sem abrir e analisa o texto de um e-mail colado.
 
 ## Detector de links
 
@@ -121,8 +122,9 @@ Se você tiver o [Ollama](https://ollama.com) instalado com algum modelo (ex.: `
 - `sw.js`, `manifest.webmanifest`, `js/pwa.js` — app instalável e offline · `js/feedback.js` — treino pessoal
 - `js/engine.js` — regras, IA local e cálculo do risco
 - `js/parsers.js` — OCR, `.eml`, texto colado, QR Code
-- `js/chat.js` — assistente
+- `js/chat.js` — assistente Lumi · `js/lumi-kb.js` — base de conhecimento dela
 - `js/pdf.js` — laudo PDF
-- `js/app.js` / `assets/styles.css` — interface (tema claro/escuro)
+- `js/app.js` / `assets/styles.css` — interface (abre no tema escuro)
+- `.github/ISSUE_TEMPLATE/` — formulários de sugestão e erro
 
 O resultado é indicativo: não comprova fraude nem garante segurança absoluta.

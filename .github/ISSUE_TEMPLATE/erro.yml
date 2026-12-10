@@ -1,0 +1,25 @@
+name: Erro ou resultado errado
+description: Algo quebrou, ou o ISCA deu uma % muito errada
+title: "[Erro] "
+labels: ["erro"]
+body:
+  - type: markdown
+    attributes:
+      value: "**Não cole e-mails reais, nomes, CPFs, links pessoais ou outros dados pessoais:** este formulário é público. Descreva com suas palavras ou troque os dados por exemplos inventados."
+  - type: dropdown
+    id: onde
+    attributes:
+      label: Onde?
+      options: ["Site", "Extensão (Gmail/Outlook)", "App instalado", "Lumi (assistente)"]
+    validations: { required: true }
+  - type: textarea
+    id: o-que
+    attributes:
+      label: O que aconteceu?
+      description: "Ex.: um e-mail legítimo de uma loja deu 80%; o botão X não funciona."
+    validations: { required: true }
+  - type: input
+    id: navegador
+    attributes:
+      label: Navegador e sistema
+      placeholder: "Ex.: Chrome no Windows 11"

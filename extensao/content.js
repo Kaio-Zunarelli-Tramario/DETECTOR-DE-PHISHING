@@ -170,8 +170,54 @@
   let last = null, lastKey = "", lastInput = null;
   const temChrome = typeof chrome !== "undefined" && chrome.storage && chrome.storage.local;
   let lista = null, avisoHover = false;
+  /* ---------------- Treino pessoal (o mesmo arquivo do site) ---------------- */
+  // Fica no chrome.storage.local deste navegador. Nunca sai do computador.
+  let treino = { confiaveis: [], bloqueados: [], exemplos: [] };
+  function aplicarTreino(t) {
+    treino = { confiaveis: (t && t.confiaveis) || [], bloqueados: (t && t.bloqueados) || [], exemplos: (t && t.exemplos) || [] };
+    E.setPerfil(treino); E.retrain(treino.exemplos);
+  }
+  const hoje = () => new Date().toISOString().slice(0, 10);
+  const anon = t => String(t || "").replace(/[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.[\p{L}]{2,}/gu, "[email]").replace(/\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/g, "[cpf]").replace(/(?:\+?55\s?)?\(?\d{2}\)?\s?9?\d{4}[\s.-]?\d{4}\b/g, "[telefone]").replace(/\b\d{5,}\b/g, "[numero]").slice(0, 4000);
+  function salvarTreino() { aplicarTreino(treino); if (temChrome) chrome.storage.local.set({ treino }); }
+  function ensinar(r, label) {
+    const t = anon((r.sender && r.sender.display ? r.sender.display + " " : "") + r.content);
+    treino.exemplos = treino.exemplos.filter(x => x[0] !== t);
+    treino.exemplos.push([t, label, label ? "Marcado por você como golpe" : "Marcado por você como legítimo", null, { quando: hoje(), remetente: r.sender && r.sender.email ? E.chavePerfil(r.sender.email) : "", assunto: anon(r.subject || "").slice(0, 120), antes: r.percent }]);
+    treino.exemplos = treino.exemplos.slice(-2000);
+    const tira = (l, c) => l.filter(x => x.chave !== c);
+    const feitos = [];
+    const marcar = (alvo, motivo) => { const c = E.chavePerfil(alvo); if (!c) return;
+      treino.confiaveis = tira(treino.confiaveis, c); treino.bloqueados = tira(treino.bloqueados, c);
+      if (label) { if (E.podeBloquear(c)) { treino.bloqueados.unshift({ chave: c, motivo, quando: hoje(), origem: "Era golpe (extensão)" }); feitos.push(c); } }
+      else { treino.confiaveis.unshift({ chave: c, nome: (r.sender && r.sender.display) || "", quando: hoje(), origem: "Era legítimo (extensão)" }); feitos.push(c); } };
+    const rem = r.sender && r.sender.email;
+    if (rem && !(label === 0 && r.sender.lookalike)) marcar(rem, "Remetente de um e-mail que você marcou como golpe");
+    if (label) (r.urls || []).forEach(u => { if (u.host && !u.official) marcar(u.host, "Site de um link num e-mail que você marcou como golpe"); });
+    salvarTreino();
+    return [...new Set(feitos)];
+  }
+  function exportarTreino() {
+    const data = { app: "ISCA", tipo: "treino-pessoal", versao: 2, exportado: hoje(), confiaveis: treino.confiaveis, bloqueados: treino.bloqueados, exemplos: treino.exemplos };
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
+    a.download = `isca-treino-${data.exportado}.json`; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  async function importarTreino(file) {
+    const d = JSON.parse(await file.text());
+    if (!d || d.app !== "ISCA" || !(Array.isArray(d.exemplos) || d.confiaveis || d.bloqueados)) throw new Error("não é um treino do ISCA");
+    const junta = (a, b) => { const m = new Map(a.map(x => [x.chave, x])); (b || []).forEach(x => { const c = E.chavePerfil(x && (x.chave || x)); if (c && !m.has(c)) m.set(c, Object.assign({}, typeof x === "object" ? x : {}, { chave: c })); }); return [...m.values()]; };
+    treino.confiaveis = junta(treino.confiaveis, d.confiaveis);
+    treino.bloqueados = junta(treino.bloqueados, d.bloqueados).filter(x => E.podeBloquear(x.chave));
+    const ja = new Set(treino.exemplos.map(x => x[0]));
+    (d.exemplos || []).forEach(x => { if (Array.isArray(x) && typeof x[0] === "string" && (x[1] === 0 || x[1] === 1)) { const t = anon(x[0]); if (!ja.has(t)) { ja.add(t); treino.exemplos.push([t, x[1], x[2] || "", null, x[4] || {}]); } } });
+    treino.exemplos = treino.exemplos.slice(-2000);
+    salvarTreino();
+  }
   if (temChrome) {
-    chrome.storage.local.get(["ameacas", "avisoHover"], d => {
+    chrome.storage.local.get(["ameacas", "avisoHover", "treino"], d => {
+      if (d.treino) aplicarTreino(d.treino);
       if (d.ameacas) { lista = d.ameacas; E.carregarAmeacas(d.ameacas); setTimeout(() => { lastKey = ""; schedule(); }, 0); }
       avisoHover = !!d.avisoHover;
     });
@@ -179,6 +225,7 @@
       if (area !== "local") return;
       if (ch.ameacas && ch.ameacas.newValue) { lista = ch.ameacas.newValue; E.carregarAmeacas(lista); setTimeout(() => { lastKey = ""; schedule(); }, 0); }
       if (ch.avisoHover) avisoHover = !!ch.avisoHover.newValue;
+      if (ch.treino) { aplicarTreino(ch.treino.newValue); setTimeout(() => { lastKey = ""; cacheHover.clear(); schedule(); }, 0); }
     });
   }
   function analyze(useSelection) {
@@ -267,7 +314,7 @@
         ${its}`;
     }
     const quando = lista && lista.em ? new Date(lista.em).toLocaleDateString("pt-BR") : "";
-    return out + `<label class="opt"><input type="checkbox" id="hov"${avisoHover ? " checked" : ""}${temChrome ? "" : " disabled"}> Avisar quando eu passar o mouse num link arriscado do e-mail</label>
+    return out + `<label class="opt"><input type="checkbox" id="hov"${avisoHover ? " checked" : ""}${temChrome ? "" : " disabled"}> Mostrar a % de cada link quando eu passar o mouse</label>
       <div class="foot">Analisado neste computador. Nada do e-mail é enviado.${quando ? ` Lista pública de golpes (${esc(lista.fonte)}): ${lista.urls.length} endereços, baixada em ${quando}.` : temChrome ? " A lista pública de golpes ainda não foi baixada." : ""}</div>`;
   }
   function bindLink() {
@@ -313,12 +360,27 @@
         ${bad ? `<h4>Links perigosos (destino real)</h4><ul>${bad}</ul>` : ""}
         ${fact}
         <div class="row"><button class="b" id="again">Analisar de novo</button><button class="b" id="sel">Analisar texto selecionado</button></div>
+        <h4>O ISCA errou? Ensine</h4>
+        <div class="row"><button class="b" id="t1">Era golpe</button><button class="b" id="t0">Era legítimo</button></div>
+        <div id="tmsg" class="of"></div>
+        <div class="of">Seu treino: ${treino.confiaveis.length} de confiança · ${treino.bloqueados.length} bloqueados · ${treino.exemplos.length} exemplos.
+          <a href="#" id="texp">Exportar</a> · <a href="#" id="timp">Importar</a> (o mesmo arquivo do site)</div>
         <div class="foot">Analisado neste computador. Nada foi enviado nem salvo. Laudo completo e chat: abra o site do ISCA.</div>`;
     }
     p.classList.remove("hidden");
     const x = sh.getElementById("x"); if (x) x.onclick = () => p.classList.add("hidden");
     const a = sh.getElementById("again"); if (a) a.onclick = () => showPanel(analyze(false));
     const s = sh.getElementById("sel"); if (s) s.onclick = () => showPanel(analyze(true));
+    [0, 1].forEach(l => { const b = sh.getElementById("t" + l); if (b) b.onclick = () => {
+      if (!last) return; const antes = last.percent, feitos = ensinar(last, l), nr = analyze(false) || last;
+      showPanel(nr);
+      const m = sh.getElementById("tmsg"); if (m) m.innerHTML = `<b>Aprendido: ${l ? "era golpe" : "era legítimo"}.</b> ${antes}% → ${nr.percent}%. ${feitos.length ? (l ? "Bloqueado: " : "De confiança: ") + feitos.map(esc).join(", ") + "." : ""}`;
+    }; });
+    const te = sh.getElementById("texp"); if (te) te.onclick = e => { e.preventDefault(); exportarTreino(); };
+    const ti = sh.getElementById("timp"); if (ti) ti.onclick = e => { e.preventDefault();
+      const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".json,application/json";
+      inp.onchange = async () => { const f = inp.files[0]; if (!f) return; try { await importarTreino(f); showPanel(analyze(false) || last); } catch (err) { alert("ISCA: não consegui importar (" + err.message + ")."); } };
+      inp.click(); };
     p.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { tab = b.dataset.tab; showPanel(tab === "email" ? (analyze(false) || last) : last); });
     bindLink();
   }
@@ -335,13 +397,16 @@
     const href = realHref(a.getAttribute("href"));
     if (!cacheHover.has(href)) { if (!lastInput) analyze(false); cacheHover.set(href, K.links ? K.links.analyzeLink(href, ctxLink()) : null); }
     const r = cacheHover.get(href);
-    if (!r || r.error || r.score < 50) return;
-    const rc = a.getBoundingClientRect(), alerta = r.items.filter(i => i.state === "bad" || i.state === "warn").sort((x, y) => (y.pts || 0) - (x.pts || 0))[0];
+    if (!r || r.error) return;
+    // Mostra a % de TODO link do e-mail, em cima dele; os arriscados explicam o porquê
+    const rc = a.getBoundingClientRect(), alerta = r.score >= 25 && r.items.filter(i => i.state === "bad" || i.state === "warn").sort((x, y) => (y.pts || 0) - (x.pts || 0))[0];
+    const titulo = r.score >= 75 ? "golpe quase certo" : r.score >= 50 ? "link arriscado" : r.score >= 25 ? "atenção" : "parece seguro";
     dica.style.setProperty("--c", COLORS[r.level.id]);
-    dica.innerHTML = `<b>ISCA: link arriscado (${r.score}%)</b><div>Leva a <code>${esc(r.destinoFinal || r.u.display || r.u.host || r.u.url.slice(0, 40))}</code>${alerta ? " — " + esc(alerta.title) : ""}</div>`;
-    dica.style.left = Math.min(innerWidth - 340, Math.max(8, rc.left)) + "px";
-    dica.style.top = (rc.bottom + 8 + 90 > innerHeight ? rc.top - 90 : rc.bottom + 8) + "px";
+    dica.innerHTML = `<b>ISCA ${r.score}% · ${titulo}</b><div>Leva a <code>${esc(r.destinoFinal || r.u.display || r.u.host || r.u.url.slice(0, 40))}</code>${alerta ? " — " + esc(alerta.title) : ""}</div>`;
     dica.classList.remove("hidden");
+    const h = dica.offsetHeight || 60;
+    dica.style.left = Math.min(innerWidth - 340, Math.max(8, rc.left)) + "px";
+    dica.style.top = (rc.top - h - 8 < 4 ? rc.bottom + 8 : rc.top - h - 8) + "px";
   }, true);
   document.addEventListener("mouseout", e => { if (e.target.closest && e.target.closest("a[href]")) dica.classList.add("hidden"); }, true);
 

@@ -1,0 +1,20 @@
+name: Sugestão
+description: Uma ideia para melhorar o ISCA (site, extensão, Lumi, treino…)
+title: "[Sugestão] "
+labels: ["sugestão"]
+body:
+  - type: markdown
+    attributes:
+      value: "Obrigado por ajudar! **Não cole e-mails reais, nomes, CPFs ou outros dados pessoais:** este formulário é público."
+  - type: dropdown
+    id: onde
+    attributes:
+      label: Onde?
+      options: ["Site: Análise", "Site: Detector de links", "Site: Biblioteca de golpes", "Lumi (assistente)", "Treino pessoal", "Extensão (Gmail/Outlook)", "App instalado", "Outro"]
+    validations: { required: true }
+  - type: textarea
+    id: ideia
+    attributes:
+      label: Sua ideia
+      description: O que você gostaria que o ISCA fizesse?
+    validations: { required: true }

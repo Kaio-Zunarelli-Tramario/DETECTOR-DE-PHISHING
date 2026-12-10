@@ -23,7 +23,7 @@
   /* --------------------------- Intenções --------------------------- */
   const INTENTS = [
     { id: "thanks", re: [/\b(obrigad[oa]|valeu|agradeco|thanks)\b/], answer: () => "<p>Por nada! Se surgir outro e-mail estranho, é só colar aqui. 🛡️</p>" },
-    { id: "greet", re: [/^(oi|ola|bom dia|boa tarde|boa noite|e ai|hello|hi)\b/], answer: (r) => "<p>Olá! Sou o assistente do ISCA e rodo 100% no seu computador.</p>" + (r ? verdictLine(r) : "") + "<p>Pode perguntar coisas como “posso clicar no link?”, “por que deu esse resultado?”, “como denuncio?” ou “o que é BEC?”.</p>" },
+    { id: "greet", re: [/^(oi|ola|bom dia|boa tarde|boa noite|e ai|hello|hi)\b/], answer: (r) => "<p>Olá! Sou a <b>Lumi</b>, a IA do ISCA. Rodo 100% no seu computador e entendo de golpes e segurança digital.</p>" + (r ? verdictLine(r) : "") + "<ul><li>Pergunte o que quiser sobre golpes: Pix, WhatsApp clonado, falsa central, senhas, 2FA…</li><li><b>Cole um link</b> e eu confiro sem abrir.</li><li><b>Cole o texto de um e-mail</b> e eu analiso.</li>" + (r ? "<li>Ou pergunte sobre o e-mail analisado: “por que deu esse resultado?”</li>" : "") + "</ul>" },
     { id: "privacy", re: [/(salva|guarda|armazena|envia|manda|coleta|privacidade|seguro usar|meus dados|servidor|nuvem|internet)/, /(isca|app|aplicativo|ferramenta|voce|site|programa|analise)/], all: true, answer: () => "<p><b>Nada é salvo e nada é enviado.</b></p>" + ul(["Texto, prints e .eml são processados no seu navegador.", "Sem cookies, sem localStorage, sem banco de dados — o histórico some ao fechar a aba.", "A página tem uma política de segurança (CSP) que bloqueia envio de dados para qualquer site.", "Bibliotecas, fontes e o modelo de OCR já vêm dentro do ISCA: nenhum site externo é chamado.", "O que você marca para treinar a IA fica só na memória da aba, a menos que você exporte."]) },
     { id: "how_works", re: [/(como (voce|vc|a isca|isso|o sistema) (funciona|analisa|calcula|decide))|(que ia|qual ia|modelo|algoritmo|como (e|foi) calculad)/], answer: (r) => "<p>A nota combina três motores locais:</p>" + ul([
       "<b>Heurística (55%)</b> — mais de 30 regras tiradas dos materiais da Microsoft, Fortinet e Access Security: urgência, ameaça, pedido de senha, domínio falso, link com IP, encurtador, Reply-To trocado, SPF/DKIM/DMARC etc.",
@@ -122,7 +122,54 @@
     return `<p><b>${esc(t.name)}</b> <span class="faint">(${esc(t.channel)})</span></p><p>${esc(t.desc)}</p><p>Sinais:</p>` + ul(t.indicators.map(esc)) + "<p>Como se proteger:</p>" + ul(t.prevention.map(esc)) + src(...t.sources);
   }
 
+  /* ------------------- Base de conhecimento (TF-IDF) ------------------- */
+  const STOP = new Set("a o as os um uma uns umas de do da dos das no na nos nas em por para pra pro com sem e ou que se eu me meu minha voce vc ele ela isso isto esse essa este esta foi ser ter tem ja nao sim mais muito como qual quais quando onde porque por que o que e ai la aqui so tambem mas ao aos sua seu suas seus fazer faco fiz".split(" "));
+  const stem = w => w.length > 5 ? w.slice(0, 5) : w;
+  const toks = t => E.fold(String(t)).toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 1 && !STOP.has(w)).map(stem);
+  const KB = (K.LUMI_KB || []).map(x => ({ x, set: new Set(toks(x.t + " " + x.t + " " + x.k)) }));
+  const DF = new Map(); KB.forEach(d => d.set.forEach(w => DF.set(w, (DF.get(w) || 0) + 1)));
+  const idf = w => Math.log((KB.length + 1) / ((DF.get(w) || 0) + 0.5));
+  function buscar(q) {
+    const qs = [...new Set(toks(q))];
+    if (!qs.length) return [];
+    const tot = qs.reduce((a, w) => a + (DF.has(w) ? idf(w) : 0), 0) || 1;
+    return KB.map(d => { const raw = qs.reduce((a, w) => a + (d.set.has(w) ? idf(w) : 0), 0); return { x: d.x, raw, cov: raw / tot }; })
+      .filter(m => m.raw > 0).sort((a, b) => b.raw - a.raw);
+  }
+  const KBI = new Map((K.LUMI_KB || []).map(x => [x.id, x]));
+  const chips = ids => { const l = ids.map(id => KBI.get(id)).filter(Boolean); return l.length ? `<div class="lumi-rel"><span class="faint">Saiba também:</span>${l.map(x => `<button class="chip" type="button" data-q="${esc(x.t)}">${esc(x.t)}</button>`).join("")}</div>` : ""; };
+  const kbAnswer = x => { memo.topico = x; return `<p class="lumi-tit"><b>${esc(x.t)}</b></p>` + x.a + chips(x.rel); };
+  const memo = { topico: null };
+
+  // Link colado no chat: confere sem abrir (mesmo motor do Detector de links)
+  function respLink(url) {
+    if (!K.links) return "";
+    const lr = K.links.analyzeLink(url);
+    if (!lr || lr.error) return `<p>Não consegui ler esse endereço como link.</p>`;
+    const ruins = lr.items.filter(i => i.state === "bad" || i.state === "warn").sort((a, b) => (b.pts || 0) - (a.pts || 0)).slice(0, 4);
+    const frase = lr.score >= 75 ? "Tem cara de golpe. Não abra e não digite nada nele." : lr.score >= 50 ? "Arriscado. Só abra se tiver certeza de quem mandou; melhor entrar pelo app ou digitando o site oficial." : lr.score >= 25 ? "Atenção: há sinais de cuidado. Confira o domínio antes de abrir." : "Não vi sinais de golpe nesse endereço. Mesmo assim, não digite senha em site que chegou por mensagem.";
+    return `<p>Conferi o link <b>sem abrir</b>: <b>${lr.score}%</b> de risco (${esc(lr.level.label)}).</p><p>${frase}</p>
+      <p>Site de verdade: <code>${esc(lr.u.host ? E.registeredDomain(lr.u.host) : (lr.u.display || ""))}</code>${lr.destinoFinal ? ` · destino final: <code>${esc(lr.destinoFinal)}</code>` : ""}</p>`
+      + (ruins.length ? "<p>O que pesou:</p>" + ul(ruins.map(i => `<b>${esc(i.title)}</b>${i.desc ? " — " + esc(i.desc) : ""}`)) : "")
+      + `<p class="faint">Para a idade do domínio, use o botão <b>Consultar idade</b> no Detector de links.</p>` + chips(["link_seguro", "subdominio", "dominio_novo"]);
+  }
+  // Texto de e-mail colado no chat: analisa aqui mesmo
+  function respEmail(q) {
+    const r2 = E.analyze({ body: q, useML: true });
+    const top = r2.signals.slice(0, 5);
+    return `<p>Analisei o texto que você colou: <b>${r2.percent}%</b> de chance de phishing (${esc(r2.level.label)}).</p><p>${esc(r2.headline || r2.level.summary)}</p>`
+      + (top.length ? "<p>O que pesou:</p>" + ul(top.map(s => `<b>${esc(s.label)}</b>${s.matches.length ? " — <code>" + esc(String(s.matches[0]).slice(0, 60)) + "</code>" : ""}`)) : "")
+      + `<p class="faint">Para um laudo completo (remetente, cabeçalhos, links), cole na tela <b>Análise</b>.</p>` + chips(["sinais", "remetente", "link_seguro"]);
+  }
+  const CONTEXTUAIS = new Set(["why", "can_click", "sender", "verify_link", "is_phish", "pdf", "auth", "how_works", "greet", "thanks"]);
+
   function localAnswer(q, r) {
+    const qTrim = String(q || "").trim();
+    // 1) Link colado
+    const mUrl = qTrim.match(/\b(?:https?:\/\/|www\.)[^\s<>"']+/i) || (qTrim.split(/\s+/).length <= 8 && qTrim.match(/\b(?:[a-z0-9-]+\.)+(?:com|net|org|br|xyz|top|info|online|site|app|io|me|ly|co|shop|store|live|click|link|cc|ru|cn|tk)(?:\.[a-z]{2})?(?:\/[^\s]*)?/i));
+    if (mUrl && !/^(o que e|o que sao)\b/i.test(E.fold(qTrim))) return respLink(mUrl[0]);
+    // 2) E-mail colado (texto longo que não é pergunta)
+    if (qTrim.length > 220 && qTrim.split(/\s+/).length > 35) return respEmail(qTrim);
     const fq = E.fold(q).replace(/[?!.,;]/g, " ").replace(/\s+/g, " ").trim();
     // marca citada
     const brand = K.BRANDS.find(b => b.re.test(fq));
@@ -138,11 +185,23 @@
       const score = it.all ? (hits === it.re.length ? hits + 0.5 : 0) : hits;
       if (score > bestScore) { best = it; bestScore = score; }
     });
-    if (best) return best.answer(r, fq) + brandTip;
+    if (/\b(quem (e|es) (voce|vc|tu)|o que voce (faz|sabe)|voce e (uma )?(ia|robo|chatgpt)|seu nome)\b/.test(fq) && KBI.get("isca_lumi")) return kbAnswer(KBI.get("isca_lumi"));
+    // Base de conhecimento; pergunta curta de continuação ("e se...", "e como evito?") herda o assunto anterior
+    let hits = buscar(fq);
+    const forte0 = hits[0] && hits[0].raw >= 2.2 && hits[0].cov >= 0.3;
+    // Perguntas sobre o e-mail analisado ficam com as respostas que usam a análise
+    if (best && CONTEXTUAIS.has(best.id) && (r || ["greet", "thanks", "how_works", "pdf"].includes(best.id) || !forte0)) { memo.topico = null; return best.answer(r, fq) + brandTip; }
+    const continua = memo.topico && fq.split(" ").length <= 7 && /^(e |e$|mas |entao |isso|nesse|neste|nisso|e se|e como|e o que|e quando|e onde|e agora|e depois|e no |e na )/.test(fq + " ");
+    if (continua && (!hits[0] || hits[0].cov < 0.5)) { const h2 = buscar(fq + " " + memo.topico.t + " " + memo.topico.k); if (h2[0] && h2[0].x !== memo.topico) hits = h2; else if (h2[0]) hits = h2; }
+    const forte = hits[0] && hits[0].raw >= 2.2 && hits[0].cov >= 0.3;
+    if (forte && (!best || hits[0].cov >= 0.45)) return kbAnswer(hits[0].x) + brandTip;
+    if (best) { memo.topico = null; return best.answer(r, fq) + brandTip; }
+    if (hits[0] && hits[0].raw >= 1.5) return kbAnswer(hits[0].x) + brandTip;
     const t = findType(fq);
     if (t) return explainType(t);
     if (brandTip) return brandTip + (r ? verdictLine(r) : "");
-    return "<p>Não entendi bem — sou um assistente local com respostas sobre phishing. Tente uma destas:</p>" + ul(["Posso clicar no link?", "Por que deu esse resultado?", "Como denuncio?", "Já cliquei, e agora?", "O que é BEC?", "O remetente é confiável?"]);
+    if (hits[0]) return "<p>Não tenho certeza do que você quis dizer. Talvez seja um destes assuntos:</p>" + chips(hits.slice(0, 4).map(h => h.x.id));
+    return "<p>Não entendi bem. Sou a Lumi, uma IA local especializada em golpes e segurança digital (não converso sobre outros assuntos). Você também pode <b>colar um link</b> ou <b>o texto de um e-mail</b> aqui. Tente uma destas:</p>" + ul(["Posso clicar no link?", "Por que deu esse resultado?", "Como denuncio?", "Já cliquei, e agora?", "O que é BEC?", "O remetente é confiável?"]);
   }
 
   /* --------------------------- Ollama (opcional) --------------------------- */

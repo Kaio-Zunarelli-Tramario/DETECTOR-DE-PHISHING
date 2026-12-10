@@ -441,6 +441,22 @@
     return A.hosts.has(host) && !isKnownOfficial(host) && !topRank(registeredDomain(host));
   }
   // Recebe a lista (array de URLs) e monta os conjuntos usados acima
+  // Treino pessoal: remetentes que VOCÊ marcou como confiáveis ou como golpe (e sites que marcou como golpe).
+  // Chave: o domínio registrado (banco.com.br) ou, em e-mail gratuito, o endereço inteiro (fulano@gmail.com).
+  const PERFIL = { confiaveis: new Set(), bloqueados: new Set() };
+  function chavePerfil(alvo) {
+    alvo = String(alvo || "").trim().toLowerCase().replace(/^https?:\/\//, "").split(/[/?#]/)[0];
+    if (!alvo) return "";
+    if (alvo.includes("@")) { const dom = alvo.split("@").pop(); return (K.FREE_PROVIDERS || {})[registeredDomain(dom)] ? alvo : registeredDomain(dom); }
+    return freeHosting(alvo, "") ? alvo : registeredDomain(alvo);
+  }
+  function setPerfil(p) {
+    PERFIL.confiaveis = new Set(((p && p.confiaveis) || []).map(x => chavePerfil(x.chave || x)).filter(Boolean));
+    PERFIL.bloqueados = new Set(((p && p.bloqueados) || []).map(x => chavePerfil(x.chave || x)).filter(Boolean));
+  }
+  // Nunca bloquear um site oficial ou muito acessado inteiro (um golpe que falsificou o remetente do banco não pode bloquear o banco)
+  const podeBloquear = chave => { if (!chave) return false; if (chave.includes("@")) return true; return !isKnownOfficial(chave) && !topRank(chave) && !(K.FREE_PROVIDERS || {})[chave]; };
+
   function carregarAmeacas(lista) {
     const urls = new Set(), hosts = new Set();
     (lista && lista.urls || []).forEach(u => {
@@ -724,6 +740,8 @@
     if (F.semVetor && H === 0) raw = Math.min(raw, P.tetoZero);
     // Boletim de notícias sem nenhum sinal crítico (link imitando marca, IP, lista de golpes…): fica em Baixo
     if (F.boletim && crit === 0) raw = Math.min(raw, P.tetoZero);
+    // Remetente que você marcou como confiável, sem nenhum sinal crítico (link imitando marca, IP, lista de golpes…): fica em Baixo
+    if (F.perfilOk && crit === 0) raw = Math.min(raw, P.tetoZero);
     // Remetente verificado pelo Gmail: sempre uma % menor (menos da metade sem sinal crítico; 25% a menos com sinal crítico)
     if (F.verificado) raw *= crit === 0 ? 0.45 : 0.75;
     return { raw, pH, sim, H, percent: Math.max(1, Math.min(99, Math.round(raw * 100))) };
@@ -1031,6 +1049,14 @@
     // Link "da casa": mesmo domínio do remetente, rodapé de redes/lojas, ou link de app quando o remetente é oficial
     const linkDaCasa = u => semFlagGrave(u) && (mesmaOrg(u.host) || ehDe(u, REDES_E_LOJAS) || (officialSender && ehDe(u, LINKS_DE_APP)));
     const linksClean = urls.every(u => u.official || (u.rank && semFlagGrave(u)) || linkDaCasa(u));
+    // Treino pessoal
+    const chaveRem = senderEmail ? chavePerfil(senderEmail) : "";
+    const treino = { confiavel: "", bloqueado: [] };
+    if (chaveRem && PERFIL.bloqueados.has(chaveRem)) { treino.bloqueado.push(chaveRem); addSignal({ id: "perfil_bloqueado", label: `Você marcou ${chaveRem} como golpe (treino pessoal)`, pts: 30, sev: "critical", types: ["deceptive"], matches: [chaveRem] }); }
+    const linksBloq = [...new Set(urls.map(u => u.host && (PERFIL.bloqueados.has(u.host) ? u.host : PERFIL.bloqueados.has(registeredDomain(u.host)) ? registeredDomain(u.host) : "")).filter(Boolean))];
+    if (linksBloq.length) { treino.bloqueado.push(...linksBloq); addSignal({ id: "perfil_link", label: "Link para site que você marcou como golpe (treino pessoal)", pts: 30, sev: "critical", types: ["website_spoofing"], matches: linksBloq.slice(0, 3) }); }
+    // Confiável só se nada indicar falsificação: domínio imitando, autenticação falhando, e-mail escondido no nome
+    if (chaveRem && PERFIL.confiaveis.has(chaveRem) && !senderLook && !["sender_lookalike", "auth_fail", "display_email", "perfil_link"].some(has)) treino.confiavel = chaveRem;
     const trusted = officialSender && linksClean && !has("auth_fail") && !has("reply_to") && !has("anchor_mismatch");
     // (Domínio desconhecido com links para ele mesmo NÃO ganha confiança: golpista faz isso com o próprio domínio, ex.: globoplay-pagamento.com)
     const reputableSender = !!(senderReg && topRank(senderReg) && !provider.free && !senderLook);
@@ -1075,11 +1101,12 @@
     // Não vale se há link para site desconhecido de fora: conta verdadeira invadida manda o golpe por fora (ex.: "PDF" que é link)
     const verificado = !!(input.senderVerified && senderDomain && !senderLook && !provider.free && !has("sender_lookalike") && !linkDeFora && !urls.some(u => u.flags.some(fl => fl.sev === "critical")));
     const semVetor = !!(urls.length && senderDomain && !provider.free && !senderLook && !has("sender_lookalike") && !linkDeFora);
-    const feat = { sig: signals.map(s => [grupoSinal(s.id), s.pts, s.sev]), conselho, soCtaDaCasa, semVetor, boletim, verificado, ml: ai.ml, topSim, legitSim: ai.legitSim, useML, trustKind };
+    const feat = { sig: signals.map(s => [grupoSinal(s.id), s.pts, s.sev]), conselho, soCtaDaCasa, semVetor, boletim, perfilOk: !!treino.confiavel, verificado, ml: ai.ml, topSim, legitSim: ai.legitSim, useML, trustKind };
     const sc = scoreFeat(feat, PESOS);
     const pH = sc.pH, simScore = sc.sim;
     // Evidência a favor: remetente do domínio oficial da própria marca e links só para sites oficiais/estabelecidos
     const trust = [];
+    if (treino.confiavel) trust.push(crit === 0 ? `Você marcou ${treino.confiavel} como remetente de confiança (treino pessoal)` : `Você marcou ${treino.confiavel} como confiável, mas este e-mail tem sinal grave: confira mesmo assim`);
     if (verificado) trust.push(`Remetente verificado pelo Gmail (selo azul): o dono de ${senderDomain} foi confirmado`);
     if (trustKind === "official" && crit === 0) trust.push(officialBrand ? `Remetente do domínio oficial de ${officialBrand.name} (${senderReg})` : `Remetente de domínio oficial (${senderReg})`);
     else if (trustKind === "reputable" && crit === 0) trust.push(`Domínio do remetente é muito acessado e estabelecido (${senderReg}, top ${topRank(senderReg).toLocaleString("pt-BR")} do ranking Tranco)`);
@@ -1123,7 +1150,7 @@
       platform: detectPlatform(input.uiText || "", headersRaw, input.platformChoice),
       brandsMentioned: brandsMentioned.map(b => b.name), impersonated: impersonated.map(b => ({ name: b.name, site: b.site })),
       attackTypes, campaigns: ai.phish, legit: { similarity: ai.legitSim, sample: ai.legitSample }, aiTerms: ai.terms,
-      msChecklist, ranges, content, subject, body, trust,
+      msChecklist, ranges, content, subject, body, trust, treino,
       facts: factsHit.map(fx => ({ brand: fx.brand, facts: fx.facts, source: K.SOURCES[fx.source] || null })),
       meta: { words: nWords, source: input.source || "texto", model: { docs: AI.size, vocab: AI.vocabSize, phishing: AI.phishingCount } }
     };
@@ -1238,5 +1265,5 @@
     return { now, report, safe, ifClicked };
   }
 
-  K.engine = { carregarAmeacas, analyze, scoreFeat, PESOS, PESOS_PADRAO, buildAI, fold, escapeHtml, extractUrls, inspectUrl, parseHeaders, parseAddress, registeredDomain, lookalike, domainMarks, defang, detectPlatform, LEVELS, RULES, AI_INFO, retrain };
+  K.engine = { carregarAmeacas, setPerfil, chavePerfil, podeBloquear, analyze, scoreFeat, PESOS, PESOS_PADRAO, buildAI, fold, escapeHtml, extractUrls, inspectUrl, parseHeaders, parseAddress, registeredDomain, lookalike, domainMarks, defang, detectPlatform, LEVELS, RULES, AI_INFO, retrain };
 })();
