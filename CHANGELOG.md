@@ -1,5 +1,9 @@
 # Mudanças do ISCA
 
+## 11/12/2026 — Estrela inteira e nítida
+
+- **Estrela:** os pés estavam cortados e a imagem era pequena. Refeita em alta resolução, com o corpo inteiro.
+
 ## 11/12/2026 — Passos da extensão com os nomes certos no Edge
 
 - **Instalar a extensão:** no Edge, o botão se chama "Carregar sem pacote" e o Modo do desenvolvedor fica embaixo, à esquerda. Os passos agora mudam conforme o navegador. No Chrome e no Brave continuam iguais.
