@@ -54,6 +54,9 @@
     const nav = ua.includes("Edg/") ? "edge" : navigator.brave ? "brave" : ua.includes("Firefox/") ? "firefox" : "chrome";
     $("ext-url").textContent = nav === "edge" ? "edge://extensions" : nav === "brave" ? "brave://extensions" : "chrome://extensions";
     $("ext-menu-caminho").textContent = nav === "edge" ? "⋯ (canto superior direito) → Extensões → Gerenciar extensões" : nav === "brave" ? "☰ (canto superior direito) → Extensões" : "⋮ (canto superior direito) → Extensões → Gerenciar extensões";
+    // No Edge o botão e a chave têm outro nome e lugar
+    $("ext-dev-onde").textContent = nav === "edge" ? "embaixo, no canto esquerdo da página" : "no canto superior direito da página";
+    $("ext-carregar").textContent = nav === "edge" ? "Carregar sem pacote" : "Carregar sem compactação";
     if (celular || nav === "firefox") {
       $("ext-aviso").textContent = celular
         ? "A extensão funciona só no navegador do computador (Chrome, Edge ou Brave): o navegador do celular não aceita extensões. Abra o ISCA no computador para instalar."

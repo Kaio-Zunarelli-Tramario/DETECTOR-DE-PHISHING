@@ -25,8 +25,8 @@ Por segurança, nenhum navegador deixa um site instalar extensões sozinho; por 
 **Pelo GitHub:**
 1. Baixe o projeto: no GitHub, botão **Code → Download ZIP**, e descompacte.
 2. Abra `chrome://extensions` (no Edge: `edge://extensions`).
-3. Ligue o **Modo do desenvolvedor** (canto superior direito).
-4. Clique em **Carregar sem compactação** e escolha a pasta `extensao` deste projeto.
+3. Ligue o **Modo do desenvolvedor** (no Chrome, canto superior direito; no Edge, embaixo à esquerda).
+4. Clique em **Carregar sem compactação** (no Edge: **Carregar sem pacote**) e escolha a pasta `extensao` deste projeto.
 5. Abra o Gmail ou o Outlook: o botão **ISCA** aparece no canto inferior direito.
 
 ## Usar

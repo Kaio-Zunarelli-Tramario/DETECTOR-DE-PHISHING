@@ -1,5 +1,9 @@
 # Mudanças do ISCA
 
+## 11/12/2026 — Passos da extensão com os nomes certos no Edge
+
+- **Instalar a extensão:** no Edge, o botão se chama "Carregar sem pacote" e o Modo do desenvolvedor fica embaixo, à esquerda. Os passos agora mudam conforme o navegador. No Chrome e no Brave continuam iguais.
+
 ## 10/12/2026 — Site: topo em uma linha, Estrela, treino mais claro, Lumi sem pedir acesso à rede
 
 - **Topo:** voltou a caber em uma linha só. O botão "Star no GitHub" saiu do topo.
