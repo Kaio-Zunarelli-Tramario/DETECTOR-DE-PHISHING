@@ -253,6 +253,8 @@
   PLATAFORMAS.forEach(d => OFFICIAL.add(d));
   // Domínios oficiais de envio que não são marcas monitoradas: Sistema S (Senac, Senai, Sesc, Sesi) e Samsung (samsung-mail.com é o remetente real da conta Samsung)
   ["senac.br", "sp.senac.br", "senai.br", "sc.senai.br", "sp.senai.br", "sesc.com.br", "sescsp.org.br", "sesi.org.br", "samsung.com", "samsung-mail.com", "xpi.com.br", "xpinc.com"].forEach(d => OFFICIAL.add(d));
+  // Sites oficiais das marcas de NOMES_EM_LINK que não são monitoradas em K.BRANDS
+  ["itauunibanco.com.br", "itau-unibanco.com.br", "americanas.com.br", "americanas.com", "casasbahia.com.br", "pontofrio.com.br", "havan.com.br", "lojasrenner.com.br", "renner.com.br", "realizesolucoesfinanceiras.com.br", "riachuelo.com.br", "cea.com.br", "pernambucanas.com.br", "marisa.com.br", "carrefour.com.br", "assai.com.br", "leroymerlin.com.br", "centauro.com.br", "netshoes.com.br", "boticario.com.br", "natura.com.br", "natura.net", "cacaushow.com.br", "kabum.com.br", "aliexpress.com", "temu.com", "olx.com.br", "enjoei.com.br", "willbank.com.br", "digio.com.br", "originalbank.com.br", "original.com.br", "banrisul.com.br", "bmg.com.br", "bancobmg.com.br", "daycoval.com.br", "stone.com.br", "ton.com.br", "recargapay.com", "recargapay.com.br", "99app.com", "99pay.com.br", "cnnbrasil.com.br", "disneyplus.com", "hbomax.com", "max.com", "primevideo.com", "globoplay.globo.com", "globoplay.com", "paramountplus.com", "crunchyroll.com", "chatgpt.com", "openai.com", "roblox.com", "epicgames.com", "playstation.com", "unimed.coop.br", "hapvida.com.br", "latamairlines.com", "voegol.com.br", "decolar.com", "123milhas.com", "hurb.com", "quintoandar.com.br", "oi.com.br", "tim.com.br", "caixatem.caixa.gov.br", "ticket.com.br", "sodexo.com.br", "pluxee.com.br", "alelo.com.br", "vr.com.br", "rappi.com.br"].forEach(d => OFFICIAL.add(d));
   // Túneis de desenvolvedor que expõem o computador do golpista na internet (vídeos: Zphisher/PyPhisher)
   const TUNEIS = ["trycloudflare.com", "ngrok.io", "ngrok.app", "ngrok-free.app", "ngrok-free.dev", "loclx.io", "loca.lt", "localtunnel.me", "lhr.life", "localhost.run", "serveo.net", "serveousercontent.com", "pinggy.link", "pinggy.online", "pinggy.io", "devtunnels.ms", "tunnelmole.net", "bore.pub", "telebit.io", "localto.net", "playit.gg"];
   // Serviços de "deep link" que as empresas usam para abrir o próprio app (Singular, Branch, AppsFlyer, Adjust, Firebase)
@@ -466,6 +468,8 @@
   }
 
   function inspectUrl(raw, fromQr) {
+    // https:\\\\site\\pagina: o navegador troca a barra invertida por "/" e abre do mesmo jeito
+    if (/^https?:[\\/]*\\/i.test(raw)) raw = raw.replace(/\\/g, "/").replace(/^(https?):\/+/i, "$1://");
     const forParse = /^https?:\/\//i.test(raw) ? raw : "http://" + raw.replace(/^\/\//, "");
     let host = "", protocol = "", path = "", search = "";
     try {
@@ -482,7 +486,8 @@
     // Lista pública de golpes baixada pela extensão (K.AMEACAS); no site ela não existe e nada muda
     if (host && naListaDeGolpes(raw, host)) add(`Endereço está numa lista pública de golpes já denunciados (${K.AMEACAS.fonte})`, "critical", 30, "website_spoofing");
     if (host.split(".").some(p => p.startsWith("xn--"))) add("Domínio Punycode (caracteres disfarçados)", "critical", 25, "domain_spoofing");
-    if (K.SHORTENERS.has(host) || K.SHORTENERS.has(reg)) add("Encurtador de URL (esconde o destino)", "high", 16, "smishing");
+    // maps.app.goo.gl só leva ao Google Maps: não esconde o destino
+    if ((K.SHORTENERS.has(host) || K.SHORTENERS.has(reg)) && host !== "maps.app.goo.gl") add("Encurtador de URL (esconde o destino)", "high", 16, "smishing");
     if (K.SUSPICIOUS_TLDS.some(t => host.endsWith(t))) add("Extensão de domínio comum em golpes", "high", 14, "website_spoofing");
     const lk = lookalike(host);
     if (lk) add(`Domínio imitando ${lk.brand.name}: ${lk.reason}`, "critical", 28, "domain_spoofing");
@@ -498,7 +503,18 @@
     // No site oficial da própria empresa, /account ou ?token= é normal (descadastro, minha conta)
     if (!(host && isKnownOfficial(host)) && (/login|signin|sign-in|verify|verifica|secure|seguranca|update|atualiza|account|conta|auth|confirm|valida|acesso|recadastr|desbloq|token|senha|password|wallet|boleto|fatura|pagamento|webscr/i.test(path + search) || /login|secure|verify|verifica|seguranca|conta|account|auth|update|atualiza/i.test(host.replace(reg, "")))) add("Termos de login/validação na URL", "med", 8, "credential_harvest");
     // Em site comum, página .htm/.html é normal; em armazenamento/hospedagem gratuita (storage.googleapis, r2.dev, ipfs…) é truque clássico
-    if (K.RISKY_EXT.test(host && freeHosting(host, path) ? path.toLowerCase() : path.toLowerCase().replace(/\.(html?|shtml)\b/g, ""))) add("Link baixa arquivo de tipo perigoso", "critical", 22, "attachment");
+    if (K.RISKY_EXT.test(host && freeHosting(host, path) ? path.toLowerCase() : path.toLowerCase().replace(/\.(html?|shtml)\b/g, ""))) {
+      // Instalador no próprio site de quem faz o programa (python.org): baixar programa ali é normal. Não vale onde qualquer um publica arquivo.
+      const sitePopular = host && topRank(reg) && !lookalike(host) && !freeHosting(host, path) && !/^(github|gitlab|githubusercontent|discordapp|discord|dropbox|dropboxusercontent|mediafire|mega|google|googleusercontent|sourceforge|archive|amazonaws|windows|live|sharepoint|telegram|t|facebook|fbcdn|wetransfer|backblazeb2|digitaloceanspaces|cloudfront|bitbucket)\./.test(reg);
+      if (sitePopular) add("Baixa um programa ou arquivo (site conhecido)", "low", 6, "attachment");
+      else add("Link baixa arquivo de tipo perigoso", "critical", 22, "attachment");
+    }
+    const tema = !lk && !nl && !ehIP && host ? temaDeGolpe(host, reg) : null;
+    if (tema) add(`Endereço montado com assunto de golpe (${tema.palavras.map(w => "“" + w + "”").join(" + ")})`, tema.br ? "med" : "high", tema.br ? 10 : 18, "website_spoofing");
+    const plantada = ehIP ? "" : paginaPlantada(host, reg, path);
+    if (plantada) add("Página plantada: " + plantada, "critical", 24, "website_spoofing");
+    const falsa = host ? contaFalsa(host, path, search) : null;
+    if (falsa) add(falsa.tipo === "zap" ? `Conversa de WhatsApp já pronta com assunto de golpe (${falsa.palavras.join(", ")})` : `Conta que se diz atendimento de ${falsa.nome} numa rede social: qualquer pessoa cria uma assim`, "high", 18, "smishing");
     // Endereços oficiais (detran.sp.gov.br, servicos.receita.fazenda.gov.br) têm muitos níveis por natureza
     if (host.split(".").length >= 5 && !isKnownOfficial(host)) add("Muitos subdomínios encadeados", "med", 8, "domain_spoofing");
     // Túnel aberto no computador do golpista pelos kits de phishing (Zphisher, PyPhisher…): some em horas
@@ -514,7 +530,7 @@
 
     const score = flags.reduce((s, f) => s + f.pts, 0);
     const rank = host ? topRank(reg) : 0;
-    return { url: raw, host, display: host ? unicodeHost(host) : "", reg, protocol, flags, score, defanged: defang(raw), nomeLink: nl, tunel, lookalike: lk, marks: domainMarks(host, lk), fromQr: !!fromQr, official: host ? isKnownOfficial(host) : false, rank, freeHosting: fh };
+    return { url: raw, host, display: host ? unicodeHost(host) : "", reg, protocol, flags, score, defanged: defang(raw), nomeLink: nl, tunel, tema, contaFalsa: falsa, lookalike: lk, marks: domainMarks(host, lk), fromQr: !!fromQr, official: host ? isKnownOfficial(host) : false, rank, freeHosting: fh };
   }
 
   // Procura um domínio oficial conhecido inteiro antes do domínio real (nunca o próprio domínio real: google.com.br não conta).
@@ -543,6 +559,15 @@
     ["Shopee", "shopee.com.br", ["shopee"]], ["Shein", "shein.com", ["shein"]], ["iFood", "ifood.com.br", ["ifood"]], ["Magalu", "magazineluiza.com.br", ["magalu", "magazineluiza"]],
     ["Pedágio eletrônico", "semparar.com.br", ["semparar", "conectcar", "veloe"]], ["Banco Pan", "bancopan.com.br", ["bancopan"]], ["PagBank", "pagbank.com.br", ["pagbank", "pagseguro"]],
     ["Binance", "binance.com", ["binance"]], ["Samsung", "samsung.com", ["samsung"]], ["Steam", "steampowered.com", ["steamcommunity", "steampowered"]], ["Smiles / LATAM Pass / Azul", "smiles.com.br", ["smiles", "latampass", "tudoazul"]],
+    ["TIM", "tim.com.br", ["tim"]], ["GOL", "voegol.com.br", ["gol"]], ["Azul", "voeazul.com.br", ["azul"]], ["LATAM", "latamairlines.com", ["latam"]],
+    ["Americanas", "americanas.com.br", ["americanas"]], ["Casas Bahia", "casasbahia.com.br", ["casasbahia"]], ["Ponto Frio", "pontofrio.com.br", ["pontofrio"]], ["Havan", "havan.com.br", ["havan"]],
+    ["Renner", "lojasrenner.com.br", ["renner", "lojasrenner"]], ["Riachuelo", "riachuelo.com.br", ["riachuelo"]], ["Pernambucanas", "pernambucanas.com.br", ["pernambucanas"]], ["Carrefour", "carrefour.com.br", ["carrefour"]],
+    ["Boticário", "boticario.com.br", ["boticario", "oboticario"]], ["Cacau Show", "cacaushow.com.br", ["cacaushow"]], ["KaBuM!", "kabum.com.br", ["kabum"]], ["AliExpress", "aliexpress.com", ["aliexpress"]], ["Temu", "temu.com", ["temu"]], ["OLX", "olx.com.br", ["olx"]],
+    ["Will Bank", "willbank.com.br", ["willbank"]], ["Banrisul", "banrisul.com.br", ["banrisul"]], ["Banco BMG", "bancobmg.com.br", ["bancobmg", "bmg"]], ["Neon", "neon.com.br", ["neon"]], ["RecargaPay", "recargapay.com.br", ["recargapay"]], ["99", "99app.com", ["99pay", "99app"]],
+    ["Disney+", "disneyplus.com", ["disneyplus"]], ["HBO Max", "max.com", ["hbomax"]], ["Prime Video", "primevideo.com", ["primevideo"]], ["Globoplay", "globoplay.globo.com", ["globoplay"]], ["Spotify", "spotify.com", ["spotify"]], ["Crunchyroll", "crunchyroll.com", ["crunchyroll"]],
+    ["ChatGPT / OpenAI", "chatgpt.com", ["chatgpt", "openai"]], ["Roblox", "roblox.com", ["roblox", "robux"]], ["Epic Games / Fortnite", "epicgames.com", ["epicgames", "fortnite"]], ["PlayStation", "playstation.com", ["playstation"]], ["TikTok", "tiktok.com", ["tiktok"]],
+    ["Unimed", "unimed.coop.br", ["unimed"]], ["Hapvida", "hapvida.com.br", ["hapvida"]], ["Vivo", "vivo.com.br", ["vivo"]], ["Claro", "claro.com.br", ["claro"]], ["Booking", "booking.com", ["booking"]], ["Airbnb", "airbnb.com.br", ["airbnb"]], ["Uber", "uber.com", ["uber"]],
+    ["Enem / Inep", "enem.inep.gov.br", ["enem", "inep"]], ["Banco Central", "bcb.gov.br", ["bacen", "bancocentral"]],
     ["órgão público (gov.br)", "gov.br", ["govbr", "receita", "receitafederal", "inss", "detran", "senatran", "denatran", "cnh", "cnhsocial", "irpf", "bolsafamilia", "cadunico", "conectesus", "dpvat", "pfiscal"]]
   ];
   const AFIXO_INI = /^(meu|minha|app|portal|site|novo|nova|area|acesso|online|oficial|cliente|clientes|atendimento|central|seguro|segura|digital|login|pix|cadastro|atualiza|atualizacao|beneficio|beneficios|web|my|get|go|suporte|servicos|conta|contas|consulta|saque|libera|liberacao)/;
@@ -554,6 +579,10 @@
   }
   // Palavras que também são comuns em português/inglês: só contam com uma "isca" junto
   const NOME_AMBIGUO = new Set(["caixa", "receita", "cnh", "apple", "outlook", "smiles", "steam"]);
+  // Nomes que também são palavras, sobrenomes ou nomes de loja comuns (Vivo, Gol, Azul, Renner, Unimed local…):
+  // só contam sozinhos no endereço e junto de um assunto de cobrança ou prêmio
+  const NOME_COMUM = new Set(["tim", "gol", "azul", "latam", "renner", "neon", "vivo", "claro", "unimed", "uber", "booking", "temu", "bmg", "enem", "tiktok", "spotify", "playstation", "americanas", "havan", "openai", "chatgpt", "fortnite", "roblox", "kabum", "airbnb"]);
+  const ISCA_FORTE = /^(fatura|faturas|boleto|boletos|via|2via|segundavia|segunda|recarga|bonus|premio|premios|promo|promocao|desconto|cashback|milhas|pontos|resgate|resgatar|cartao|limite|pagamento|pagar|pague|gratis|gratuito|oferta|ofertas|liquida|liquidacao|vaga|vagas|assinatura|renovar|renovacao|sorteio|brinde|cupom|pix|saque|login|suporte|acesso|seguranca|verificar|atualizar|atualizacao|desbloqueio|inscricao|liberado|beneficio|cliente|atendimento)$/;
   const ISCA_TOKEN = /^(gov|br|tem|fgts|saque|pix|login|conta|contas|acesso|atualiza|atualizacao|beneficio|beneficios|libera|liberacao|seguro|segura|cliente|clientes|app|online|oficial|suporte|digital|federal|cpf|regulariza|regularizar|consulta|desbloqueio|verifica|id|senha|banco)$/;
   // "caixa", "outlook"… são também palavras comuns: só contam como marca se houver isca no endereço
   function temIsca(host) {
@@ -569,7 +598,8 @@
     const fh = freeHosting(host, path);
     const encurtador = K.SHORTENERS.has(host) || K.SHORTENERS.has(registeredDomain(host));
     if (isKnownOfficial(host) && !fh && !encurtador) return null;
-    if (!isKnownOfficial(host)) {
+    // Site entre os 10 mil mais acessados do mundo (olx.pl, carrefour.fr): é a própria marca em outro país, não imitação
+    if (!isKnownOfficial(host) && !(topRank(registeredDomain(host)) && !fh && !encurtador)) {
       const semTld = host.split(".").slice(0, -1).join(".").replace(/\.(com|net|org|gov|edu|co)$/, "");
       const toks = semTld.split(/[.-]/).filter(Boolean);
       const cand = new Set();
@@ -577,7 +607,7 @@
       if (/(^|[.-])gov[.-]br([.-]|$)/.test(host) && !/\.gov\.br$/.test(host)) cand.add("govbr");
       const comIsca = toks.some(t => ISCA_TOKEN.test(t)) || toks.some(t => limpaAfixos(t) !== t) || !!fh || K.SUSPICIOUS_TLDS.some(t => host.endsWith(t));
       for (const [nome, oficial, chaves] of NOMES_EM_LINK) {
-        const hit = chaves.find(k => cand.has(k) && (!NOME_AMBIGUO.has(k) || comIsca));
+        const hit = chaves.find(k => NOME_COMUM.has(k) ? toks.includes(k) && (toks.some(t => ISCA_FORTE.test(t)) || (k.length > 5 && comIsca)) : cand.has(k) && (!NOME_AMBIGUO.has(k) || comIsca));
         if (hit) return { nome, oficial, chave: hit, onde: "endereço" };
       }
     }
@@ -590,6 +620,51 @@
         if (hit) return { nome, oficial, chave: hit, onde: "caminho" };
       }
     }
+    return null;
+  }
+
+  // Endereço montado com um ASSUNTO de golpe (consulta-cpf-negativado.com, multa-desconto-hoje.com): duas ideias que
+  // juntas são isca. Uma palavra só não basta, e site oficial, popular ou com "golpe/dicas/blog" no nome não conta.
+  const TEMAS = {
+    ganho: ["premio", "premios", "premiado", "sorteio", "ganhador", "ganhe", "ganhar", "brinde", "bonus", "gratis", "cashback", "indenizacao", "auxilio", "abono", "saque", "resgate", "resgatar", "renda", "dinheiro", "lucro", "recompensa", "valores", "esquecido", "esquecidos", "milhas", "restituicao", "reembolso", "robux", "seguidores", "voucher"],
+    cobranca: ["cpf", "divida", "dividas", "negativado", "limpar", "quitar", "multa", "multas", "ipva", "taxa", "taxas", "debito", "debitos", "pendente", "pendencia", "pendencias", "boleto", "fatura", "licenciamento", "pedagio", "tributo", "imposto", "cnh"],
+    acao: ["consulta", "consultar", "pagar", "pagamento", "regularizar", "regularize", "liberar", "liberado", "liberacao", "rastreio", "rastrear", "rastreamento", "confirmar", "verificar", "validar", "desbloqueio", "desbloquear", "aprovado", "receber", "resgatar", "desconto", "cadastro", "atualizado", "atualizar", "facil", "rapido", "agora", "ja", "hoje", "2026", "2027"],
+    assunto: ["encomenda", "entrega", "pacote", "objeto", "emprestimo", "credito", "leilao", "receita", "vaga", "vagas", "transito", "celular", "curtindo", "extra", "natal", "pix", "fgts", "inss", "detran", "digital", "vazamento", "dados", "eletronico", "transacao"],
+    aposta: ["tigrinho", "tiger", "fortune", "aviator", "cassino", "casino", "slots", "bet"]
+  };
+  const TEMA_DE = {}; Object.entries(TEMAS).forEach(([g, l]) => l.forEach(w => (TEMA_DE[w] = TEMA_DE[w] || []).push(g)));
+  function temaDeGolpe(host, reg) {
+    if (isKnownOfficial(host) || topRank(reg) || freeHosting(host, "")) return null;
+    const label = reg.split(".")[0];
+    if (/golpe|fraude|dicas|blog|noticia|jornal|curso/.test(label)) return null;
+    const toks = fold(label).split("-").filter(Boolean), achei = toks.filter(t => TEMA_DE[t]);
+    if (toks.length < 2 || achei.length < 2) return null;
+    const grupos = new Set(achei.flatMap(t => TEMA_DE[t]));
+    const isca = ["ganho", "cobranca", "aposta"].some(g => grupos.has(g)) || achei.length >= 3 || (/(^|-)(taxa|leilao|emprestimo)(-|$)/.test(label));
+    // um mesmo termo pode estar em dois grupos: o que vale são duas palavras de isca no mesmo nome
+    return isca ? { palavras: [...new Set(achei)].slice(0, 4), br: /\.br$/.test(reg) } : null;
+  }
+  // Página plantada dentro do site de outra pessoa: pasta interna do WordPress, ou o domínio de um banco escrito no caminho
+  function paginaPlantada(host, reg, path) {
+    if (!host || isKnownOfficial(host) || topRank(reg)) return "";
+    const p = (path || "").toLowerCase();
+    if (/\/wp-(?:includes|content|admin)\/.*\.(?:php|html?)$/.test(p)) return "página dentro de uma pasta interna do site (wp-…), onde só deveria haver arquivos do sistema";
+    const d = (p.match(/(?:^|[/._-])((?:www\.)?[a-z0-9-]+\.(?:com\.br|gov\.br|com|co))(?=[/?]|$)/) || [])[1];
+    if (d && K.BRANDS.some(b => b.domains.includes(d.replace(/^www\./, "")))) return `escreve “${d}” no meio do endereço, mas o site real é ${reg}`;
+    return "";
+  }
+  // Conta de Telegram, WhatsApp ou rede social que usa o nome de um banco/marca + "suporte", "oficial"…
+  const CANAIS = ["t.me", "telegram.me", "wa.me", "api.whatsapp.com", "instagram.com", "facebook.com", "x.com", "twitter.com"];
+  function contaFalsa(host, path, search) {
+    if (!CANAIS.some(d => host === d || host === "www." + d)) return null;
+    let q = search || ""; try { q = decodeURIComponent(q.replace(/\+/g, " ")); } catch { /* como veio */ }
+    const pt = fold((path || "") + " " + q).split(/[^a-z0-9]+/).filter(Boolean), tem = new Set(pt);
+    if (/^(?:wa\.me|api\.whatsapp)/.test(host)) {
+      const l = pt.filter(t => /^(premio|resgatar|resgate|saque|fgts|liberar|desbloquear|indenizacao|sorteio|emprestimo|bonus|auxilio|vaga)$/.test(t));
+      return l.length >= 2 || (l.length && /quero|meu|minha/.test(pt.join(" "))) ? { tipo: "zap", palavras: [...new Set(l)] } : null;
+    }
+    if (!pt.some(t => /^(suporte|sac|atendimento|central|ajuda|oficial|recuperacao)$/.test(t))) return null;
+    for (const [nome, , chaves] of NOMES_EM_LINK) { const k = chaves.find(c => c.length >= 4 && tem.has(c)); if (k) return { tipo: "conta", nome }; }
     return null;
   }
 
@@ -682,6 +757,10 @@
     R("crypto", "Investimento milagroso / criptomoeda", /\b(bitcoin|btc|cripto\w*|usdt|carteira (?:digital|cripto)|retorno garantido|lucro garantido|rendimento de \d+ ?%|dobrar (?:seu|o) dinheiro)\b/g, 14, "high", ["social_engineering"]),
     R("sextortion", "Chantagem / sextorsão", /\b(hackeei|invadi (?:seu|o seu) (?:computador|dispositivo|celular|e-?mail)|gravei voce|sua webcam|videos? intimos?|conteudo adulto|pornografic\w*)\b/g, 25, "critical", ["social_engineering"]),
     R("job", "Falsa oferta de emprego / renda fácil", /\b(vaga (?:de emprego |home office)|trabalhe de casa|ganhe (?:ate )?r\$ ?[\d.,]+ por (?:dia|hora|semana)|renda extra|curtir (?:videos|produtos)|tarefas simples)\b/g, 14, "high", ["social_engineering"]),
+    R("get_rich", "Promete lucro por dia ou dinheiro sem esforço", /(?<!\b(?:juros|mora|multa|encargos?)\b[^.\n]{0,50})\b\d+(?:[.,]\d+)? ?% (?:de (?:lucro|rendimento|retorno) )?(?:ao|por) dia\b|\b(?:lucro|rendimento|ganhos?) diari[oa]s?\b|\brobo (?:trader|investidor|de investimento|que (?:opera|investe|lucra))\b/g, 26, "critical", ["social_engineering", "deceptive"], 2),
+    R("code_fwd", "Pede para você repassar um código que chegou no seu celular", /\b(?:codigo|numeros?|digitos)\b[^.\n]{0,80}\b(?:por engano|sem querer|errado)\b[\s\S]{0,60}\b(?:encaminh\w*|me (?:mand\w+|envi\w+|pass\w+)|reenvi\w+|repass\w+)/g, 28, "critical", ["social_engineering", "credential_harvest"], 2),
+    R("easy_job", "Vaga que paga muito por tarefa simples no celular", /\b(?:avali\w+|curt\w+|assist\w+)\b[^.\n]{0,60}\b(?:hoteis|lojas|produtos|videos|restaurantes|aplicativos)\b[\s\S]{0,120}\br\$ ?\d+|\br\$ ?[\d.,]+ por dia\b[\s\S]{0,120}\b(?:avali\w+|curt\w+|sem experiencia|no celular)\b/g, 26, "critical", ["social_engineering"], 2),
+    R("pay_first", "Cobra um valor antes de liberar o dinheiro", /\b(?:para (?:sacar|receber|liberar)|antes de (?:sacar|receber|liberar))\b[^.\n]{0,60}\b(?:deposit\w+|pag(?:ue|ar)|taxa|custas)\b/g, 26, "critical", ["social_engineering", "deceptive"], 2),
     R("emotional", "Apelo emocional / familiar em apuros", /\b(troquei de numero|numero novo|meu celular (?:quebrou|caiu)|preciso de (?:um )?pix|ajuda urgente|emergencia|fui assaltad[ao])\b/g, 12, "high", ["social_engineering", "vishing"]),
     R("scareware", "Alerta falso de vírus", /\b(virus detectado|(?:computador|dispositivo|celular) (?:esta |foi )?infectado|(?<!\b(?:das|de|of the) )ameacas? (?:detectadas?|encontradas?)|antivirus (?:expirou|vencido)|your (?:computer|device) is infected)\b/g, 18, "high", ["popup"]),
     R("too_good", "Oferta boa demais para ser verdade", /\b(\d{2}% de desconto|ate \d{2}% off|desconto de \d{2}%|liquidacao total|queima de estoque|ultimas unidades|frete gratis)\b/g, 6, "low", ["search_engine", "seasonal"]),
@@ -927,6 +1006,10 @@
         && !(remetenteOficial && !u.flags.some(fl => fl.sev === "critical" || fl.sev === "high")));
       if (off.length) addSignal({ id: "brand_link_mismatch", label: `Fala de ${marcasDoAssunto[0].name}, mas o link leva a outro site`, pts: 18, sev: "high", types: ["website_spoofing", "credential_harvest"], ms: 1, matches: off.map(u => u.host).slice(0, 3) });
     }
+    // "Fulano compartilhou X com você", mas quem manda e o link são de um site genérico de "arquivos" que ninguém conhece
+    if (/\b(?:compartilhou|enviou)\b[^.\n]{0,80}\b(?:com voce|documento|arquivo|pasta)\b/.test(f) && senderDomain && !provider.free && !isKnownOfficial(senderDomain) && !topRank(senderReg) && urls.some(u => u.host && !u.official && !u.rank)
+      && /(?:^|[-.])(?:docs?|documentos?|arquivos?|files?|share|shared|nuvem|cloud|drive|onedoc|portal|viewer)(?:[-.]|$)/.test(senderReg.replace(/\.[^.]+$/, "")))
+      addSignal({ id: "fake_share", label: `Documento “compartilhado” por um site de arquivos desconhecido (${senderReg})`, pts: 24, sev: "critical", types: ["credential_harvest", "deceptive"], ms: 1, matches: [senderReg] });
     // "Segue o PDF": o nome do arquivo está escrito no texto, mas o que existe é um link para um site de fora
     const arqNoTexto = body.match(/\b[\w-]{3,}\.(?:pdf|docx?|xlsx?)\b/i);
     // Remetente verificado pelo Gmail (selo azul) usando um domínio curto com o próprio nome (letterboxd.com -> boxd.it)

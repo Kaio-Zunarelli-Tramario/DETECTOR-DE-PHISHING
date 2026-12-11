@@ -1,5 +1,16 @@
 # Mudanças do ISCA
 
+## 11/12/2026 — Site e extensão 1.3.1: detector de links e IA mais espertos, menos alarme falso
+
+Vale para o site e para a extensão (mesmo motor).
+
+- **Menos alarme falso:** sites verdadeiros de marcas em outros países (`amazon.de`, `google.fr`) apareciam como golpe. Entre os 10 mil sites mais acessados do mundo, os alarmes caíram de 167 para 12. Também corrigidos: Google Maps, instalador baixado do site oficial e `itauunibanco.com.br`.
+- **Mais marcas em links:** Tim, Americanas, Casas Bahia, Havan, Renner, Riachuelo, Will Bank, Disney+, ChatGPT, Roblox, Temu, Unimed e outras.
+- **Assunto de golpe no endereço:** junta duas ideias que, juntas, são isca (`consulta-cpf-negativado.com`, `tigrinho-bonus.vip`). Uma palavra só não conta.
+- **Truques:** página do Google AMP, barras invertidas no endereço, página plantada dentro do site de outra pessoa, conta falsa de "suporte" no Telegram e conversa de WhatsApp já pronta.
+- **E-mails:** novas regras para lucro por dia, código "enviado por engano", vaga de tarefas no celular, taxa antes de sacar e documento compartilhado por site desconhecido. A IA passou de 526 para 547 exemplos.
+- **Prova nova (`tests/casos-cegos-3.js`):** escrita antes das mudanças. Links de golpe: de 2 para 24 em 25. E-mails de golpe: de 5 para 8 em 10. Ela foi escrita pela mesma pessoa que fez as melhorias, então o acerto no dia a dia pode ser menor.
+
 ## 11/12/2026 — Estrela inteira e nítida
 
 - **Estrela:** os pés estavam cortados e a imagem era pequena. Refeita em alta resolução, com o corpo inteiro.

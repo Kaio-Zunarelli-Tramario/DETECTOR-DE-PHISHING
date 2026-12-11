@@ -108,7 +108,10 @@
     if (nivel === 0) {
       try {
         const q = new URL(/^https?:\/\//i.test(raw) ? raw : "http://" + raw).searchParams;
-        for (const [, v] of q) { let d = v; try { d = decodeURIComponent(v); } catch { /* já decodificado */ } if (/^https?:\/\/[^/\s]+\.[^/\s]+/i.test(d)) { dentro = analyzeLink(d, null, 1); break; } }
+        // Google AMP (google.com/amp/s/site) e ampproject.org/c/s/site: o site real vem depois do /s/
+        const amp = raw.match(/^https?:\/\/(?:www\.)?(?:google\.[a-z.]+\/amp|[a-z0-9-]+\.ampproject\.org\/[a-z])\/s\/([a-z0-9.-]+\.[a-z]{2,}.*)$/i);
+        if (amp) dentro = analyzeLink("https://" + amp[1], null, 1);
+        else for (const [, v] of q) { let d = v; try { d = decodeURIComponent(v); } catch { /* já decodificado */ } if (/^https?:\/\/[^/\s]+\.[^/\s]+/i.test(d)) { dentro = analyzeLink(d, null, 1); break; } }
       } catch { /* sem parâmetros */ }
       if (dentro && !dentro.error && dentro.u.reg !== u.reg) {
         const st = dentro.score >= 50 ? "bad" : dentro.score >= 25 ? "warn" : "ok";
@@ -156,6 +159,8 @@
     if (u.flags.some(fl => /^Encurtador/.test(fl.label))) score = Math.max(score, 35); // destino escondido
     // Página de login/pagamento num site gratuito ou temporário (workers.dev, ngrok, netlify…): quase sempre golpe
     if (!oficialDeVerdade(u) && !proprio && u.freeHosting && hits.length) score = Math.max(score, 50);
+    if (u.tema) score = Math.max(score, u.tema.br ? 30 : 55);
+    if (u.contaFalsa) score = Math.max(score, 60);
     // Túnel temporário (loclx.io, loca.lt, trycloudflare…): empresa séria não manda link assim para cliente
     if (u.tunel) score = Math.max(score, hits.length ? 65 : 50);
     if (ctxCrit) score = Math.max(score, 60);

@@ -547,6 +547,28 @@
     L("Informamos um incidente de segurança: um terceiro acessou sistemas da empresa e seus dados de contato e a senha cifrada podem ter sido vistos. Troque sua senha abrindo o app ou o site como de costume, sem usar links recebidos por mensagem. Não pedimos senhas, códigos ou pagamentos por e-mail", "Empresa — aviso de vazamento de dados, sem links (legítimo)"),
     L("Bem-vindo à área do aluno! Para definir sua senha, clique no botão abaixo. Se você não fez essa solicitação, não precisa fazer nada", "Plataforma — definir senha no primeiro acesso (legítimo)"),
     L("Para continuar o login na sua conta, use o botão abaixo. O link vale por 30 minutos. Para deixar a conta mais segura, cadastre uma senha", "Conta de fabricante — link de login de uso único (legítimo)"),
-    L("Detectamos um novo acesso à sua conta, com o aparelho, a data e a cidade. Se foi você, desconsidere este e-mail. Se não foi, troque a senha no app", "App — aviso de novo acesso (legítimo)")
+    L("Detectamos um novo acesso à sua conta, com o aparelho, a data e a cidade. Se foi você, desconsidere este e-mail. Se não foi, troque a senha no app", "App — aviso de novo acesso (legítimo)"),
+    // 11/12/2026: investimento, código por engano, vaga falsa, documento falso, taxa para sacar (e os legítimos parecidos)
+    P("Invista com nosso robô e receba lucro todos os dias. Aporte mínimo baixo, saque na hora, sem risco e sem precisar entender de mercado", "Investimento — robô que lucra todo dia", "social_engineering"),
+    P("Nosso grupo de sinais dobra a banca dos alunos toda semana. Deposite hoje na plataforma e acompanhe seu saldo crescer. Vagas acabando", "Investimento — grupo de sinais", "social_engineering"),
+    P("Coloque seu dinheiro na plataforma de inteligência artificial e veja render diariamente. Retire quando quiser, rendimento fixo garantido", "Investimento — plataforma de IA", "social_engineering"),
+    P("Oi, foi parar um código no seu SMS por engano, era para o meu cadastro. Pode me mandar os números que chegaram? É rapidinho", "Código enviado por engano — roubo de conta", "smishing"),
+    P("Estamos confirmando sua participação no evento. Para validar a inscrição, me informe o código que acabou de chegar no seu celular", "Código de confirmação — roubo do WhatsApp", "smishing"),
+    P("Contratamos pessoas para avaliar hotéis e lojas pelo celular. Ganho por dia, pagamento no Pix, não precisa de experiência. Chame a coordenadora no WhatsApp", "Vaga falsa — avaliar pelo celular", "social_engineering"),
+    P("Trabalhe algumas horas por dia curtindo vídeos e receba na hora. A primeira tarefa é gratuita, depois faça uma recarga para liberar as tarefas premium", "Vaga falsa — tarefas com recarga", "social_engineering"),
+    P("Seu colega compartilhou a folha de pagamento com você. Entre com o e-mail e a senha da empresa para visualizar o documento", "Documento falso — folha de pagamento", "credential_harvest"),
+    P("Você recebeu um arquivo protegido sobre reajuste de salário. Abra o documento e confirme sua conta corporativa para ler", "Documento falso — reajuste salarial", "credential_harvest"),
+    P("Seu saldo está disponível para saque. Antes de receber é preciso depositar uma pequena taxa de validação, que será devolvida junto", "Taxa para sacar", "social_engineering"),
+    P("O alvará do seu processo foi liberado. Pague as custas do cartório por Pix para o advogado transferir o valor", "Falso advogado — custas antes do alvará", "social_engineering"),
+    P("Meu bem, estou no aeroporto com problema na mala e na alfândega, me empresta um valor que devolvo quando chegar aí", "Golpe do amor — dinheiro para liberar", "social_engineering"),
+    L("Resumo da semana do mercado: a bolsa subiu, os juros caíram. Seu fundo rendeu no mês. Rentabilidade passada não garante resultados futuros", "Corretora — resumo do mercado (legítimo)"),
+    L("Seu boleto vence dia 20. Após o vencimento, multa de 2% e juros de 0,033% ao dia. O documento está na área do cliente", "Cobrança comum — juros por dia de atraso (legítimo)"),
+    L("Seu código de acesso chegou por SMS e vale por dez minutos. Nunca informe este número a ninguém", "Código de acesso — aviso normal (legítimo)"),
+    L("Agradecemos sua candidatura. A entrevista será presencial na nossa sede, na terça, às 10h. Traga documento e currículo", "Vaga — entrevista presencial (legítimo)"),
+    L("Compartilhei com você a planilha da equipe, na mesma pasta de sempre. Complete a sua parte até sexta", "Colega — planilha da equipe (legítimo)"),
+    L("Enviei o relatório da reunião em anexo, qualquer dúvida me chama na minha sala", "Colega — relatório da reunião (legítimo)"),
+    L("Seu processo teve andamento ontem, ainda sem decisão. Se quiser conversar, ligue para o escritório em horário comercial", "Advogado — andamento do processo (legítimo)"),
+    L("Amor, cheguei bem no aeroporto, o voo atrasou um pouco. Te ligo quando pegar a mala", "Família — mensagem de viagem (legítimo)"),
+    L("O resgate do seu investimento foi solicitado pelo aplicativo e cai na sua conta amanhã. Não é preciso pagar nada", "Corretora — resgate pedido no app (legítimo)")
   );
 })();

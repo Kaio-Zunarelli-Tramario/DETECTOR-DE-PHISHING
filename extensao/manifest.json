@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "ISCA — Detector local de phishing",
   "short_name": "ISCA",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "Mostra a chance de phishing do e-mail aberto no Gmail ou Outlook. A análise roda no seu computador: nada do e-mail é enviado.",
   "icons": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" },
   "permissions": ["storage", "alarms"],

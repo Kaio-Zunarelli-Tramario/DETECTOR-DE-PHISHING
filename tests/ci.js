@@ -40,6 +40,15 @@ for (const [file, lim] of Object.entries(LIMITS)) {
   erros.length <= 1 ? ok(msg) : fail(msg + " — errou: " + erros.map(c => c.url).join(" "));
 }
 
+// 1a-2) Prova cega 3: só mede (o mínimo fica abaixo da nota atual para avisar se piorar muito)
+{
+  const t = require("./casos-cegos-3.js"), L = ctx.ISCA.links;
+  const eL = t.links.filter(([y, u]) => { const s = L.analyzeLink(u).score; return y ? s < 50 : s >= 25; }).length;
+  const eE = t.emails.filter(c => (E.analyze(c).percent >= 50 ? 1 : 0) !== c.y).length;
+  const msg = `casos-cegos-3.js: links ${t.links.length - eL}/${t.links.length}, e-mails ${t.emails.length - eE}/${t.emails.length}`;
+  eL <= 5 && eE <= 4 ? ok(msg) : fail(msg);
+}
+
 // 1b) Assistente: respostas não podem mostrar HTML escapado (ex.: "&lt;code&gt;" visível na tela)
 vm.runInContext(fs.readFileSync(path.join(root, "js", "chat.js"), "utf8"), ctx, { filename: "chat.js" });
 {
