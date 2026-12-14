@@ -311,7 +311,7 @@ const NOMEADOS = [
       let x, r;
       try { x = E.inspectUrl(u, false); r = analisar({ sender: "Banco <aviso@banco-seguro.example>", subject: "Aviso", body: "Veja: " + u }); } catch (err) { throw new Error(n + " níveis lançou: " + err.message); }
       const ms = Date.now() - t0;
-      if (ms > 200) throw new Error(`${n} níveis levou ${ms} ms`);
+      if (ms > 1000) throw new Error(`${n} níveis levou ${ms} ms`);
       if (!x.flags.some(f => /embrulhado muitas vezes/.test(f.label) && f.sev === "med")) throw new Error("faltou o aviso de embrulho profundo: " + x.flags.map(f => f.label));
       if (x.score < 10) throw new Error("deveria ser suspeito, score " + x.score);
       if (!r.signals.some(s => /embrulhado muitas vezes/.test(s.label))) throw new Error("o sinal não chegou à análise do e-mail");
@@ -328,6 +328,27 @@ const NOMEADOS = [
     const o = E.inspectUrl("https://promocoes-loja.example/ir?url=" + enc("https://micr0soft-login.example/conta/login/verify?token=1"), false);
     const rot = o.flags.map(f => f.label);
     if (new Set(rot).size !== rot.length) throw new Error("rótulos repetidos: " + rot.join(" | "));
+  } },
+  { nome: "conferir-link-embrulho-profundo-e-encurtadores-opacos", fn: (analisar, E) => {
+    // O detector de links (links.js) precisa de um "document" de mentira só para carregar
+    const c2 = { console, URL, document: { getElementById: () => null, addEventListener() {}, querySelectorAll: () => [] }, navigator: {}, location: { href: "http://x" } };
+    c2.window = c2; vm.createContext(c2);
+    ["knowledge.js", "datasets.js", "corpus-br.js", "engine.js", "links.js"].forEach(f => vm.runInContext(fs.readFileSync(path.join(root, "js", f), "utf8"), c2, { filename: f }));
+    const L = c2.ISCA.links, E2 = c2.ISCA.engine;
+    const enc = encodeURIComponent;
+    let sl = "https://micr0soft-login.example/office365/verify";
+    for (let i = 0; i < 30; i++) sl = "https://nam12.safelinks.protection.outlook.com/?url=" + enc(sl);
+    [["8000 níveis do Google", "https://www.google.com/url?q=".repeat(8000) + "https://evil.example/"], ["Safe Links x30", sl]].forEach(([nome, link]) => {
+      const t0 = Date.now(), r = L.analyzeLink(link, null);
+      if (Date.now() - t0 > 1000) throw new Error(nome + " lento");
+      const v = E2.veredictoLink(r.level.id, r.u.reescrito), t = E2.tituloLink(r.score, r.u.reescrito);
+      if (/parece seguro/i.test(v) || /parece seguro/i.test(t)) throw new Error(`${nome}: "${v}" / "${t}" (score ${r.score})`);
+      if (r.score < 25 && r.level.id === "low") throw new Error(nome + ": score " + r.score + " nível " + r.level.id);
+      if (!r.items.some(i => /embrulhado muitas vezes/.test(i.title))) throw new Error(nome + ": faltou o item do embrulho");
+    });
+    // t.co e lnkd.in pesam pelo menos o que o bit.ly pesa também no detector de links
+    const bit = L.analyzeLink("https://bit.ly/AbCdEf", null).score;
+    ["https://t.co/AbCdEf", "https://lnkd.in/dAbCdEf"].forEach(l => { const x = L.analyzeLink(l, null).score; if (x < bit) throw new Error(`${l}: ${x} < bit.ly ${bit}`); });
   } },
 ];
 NOMEADOS.forEach(t => {

@@ -36,6 +36,9 @@
     if (un.via && un.url !== raw) { reescrito = { via: un.via, original: raw, cadeia: un.cadeia, opaco: !!un.opaco }; raw = un.url; }
     const u = E.inspectUrl(raw, false);
     if (reescrito) u.reescrito = u.reescrito && u.reescrito.opaco ? Object.assign({}, u.reescrito, { original: reescrito.original }) : reescrito;
+    // Embrulhado demais (mais de 3 camadas): o destino não é confiável, mesmo que o site de fora seja conhecido
+    const fundo = u.flags.some(fl => /embrulhado muitas vezes/.test(fl.label));
+    if (fundo) u.reescrito = Object.assign({}, u.reescrito || reescrito || { via: "link embrulhado", original: raw }, { profundo: true });
     if (!u.host) return { error: "Não consegui ler esse endereço. Confira se copiou o link inteiro." };
     const items = [];
     const add = (state, title, desc, pts = 0, extra = "") => items.push({ state, title, desc, pts, extra });
@@ -158,8 +161,10 @@
     }
 
     let score = items.reduce((s, i) => s + (i.state === "bad" || i.state === "warn" ? i.pts : 0), 0);
-    if (oficialDeVerdade(u) || proprio) score = Math.round(score * 0.3);
+    if (fundo) { /* o desconto de site conhecido não vale para o embrulho */ }
+    else if (oficialDeVerdade(u) || proprio) score = Math.round(score * 0.3);
     else if (u.rank && !u.lookalike) score = Math.round(score * 0.6);
+    if (fundo) score = Math.max(score, 30);
     // Sinais críticos (marca imitada, IP, Punycode, arquivo perigoso…) puxam o risco para cima
     const crit = u.flags.filter(fl => fl.sev === "critical").length + (/^\d{1,3}(\.\d{1,3}){3}$/.test(u.host) ? 1 : 0);
     if (!oficialDeVerdade(u)) { if (u.lookalike) score = Math.max(score, 80); if (crit >= 2) score = Math.max(score, 80); else if (crit === 1) score = Math.max(score, 60); }
@@ -195,7 +200,7 @@
       <div class="dm-ref">oficial: <span class="mono">${esc(mk.official)}</span></div>${mk.notes.length ? `<ul class="dm-notes">${mk.notes.slice(0, 4).map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}</div>`;
   }
 
-    const ICON = { ok: "✓", bad: "✗", warn: "!", unk: "?" };
+  const ICON = { ok: "✓", bad: "✗", warn: "!", unk: "?" };
 
   function gauge(score, color) {
     const a = Math.PI * (1 - score / 100), x = 120 + 86 * Math.cos(a), y = 120 - 86 * Math.sin(a);

@@ -540,11 +540,11 @@
   // Veredito de um link conferido: se o destino está reescrito e opaco, nunca diz "parece seguro"
   const NAO_VERIFICAVEL = "Destino não verificável: o link está reescrito e o ISCA não vê para onde vai";
   function veredictoLink(nivel, re) {
-    if (re && re.opaco && (nivel === "low" || nivel === "med")) return NAO_VERIFICAVEL;
+    if (re && (re.opaco || re.profundo) && (nivel === "low" || nivel === "med")) return NAO_VERIFICAVEL;
     return { low: "Parece seguro", med: "Duvidoso: confirme antes de abrir", high: "Perigoso: não abra", extreme: "Golpe quase certo" }[nivel] || "";
   }
   function tituloLink(score, re) {
-    if (re && re.opaco && score < 50) return "destino não verificável";
+    if (re && (re.opaco || re.profundo) && score < 50) return "destino não verificável";
     return score >= 75 ? "golpe quase certo" : score >= 50 ? "link arriscado" : score >= 25 ? "atenção" : "parece seguro";
   }
   // Nota em português simples para o link que veio reescrito (usada pelo site, pela extensão e pelo detector de links)
@@ -563,7 +563,7 @@
     const embrulhado = !!(un.via && un.url !== raw);
     if (embrulhado && prof < 3) {
       const r = inspectUrl(un.url, fromQr, prof + 1);
-      r.reescrito = { via: un.via, original: raw, cadeia: un.cadeia, opaco: !!(un.opaco || (r.reescrito && r.reescrito.opaco)) };
+      r.reescrito = { via: un.via, original: raw, cadeia: un.cadeia, opaco: !!(un.opaco || (r.reescrito && r.reescrito.opaco)), profundo: !!(un.profundo || (r.reescrito && r.reescrito.profundo)) };
       if (un.profundo && !r.flags.some(f => f.label === LABEL_FUNDO)) { r.flags.push({ label: LABEL_FUNDO, sev: "med", pts: 10, type: "open_redirect" }); r.score += 10; }
       return r;
     }
