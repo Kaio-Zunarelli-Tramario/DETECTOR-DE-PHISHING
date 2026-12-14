@@ -280,12 +280,54 @@ const NOMEADOS = [
     if (!m.reescrito || !m.reescrito.opaco || m.reescrito.via !== "Mimecast") throw new Error("mimecast deveria ser opaco");
     if (mm.signals.some(s => /open redirect|muito longa|Encurtador/.test(s.label))) throw new Error("opaco não deveria virar open redirect: " + mm.signals.map(s => s.label));
     if (mm.percent > 15) throw new Error("mimecast numa newsletter deveria ficar baixo, veio " + mm.percent);
-    const tco = E.inspectUrl("https://t.co/AbCdEf", false);
-    if (tco.flags.some(f => /open redirect|Encurtador/.test(f.label)) || !tco.reescrito || !tco.reescrito.opaco) throw new Error("t.co opaco: " + JSON.stringify(tco.flags));
+    // t.co e lnkd.in qualquer um cria: continuam pesando como encurtador (pelo menos o que o bit.ly pesa)
+    const bit = E.inspectUrl("https://bit.ly/AbCdEf", false);
+    ["https://t.co/AbCdEf", "https://lnkd.in/dAbCdEf"].forEach(l => {
+      const x = E.inspectUrl(l, false);
+      if (!x.flags.some(f => /^Encurtador/.test(f.label))) throw new Error(l + " perdeu o aviso de encurtador");
+      if (x.score < bit.score) throw new Error(`${l} pesa ${x.score}, bit.ly pesa ${bit.score}`);
+      if (!x.reescrito || !x.reescrito.opaco) throw new Error(l + " deveria vir marcado como opaco");
+    });
+    const mimf = E.inspectUrl("https://protect-us.mimecast.com/s/AbC123xYz", false);
+    if (mimf.flags.some(f => /^Encurtador/.test(f.label)) || mimf.score > 5) throw new Error("mimecast deveria ser só nota baixa: " + JSON.stringify(mimf.flags));
     const normal = E.inspectUrl("https://www.notion.so/releases", false);
     if (normal.reescrito) throw new Error("link comum não tem reescrito");
     const aberto = E.inspectUrl("https://promocoes-loja.example/ir?url=https%3A%2F%2Fmicr0soft-login.example%2Foffice365%2Fverify", false);
     if (!aberto.flags.some(f => /open redirect/.test(f.label)) || !aberto.flags.some(f => /^Domínio imitando/.test(f.label))) throw new Error("open redirect desconhecido deve manter o sinal e somar o destino: " + aberto.flags.map(f => f.label));
+  } },
+  { nome: "veredito-opaco-nunca-parece-seguro", fn: (analisar, E) => {
+    const op = { via: "Mimecast", opaco: true };
+    ["low", "med"].forEach(n => { const t = E.veredictoLink(n, op); if (/parece seguro/i.test(t) || !/não verificável/.test(t)) throw new Error(n + ": " + t); });
+    [0, 10, 30, 49].forEach(p => { const t = E.tituloLink(p, op); if (/parece seguro/i.test(t) || !/não verificável/.test(t)) throw new Error(p + ": " + t); });
+    if (E.veredictoLink("low", null) !== "Parece seguro" || E.tituloLink(5, null) !== "parece seguro") throw new Error("link comum perdeu o veredito normal");
+    if (E.veredictoLink("high", op) !== "Perigoso: não abra" || E.tituloLink(80, op) !== "golpe quase certo") throw new Error("risco alto não pode ser suavizado");
+    if (E.veredictoLink("low", { via: "Microsoft Safe Links", opaco: false }) !== "Parece seguro") throw new Error("não opaco segue o normal");
+  } },
+  { nome: "embrulho-profundo-sem-estouro-de-pilha", fn: (analisar, E) => {
+    const evil = "https://evil.example/", prefixo = "https://www.google.com/url?q=";
+    [5000, 8000].forEach(n => {
+      const u = prefixo.repeat(n) + evil;
+      const t0 = Date.now();
+      let x, r;
+      try { x = E.inspectUrl(u, false); r = analisar({ sender: "Banco <aviso@banco-seguro.example>", subject: "Aviso", body: "Veja: " + u }); } catch (err) { throw new Error(n + " níveis lançou: " + err.message); }
+      const ms = Date.now() - t0;
+      if (ms > 200) throw new Error(`${n} níveis levou ${ms} ms`);
+      if (!x.flags.some(f => /embrulhado muitas vezes/.test(f.label) && f.sev === "med")) throw new Error("faltou o aviso de embrulho profundo: " + x.flags.map(f => f.label));
+      if (x.score < 10) throw new Error("deveria ser suspeito, score " + x.score);
+      if (!r.signals.some(s => /embrulhado muitas vezes/.test(s.label))) throw new Error("o sinal não chegou à análise do e-mail");
+    });
+    // 3 camadas reais ainda desembrulham sem o aviso
+    const enc = encodeURIComponent, dest = "https://www.notion.so/releases";
+    const tres = "https://www.google.com/url?q=" + enc("https://l.facebook.com/l.php?u=" + enc("https://www.linkedin.com/redir/redirect?url=" + enc(dest)));
+    const y = E.inspectUrl(tres, false);
+    if (y.host !== "www.notion.so" || y.flags.some(f => /embrulhado/.test(f.label))) throw new Error("3 camadas deveriam ir até o fim sem aviso: " + y.host);
+    // caracteres de controle no destino são removidos
+    const z = E.unwrapUrl("https://www.google.com/url?q=" + enc("https://exemplo.example/a\r\nb\tc\u0000d"));
+    if (/[\u0000-\u001f]/.test(z.url) || z.via === null) throw new Error("controle não removido: " + JSON.stringify(z.url));
+    // sem rótulo repetido no redirecionador desconhecido
+    const o = E.inspectUrl("https://promocoes-loja.example/ir?url=" + enc("https://micr0soft-login.example/conta/login/verify?token=1"), false);
+    const rot = o.flags.map(f => f.label);
+    if (new Set(rot).size !== rot.length) throw new Error("rótulos repetidos: " + rot.join(" | "));
   } },
 ];
 NOMEADOS.forEach(t => {

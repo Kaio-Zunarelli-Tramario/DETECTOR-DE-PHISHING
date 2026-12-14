@@ -405,7 +405,7 @@
     if (!r || r.error) return;
     // Mostra a % de TODO link do e-mail, em cima dele; os arriscados explicam o porquê
     const rc = a.getBoundingClientRect(), alerta = r.score >= 25 && r.items.filter(i => i.state === "bad" || i.state === "warn").sort((x, y) => (y.pts || 0) - (x.pts || 0))[0];
-    const titulo = r.score >= 75 ? "golpe quase certo" : r.score >= 50 ? "link arriscado" : r.score >= 25 ? "atenção" : "parece seguro";
+    const titulo = E.tituloLink(r.score, r.u && r.u.reescrito);
     dica.style.setProperty("--c", COLORS[r.level.id]);
     dica.innerHTML = `<b>ISCA ${r.score}% · ${titulo}</b><div>Leva a <code>${esc(r.destinoFinal || r.u.display || r.u.host || r.u.url.slice(0, 40))}</code>${alerta ? " — " + esc(alerta.title) : ""}</div>`;
     dica.classList.remove("hidden");

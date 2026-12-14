@@ -40,10 +40,10 @@
     const items = [];
     const add = (state, title, desc, pts = 0, extra = "") => items.push({ state, title, desc, pts, extra });
 
-    if (u.reescrito) add(u.reescrito.opaco ? "unk" : "ok", "Link reescrito: " + u.reescrito.via, E.notaReescrito(u.reescrito, u.defanged));
+    if (u.reescrito) add("unk", "Link reescrito: " + u.reescrito.via, E.notaReescrito(u.reescrito, u.defanged));
 
     // 1) Tamanho
-    const len = raw.length;
+    const len = (reescrito ? reescrito.original : raw).length; // o que a pessoa colou
     const conhecido = oficialDeVerdade(u) || (u.rank && !u.lookalike);
     if (len > 54 && conhecido) add("ok", "Tamanho do link", `${len} caracteres: longo, mas normal em site conhecido (links de e-mail de marca levam códigos de rastreio do clique).`);
     else if (len <= 54) add("ok", "Tamanho do link", `${len} caracteres: curto e fácil de conferir.`);
@@ -195,8 +195,7 @@
       <div class="dm-ref">oficial: <span class="mono">${esc(mk.official)}</span></div>${mk.notes.length ? `<ul class="dm-notes">${mk.notes.slice(0, 4).map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}</div>`;
   }
 
-  const VERDICT = { low: "Parece seguro", med: "Duvidoso: confirme antes de abrir", high: "Perigoso: não abra", extreme: "Golpe quase certo" };
-  const ICON = { ok: "✓", bad: "✗", warn: "!", unk: "?" };
+    const ICON = { ok: "✓", bad: "✗", warn: "!", unk: "?" };
 
   function gauge(score, color) {
     const a = Math.PI * (1 - score / 100), x = 120 + 86 * Math.cos(a), y = 120 - 86 * Math.sin(a);
@@ -252,7 +251,7 @@
           <div style="text-align:center">${gauge(res.score, c)}<div class="faint" style="letter-spacing:.14em;font-size:10.5px">RISCO DO LINK</div></div>
           <div style="min-width:0">
             <span class="lv-badge" style="--lv:${c}"><span class="dot"></span>${esc(res.level.label)}</span>
-            <div class="ld-verdict" style="--lv:${c}">${esc(VERDICT[res.level.id])}</div>
+            <div class="ld-verdict" style="--lv:${c}">${esc(E.veredictoLink(res.level.id, res.u && res.u.reescrito))}</div>
             ${anatomia(res.u)}
             <div class="ld-defang"><span class="faint mono">${esc(res.u.defanged)}</span><button type="button" class="chip" id="ld-copiar" title="Copia o link desarmado (hxxp e [.]), que ninguém clica sem querer">Copiar desarmado</button></div>
           </div>

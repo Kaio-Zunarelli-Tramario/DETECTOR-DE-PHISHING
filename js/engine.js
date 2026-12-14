@@ -471,7 +471,7 @@
   // unwrapUrl(raw) -> { url, via, opaco?, cadeia? }. Desembrulha até 3 camadas. Função pura: nunca lança erro.
   // Só vale o nome exato do site (ou subdomínio dele): safelinks.protection.outlook.com.golpe.example NÃO conta.
   const hostEh = (h, d) => h === d || h.endsWith("." + d);
-  const soHttp = s => (typeof s === "string" && /^https?:\/\/[^\s/]+/i.test(s.trim())) ? s.trim() : "";
+  const soHttp = s => { if (typeof s !== "string") return ""; const t = s.replace(/[\u0000-\u001f\u007f]/g, "").trim(); return /^https?:\/\/[^\s/]+/i.test(t) ? t : ""; };
   // Base64 (comum ou da URL) -> texto UTF-8, sem depender de atob/Buffer
   const deB64 = s => {
     try {
@@ -519,7 +519,8 @@
   }
   function unwrapUrl(raw) {
     try {
-      let cur = typeof raw === "string" ? raw.trim() : "";
+      // Só os primeiros 8 KB entram na conta: evita custo enorme com link embrulhado milhares de vezes
+      let cur = typeof raw === "string" ? raw.trim().slice(0, 8192) : "";
       if (!cur) return { url: raw, via: null };
       const cadeia = [];
       for (let i = 0; i < 3; i++) {
@@ -529,10 +530,23 @@
         if (r.opaco) return { url: cur, via: cadeia[0], opaco: true, cadeia };
         cur = r.url;
       }
-      return cadeia.length ? { url: cur, via: cadeia[0], cadeia } : { url: raw, via: null };
+      if (!cadeia.length) return { url: raw, via: null };
+      // Passou das 3 camadas e ainda é um embrulho: esconder o destino assim já é sinal de golpe
+      const fundo = cadeia.length >= 3 && !!desembrulharUma(cur);
+      return fundo ? { url: cur, via: cadeia[0], cadeia, profundo: true } : { url: cur, via: cadeia[0], cadeia };
     } catch { return { url: raw, via: null }; }
   }
 
+  // Veredito de um link conferido: se o destino está reescrito e opaco, nunca diz "parece seguro"
+  const NAO_VERIFICAVEL = "Destino não verificável: o link está reescrito e o ISCA não vê para onde vai";
+  function veredictoLink(nivel, re) {
+    if (re && re.opaco && (nivel === "low" || nivel === "med")) return NAO_VERIFICAVEL;
+    return { low: "Parece seguro", med: "Duvidoso: confirme antes de abrir", high: "Perigoso: não abra", extreme: "Golpe quase certo" }[nivel] || "";
+  }
+  function tituloLink(score, re) {
+    if (re && re.opaco && score < 50) return "destino não verificável";
+    return score >= 75 ? "golpe quase certo" : score >= 50 ? "link arriscado" : score >= 25 ? "atenção" : "parece seguro";
+  }
   // Nota em português simples para o link que veio reescrito (usada pelo site, pela extensão e pelo detector de links)
   function notaReescrito(re, destino) {
     if (!re || !re.via) return "";
@@ -540,17 +554,23 @@
     const filtro = /^(Microsoft Safe Links|Proofpoint|Barracuda|Sophos|Cisco)/.test(re.via);
     return (filtro ? `Link reescrito pelo filtro de segurança da empresa (${re.via}).` : `Link que passa por um redirecionador (${re.via}) antes de chegar ao site.`) + ` O ISCA conferiu o destino real: ${destino}.`;
   }
+  const LABEL_FUNDO = "Link embrulhado muitas vezes — esconde o destino";
   function inspectUrl(raw, fromQr, prof = 0) {
     // https:\\\\site\\pagina: o navegador troca a barra invertida por "/" e abre do mesmo jeito
     if (/^https?:[\\/]*\\/i.test(raw)) raw = raw.replace(/\\/g, "/").replace(/^(https?):\/+/i, "$1://");
     // Link reescrito por filtro de e-mail ou redirecionador: confere o destino real como se fosse o link
     const un = unwrapUrl(raw);
-    if (un.via && un.url !== raw) {
-      const r = inspectUrl(un.url, fromQr, prof);
+    const embrulhado = !!(un.via && un.url !== raw);
+    if (embrulhado && prof < 3) {
+      const r = inspectUrl(un.url, fromQr, prof + 1);
       r.reescrito = { via: un.via, original: raw, cadeia: un.cadeia, opaco: !!(un.opaco || (r.reescrito && r.reescrito.opaco)) };
+      if (un.profundo && !r.flags.some(f => f.label === LABEL_FUNDO)) { r.flags.push({ label: LABEL_FUNDO, sev: "med", pts: 10, type: "open_redirect" }); r.score += 10; }
       return r;
     }
-    const opaco = !!(un.via && un.opaco);
+    const fundo = embrulhado; // limite de camadas atingido e ainda embrulhado
+    // t.co e lnkd.in qualquer um cria: seguem como encurtador. Só o Mimecast (filtro de empresa) vira nota discreta.
+    const opacoQualquer = !!(un.via && un.opaco);
+    const opaco = opacoQualquer && /^Mimecast/.test(un.via);
     const forParse = /^https?:\/\//i.test(raw) ? raw : "http://" + raw.replace(/^\/\//, "");
     let host = "", protocol = "", path = "", search = "";
     try {
@@ -581,22 +601,6 @@
     if (/@/.test(raw.replace(/^https?:\/\//i, "").split("/")[0])) add("Caractere @ antes do domínio (ofuscação do destino)", "critical", 22, "website_spoofing");
     const redir = /[?&](url|u|redirect|redirect_uri|redir|next|target|dest|destination|goto|link|continue|returnurl|r)=(https?%3a|https?:|%2f%2f|\/\/)/i.test(search);
     if (redir && !opaco) add("Redirecionamento escondido na URL (open redirect)", "high", 16, "open_redirect");
-    // Redirecionador de site desconhecido: o destino também é conferido e seus sinais entram junto
-    let destinoOculto = null;
-    if (redir && !opaco && prof < 2) {
-      try {
-        const q = new URL(forParse).searchParams;
-        for (const n of ["url", "u", "redirect", "redirect_uri", "redir", "next", "target", "dest", "destination", "goto", "link", "continue", "returnurl", "r"]) {
-          const v = q.get(n);
-          if (v && /^https?:\/\/[^\s/]+/i.test(v.trim())) {
-            const d = inspectUrl(v.trim(), false, prof + 1);
-            destinoOculto = { url: v.trim(), host: d.host };
-            d.flags.forEach(fl => { if (!flags.some(x => x.label === fl.label) && !/^URL muito longa/.test(fl.label)) flags.push(fl); });
-            break;
-          }
-        }
-      } catch { /* sem parâmetros legíveis */ }
-    }
     // No site oficial da própria empresa, /account ou ?token= é normal (descadastro, minha conta)
     if (!(host && isKnownOfficial(host)) && (/login|signin|sign-in|verify|verifica|secure|seguranca|update|atualiza|account|conta|auth|confirm|valida|acesso|recadastr|desbloq|token|senha|password|wallet|boleto|fatura|pagamento|webscr/i.test(path + search) || /login|secure|verify|verifica|seguranca|conta|account|auth|update|atualiza/i.test(host.replace(reg, "")))) add("Termos de login/validação na URL", "med", 8, "credential_harvest");
     // Em site comum, página .htm/.html é normal; em armazenamento/hospedagem gratuita (storage.googleapis, r2.dev, ipfs…) é truque clássico
@@ -626,9 +630,27 @@
     const fh = host ? freeHosting(host, path) : null;
     if (fh && !tunel && (!isKnownOfficial(host) || /forms|sites\.google|storage\.googleapis|firebasestorage/.test(fh))) add(`Página em hospedagem gratuita (${fh}) — qualquer pessoa cria um site assim`, "high", 12, "website_spoofing");
 
+    // Redirecionador de site desconhecido: o destino também é conferido e seus sinais entram junto
+    let destinoOculto = null;
+    if (redir && !opaco && prof < 2) {
+      try {
+        const q = new URL(forParse).searchParams;
+        for (const n of ["url", "u", "redirect", "redirect_uri", "redir", "next", "target", "dest", "destination", "goto", "link", "continue", "returnurl", "r"]) {
+          const v = q.get(n);
+          if (v && /^https?:\/\/[^\s/]+/i.test(v.trim())) {
+            const d = inspectUrl(v.trim(), false, prof + 1);
+            destinoOculto = { url: v.trim(), host: d.host };
+            d.flags.forEach(fl => { if (!flags.some(x => x.label === fl.label) && !/^URL muito longa/.test(fl.label)) flags.push(fl); });
+            break;
+          }
+        }
+      } catch { /* sem parâmetros legíveis */ }
+    }
+    if (fundo && !flags.some(f => f.label === LABEL_FUNDO)) add(LABEL_FUNDO, "med", 10, "open_redirect");
+
     const score = flags.reduce((s, f) => s + f.pts, 0);
     const rank = host ? topRank(reg) : 0;
-    return { url: raw, host, display: host ? unicodeHost(host) : "", reg, protocol, flags, score, defanged: defang(raw), nomeLink: nl, tunel, tema, contaFalsa: falsa, lookalike: lk, marks: domainMarks(host, lk), fromQr: !!fromQr, official: host ? isKnownOfficial(host) : false, rank, freeHosting: fh, reescrito: opaco ? { via: un.via, original: raw, opaco: true } : null, destinoOculto };
+    return { url: raw, host, display: host ? unicodeHost(host) : "", reg, protocol, flags, score, defanged: defang(raw), nomeLink: nl, tunel, tema, contaFalsa: falsa, lookalike: lk, marks: domainMarks(host, lk), fromQr: !!fromQr, official: host ? isKnownOfficial(host) : false, rank, freeHosting: fh, reescrito: opacoQualquer ? { via: un.via, original: raw, opaco: true } : null, destinoOculto };
   }
 
   // Procura um domínio oficial conhecido inteiro antes do domínio real (nunca o próprio domínio real: google.com.br não conta).
@@ -1732,5 +1754,5 @@
     return `<div class="sub-h" style="margin-top:0">O que você fez com essa mensagem?</div><div class="seg" role="group" aria-label="O que você fez com essa mensagem" style="flex-wrap:wrap;gap:2px">${botoes}</div>${corpo}`;
   }
 
-  K.engine = { NOTA_SIMULACAO, carregarAmeacas, setPerfil, chavePerfil, podeBloquear, analyze, scoreFeat, PESOS, PESOS_PADRAO, buildAI, interacaoHtml, fold, escapeHtml, extractUrls, inspectUrl, unwrapUrl, notaReescrito, parseHeaders, parseAddress, registeredDomain, lookalike, domainMarks, defang, detectPlatform, LEVELS, RULES, AI_INFO, retrain };
+  K.engine = { NOTA_SIMULACAO, carregarAmeacas, setPerfil, chavePerfil, podeBloquear, analyze, scoreFeat, PESOS, PESOS_PADRAO, buildAI, interacaoHtml, fold, escapeHtml, extractUrls, inspectUrl, unwrapUrl, notaReescrito, veredictoLink, tituloLink, parseHeaders, parseAddress, registeredDomain, lookalike, domainMarks, defang, detectPlatform, LEVELS, RULES, AI_INFO, retrain };
 })();
