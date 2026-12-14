@@ -111,4 +111,13 @@ module.exports = [
   // Aviso de voz com .mp3, mas pedindo retorno por telefone ou WhatsApp: continua pesando
   { id: "golpe-voz-mp3-retorne", y: 1, sender: "Central de Recados <voz@caixapostal-aviso.example>", subject: "Nova mensagem de voz", body: "Você tem uma nova mensagem de voz do setor jurídico. O áudio está anexo em recado.mp3. Retorne para (11) 98765-4321 e informe o protocolo 5521.", espera: { min: 40, sinais: ["collab"] } },
   { id: "golpe-voz-mp3-whatsapp", y: 1, sender: "Central de Recados <voz@caixapostal-aviso.example>", subject: "Nova mensagem de voz", body: "Nova mensagem de voz do seu gerente. Áudio anexo recado.mp3. Responda pelo WhatsApp (11) 98765-4321.", espera: { min: 40, sinais: ["collab"] } },
+  // --- Tarefa C, rodada de correção 2 ---
+  // DKIM "pass" assinado por OUTRO domínio não confirma o remetente: softfail continua pesando
+  { id: "golpe-softfail-dkim-desalinhado", y: 1, sender: "Banco Aurora <alerta@bancoaurora.example>", subject: "Comprovante", body: "Olá, Ana. Seu comprovante de transferência de R$ 1.250,00 está disponível. Qualquer dúvida, responda este e-mail.", headers: "Authentication-Results: mx.cliente.example; spf=softfail smtp.mailfrom=bancoaurora.example; dkim=pass header.d=mailer-envios.example; dmarc=none header.from=bancoaurora.example\nFrom: Banco Aurora <alerta@bancoaurora.example>\nTo: ana@cliente.example\nSubject: Comprovante\n", espera: { min: 50, pts: { auth_fail: 22 } } },
+  // Pedido comum de resposta (presença, férias, autorização) não é isca
+  { id: "leg-reuniao-respondendo", y: 0, sender: "Marina Souza <marina@empresa.example>", subject: "Reunião", body: "Confirme sua presença respondendo esta mensagem até quinta.", espera: { max: 11, semSinais: ["reply_bait"] } },
+  { id: "leg-rh-ferias-resposta", y: 0, sender: "RH <rh@empresa.example>", subject: "Férias 2027", body: "Por favor, responda essa mensagem com o período de férias desejado.", espera: { max: 25, semSinais: ["reply_bait"] } },
+  { id: "leg-escola-autorizacao", y: 0, sender: "Escola Aurora <secretaria@escola.example>", subject: "Passeio", body: "Responda esta mensagem com a autorização assinada do responsável.", espera: { max: 25, semSinais: ["reply_bait"] } },
+  // Domínio citado no texto, igual ao de um remetente desconhecido: não vale como "oficial" para amortecer
+  { id: "golpe-dica-portal-proprio", y: 1, sender: "Central de Segurança <boletim@seguranca-clientes.example>", subject: "Dica", body: "Dica de segurança: golpistas pedem sua senha por SMS. Desconfie, a senha só vale no portal seguranca-clientes.example, nunca por SMS.", espera: { min: 45, pts: { credentials: 18 } } },
 ];

@@ -471,7 +471,7 @@ const NOMEADOS = [
      ["Dica de segurança", "Dica de segurança: desconfie de golpes. Você foi sorteado e ganhou um prêmio de R$ 5.000! Seu código de resgate é 4471."]
     ].forEach(([subject, body]) => { const r = analisar(Object.assign({ subject, body }, an)); if (r.trust.includes(FR) || r.percent < 50) throw new Error(`golpe com cara de alerta amortecido (${r.percent}%): ${subject}`); });
     // Rodada de correção 1: golpes que a revisão achou (a linha "a favor" nunca pode aparecer)
-    ["golpe-alerta-premio-resgate", "golpe-alerta-investimento", "golpe-alerta-sextorsao-o-meu", "golpe-alerta-senha-vence"].forEach(id => { const r = analisar(C.find(c => c.id === id)); if (r.trust.includes(FR)) throw new Error("linha de conscientização em golpe: " + id); });
+    ["golpe-alerta-premio-resgate", "golpe-alerta-investimento", "golpe-alerta-sextorsao-o-meu", "golpe-alerta-senha-vence", "golpe-dica-portal-proprio"].forEach(id => { const r = analisar(C.find(c => c.id === id)); if (r.trust.includes(FR)) throw new Error("linha de conscientização em golpe: " + id); });
     const seg = { sender: "Segurança <seguranca@avisos-conta.example>", subject: "Alerta de segurança" };
     ["Dica de segurança: desconfie de golpes. Parabéns, prêmio de R$ 5.000 liberado no seu nome, basta resgatar no app.",
      "Desconfie de e-mails falsos. O endereço verdadeiro do seu banco é bancoaurora-online.example, use sempre ele com sua senha.",
@@ -501,6 +501,8 @@ const NOMEADOS = [
     ["quarentena do antivirus apagou um arquivo", "o email foi para quarentena, é perigoso?", "a empresa rejeitou meu pedido de reembolso, é golpe?"].forEach(q => { if (/pol[ií]tica do DMARC/i.test(tit(q))) throw new Error(`"${q}" caiu na política do DMARC`); });
     ["paguei uma conta e agora?", "paguei a assinatura ontem, e agora o que faço com o email de cobrança"].forEach(q => { if (/Mandei dinheiro ao golpista/.test(tit(q))) throw new Error(`"${q}" caiu no card de golpe pago`); });
     espera("caí no golpe e paguei", /Mandei dinheiro ao golpista/);
+    ["paguei uma fraude", "paguei o falso empréstimo, socorro"].forEach(q => espera(q, /Mandei dinheiro ao golpista/));
+    ["o que é política de privacidade", "policy reject"].forEach(q => { if (/pol[ií]tica do DMARC/i.test(tit(q))) throw new Error(`"${q}" caiu na política do DMARC`); });
   } },
 ];
 NOMEADOS.forEach(t => {

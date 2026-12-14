@@ -187,7 +187,7 @@
     // "Paguei" / "fiz Pix" para golpista: o que fazer agora (boleto tem card próprio)
     // Só quando a pergunta tem cara de golpe ("golpe", "caí", "pix para"…) ou é só "o que faço se paguei?"; "paguei uma conta e agora?" segue o caminho normal
     const soPaguei = /^(?:e )?(?:o que (?:eu )?(?:faco|fazer) (?:se|que|quando|agora que) )?(?:eu )?(?:ja )?paguei(?: e agora)?$/.test(fq);
-    if (/\b(paguei|fiz (o |um )?pix|transferi|depositei)\b/.test(fq) && (soPaguei || /\b(golpista|golpistas|pix para|cai|enganad\w*|fraudador\w*|(?:no|num|do|em um) golpe)\b/.test(fq)) && !/\b(boleto|errado|por engano)\b/.test(fq)) {
+    if (/\b(paguei|fiz (o |um )?pix|transferi|depositei)\b/.test(fq) && (soPaguei || /\b(golpe|golpes|golpista|golpistas|pix para|cai|enganad\w*|fraude|fraudador\w*|falso|falsa|socorro)\b/.test(fq)) && !/\b(boleto|errado|por engano)\b/.test(fq)) {
       const id = /\bpix\b/.test(fq) ? "pix_med" : "paguei_golpe";
       if (KBI.get(id)) return kbAnswer(KBI.get(id));
     }
@@ -210,12 +210,14 @@
     });
     if (/\b(quem (e|es) (voce|vc|tu)|o que voce (faz|sabe)|voce e (uma )?(ia|robo|chatgpt)|seu nome)\b/.test(fq) && KBI.get("isca_lumi")) return kbAnswer(KBI.get("isca_lumi"));
     // Base de conhecimento; pergunta curta de continuação ("e se...", "e como evito?") herda o assunto anterior
-    let hits = buscar(fq);
+    // O cartão da política do DMARC só vale quando a pergunta fala de DMARC ("política de privacidade" é outra coisa)
+    const falaDmarc = /\bdmarc\b/.test(fq) || /\bp\s*=\s*(none|quarantine|reject)\b/.test(fqPol);
+    let hits = buscar(fq).filter(h => h.x.id !== "dmarc_politica" || falaDmarc);
     const forte0 = hits[0] && hits[0].raw >= 2.2 && hits[0].cov >= 0.3;
     // Perguntas sobre o e-mail analisado ficam com as respostas que usam a análise
     if (best && CONTEXTUAIS.has(best.id) && (r || ["greet", "thanks", "how_works", "pdf"].includes(best.id) || !forte0)) { memo.topico = null; return best.answer(r, fq) + brandTip; }
     const continua = memo.topico && fq.split(" ").length <= 7 && /^(e |e$|mas |entao |isso|nesse|neste|nisso|e se|e como|e o que|e quando|e onde|e agora|e depois|e no |e na )/.test(fq + " ");
-    if (continua && (!hits[0] || hits[0].cov < 0.5)) { const h2 = buscar(fq + " " + memo.topico.t + " " + memo.topico.k); if (h2[0] && h2[0].x !== memo.topico) hits = h2; else if (h2[0]) hits = h2; }
+    if (continua && (!hits[0] || hits[0].cov < 0.5)) { const h2 = buscar(fq + " " + memo.topico.t + " " + memo.topico.k).filter(h => h.x.id !== "dmarc_politica" || falaDmarc); if (h2[0] && h2[0].x !== memo.topico) hits = h2; else if (h2[0]) hits = h2; }
     const forte = hits[0] && hits[0].raw >= 2.2 && hits[0].cov >= 0.3;
     if (forte && (!best || hits[0].cov >= 0.45)) return kbAnswer(hits[0].x) + brandTip;
     if (best) { memo.topico = null; return best.answer(r, fq) + brandTip; }

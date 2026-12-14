@@ -911,7 +911,7 @@
     R("loan_fee", "Empréstimo/valor liberado mediante taxa antecipada", /\b(emprestimo (?:pre-?aprovado|aprovado|liberado)|sem consulta (?:ao|a|no) (?:spc|serasa)|taxa (?:de )?(?:liberacao|cadastro|saque|antecipada)|valores (?:a receber|esquecidos)|saque (?:do fgts )?(?:liberado|disponivel))\b/g, 16, "high", ["deceptive", "social_engineering"]),
     R("bank_update", "Falsa “atualização de segurança” / chave / dispositivo do banco", /\b(atualizacao (?:dos recursos )?de seguranca|chave j|reabilit\w+ (?:o |seu )?dispositivo|dispositivo (?:nao autorizado|nao reconhecido|precisa ser)|protocolo de seguranca|procedimento de seguranca|validacao (?:digital|facial|biometrica)|reconhecimento facial|prova de vida|open finance)\b/g, 14, "high", ["credential_harvest", "deceptive"]),
     R("upgrade_bait", "Convite “exclusivo” para segmento/cartão premium", /\b(seu perfil foi (?:selecionado|aprovado|escolhido)|segmento (?:principal|prime|exclusive|private)|cartao (?:black|infinite|platinum) (?:pre-?aprovado|liberado)|aceit(?:e|ar) o convite)\b/g, 12, "high", ["deceptive", "credential_harvest"]),
-    R("reply_bait", "Pede que você responda com telefone ou dados (sem link)", /\b(responda (?:este e-?mail |a esta mensagem )?(?:com|informando)|informe (?:seu |o )?(?:telefone|numero|melhor horario)|melhor horario (?:para|de) (?:contato|retorno)|responda com seu|respondendo (?:a )?(?:esta|este|essa|esse) (?:mensagem|e-?mail)|responda (?:a )?(?:esta|este|essa|esse) (?:mensagem|e-?mail) com)\b/g, 12, "high", ["vishing", "social_engineering"]),
+    R("reply_bait", "Pede que você responda com telefone ou dados (sem link)", /\b(responda (?:este e-?mail |a esta mensagem )?(?:com|informando)|informe (?:seu |o )?(?:telefone|numero|melhor horario)|melhor horario (?:para|de) (?:contato|retorno)|responda com seu|(?:senhas?|codigos?|cpf|cartao|conta|agencia|dados (?:pessoais|bancarios)|telefone|token)\b[^.\n]{0,60}\brespondendo (?:a )?(?:esta|este|essa|esse) (?:mensagem|e-?mail)|responda (?:a )?(?:esta|este|essa|esse) (?:mensagem|e-?mail) com (?:\w+ ){0,3}(?:senhas?|codigos?|cpf|cartao|conta|agencia|dados (?:pessoais|bancarios)|telefone|token))\b/g, 12, "high", ["vishing", "social_engineering"]),
     R("nfe_bait", "“Nota fiscal / documento fiscal” para baixar ou visualizar", /\b(baix(?:e|ar) (?:a )?(?:nota|nf-?e|documento)|visualiz(?:e|ar) (?:o )?pdf|baixar (?:o )?xml|download do xml|nf-?e\.(?:zip|rar|html?)|documento fiscal referente)\b/g, 10, "med", ["attachment"]),
     R("seed", "Pede frase de recuperação/semente de carteira cripto", /\b(frase de (?:recuperacao|seguranca|semente)|seed phrase|recovery phrase|chave privada|private key)\b/g, 26, "critical", ["credential_harvest"]),
     // ZIP/RAR com a senha escrita no próprio e-mail: a senha serve para o antivírus não enxergar o conteúdo
@@ -1320,7 +1320,7 @@
       // Domínios citados na autenticação (smtp.mailfrom=, header.d=, header.from=)
       const domDe = (k) => { const m = authText.match(new RegExp(k + "\\s*=\\s*<?(?:[^\\s;<>@]*@)?([a-z0-9][a-z0-9.-]*\\.[a-z]{2,})")); return m ? registeredDomain(m[1]) : null; };
       headerInfo.authDom = { spf: domDe("smtp\\.mailfrom"), dkim: domDe("header\\.d"), dmarc: domDe("header\\.from") };
-      const passou = v => v && /pass/.test(v);
+      const passou = v => !!v && /^pass$/.test(v);
       const temAuth = !!(headerInfo.auth.spf || headerInfo.auth.dkim || headerInfo.auth.dmarc);
       let passEstranho = false;
       if (temAuth && senderReg) {
@@ -1333,11 +1333,13 @@
           // pass sem domínio citado: não dá para afirmar nada (continua null)
         }
       }
-      const failed = Object.entries(headerInfo.auth).filter(([, v]) => v && /fail|softfail|none|permerror|temperror/.test(v) && !/pass/.test(v));
+      const failed = Object.entries(headerInfo.auth).filter(([, v]) => v && /fail|softfail|none|permerror|temperror/.test(v) && !/^pass$/.test(v));
       // softfail é "provavelmente não autorizado", não reprovação: sozinho é nota leve. Só pesa como falha quando o DMARC também falhou
       const dmarcFalhou = /^(?:fail|permerror)$/.test(headerInfo.auth.dmarc || "");
       // softfail sem DKIM nem DMARC passando (domínio exato falsificado, sem nada que o confirme) também pesa como falha
-      const nadaConfirma = !passou(headerInfo.auth.dkim) && !passou(headerInfo.auth.dmarc);
+      // DKIM só confirma quando assina pelo domínio do remetente (header.d= alinhado); assinatura de outro domínio qualquer um faz
+      const dkimAlinhado = passou(headerInfo.auth.dkim) && !!senderReg && headerInfo.authDom.dkim === senderReg;
+      const nadaConfirma = !dkimAlinhado && !passou(headerInfo.auth.dmarc);
       const hard = failed.filter(([, v]) => /fail|permerror/.test(v) && v !== "none" && (v !== "softfail" || dmarcFalhou || nadaConfirma));
       // DMARC passou com DKIM/SPF alinhado ao remetente: uma falha isolada de SPF (ex.: sistema interno) não derruba a autenticação do "De"
       const dmarcOk = passou(headerInfo.auth.dmarc) && headerInfo.alinhado === true;
@@ -1483,7 +1485,7 @@
     if (has("oauth_consent")) {
       const dest = new Set([].concat(headers["to"] || [], headers["delivered-to"] || [], toLine ? [toLine[1]] : []).join(" ").toLowerCase().match(/@[a-z0-9.-]+\.[a-z]{2,}/g) || []);
       const regsDest = [...dest].map(d => registeredDomain(d.slice(1))).filter(Boolean);
-      const autenticado = (/pass/.test((headerInfo.auth && headerInfo.auth.dmarc) || "") || headerInfo.alinhado === true) && !has("auth_fail") && !has("auth_extra") && !has("self_spoof");
+      const autenticado = (/^pass$/.test((headerInfo.auth && headerInfo.auth.dmarc) || "") || headerInfo.alinhado === true) && !has("auth_fail") && !has("auth_extra") && !has("self_spoof");
       if (senderReg && autenticado && regsDest.includes(senderReg)) signals.splice(0, signals.length, ...signals.filter(x => x.id !== "oauth_consent"));
     }
     // zip_password sozinho (fornecedor mandando zip com senha) quase não pesa; com link, urgência ou outro risco vira sinal de golpe
@@ -1626,7 +1628,8 @@
       const ehDescadastro = u => /descadastr|unsubscribe|opt-?out|preferenc|\/sair\b|cancelar-?inscricao/i.test((u.url || "").replace(/^https?:\/\/[^/?#]*/i, "").split(/[?#]/)[0]);
       const linksOk = urls.every(u => u.official || (mesmaOrg(u.host) && ehDescadastro(u) && !u.flags.some(fl => fl.sev === "critical" || fl.sev === "high")));
       const dominioDeFora = (f.replace(/https?:\/\/\S+/g, " ").match(/\b(?:[a-z0-9-]+\.)+(?:com|net|org|br|io|example|info|xyz|top|site|online|app|me|co|shop|store|live|click|link|ru|cn|tk|biz|cc)\b/g) || [])
-        .some(d => { const r = registeredDomain(d); return !(r && (r === senderReg || isKnownOfficial(d) || K.BRANDS.some(x => isOfficialFor(d, x)))); });
+        // Mesma regra dos links: só oficial, ou do próprio remetente quando ele é um domínio estabelecido (golpista cita o próprio domínio)
+        .some(d => { const r = registeredDomain(d); return !(r && (isKnownOfficial(d) || K.BRANDS.some(x => isOfficialFor(d, x)) || (r === senderReg && !provider.free && !senderLook && topRank(senderReg)))); });
       const anexo = ["attachment", "risky_file", "double_ext", "fake_attachment", "macro", "zip_password", "voice_html", "qr", "qr_found"].some(has) || !!(input.attachments && input.attachments.length);
       const outroRisco = ["sender_lookalike", "display_email", "reply_to", "auth_fail", "auth_extra", "self_spoof", "dmarc_unaligned", "thread_hijack", "callback", "provider_warning", "anchor_mismatch", "perfil_bloqueado", "perfil_link", "bank_change", "bec", "mfa", "code_fwd", "pay_first", "advance_fee", "get_rich", "easy_job", "install", "hosted_login", "reply_bait", "never_but", "loan_fee"].some(has) || signals.some(s => s.id.startsWith("brand_"));
       const critico = signals.some(s => s.sev === "critical");
@@ -1674,7 +1677,7 @@
     if (verificado) trust.push(`Remetente verificado pelo Gmail (selo azul): o dono de ${senderDomain} foi confirmado`);
     if (trustKind === "official" && crit === 0) trust.push(officialBrand ? `Remetente do domínio oficial de ${officialBrand.name} (${senderReg})` : `Remetente de domínio oficial (${senderReg})`);
     else if (trustKind === "reputable" && crit === 0) trust.push(`Domínio do remetente é muito acessado e estabelecido (${senderReg}, top ${topRank(senderReg).toLocaleString("pt-BR")} do ranking Tranco)`);
-    if (trust.length && headersRaw && headerInfo.auth && /pass/.test(headerInfo.auth.dmarc || "")) trust.push("DMARC=pass: o domínio do remetente foi autenticado");
+    if (trust.length && headersRaw && headerInfo.auth && /^pass$/.test(headerInfo.auth.dmarc || "")) trust.push("DMARC=pass: o domínio do remetente foi autenticado");
     else if (headersRaw && headerInfo.listUnsub && headerInfo.alinhado === true && crit === 0) trust.push("Envio em massa com descadastro e autenticação alinhada ao remetente");
     if (urls.length && urls.every(u => u.official)) trust.push("Todos os links levam a domínios oficiais conhecidos");
     if (conscientizacao) trust.push("Parece texto de alerta/educação sobre golpes, sem pedir nada a você");
@@ -1727,7 +1730,7 @@
     if (headersRaw) {
       const sim = Object.keys(headers).find(k => /^x-(?:simulacao[\w-]*|phish[-_]?(?:test|sim)[\w-]*|gophish[\w-]*|knowbe4[\w-]*)$/.test(k));
       // Quem envia escreve o cabeçalho que quiser: só vale com o remetente autenticado (alinhado ou DMARC=pass) e sem falha nem falsificação
-      const autenticado = headerInfo.alinhado === true || /pass/.test(headerInfo.auth.dmarc || "");
+      const autenticado = headerInfo.alinhado === true || /^pass$/.test(headerInfo.auth.dmarc || "");
       const suspeito = res.signals.some(x => ["auth_fail", "auth_extra", "self_spoof", "dmarc_unaligned"].includes(x.id));
       if (sim && autenticado && !suspeito) { const orig = headersRaw.match(new RegExp("^(" + sim.replace(/[^\w-]/g, "") + ")\\s*:", "im")); res.simulation = { cabecalho: orig ? orig[1] : sim }; }
     }
