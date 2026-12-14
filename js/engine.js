@@ -911,7 +911,7 @@
     R("loan_fee", "Empréstimo/valor liberado mediante taxa antecipada", /\b(emprestimo (?:pre-?aprovado|aprovado|liberado)|sem consulta (?:ao|a|no) (?:spc|serasa)|taxa (?:de )?(?:liberacao|cadastro|saque|antecipada)|valores (?:a receber|esquecidos)|saque (?:do fgts )?(?:liberado|disponivel))\b/g, 16, "high", ["deceptive", "social_engineering"]),
     R("bank_update", "Falsa “atualização de segurança” / chave / dispositivo do banco", /\b(atualizacao (?:dos recursos )?de seguranca|chave j|reabilit\w+ (?:o |seu )?dispositivo|dispositivo (?:nao autorizado|nao reconhecido|precisa ser)|protocolo de seguranca|procedimento de seguranca|validacao (?:digital|facial|biometrica)|reconhecimento facial|prova de vida|open finance)\b/g, 14, "high", ["credential_harvest", "deceptive"]),
     R("upgrade_bait", "Convite “exclusivo” para segmento/cartão premium", /\b(seu perfil foi (?:selecionado|aprovado|escolhido)|segmento (?:principal|prime|exclusive|private)|cartao (?:black|infinite|platinum) (?:pre-?aprovado|liberado)|aceit(?:e|ar) o convite)\b/g, 12, "high", ["deceptive", "credential_harvest"]),
-    R("reply_bait", "Pede que você responda com telefone ou dados (sem link)", /\b(responda (?:este e-?mail |a esta mensagem )?(?:com|informando)|informe (?:seu |o )?(?:telefone|numero|melhor horario)|melhor horario (?:para|de) (?:contato|retorno)|responda com seu)\b/g, 12, "high", ["vishing", "social_engineering"]),
+    R("reply_bait", "Pede que você responda com telefone ou dados (sem link)", /\b(responda (?:este e-?mail |a esta mensagem )?(?:com|informando)|informe (?:seu |o )?(?:telefone|numero|melhor horario)|melhor horario (?:para|de) (?:contato|retorno)|responda com seu|respondendo (?:a )?(?:esta|este|essa|esse) (?:mensagem|e-?mail)|responda (?:a )?(?:esta|este|essa|esse) (?:mensagem|e-?mail) com)\b/g, 12, "high", ["vishing", "social_engineering"]),
     R("nfe_bait", "“Nota fiscal / documento fiscal” para baixar ou visualizar", /\b(baix(?:e|ar) (?:a )?(?:nota|nf-?e|documento)|visualiz(?:e|ar) (?:o )?pdf|baixar (?:o )?xml|download do xml|nf-?e\.(?:zip|rar|html?)|documento fiscal referente)\b/g, 10, "med", ["attachment"]),
     R("seed", "Pede frase de recuperação/semente de carteira cripto", /\b(frase de (?:recuperacao|seguranca|semente)|seed phrase|recovery phrase|chave privada|private key)\b/g, 26, "critical", ["credential_harvest"]),
     // ZIP/RAR com a senha escrita no próprio e-mail: a senha serve para o antivírus não enxergar o conteúdo
@@ -919,7 +919,7 @@
     // "Autorize o aplicativo X a acessar sua caixa": consentimento OAuth que dá acesso sem pedir senha
     R("oauth_consent", "Pede para autorizar um aplicativo a acessar sua caixa de e-mail ou conta", /\b(?:autoriz(?:e|ar)|permit(?:a|ir)|conced(?:a|er)|aprov(?:e|ar))\b[^.\n]{0,50}\b(?:aplicativo|app|extensao|complemento|add-?in)\b[^.\n]{0,60}\b(?:acessar|acesso|ler|visualizar)\b[^.\n]{0,40}\b(?:caixa|e-?mails?|conta|contatos|arquivos|drive)\b/g, 26, "critical", ["credential_harvest"]),
     // "Eu sei sua senha ... pague em bitcoin"
-    R("extortion_password", "Chantagem dizendo saber sua senha e exigindo pagamento", /\b(?:eu )?(?:sei|tenho|descobri|obtive|consegui)\b[^.\n]{0,20}\bsua senha\b[\s\S]{0,300}\b(?:bitcoin|btc|pague|pagamento|transfira|carteira)\b/g, 28, "critical", ["social_engineering"]),
+    R("extortion_password", "Chantagem dizendo saber sua senha e exigindo pagamento", /\b(?:eu )?(?:sei|tenho|descobri|obtive|consegui)\b[^.\n]{0,20}\bsua senha\b[\s\S]{0,300}\b(?:bitcoin|btc|pague|pagamento|transfira|carteira)\b|\bsenha\b[^\n]{0,40}\beu (?:sei|tenho)\b[\s\S]{0,300}\b(?:bitcoin|btc|pague|pagamento|transfira|carteira)\b/g, 28, "critical", ["social_engineering"]),
     // "Mensagem de voz" com anexo que é página (.htm/.html/.svg): áudio de verdade nunca vem nesses formatos, a página abre um login falso
     R("voice_html", "Falsa mensagem de voz com anexo que é uma página (.htm/.html/.svg)", /\b(?:mensage[nm] de voz|voicemail|recado de voz|caixa postal de voz)\b[\s\S]{0,200}?\b[\w-]+\.(?:html?|svg)\b/g, 24, "critical", ["attachment"])
   ];
@@ -1044,6 +1044,18 @@
     });
   }
 
+  // Texto de alerta/educação: a frase fala do golpe em terceira pessoa ou dá conselho ("golpistas dizem…", "desconfie", "nunca passe…")
+  const ENQUADRA_FRASE = /\b(?:golpistas?|criminosos?|bandidos?|chantagistas?|fraudadores?|o criminoso|o golpista|golpe d[oa]s?|(?:e-?mails?|mensage[nm]s?) (?:que|dizendo|como|do tipo|em que|fals[oa]s?|de chantagem)|existem? (?:um |uma )?(?:e-?mails?|mensage[nm]s?|golpes?)|exemplos? de|se (?:voce )?receb\w+|desconfie|fique atent[oa]s?|nao (?:clique|pague|responda|passe|informe|envie|compartilhe)|nunca (?:pedimos|solicitamos|passe|informe|envie|compartilhe|pedem|pede)|alerta de (?:golpes?|fraudes?)|como se proteger|dicas?|use uma senha|troque a senha|ative a|blef\w+)\b/;
+  const PRIMEIRA_PESSOA = /\b(?:eu sei|eu tenho|tenho (?:acesso|seus|suas|os seus|as suas|videos?|fotos|gravac\w+)|o meu (?:e|eh) (?:real|diferente|de verdade|verdadeiro|serio)|gravei|invadi|hackeei|instalei)\b/;
+  const INSTRUCAO_PAGAR = /\b(?:carteira (?:abaixo|indicada|a seguir|informada)|na carteira|para a carteira|precisa(?:m)? chegar|deve(?:m)? ser (?:pag|envi|transf|deposit)\w*|em \d+ ?(?:h|horas|dias)|ate amanha)\b/;
+  const frasesDe = t => t.split(/[.!?;\n]+/).map(x => x.trim()).filter(Boolean);
+  // "pague", "transfira"… sem "não/nunca/nem" logo antes
+  function mandaPagar(t) {
+    const re = /\b(?:pague|paguem|transfira|deposite|envie|mande)\b/g; let m;
+    while ((m = re.exec(t))) if (!/\b(?:nao|nunca|nem|jamais)\s+(?:\w+\s+)?$/.test(t.slice(Math.max(0, m.index - 20), m.index))) return true;
+    return false;
+  }
+
   function analyze(input) {
     const sender = (input.sender || "").trim();
     const subject = (input.subject || "").trim();
@@ -1081,15 +1093,14 @@
         })()) continue;
         // Aviso de conscientização citando o golpe ("golpistas que dizem que sabem sua senha...") não é a chantagem
         if (rule.id === "extortion_password") {
-          const ant = Math.max(f.lastIndexOf(".", start - 1), f.lastIndexOf("!", start - 1), f.lastIndexOf("?", start - 1), f.lastIndexOf("\n", start - 1));
-          const ini2 = Math.max(f.lastIndexOf(".", ant - 1), f.lastIndexOf("!", ant - 1), f.lastIndexOf("?", ant - 1), f.lastIndexOf("\n", ant - 1)) + 1;
-          // Palavra solta ("diz", "alerta", "exemplo") não basta: precisa falar do golpe em terceira pessoa, explicando.
-          // E quem manda pagar de verdade ("pague", "transfira", sem "não" antes) não é aviso, mesmo com essas palavras.
-          const enquadra = /\b(?:(?:golpistas?|criminosos?|bandidos?|chantagistas?|fraudadores?)\b[^.\n]{0,30}\b(?:diz|dizem|afirma\w*|alega\w*|escreve\w*|finge\w*|ameaca\w*|costuma\w*|pede\w*|envia\w*|manda\w*)|(?:e-?mails?|mensage[nm]s?) (?:que (?:diz|dizem|afirma\w*)|dizendo|em que)|exemplos? de (?:golpe|e-?mail|mensagem|chantagem|phishing)|golpe comum|existe um e-?mail|existem e-?mails?|o criminoso escreve|se (?:voce )?receb\w+ (?:um|uma|algum|alguma|algo|e-?mail|mensagem)[^.\n]{0,30}\b(?:dizendo|assim|como|do tipo|parecid\w+)|mensage[nm]s? (?:como|do tipo)|e-?mails? (?:como|do tipo))\b/.test(f.slice(ini2, Math.min(f.length, end + 80)))
-            || /^\s*(?:[^\n]*\n\s*)?alerta\s*:/.test(f);
-          const ordemPagar = /\b(?:pague|paguem|transfira|deposite|envie|mande)\b/g; let op, manda = false;
-          while ((op = ordemPagar.exec(f))) if (!/\b(?:nao|nunca|nem|jamais)\s+(?:\w+\s+)?$/.test(f.slice(Math.max(0, op.index - 20), op.index))) { manda = true; break; }
-          if (enquadra && !manda) continue;
+          // Só é aviso quando a MESMA frase, antes do trecho, fala do golpe em terceira pessoa ("existe um e-mail em que…",
+          // "o golpista diz…"). Palavra solta ("alerta:", "diz", "exemplo") não basta.
+          const iniFr = Math.max(f.lastIndexOf(".", start - 1), f.lastIndexOf("!", start - 1), f.lastIndexOf("?", start - 1), f.lastIndexOf(";", start - 1), f.lastIndexOf("\n", start - 1)) + 1;
+          const enquadra = /\b(?:(?:golpistas?|criminosos?|bandidos?|chantagistas?|fraudadores?)\b[^.\n]{0,30}\b(?:diz|dizem|afirma\w*|alega\w*|escreve\w*|finge\w*|ameaca\w*|costuma\w*|pede\w*|envia\w*|manda\w*)|(?:e-?mails?|mensage[nm]s?) (?:que (?:diz|dizem|afirma\w*)|dizendo|em que)|exemplos? de (?:golpe|e-?mail|mensagem|chantagem|phishing)|golpe comum|golpe d[oa]s?|existe um e-?mail|existem e-?mails?|o criminoso escreve|mensage[nm]s? (?:como|do tipo)|e-?mails? (?:como|do tipo))\b/.test(f.slice(iniFr, start));
+          // Quem fala em primeira pessoa ("eu sei", "o meu é real") ou dá instrução de pagamento numa frase que NÃO é relato é o chantagista
+          const soltas = frasesDe(f).filter(fr => !ENQUADRA_FRASE.test(fr));
+          const primeira = soltas.some(fr => PRIMEIRA_PESSOA.test(fr) || INSTRUCAO_PAGAR.test(fr));
+          if (enquadra && !primeira && !mandaPagar(f)) continue;
         }
         // "os dados bancários são os mesmos do cadastro" / "não pedimos seus dados": tranquiliza, não pede
         if (rule.id === "personal_data") {
@@ -1295,13 +1306,17 @@
     if (headersRaw) {
       // Só vale o Authentication-Results de CIMA: foi o servidor que entregou a você que escreveu. Os de baixo
       // podem ter vindo prontos de quem enviou (um "dmarc=pass" forjado). ARC acima dele (ou sem A-R) é lido como antes.
-      const nomesLinhas = headersRaw.replace(/\r\n?/g, "\n").replace(/\n[ \t]+/g, " ").split("\n").map(l => ((l.match(/^([A-Za-z0-9-]{2,40}):/) || [])[1] || "").toLowerCase());
+      const nomesLinhas = blocoCabecalho(input.headers || "").replace(/\n[ \t]+/g, " ").split("\n").map(l => ((l.match(/^([A-Za-z0-9-]{2,40}):/) || [])[1] || "").toLowerCase());
       const posAR = nomesLinhas.indexOf("authentication-results");
       const arTodos = headers["authentication-results"] || [];
       const arcLidos = (headers["arc-authentication-results"] || []).slice(0, posAR < 0 ? undefined : nomesLinhas.slice(0, posAR).filter(k => k === "arc-authentication-results").length);
-      const authText = fold([].concat(arTodos.slice(0, 1), arcLidos, headers["received-spf"] || []).join(" ; "));
+      // Received-SPF: só o de cima, só se estiver acima do A-R de cima (ou sem A-R), e só a primeira palavra (resultado do SPF).
+      // Nunca se lê dkim=/dmarc= dele: quem envia pode escrever um Received-SPF falso com "dmarc=pass" dentro.
+      const posRS = nomesLinhas.indexOf("received-spf");
+      const rsTopo = posRS >= 0 && (posAR < 0 || posRS < posAR) ? ((headers["received-spf"] || [""])[0].trim().split(/[\s;(]/)[0].toLowerCase() || null) : null;
+      const authText = fold([].concat(arTodos.slice(0, 1), arcLidos).join(" ; "));
       const pick = (k) => { const m = authText.match(new RegExp(k + "\\s*=\\s*(\\w+)")); return m ? m[1] : null; };
-      headerInfo.auth = { spf: pick("spf") || ((headers["received-spf"] || [""])[0].split(" ")[0].toLowerCase() || null), dkim: pick("dkim"), dmarc: pick("dmarc") };
+      headerInfo.auth = { spf: pick("spf") || (/^(?:pass|fail|softfail|neutral|none|permerror|temperror)$/.test(rsTopo || "") ? rsTopo : null), dkim: pick("dkim"), dmarc: pick("dmarc") };
       // Domínios citados na autenticação (smtp.mailfrom=, header.d=, header.from=)
       const domDe = (k) => { const m = authText.match(new RegExp(k + "\\s*=\\s*<?(?:[^\\s;<>@]*@)?([a-z0-9][a-z0-9.-]*\\.[a-z]{2,})")); return m ? registeredDomain(m[1]) : null; };
       headerInfo.authDom = { spf: domDe("smtp\\.mailfrom"), dkim: domDe("header\\.d"), dmarc: domDe("header\\.from") };
@@ -1321,7 +1336,9 @@
       const failed = Object.entries(headerInfo.auth).filter(([, v]) => v && /fail|softfail|none|permerror|temperror/.test(v) && !/pass/.test(v));
       // softfail é "provavelmente não autorizado", não reprovação: sozinho é nota leve. Só pesa como falha quando o DMARC também falhou
       const dmarcFalhou = /^(?:fail|permerror)$/.test(headerInfo.auth.dmarc || "");
-      const hard = failed.filter(([, v]) => /fail|permerror/.test(v) && v !== "none" && (v !== "softfail" || dmarcFalhou));
+      // softfail sem DKIM nem DMARC passando (domínio exato falsificado, sem nada que o confirme) também pesa como falha
+      const nadaConfirma = !passou(headerInfo.auth.dkim) && !passou(headerInfo.auth.dmarc);
+      const hard = failed.filter(([, v]) => /fail|permerror/.test(v) && v !== "none" && (v !== "softfail" || dmarcFalhou || nadaConfirma));
       // DMARC passou com DKIM/SPF alinhado ao remetente: uma falha isolada de SPF (ex.: sistema interno) não derruba a autenticação do "De"
       const dmarcOk = passou(headerInfo.auth.dmarc) && headerInfo.alinhado === true;
       if (failed.length) {
@@ -1582,36 +1599,56 @@
     {
       const cb = signals.find(x => x.id === "collab");
       if (cb && !urls.length && cb.matches.every(m => /^(?:mensage[nm]s? de voz|correio de voz)$/.test(fold(m).toLowerCase().trim())) && /\b[\w-]+\.(?:mp3|wav|m4a|ogg|opus|amr|aac)\b/.test(f)
-        && !["voice_html", "risky_file", "double_ext", "fake_attachment", "macro", "credentials", "cta", "urgency", "threat"].some(has))
+        && !["voice_html", "risky_file", "double_ext", "fake_attachment", "macro", "credentials", "cta", "urgency", "threat", "callback", "reply_bait"].some(has)
+        // pedido de retorno por telefone/WhatsApp é o golpe por telefone (callback), não um recado
+        && !phone && !/\b(?:ligue|ligar|retorne|retornar|retorno|telefone|whatsapp|zap|protocolo)\b/.test(f))
         signals.splice(signals.indexOf(cb), 1);
     }
     // Texto de conscientização: explica um golpe e não pede nada a você (sem link de fora, sem anexo, sem verbo de pedido).
     // Aí senha, bitcoin, ameaça e prêmio são o ASSUNTO do texto, não um pedido: pesam bem menos.
     let conscientizacao = false;
     {
-      const ENQUADRA = /\b(?:alerta de (?:golpes?|seguranca|fraudes?)|como se proteger|como (?:evitar|identificar|reconhecer) (?:golpes?|fraudes?|phishing)|(?:nunca|nao) (?:pedimos|solicitamos|enviamos|ligamos)|fique atent[oa]s?|exemplos? de (?:golpes?|e-?mails?|mensage[nm]s?|phishing)|nao clique|desconfie|golpe d[oa]s?|(?:golpistas?|criminosos?|bandidos?|fraudadores?) (?:que|costumam|usam|dizem|diz|fingem|prometem|pedem|escreve\w*|enviam|mandam)|o criminoso|existem? (?:um )?e-?mails?|se (?:voce )?receb\w+ (?:algo|um|uma|mensagem|e-?mail)|dicas? (?:da semana|de seguranca)|e blefe|estao blefando)\b/;
       // Verbo pedindo algo a quem lê, sem "não/nunca" antes ("não clique" é conselho; "clique aqui" é pedido)
-      const PEDIDO = /\b(?:envie|enviar|informe|informar|clique|clicar|acesse|acessar|pague|pagar|transfira|transferir|deposite|responda com|responda (?:este|esta|a esta)|respondendo|confirme|confirmar|atualize|atualizar|digite|preencha|baixe|instale|ligue|mande|forneca|valide|validar|regularize|escaneie|faca (?:o )?login|entre em contato)\b/g;
+      const PEDIDO = /\b(?:envie|enviar|informe|informar|clique|clicar|acesse|acessar|pague|pagar|transfira|transferir|deposite|responda com|responda (?:este|esta|a esta)|respondendo|confirme|confirmar|atualize|atualizar|digite|preencha|baixe|instale|ligue|mande|forneca|valide|validar|regularize|escaneie|faca (?:o )?login|entre em contato|verifique|cadastre-se|chame|fale com)\b/g;
       let pm, pede = false;
       while ((pm = PEDIDO.exec(f))) if (!/\b(?:nao|nunca|nem|jamais)\s+(?:\w+\s+)?$/.test(f.slice(Math.max(0, pm.index - 20), pm.index))) { pede = true; break; }
-      const ehDescadastro = u => /descadastr|unsubscribe|opt-?out|preferenc|\/sair\b|cancelar-?inscricao/i.test((u.url || "").replace(/^https?:\/\/[^/?#]*/i, "").split(/[?#]/)[0]);
-      const linksOk = urls.every(u => u.official || (mesmaOrg(u.host) && ehDescadastro(u) && !u.flags.some(fl => fl.sev === "critical" || fl.sev === "high")));
-      const anexo = ["attachment", "risky_file", "double_ext", "fake_attachment", "macro", "zip_password", "voice_html", "qr", "qr_found"].some(has) || !!(input.attachments && input.attachments.length);
-      const outroRisco = ["sender_lookalike", "display_email", "reply_to", "auth_fail", "auth_extra", "self_spoof", "dmarc_unaligned", "thread_hijack", "callback", "provider_warning", "anchor_mismatch", "perfil_bloqueado", "perfil_link", "bank_change", "bec", "mfa", "code_fwd", "pay_first", "advance_fee", "get_rich", "easy_job", "install", "hosted_login"].some(has) || signals.some(s => s.id.startsWith("brand_"));
-      const masDestaVez = /\b(?:nunca|nao) (?:pedimos|solicitamos|enviamos)\b[^.\n]{0,80}\b(?:mas|porem|entretanto|contudo|todavia)\b/.test(f);
       // Pedido disfarçado na voz passiva ("a senha deve ser enviada", "em resposta", "código de resgate") também é pedido
       const pedePassivo = /\b(?:deve(?:m)?|precisa(?:m)?|tera(?:o)? de|tem de|tem que) ser (?:enviad|informad|feit|pag|transferid|depositad|confirmad|atualizad|validad|digitad|respondid)\w*|\bem resposta\b|\b(?:codigo|chave|link) de resgate\b|\bcarteira (?:abaixo|indicada|a seguir)\b|\b(?:bc1|[13])[a-km-zA-HJ-NP-Z1-9]{25,40}\b/.test(f);
-      // Frase que fala com VOCÊ ("sua conta foi bloqueada", "você ganhou", "eu sei sua senha") sem ser relato de golpe em terceira pessoa
-      const DIRIGIDO = /\b(?:voce (?:foi|esta|ganhou|recebeu|precisa|deve)|(?:sua|seu|suas|seus) (?:conta|cpf|cartao|acesso|cadastro|senha|dados|arquivos|contatos|fotos|videos?)\b[^.\n]{0,25}\b(?:foi|foram|esta|estao|sera|serao|vai|vao|ficou|ficaram)|eu sei|eu tenho|gravei|hackeei|invadi|tenho (?:acesso|seus|suas))\b/;
-      const TERCEIRA = /\b(?:diz|dizem|dizendo|afirma\w*|alega\w*|golpes?|golpistas?|criminosos?|bandidos?|fraudadores?|e-?mails?|mensage[nm]s?|exemplos?|existe|existem|finge\w*|promete\w*)\b/;
-      const falaComVoce = f.split(/[.!?;\n]+/).some(fr => DIRIGIDO.test(fr) && !TERCEIRA.test(fr));
+      // "Nunca pedimos sua senha, mas desta vez…" com pedido no mesmo e-mail: isca, e vira sinal próprio
+      const masDestaVez = /\b(?:nunca|nao) (?:pedimos|solicitamos|enviamos)\b[^.\n]{0,80}\b(?:mas|porem|entretanto|contudo|todavia)\b/.test(f);
+      if (masDestaVez && (pede || pedePassivo) && ["credentials", "personal_data", "mfa", "cred_reuse"].some(has))
+        addSignal({ id: "never_but", label: "Diz que “nunca pede” seus dados, mas pede agora (“desta vez…”)", pts: 16, sev: "high", types: ["credential_harvest", "deceptive"], ms: 2, matches: [(f.match(/\b(?:nunca|nao) (?:pedimos|solicitamos|enviamos)\b[^.\n]{0,80}\b(?:mas|porem|entretanto|contudo|todavia)\b/) || [""])[0].slice(0, 80)] });
+      // Virada de "mas aqui é sério", "o meu é diferente", "nossa plataforma": o alerta era só a isca
+      const virada = /\b(?:(?:mas|porem|so que|entretanto|contudo) (?:aqui|o meu|a minha|o nosso|a nossa|nosso|nossa|este|esta|isto|isso)|o meu (?:e|eh) (?:diferente|real|verdadeiro|de verdade|serio)|nossa (?:plataforma|empresa|equipe|oferta) (?:e|eh)|desta vez|aqui (?:e|eh) serio)\b/.test(f);
+      // Prêmio, prazo ou investimento falando com VOCÊ
+      const recompensaVoce = /\b(?:parabens|seu premio|sua premiacao|basta|vence|vencem|vencid\w*|liberad\w*|invista|invistam|receba|recebam|resgat\w*)\b/.test(f);
+      // Telefone, domínio citado ou link que não é oficial nem do próprio remetente (descadastro)
+      const ehDescadastro = u => /descadastr|unsubscribe|opt-?out|preferenc|\/sair\b|cancelar-?inscricao/i.test((u.url || "").replace(/^https?:\/\/[^/?#]*/i, "").split(/[?#]/)[0]);
+      const linksOk = urls.every(u => u.official || (mesmaOrg(u.host) && ehDescadastro(u) && !u.flags.some(fl => fl.sev === "critical" || fl.sev === "high")));
+      const dominioDeFora = (f.replace(/https?:\/\/\S+/g, " ").match(/\b(?:[a-z0-9-]+\.)+(?:com|net|org|br|io|example|info|xyz|top|site|online|app|me|co|shop|store|live|click|link|ru|cn|tk|biz|cc)\b/g) || [])
+        .some(d => { const r = registeredDomain(d); return !(r && (r === senderReg || isKnownOfficial(d) || K.BRANDS.some(x => isOfficialFor(d, x)))); });
+      const anexo = ["attachment", "risky_file", "double_ext", "fake_attachment", "macro", "zip_password", "voice_html", "qr", "qr_found"].some(has) || !!(input.attachments && input.attachments.length);
+      const outroRisco = ["sender_lookalike", "display_email", "reply_to", "auth_fail", "auth_extra", "self_spoof", "dmarc_unaligned", "thread_hijack", "callback", "provider_warning", "anchor_mismatch", "perfil_bloqueado", "perfil_link", "bank_change", "bec", "mfa", "code_fwd", "pay_first", "advance_fee", "get_rich", "easy_job", "install", "hosted_login", "reply_bait", "never_but", "loan_fee"].some(has) || signals.some(s => s.id.startsWith("brand_"));
       const critico = signals.some(s => s.sev === "critical");
-      if (ENQUADRA.test(f) && !pede && !pedePassivo && !falaComVoce && !critico && linksOk && !anexo && !outroRisco && !masDestaVez) {
-        const AMORTECE = ["credentials", "crypto", "threat", "urgency", "sextortion", "extortion_password", "prize"];
-        if (signals.some(s => AMORTECE.includes(s.id))) {
-          conscientizacao = true;
-          signals.forEach(s => { if (AMORTECE.includes(s.id)) s.pts = Math.round(s.pts * 0.4); });
+      const AMORTECE = ["credentials", "crypto", "threat", "urgency", "sextortion", "extortion_password", "prize"];
+      // Cada trecho que acendeu esses sinais precisa estar numa frase de relato/conselho ("golpistas pedem sua senha", "desconfie…").
+      // Basta um trecho fora disso ("sua senha vence hoje", "parabéns, o seu prêmio") e nada é amortecido.
+      const trechosEnquadrados = () => AMORTECE.every(id => {
+        if (!has(id)) return true;
+        const rule = RULES.find(r => r.id === id); if (!rule) return false;
+        const re = new RegExp(rule.re.source, "g"); let m;
+        while ((m = re.exec(f))) {
+          if (!m[0].length) { re.lastIndex++; continue; }
+          const ini = Math.max(f.lastIndexOf(".", m.index - 1), f.lastIndexOf("!", m.index - 1), f.lastIndexOf("?", m.index - 1), f.lastIndexOf(";", m.index - 1), f.lastIndexOf("\n", m.index - 1)) + 1;
+          const fimRel = f.slice(m.index).search(/[.!?;\n]/), fim = fimRel < 0 ? f.length : m.index + fimRel;
+          if (!ENQUADRA_FRASE.test(f.slice(ini, fim))) return false;
         }
+        return true;
+      });
+      if (signals.some(s => AMORTECE.includes(s.id)) && !pede && !pedePassivo && !masDestaVez && !virada && !recompensaVoce && !phone && !dominioDeFora
+        && !critico && linksOk && !anexo && !outroRisco && trechosEnquadrados()) {
+        conscientizacao = true;
+        signals.forEach(s => { if (AMORTECE.includes(s.id)) s.pts = Math.round(s.pts * 0.4); });
       }
     }
 

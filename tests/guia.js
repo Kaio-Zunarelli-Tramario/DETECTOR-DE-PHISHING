@@ -446,6 +446,11 @@ const NOMEADOS = [
     // ARC acima do A-R continua sendo lido como antes
     const arc = analisar(Object.assign({}, base, { headers: hdr("ARC-Authentication-Results: i=1; mx.cliente.example; spf=pass smtp.mailfrom=lojaexemplo.example; dkim=pass header.d=lojaexemplo.example; dmarc=pass header.from=lojaexemplo.example", "Authentication-Results: mx.cliente.example; arc=pass") }));
     if (arc.headers.auth.dmarc !== "pass") throw new Error("ARC acima do A-R deixou de valer");
+    const rs = analisar(C.find(c => c.id === "golpe-received-spf-forjado"));
+    if (["spf", "dkim", "dmarc"].some(k => /pass/.test(rs.headers.auth[k] || ""))) throw new Error("Received-SPF forjado virou pass: " + JSON.stringify(rs.headers.auth));
+    // Received-SPF só dá o resultado do SPF (primeira palavra), nunca dkim/dmarc
+    const so = analisar(Object.assign({}, base, { headers: hdr("Received-SPF: softfail (x) dkim=pass dmarc=pass") }));
+    if (so.headers.auth.spf !== "softfail" || so.headers.auth.dkim || so.headers.auth.dmarc) throw new Error("Received-SPF lido além do SPF: " + JSON.stringify(so.headers.auth));
   } },
   { nome: "conscientizacao-so-texto-educativo-sem-pedido", fn: (analisar) => {
     const C = require("./casos-guia.js"), FR = "Parece texto de alerta/educação sobre golpes, sem pedir nada a você";
@@ -465,18 +470,26 @@ const NOMEADOS = [
      ["Alerta de golpe", "Alerta de golpe: nunca pedimos senha. Sua conta foi bloqueada por segurança. Para desbloquear, sua senha e o token devem ser enviados em resposta a este e-mail hoje."],
      ["Dica de segurança", "Dica de segurança: desconfie de golpes. Você foi sorteado e ganhou um prêmio de R$ 5.000! Seu código de resgate é 4471."]
     ].forEach(([subject, body]) => { const r = analisar(Object.assign({ subject, body }, an)); if (r.trust.includes(FR) || r.percent < 50) throw new Error(`golpe com cara de alerta amortecido (${r.percent}%): ${subject}`); });
+    // Rodada de correção 1: golpes que a revisão achou (a linha "a favor" nunca pode aparecer)
+    ["golpe-alerta-premio-resgate", "golpe-alerta-investimento", "golpe-alerta-sextorsao-o-meu", "golpe-alerta-senha-vence"].forEach(id => { const r = analisar(C.find(c => c.id === id)); if (r.trust.includes(FR)) throw new Error("linha de conscientização em golpe: " + id); });
+    const seg = { sender: "Segurança <seguranca@avisos-conta.example>", subject: "Alerta de segurança" };
+    ["Dica de segurança: desconfie de golpes. Parabéns, prêmio de R$ 5.000 liberado no seu nome, basta resgatar no app.",
+     "Desconfie de e-mails falsos. O endereço verdadeiro do seu banco é bancoaurora-online.example, use sempre ele com sua senha.",
+     "Dicas de segurança: desconfie de links. Verifique sua senha do banco no aplicativo Aurora Seguro, baixando a versão nova pelo site aurora-seguro-app.example.",
+     "Fique atento a golpes. Golpistas pedem sua senha. Para dúvidas sobre sua senha, ligue (11) 3003-4455."
+    ].forEach(body => { const r = analisar(Object.assign({ body }, seg)); if (r.trust.includes(FR)) throw new Error("amorteceu golpe: " + body.slice(0, 50)); });
   } },
   { nome: "lumi-roteamento", fn: () => {
     ["lumi-kb.js", "chat.js"].forEach(f => { if (!ctx.ISCA.chat || f === "lumi-kb.js") vm.runInContext(fs.readFileSync(path.join(root, "js", f), "utf8"), ctx, { filename: f }); });
     const tit = q => { const a = ctx.ISCA.chat.localAnswer(q, null); return ((a.match(/lumi-tit"><b>([^<]*)/) || [])[1] || a.replace(/<[^>]+>/g, " ")).trim(); };
     const KB = id => ctx.ISCA.LUMI_KB.find(x => x.id === id);
     const espera = (q, re) => { const t = tit(q); if (!re.test(t)) throw new Error(`"${q}" foi para: ${t.slice(0, 80)}`); };
-    espera("o que faço se paguei", /paguei|Pix/i);
+    espera("o que faço se paguei", /Mandei dinheiro ao golpista/);
     if (/sextors/i.test(tit("o que faço se paguei"))) throw new Error("paguei não é sextorsão");
     espera("o que é dmarc", new RegExp(KB("dmarc_alinhamento").t));
     espera("troquei de conta bancária", new RegExp(KB("fornecedor_conta").t.replace(/"/g, "&quot;")));
     espera("recebi pedido de troca de conta bancária", new RegExp(KB("fornecedor_conta").t.replace(/"/g, "&quot;")));
-    ["o que é p=none", "o que é quarantine", "política dmarc reject", "o que significa p=reject no dmarc"].forEach(q => espera(q, /pol[ií]tica do DMARC/i));
+    ["o que é p=none", "o que é p=quarantine", "política dmarc reject", "o que significa reject no dmarc", "o que é quarentena no dmarc"].forEach(q => espera(q, /pol[ií]tica do DMARC/i));
     // continuam como antes
     espera("o que é phishing", /Phishing\s+é um golpe/);
     espera("como denunciar", /Como denunciar phishing/);
@@ -484,6 +497,10 @@ const NOMEADOS = [
     espera("por que golpe dá pressa?", /Gatilhos de engenharia social/);
     espera("paguei o boleto falso", /Boleto falso/);
     espera("fiz um pix para o golpista", /golpe do Pix/);
+    // "quarentena" sem DMARC é outra coisa (antivírus, filtro de e-mail); "paguei" sem cara de golpe não vai para o card de golpe
+    ["quarentena do antivirus apagou um arquivo", "o email foi para quarentena, é perigoso?", "a empresa rejeitou meu pedido de reembolso, é golpe?"].forEach(q => { if (/pol[ií]tica do DMARC/i.test(tit(q))) throw new Error(`"${q}" caiu na política do DMARC`); });
+    ["paguei uma conta e agora?", "paguei a assinatura ontem, e agora o que faço com o email de cobrança"].forEach(q => { if (/Mandei dinheiro ao golpista/.test(tit(q))) throw new Error(`"${q}" caiu no card de golpe pago`); });
+    espera("caí no golpe e paguei", /Mandei dinheiro ao golpista/);
   } },
 ];
 NOMEADOS.forEach(t => {

@@ -181,10 +181,13 @@
     if ((/\bgatilhos?\b/.test(fq) || /\b(por ?que|porque|pq)\b.*\b(pressa|urgencia|segredo|sigilo)\b/.test(fq) || /\b(da|dar|mete|metem|faz|fazem|passa) pressa\b/.test(fq)) && KBI.get("gatilhos")) return kbAnswer(KBI.get("gatilhos"));
     // Política do DMARC (p=none/quarantine/reject) antes do card geral; "o que é dmarc" vai para o card de DMARC e alinhamento
     const fqPol = E.fold(String(q || "")).toLowerCase();
-    if ((/\bp\s*=\s*(none|quarantine|reject)\b/.test(fqPol) || /\b(quarantine|reject|quarentena)\b/.test(fq) || (/\bpolitica\b/.test(fq) && /\bdmarc\b/.test(fq))) && KBI.get("dmarc_politica")) return kbAnswer(KBI.get("dmarc_politica"));
+    // "quarentena" sozinha é outra coisa (antivírus, filtro de e-mail): só com "dmarc" ou na forma p=…
+    if ((/\bp\s*=\s*(none|quarantine|reject)\b/.test(fqPol) || (/\bdmarc\b/.test(fq) && /\b(quarantine|reject|rejeit\w*|quarentena|politica|none)\b/.test(fq))) && KBI.get("dmarc_politica")) return kbAnswer(KBI.get("dmarc_politica"));
     if (/\bdmarc\b/.test(fq) && /^(o que e|o que sao|oq e|que e|explique|explica|significa|define)\b|\bo que (e|significa)\b/.test(fq) && !/\b(spf|dkim)\b/.test(fq) && !/\b(passou|pass|seguro)\b/.test(fq) && KBI.get("dmarc_alinhamento")) return kbAnswer(KBI.get("dmarc_alinhamento"));
     // "Paguei" / "fiz Pix" para golpista: o que fazer agora (boleto tem card próprio)
-    if (/\b(paguei|fiz (o |um )?pix|transferi|depositei)\b/.test(fq) && /\b(golpe|golpista|golpistas|falso|falsa|fraude|enganad\w*|o que (eu )?faco|e agora|socorro)\b/.test(fq) && !/\b(boleto|errado|por engano)\b/.test(fq)) {
+    // Só quando a pergunta tem cara de golpe ("golpe", "caí", "pix para"…) ou é só "o que faço se paguei?"; "paguei uma conta e agora?" segue o caminho normal
+    const soPaguei = /^(?:e )?(?:o que (?:eu )?(?:faco|fazer) (?:se|que|quando|agora que) )?(?:eu )?(?:ja )?paguei(?: e agora)?$/.test(fq);
+    if (/\b(paguei|fiz (o |um )?pix|transferi|depositei)\b/.test(fq) && (soPaguei || /\b(golpista|golpistas|pix para|cai|enganad\w*|fraudador\w*|(?:no|num|do|em um) golpe)\b/.test(fq)) && !/\b(boleto|errado|por engano)\b/.test(fq)) {
       const id = /\bpix\b/.test(fq) ? "pix_med" : "paguei_golpe";
       if (KBI.get(id)) return kbAnswer(KBI.get(id));
     }
