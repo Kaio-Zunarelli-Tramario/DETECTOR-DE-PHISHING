@@ -1,5 +1,21 @@
 # Mudanças do ISCA
 
+## 14/12/2026 — Menos erros, mais confiança (site e extensão)
+
+Vale para o site e para a extensão (mesmo motor), exceto onde dito.
+
+- **Autenticação forjada no cabeçalho:** quem envia pode escrever uma linha `Authentication-Results` dizendo "dmarc=pass" antes de mandar o e-mail. Agora o ISCA só confia na linha de **cima**, que é a que o servidor que entregou para você escreveu. As de baixo não contam. Se uma delas diz "pass" onde a de cima não passou, aparece uma nota leve: "Há resultados de autenticação extras, provavelmente colocados pelo remetente". Com isso, um "pass" forjado não esconde uma falha de verdade e não acende o selo de teste de conscientização. E-mail com uma única linha de autenticação continua igual.
+- **softfail não é reprovação:** `spf=softfail` quer dizer "provavelmente não autorizado", e muito e-mail legítimo chega assim. Sozinho (com DMARC ausente ou passando), agora é uma nota leve. Uma loja com softfail e DKIM passando caiu de 62% para 11%. Se o DMARC também falhou, o peso continua o mesmo de antes.
+- **Chantagem "eu sei sua senha" que usa a palavra "diz":** antes, palavras soltas como "diz", "alerta" ou "exemplo" faziam o ISCA achar que era um texto de aviso, e a chantagem de verdade escapava. Agora só conta como aviso quem fala do golpe em terceira pessoa ("o golpista diz", "e-mails que dizem", "exemplo de golpe", "se você receber algo assim"). Se o texto manda pagar ("pague", "transfira", sem "não" antes), é chantagem.
+- **Texto de alerta sobre golpes:** boletim de segurança que explica um golpe falava de senha e bitcoin e subia para Alto. Agora, quando o texto é claramente educativo e **não pede nada** a você (sem link para site de fora, sem anexo, sem "clique", "envie", "informe", "pague"…, sem pedido escondido como "deve ser enviado" e sem frase dirigida a você como "sua conta foi bloqueada"), senha, bitcoin, ameaça, urgência e prêmio pesam bem menos e o resultado fica no máximo em Médio. Aparece a linha a favor "Parece texto de alerta/educação sobre golpes, sem pedir nada a você". Golpe que começa com "Alerta de segurança" e depois pede clique, ou que diz "nunca pedimos sua senha, mas…", não ganha esse desconto.
+- **Recado de colega:** "Estou em reunião agora, te ligo depois" não é mais tratado como pedido de sigilo quando o e-mail não pede nada (dinheiro, dados, clique, pressa, "preciso que você…"). Caiu de 34% para 12%. "Não comente com ninguém" e "confidencial" continuam contando, e o golpe do chefe ("estou em reunião, preciso que você resolva algo hoje") continua Alto.
+- **Aviso de caixa postal com áudio:** aviso de mensagem de voz com o áudio anexado (.mp3, .wav…) e sem link caiu de 33% para 16%. A falsa mensagem de voz com anexo de página (.htm, .svg) continua Extremo.
+- **Lumi:** "o que faço se paguei" agora leva a um passo a passo novo ("Paguei ou fiz Pix para um golpista: e agora?", que aponta a aba **Você interagiu?**); "o que é dmarc" vai para o cartão de DMARC e alinhamento; "troquei de conta bancária" vai para o cartão de troca de conta (e não para o falso parente). Novo cartão: a política do DMARC (p=none, quarantine e reject) em palavras simples.
+- **Testes:** 13 casos novos no guia (golpes e legítimos), e o teste que guarda a porcentagem dos casos foi atualizado depois de conferir cada mudança: só 4 legítimos mudaram, todos para menos.
+- **Medido no fim (sem ajustar nada por causa deles):**
+  - Casos de teste (155) e difíceis (24), com 50% ou mais: 0 alarmes falsos e 0 golpes perdidos nos dois. Com 25% ou mais: 5 e 4 alarmes falsos, como antes.
+  - Cego 1: 96,7% (com 50%) e 100% (com 25%). Cego 2: 98,7% e 99,3%. Cego 3: links 48 de 50 e e-mails 18 de 20 certos. Tudo igual a antes.
+
 ## 14/12/2026 — Gatilhos de engenharia social (site)
 
 - **Novo cartão no resultado:** "Que gatilhos este e-mail usa?" mostra seis chips (urgência, autoridade, medo, sigilo, rotina de trabalho, curiosidade ou recompensa). Cada chip diz "presente" ou "ausente" em texto, não só pela cor, e funciona nos temas escuro e claro e com leitor de tela.

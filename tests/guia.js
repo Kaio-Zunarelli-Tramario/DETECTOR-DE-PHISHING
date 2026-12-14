@@ -422,6 +422,69 @@ const NOMEADOS = [
     const hc = E.gatilhosHtml(calmo, E.escapeHtml);
     if (/2 ou mais/.test(hc)) throw new Error("linha calma errada");
   } },
+  { nome: "ar-so-o-do-topo-vale", fn: (analisar) => {
+    const C = require("./casos-guia.js");
+    // Um único Authentication-Results com pass: igual a antes (selo de simulação, sem nota extra)
+    const s = analisar(C.find(c => c.id === "simulacao"));
+    if (!s.simulation || s.signals.some(x => x.id === "auth_extra")) throw new Error("caso com um só A-R mudou");
+    const base = { sender: "Loja Exemplo <pedidos@lojaexemplo.example>", subject: "Pedido enviado", body: "Seu pedido saiu para entrega." };
+    const ok = "Authentication-Results: mx.cliente.example; spf=pass smtp.mailfrom=lojaexemplo.example; dkim=pass header.d=lojaexemplo.example; dmarc=pass header.from=lojaexemplo.example";
+    const ruim = "Authentication-Results: mx.cliente.example; spf=fail smtp.mailfrom=lojaexemplo.example; dkim=fail header.d=lojaexemplo.example; dmarc=fail header.from=lojaexemplo.example";
+    const hdr = (...l) => l.join("\n") + "\nFrom: Loja Exemplo <pedidos@lojaexemplo.example>\nTo: ana@cliente.example\n";
+    // Dois iguais (servidor interno repetindo): nada de nota
+    const dois = analisar(Object.assign({}, base, { headers: hdr(ok, ok) }));
+    if (dois.signals.some(x => x.id === "auth_extra")) throw new Error("A-R repetido não contradiz");
+    // Pass no topo e um fail abaixo: vale o do topo, a nota aparece (contradiz)
+    const topoOk = analisar(Object.assign({}, base, { headers: hdr(ok, ruim) }));
+    if (topoOk.signals.some(x => x.id === "auth_fail")) throw new Error("fail de baixo não pode valer");
+    // Fail no topo e pass forjado abaixo: o fail vale e a nota leve aparece
+    const forj = analisar(Object.assign({}, base, { headers: hdr(ruim, ok) }));
+    const ex = forj.signals.find(x => x.id === "auth_extra"), af = forj.signals.find(x => x.id === "auth_fail");
+    if (!ex || ex.pts !== 8 || ex.sev !== "med" || !/Há resultados de autenticação extras, provavelmente colocados pelo remetente/.test(ex.label)) throw new Error("nota auth_extra errada: " + JSON.stringify(ex));
+    if (!af || af.pts < 22) throw new Error("fail do topo perdeu peso");
+    if (forj.headers.auth.dmarc !== "fail") throw new Error("auth.dmarc deveria ser o do topo");
+    // ARC acima do A-R continua sendo lido como antes
+    const arc = analisar(Object.assign({}, base, { headers: hdr("ARC-Authentication-Results: i=1; mx.cliente.example; spf=pass smtp.mailfrom=lojaexemplo.example; dkim=pass header.d=lojaexemplo.example; dmarc=pass header.from=lojaexemplo.example", "Authentication-Results: mx.cliente.example; arc=pass") }));
+    if (arc.headers.auth.dmarc !== "pass") throw new Error("ARC acima do A-R deixou de valer");
+  } },
+  { nome: "conscientizacao-so-texto-educativo-sem-pedido", fn: (analisar) => {
+    const C = require("./casos-guia.js"), FR = "Parece texto de alerta/educação sobre golpes, sem pedir nada a você";
+    ["leg-extorsao-aviso", "leg-newsletter-senha", "leg-boletim-seguranca-descadastro"].forEach(id => { const r = analisar(C.find(c => c.id === id)); if (!r.trust.includes(FR)) throw new Error("faltou linha de conscientização em " + id); });
+    ["golpe-alerta-seguranca-link", "golpe-nunca-pedimos-mas", "golpe-extorsao", "golpe-dados-mas-desta-vez"].forEach(id => { const r = analisar(C.find(c => c.id === id)); if (r.trust.includes(FR)) throw new Error("golpe amortecido: " + id); });
+    // Mesmo texto educativo, com anexo ou link de fora: sem amortecer
+    const edu = "Alerta de golpe: criminosos dizem que sabem sua senha e pedem bitcoin. Desconfie e não pague.";
+    const s = { sender: "Boletim <boletim@seguranca-digital.example>", subject: "Fique atento" };
+    if (!analisar(Object.assign({ body: edu }, s)).trust.includes(FR)) throw new Error("texto educativo puro deveria amortecer");
+    if (analisar(Object.assign({ body: edu + " Veja o arquivo em anexo dicas.zip." }, s)).trust.includes(FR)) throw new Error("com anexo não pode amortecer");
+    if (analisar(Object.assign({ body: edu + " Saiba mais: https://dicas-golpe.example/ler" }, s)).trust.includes(FR)) throw new Error("com link de fora não pode amortecer");
+    if (analisar(Object.assign({ body: edu + " Envie sua senha atual para conferirmos." }, s)).trust.includes(FR)) throw new Error("com pedido não pode amortecer");
+    // Golpe com palavra de alerta, mas pedido na voz passiva, falando com você ou com sinal crítico: nada de amortecer
+    const an = { sender: "Anon <x9@mailbox-anon.example>" };
+    [["Fique atento", "Fique atento: gravei você pela sua webcam e tenho vídeos íntimos. O pagamento de 500 dólares em bitcoin deve ser feito para a carteira abaixo em 48 horas."],
+     ["Desconfie", "Desconfie de quem diz ser amigo. Eu sei sua senha: lua2024. O valor em bitcoin vai para a carteira abaixo em 48 horas, senão seus contatos recebem tudo."],
+     ["Alerta de golpe", "Alerta de golpe: nunca pedimos senha. Sua conta foi bloqueada por segurança. Para desbloquear, sua senha e o token devem ser enviados em resposta a este e-mail hoje."],
+     ["Dica de segurança", "Dica de segurança: desconfie de golpes. Você foi sorteado e ganhou um prêmio de R$ 5.000! Seu código de resgate é 4471."]
+    ].forEach(([subject, body]) => { const r = analisar(Object.assign({ subject, body }, an)); if (r.trust.includes(FR) || r.percent < 50) throw new Error(`golpe com cara de alerta amortecido (${r.percent}%): ${subject}`); });
+  } },
+  { nome: "lumi-roteamento", fn: () => {
+    ["lumi-kb.js", "chat.js"].forEach(f => { if (!ctx.ISCA.chat || f === "lumi-kb.js") vm.runInContext(fs.readFileSync(path.join(root, "js", f), "utf8"), ctx, { filename: f }); });
+    const tit = q => { const a = ctx.ISCA.chat.localAnswer(q, null); return ((a.match(/lumi-tit"><b>([^<]*)/) || [])[1] || a.replace(/<[^>]+>/g, " ")).trim(); };
+    const KB = id => ctx.ISCA.LUMI_KB.find(x => x.id === id);
+    const espera = (q, re) => { const t = tit(q); if (!re.test(t)) throw new Error(`"${q}" foi para: ${t.slice(0, 80)}`); };
+    espera("o que faço se paguei", /paguei|Pix/i);
+    if (/sextors/i.test(tit("o que faço se paguei"))) throw new Error("paguei não é sextorsão");
+    espera("o que é dmarc", new RegExp(KB("dmarc_alinhamento").t));
+    espera("troquei de conta bancária", new RegExp(KB("fornecedor_conta").t.replace(/"/g, "&quot;")));
+    espera("recebi pedido de troca de conta bancária", new RegExp(KB("fornecedor_conta").t.replace(/"/g, "&quot;")));
+    ["o que é p=none", "o que é quarantine", "política dmarc reject", "o que significa p=reject no dmarc"].forEach(q => espera(q, /pol[ií]tica do DMARC/i));
+    // continuam como antes
+    espera("o que é phishing", /Phishing\s+é um golpe/);
+    espera("como denunciar", /Como denunciar phishing/);
+    espera("posso clicar nesse link?", /Como conferir um link antes de clicar/);
+    espera("por que golpe dá pressa?", /Gatilhos de engenharia social/);
+    espera("paguei o boleto falso", /Boleto falso/);
+    espera("fiz um pix para o golpista", /golpe do Pix/);
+  } },
 ];
 NOMEADOS.forEach(t => {
   try { t.fn(analisar, E); console.log("✓ " + t.nome); }

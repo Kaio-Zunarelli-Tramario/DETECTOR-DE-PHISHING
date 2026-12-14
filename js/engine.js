@@ -956,6 +956,8 @@
     if (H < 12 && crit === 0) raw = Math.min(raw, P.tetoFraco);
     // Aviso de segurança que manda não usar links, sem botão, sem telefone e sem imitar marca: no máximo Médio
     if (F.conselho && crit === 0) raw = Math.min(raw, P.tetoFraco);
+    // Texto de alerta/educação sobre golpes que não pede nada: no máximo Médio, mesmo que a IA ache parecido com o golpe que ele descreve
+    if (F.conscientizacao && crit === 0) raw = Math.min(raw, P.tetoFraco);
     // ...e a IA também acha o texto normal: fica em Baixo (golpe que linka para o próprio domínio costuma ter IA alta)
     if (F.soCtaDaCasa && crit === 0 && (!F.useML || F.ml < 0.35)) raw = Math.min(raw, P.tetoZero);
     // Nenhuma regra disparou, o remetente usa domínio próprio e todos os links ficam na organização dele: não há por onde enganar.
@@ -1081,7 +1083,13 @@
         if (rule.id === "extortion_password") {
           const ant = Math.max(f.lastIndexOf(".", start - 1), f.lastIndexOf("!", start - 1), f.lastIndexOf("?", start - 1), f.lastIndexOf("\n", start - 1));
           const ini2 = Math.max(f.lastIndexOf(".", ant - 1), f.lastIndexOf("!", ant - 1), f.lastIndexOf("?", ant - 1), f.lastIndexOf("\n", ant - 1)) + 1;
-          if (/\b(?:golpistas?|criminosos?|dizem|diz|alert\w+|exemplos?|golpe comum|existe um e-?mail|existem e-?mails?|o criminoso escreve|se (?:voce )?receb\w+ (?:um|uma|algum|alguma|algo|e-?mail|mensagem)[^.\n]{0,30}\b(?:dizendo|assim|como|do tipo|parecid\w+)|mensagens? (?:como|do tipo)|e-?mails? (?:como|do tipo))\b/.test(f.slice(ini2, Math.min(f.length, end + 80)))) continue;
+          // Palavra solta ("diz", "alerta", "exemplo") não basta: precisa falar do golpe em terceira pessoa, explicando.
+          // E quem manda pagar de verdade ("pague", "transfira", sem "não" antes) não é aviso, mesmo com essas palavras.
+          const enquadra = /\b(?:(?:golpistas?|criminosos?|bandidos?|chantagistas?|fraudadores?)\b[^.\n]{0,30}\b(?:diz|dizem|afirma\w*|alega\w*|escreve\w*|finge\w*|ameaca\w*|costuma\w*|pede\w*|envia\w*|manda\w*)|(?:e-?mails?|mensage[nm]s?) (?:que (?:diz|dizem|afirma\w*)|dizendo|em que)|exemplos? de (?:golpe|e-?mail|mensagem|chantagem|phishing)|golpe comum|existe um e-?mail|existem e-?mails?|o criminoso escreve|se (?:voce )?receb\w+ (?:um|uma|algum|alguma|algo|e-?mail|mensagem)[^.\n]{0,30}\b(?:dizendo|assim|como|do tipo|parecid\w+)|mensage[nm]s? (?:como|do tipo)|e-?mails? (?:como|do tipo))\b/.test(f.slice(ini2, Math.min(f.length, end + 80)))
+            || /^\s*(?:[^\n]*\n\s*)?alerta\s*:/.test(f);
+          const ordemPagar = /\b(?:pague|paguem|transfira|deposite|envie|mande)\b/g; let op, manda = false;
+          while ((op = ordemPagar.exec(f))) if (!/\b(?:nao|nunca|nem|jamais)\s+(?:\w+\s+)?$/.test(f.slice(Math.max(0, op.index - 20), op.index))) { manda = true; break; }
+          if (enquadra && !manda) continue;
         }
         // "os dados bancários são os mesmos do cadastro" / "não pedimos seus dados": tranquiliza, não pede
         if (rule.id === "personal_data") {
@@ -1285,7 +1293,13 @@
     const headerInfo = { present: !!headersRaw, from: senderEmail, returnPath: "", replyTo: "", messageId: "", recipients: 0, received: [], entregou: null, auth: {}, authDom: { spf: null, dkim: null, dmarc: null }, alinhado: null, listUnsub: false, notaAlinhamento: null };
     let pendNA = null;
     if (headersRaw) {
-      const authText = fold([].concat(headers["authentication-results"] || [], headers["arc-authentication-results"] || [], headers["received-spf"] || []).join(" ; "));
+      // Só vale o Authentication-Results de CIMA: foi o servidor que entregou a você que escreveu. Os de baixo
+      // podem ter vindo prontos de quem enviou (um "dmarc=pass" forjado). ARC acima dele (ou sem A-R) é lido como antes.
+      const nomesLinhas = headersRaw.replace(/\r\n?/g, "\n").replace(/\n[ \t]+/g, " ").split("\n").map(l => ((l.match(/^([A-Za-z0-9-]{2,40}):/) || [])[1] || "").toLowerCase());
+      const posAR = nomesLinhas.indexOf("authentication-results");
+      const arTodos = headers["authentication-results"] || [];
+      const arcLidos = (headers["arc-authentication-results"] || []).slice(0, posAR < 0 ? undefined : nomesLinhas.slice(0, posAR).filter(k => k === "arc-authentication-results").length);
+      const authText = fold([].concat(arTodos.slice(0, 1), arcLidos, headers["received-spf"] || []).join(" ; "));
       const pick = (k) => { const m = authText.match(new RegExp(k + "\\s*=\\s*(\\w+)")); return m ? m[1] : null; };
       headerInfo.auth = { spf: pick("spf") || ((headers["received-spf"] || [""])[0].split(" ")[0].toLowerCase() || null), dkim: pick("dkim"), dmarc: pick("dmarc") };
       // Domínios citados na autenticação (smtp.mailfrom=, header.d=, header.from=)
@@ -1305,11 +1319,19 @@
         }
       }
       const failed = Object.entries(headerInfo.auth).filter(([, v]) => v && /fail|softfail|none|permerror|temperror/.test(v) && !/pass/.test(v));
-      const hard = failed.filter(([, v]) => /fail|permerror/.test(v) && v !== "none");
+      // softfail é "provavelmente não autorizado", não reprovação: sozinho é nota leve. Só pesa como falha quando o DMARC também falhou
+      const dmarcFalhou = /^(?:fail|permerror)$/.test(headerInfo.auth.dmarc || "");
+      const hard = failed.filter(([, v]) => /fail|permerror/.test(v) && v !== "none" && (v !== "softfail" || dmarcFalhou));
       // DMARC passou com DKIM/SPF alinhado ao remetente: uma falha isolada de SPF (ex.: sistema interno) não derruba a autenticação do "De"
       const dmarcOk = passou(headerInfo.auth.dmarc) && headerInfo.alinhado === true;
       if (failed.length) {
-        addSignal({ id: "auth_fail", label: "Autenticação do remetente falhou (" + failed.map(([k, v]) => k.toUpperCase() + "=" + v).join(", ") + ")" + (dmarcOk ? ", mas o DMARC passou alinhado ao remetente" : ""), pts: dmarcOk ? 8 : hard.length ? 22 + 6 * (hard.length - 1) : 8, sev: dmarcOk ? "med" : hard.length ? "critical" : "med", types: ["domain_spoofing"], ms: 3, matches: failed.map(([k, v]) => k + "=" + v) });
+        addSignal({ id: "auth_fail", label: "Autenticação do remetente falhou (" + failed.map(([k, v]) => k.toUpperCase() + "=" + v).join(", ") + ")" + (dmarcOk ? ", mas o DMARC passou alinhado ao remetente" : !hard.length && failed.some(([, v]) => v === "softfail") ? " — softfail é um aviso leve, não uma reprovação" : ""), pts: dmarcOk ? 8 : hard.length ? 22 + 6 * (hard.length - 1) : 8, sev: dmarcOk ? "med" : hard.length ? "critical" : "med", types: ["domain_spoofing"], ms: 3, matches: failed.map(([k, v]) => k + "=" + v) });
+      }
+      // Outros Authentication-Results (abaixo do de cima) dizendo "pass" onde o de cima não passou: não contam, mas ficam registrados
+      const extras = arTodos.slice(1).map(fold);
+      const melhorAbaixo = ["spf", "dkim", "dmarc"].filter(k => !passou(headerInfo.auth[k]) && extras.some(t => { const m = t.match(new RegExp("\\b" + k + "\\s*=\\s*(\\w+)")); return m && passou(m[1]); }));
+      if (melhorAbaixo.length) {
+        addSignal({ id: "auth_extra", label: "Há resultados de autenticação extras, provavelmente colocados pelo remetente (só vale o do servidor que entregou)", pts: 8, sev: "med", types: ["domain_spoofing"], ms: 3, matches: melhorAbaixo.map(k => k + "=pass (linha de baixo)") });
       }
       // Passou em SPF/DKIM, mas em nome de OUTRO domínio e sem DMARC que ligue ao remetente: o "De" não foi autenticado
       // Com DMARC falho, auth_fail já conta essa falha: não soma de novo como "não alinhado"
@@ -1444,7 +1466,7 @@
     if (has("oauth_consent")) {
       const dest = new Set([].concat(headers["to"] || [], headers["delivered-to"] || [], toLine ? [toLine[1]] : []).join(" ").toLowerCase().match(/@[a-z0-9.-]+\.[a-z]{2,}/g) || []);
       const regsDest = [...dest].map(d => registeredDomain(d.slice(1))).filter(Boolean);
-      const autenticado = (/pass/.test((headerInfo.auth && headerInfo.auth.dmarc) || "") || headerInfo.alinhado === true) && !has("auth_fail") && !has("self_spoof");
+      const autenticado = (/pass/.test((headerInfo.auth && headerInfo.auth.dmarc) || "") || headerInfo.alinhado === true) && !has("auth_fail") && !has("auth_extra") && !has("self_spoof");
       if (senderReg && autenticado && regsDest.includes(senderReg)) signals.splice(0, signals.length, ...signals.filter(x => x.id !== "oauth_consent"));
     }
     // zip_password sozinho (fornecedor mandando zip com senha) quase não pesa; com link, urgência ou outro risco vira sinal de golpe
@@ -1545,6 +1567,54 @@
       signals.forEach(s => { if (["credentials", "personal_data", "cred_reuse", "account_alert", "mfa", "financial"].includes(s.id)) s.pts = Math.round(s.pts * 0.35); });
     }
 
+    // "Estou em reunião, te ligo depois": indisponibilidade sem nenhum pedido (dinheiro, dados, clique, pressa) é conversa de colega.
+    // Pedido de segredo de verdade ("não comente", "confidencial") continua contando.
+    {
+      const sg = signals.find(x => x.id === "secrecy");
+      const soIndisponivel = sg && sg.matches.every(m => /^(?:estou em (?:uma )?reuniao|nao posso (?:falar|atender) agora|i am in a meeting)$/.test(fold(m).toLowerCase().trim()));
+      // "Preciso que você...", "me responde", "está disponível?": é o começo de um pedido (golpe do chefe), não recado
+      const pedeAlgo = /\b(?:preciso (?:que (?:voce|vc)|de (?:um|uma|sua|tua)|muito)|me (?:responde|responda|retorne|retorna|ajuda|ajude|faz|faca)|(?:voce|vc) (?:esta|ta|estaria) (?:disponivel|livre|na (?:sua )?mesa|ai|por ai|no escritorio)|consegue (?:me )?(?:ajudar|fazer|resolver)|(?:um|uma) (?:favor|tarefa|ajuda)|hoje|agora mesmo|assim que (?:ver|puder|ler))\b/.test(f);
+      if (soIndisponivel && !pedeAlgo && !urls.length && !signals.some(s => PEDE_DINHEIRO_OU_DADOS.includes(s.id) || ["cta", "urgency", "threat", "install", "gift_card", "advance_fee", "sender_lookalike", "display_email", "reply_to", "auth_fail", "self_spoof", "thread_hijack", "authority_name"].includes(s.id) || s.sev === "critical"))
+        signals.splice(signals.indexOf(sg), 1);
+    }
+    // Aviso de caixa postal com o áudio anexado (.mp3, .wav…) e sem link: áudio não abre página nem pede senha.
+    // O golpe de "mensagem de voz" usa anexo .htm/.svg (voice_html) ou link, e esses continuam pesando.
+    {
+      const cb = signals.find(x => x.id === "collab");
+      if (cb && !urls.length && cb.matches.every(m => /^(?:mensage[nm]s? de voz|correio de voz)$/.test(fold(m).toLowerCase().trim())) && /\b[\w-]+\.(?:mp3|wav|m4a|ogg|opus|amr|aac)\b/.test(f)
+        && !["voice_html", "risky_file", "double_ext", "fake_attachment", "macro", "credentials", "cta", "urgency", "threat"].some(has))
+        signals.splice(signals.indexOf(cb), 1);
+    }
+    // Texto de conscientização: explica um golpe e não pede nada a você (sem link de fora, sem anexo, sem verbo de pedido).
+    // Aí senha, bitcoin, ameaça e prêmio são o ASSUNTO do texto, não um pedido: pesam bem menos.
+    let conscientizacao = false;
+    {
+      const ENQUADRA = /\b(?:alerta de (?:golpes?|seguranca|fraudes?)|como se proteger|como (?:evitar|identificar|reconhecer) (?:golpes?|fraudes?|phishing)|(?:nunca|nao) (?:pedimos|solicitamos|enviamos|ligamos)|fique atent[oa]s?|exemplos? de (?:golpes?|e-?mails?|mensage[nm]s?|phishing)|nao clique|desconfie|golpe d[oa]s?|(?:golpistas?|criminosos?|bandidos?|fraudadores?) (?:que|costumam|usam|dizem|diz|fingem|prometem|pedem|escreve\w*|enviam|mandam)|o criminoso|existem? (?:um )?e-?mails?|se (?:voce )?receb\w+ (?:algo|um|uma|mensagem|e-?mail)|dicas? (?:da semana|de seguranca)|e blefe|estao blefando)\b/;
+      // Verbo pedindo algo a quem lê, sem "não/nunca" antes ("não clique" é conselho; "clique aqui" é pedido)
+      const PEDIDO = /\b(?:envie|enviar|informe|informar|clique|clicar|acesse|acessar|pague|pagar|transfira|transferir|deposite|responda com|responda (?:este|esta|a esta)|respondendo|confirme|confirmar|atualize|atualizar|digite|preencha|baixe|instale|ligue|mande|forneca|valide|validar|regularize|escaneie|faca (?:o )?login|entre em contato)\b/g;
+      let pm, pede = false;
+      while ((pm = PEDIDO.exec(f))) if (!/\b(?:nao|nunca|nem|jamais)\s+(?:\w+\s+)?$/.test(f.slice(Math.max(0, pm.index - 20), pm.index))) { pede = true; break; }
+      const ehDescadastro = u => /descadastr|unsubscribe|opt-?out|preferenc|\/sair\b|cancelar-?inscricao/i.test((u.url || "").replace(/^https?:\/\/[^/?#]*/i, "").split(/[?#]/)[0]);
+      const linksOk = urls.every(u => u.official || (mesmaOrg(u.host) && ehDescadastro(u) && !u.flags.some(fl => fl.sev === "critical" || fl.sev === "high")));
+      const anexo = ["attachment", "risky_file", "double_ext", "fake_attachment", "macro", "zip_password", "voice_html", "qr", "qr_found"].some(has) || !!(input.attachments && input.attachments.length);
+      const outroRisco = ["sender_lookalike", "display_email", "reply_to", "auth_fail", "auth_extra", "self_spoof", "dmarc_unaligned", "thread_hijack", "callback", "provider_warning", "anchor_mismatch", "perfil_bloqueado", "perfil_link", "bank_change", "bec", "mfa", "code_fwd", "pay_first", "advance_fee", "get_rich", "easy_job", "install", "hosted_login"].some(has) || signals.some(s => s.id.startsWith("brand_"));
+      const masDestaVez = /\b(?:nunca|nao) (?:pedimos|solicitamos|enviamos)\b[^.\n]{0,80}\b(?:mas|porem|entretanto|contudo|todavia)\b/.test(f);
+      // Pedido disfarçado na voz passiva ("a senha deve ser enviada", "em resposta", "código de resgate") também é pedido
+      const pedePassivo = /\b(?:deve(?:m)?|precisa(?:m)?|tera(?:o)? de|tem de|tem que) ser (?:enviad|informad|feit|pag|transferid|depositad|confirmad|atualizad|validad|digitad|respondid)\w*|\bem resposta\b|\b(?:codigo|chave|link) de resgate\b|\bcarteira (?:abaixo|indicada|a seguir)\b|\b(?:bc1|[13])[a-km-zA-HJ-NP-Z1-9]{25,40}\b/.test(f);
+      // Frase que fala com VOCÊ ("sua conta foi bloqueada", "você ganhou", "eu sei sua senha") sem ser relato de golpe em terceira pessoa
+      const DIRIGIDO = /\b(?:voce (?:foi|esta|ganhou|recebeu|precisa|deve)|(?:sua|seu|suas|seus) (?:conta|cpf|cartao|acesso|cadastro|senha|dados|arquivos|contatos|fotos|videos?)\b[^.\n]{0,25}\b(?:foi|foram|esta|estao|sera|serao|vai|vao|ficou|ficaram)|eu sei|eu tenho|gravei|hackeei|invadi|tenho (?:acesso|seus|suas))\b/;
+      const TERCEIRA = /\b(?:diz|dizem|dizendo|afirma\w*|alega\w*|golpes?|golpistas?|criminosos?|bandidos?|fraudadores?|e-?mails?|mensage[nm]s?|exemplos?|existe|existem|finge\w*|promete\w*)\b/;
+      const falaComVoce = f.split(/[.!?;\n]+/).some(fr => DIRIGIDO.test(fr) && !TERCEIRA.test(fr));
+      const critico = signals.some(s => s.sev === "critical");
+      if (ENQUADRA.test(f) && !pede && !pedePassivo && !falaComVoce && !critico && linksOk && !anexo && !outroRisco && !masDestaVez) {
+        const AMORTECE = ["credentials", "crypto", "threat", "urgency", "sextortion", "extortion_password", "prize"];
+        if (signals.some(s => AMORTECE.includes(s.id))) {
+          conscientizacao = true;
+          signals.forEach(s => { if (AMORTECE.includes(s.id)) s.pts = Math.round(s.pts * 0.4); });
+        }
+      }
+    }
+
     // ---------- Pontuação ----------
     // Os sinais não dependem dos pesos; o cálculo da % fica em scoreFeat() com os pesos de PESOS.
     const H = signals.reduce((s, x) => s + x.pts, 0);
@@ -1558,7 +1628,7 @@
     // Não vale se há link para site desconhecido de fora: conta verdadeira invadida manda o golpe por fora (ex.: "PDF" que é link)
     const verificado = !!(input.senderVerified && senderDomain && !senderLook && !provider.free && !has("sender_lookalike") && !linkDeFora && !urls.some(u => u.flags.some(fl => fl.sev === "critical")));
     const semVetor = !!(urls.length && senderDomain && !provider.free && !senderLook && !has("sender_lookalike") && !linkDeFora);
-    const feat = { sig: signals.map(s => [grupoSinal(s.id), s.pts, s.sev]), conselho, soCtaDaCasa, semVetor, boletim, perfilOk: !!treino.confiavel, verificado, ml: ai.ml, topSim, legitSim: ai.legitSim, useML, trustKind };
+    const feat = { sig: signals.map(s => [grupoSinal(s.id), s.pts, s.sev]), conselho, conscientizacao, soCtaDaCasa, semVetor, boletim, perfilOk: !!treino.confiavel, verificado, ml: ai.ml, topSim, legitSim: ai.legitSim, useML, trustKind };
     const sc = scoreFeat(feat, PESOS);
     const pH = sc.pH, simScore = sc.sim;
     // Evidência a favor: remetente do domínio oficial da própria marca e links só para sites oficiais/estabelecidos
@@ -1570,6 +1640,7 @@
     if (trust.length && headersRaw && headerInfo.auth && /pass/.test(headerInfo.auth.dmarc || "")) trust.push("DMARC=pass: o domínio do remetente foi autenticado");
     else if (headersRaw && headerInfo.listUnsub && headerInfo.alinhado === true && crit === 0) trust.push("Envio em massa com descadastro e autenticação alinhada ao remetente");
     if (urls.length && urls.every(u => u.official)) trust.push("Todos os links levam a domínios oficiais conhecidos");
+    if (conscientizacao) trust.push("Parece texto de alerta/educação sobre golpes, sem pedir nada a você");
     const percent = sc.percent;
     const level = percent >= 75 ? LEVELS.extreme : percent >= 50 ? LEVELS.high : percent >= 25 ? LEVELS.med : LEVELS.low;
 
@@ -1620,7 +1691,7 @@
       const sim = Object.keys(headers).find(k => /^x-(?:simulacao[\w-]*|phish[-_]?(?:test|sim)[\w-]*|gophish[\w-]*|knowbe4[\w-]*)$/.test(k));
       // Quem envia escreve o cabeçalho que quiser: só vale com o remetente autenticado (alinhado ou DMARC=pass) e sem falha nem falsificação
       const autenticado = headerInfo.alinhado === true || /pass/.test(headerInfo.auth.dmarc || "");
-      const suspeito = res.signals.some(x => ["auth_fail", "self_spoof", "dmarc_unaligned"].includes(x.id));
+      const suspeito = res.signals.some(x => ["auth_fail", "auth_extra", "self_spoof", "dmarc_unaligned"].includes(x.id));
       if (sim && autenticado && !suspeito) { const orig = headersRaw.match(new RegExp("^(" + sim.replace(/[^\w-]/g, "") + ")\\s*:", "im")); res.simulation = { cabecalho: orig ? orig[1] : sim }; }
     }
     res.gatilhos = gatilhosDe(res);
