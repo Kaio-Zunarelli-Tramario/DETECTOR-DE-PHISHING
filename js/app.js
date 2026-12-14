@@ -625,6 +625,25 @@
   });
   renderLibrary();
 
+  // Três cartões de leitura rápida, abaixo dos golpes
+  $("lib-dicas").innerHTML = `
+    <div class="panel"><div class="panel-head"><h3 class="panel-title"><span class="idx">1</span> O que SPF, DKIM e DMARC provam</h3></div><ol class="steps">
+      <li><b>Provam</b> que o e-mail saiu de servidores autorizados pelo domínio que aparece no remetente.</li>
+      <li><b>Não provam</b> que o domínio é confiável: um golpista pode registrar <code>banco-aurora-clientes.example</code> e configurar tudo certinho. Esse e-mail passa.</li>
+      <li>Falhou? É sinal forte de falsificação. Passou? Só quer dizer que o endereço não foi forjado, e o resto da análise continua valendo.</li>
+      <li><b>Alinhamento</b>: o domínio conferido pelo SPF ou pelo DKIM precisa ser o mesmo do remetente. Se for outro, o aviso de “passou” não ajuda.</li></ol></div>
+    <div class="panel"><div class="panel-head"><h3 class="panel-title"><span class="idx">2</span> Leia o link da direita para a esquerda</h3></div><ol class="steps">
+      <li>Pare na primeira barra depois do <code>https://</code>: o que vem antes dela é o endereço do site.</li>
+      <li>Nesse trecho, leia de trás para frente. As duas últimas partes, antes da barra, dizem quem é o dono. Exemplo: em <code>banco-aurora.entrar.contas-seguras.example</code>, o dono é <b>contas-seguras.example</b>, e não o banco.</li>
+      <li>Nomes bonitos antes (<code>banco-aurora.</code>) são só enfeite que o golpista escolhe.</li>
+      <li>O que vem depois da barra (<code>/aurora/login</code>) não muda o dono do site.</li></ol></div>
+    <div class="panel"><div class="panel-head"><h3 class="panel-title"><span class="idx">3</span> Falsos positivos comuns</h3></div><ol class="steps">
+      <li>E-mail verdadeiro de empresa grande com envio em massa: o remetente técnico é de outra empresa, e está certo.</li>
+      <li>Aviso de segurança real do seu banco, que também fala em “não clique em links” e “nunca pedimos sua senha”.</li>
+      <li>Simulação de phishing da sua empresa: continua parecendo golpe de propósito.</li>
+      <li>Newsletter com link de descadastro e muito texto de venda. Se você assinou, é só propaganda.</li>
+      <li>Na dúvida, use <b>Era legítimo</b> para ensinar o ISCA e confira pelo app ou site oficial.</li></ol></div>`;
+
   const steps = arr => `<ol class="steps">${arr.map(s => `<li>${s}</li>`).join("")}</ol>`;
   $("protect-grid").innerHTML = `
     <div class="panel"><div class="panel-head"><h3 class="panel-title"><span class="idx">A</span> Os 10 sinais (Microsoft)</h3></div>${steps(K.MS_SIGNS.map(s => esc(s.text)))}</div>

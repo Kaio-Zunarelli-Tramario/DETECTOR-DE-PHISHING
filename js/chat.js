@@ -114,6 +114,7 @@
 
   // "O que é X?" — busca na biblioteca de golpes
   const TYPE_ALIASES = { bec: ["bec", "comprometimento de e-mail", "fraude do ceo"], spear: ["spear", "direcionado"], whaling: ["whaling", "baleia", "executivo"], smishing: ["smishing", "sms"], vishing: ["vishing", "voz", "deepfake"], quishing: ["quishing"], clone: ["clone", "clonagem", "clonado"], pharming: ["pharming", "dns"], angler: ["angler", "rede social", "redes sociais"], callback: ["callback", "toad"], mitm_mfa: ["man-in-the-middle", "mitm", "homem no meio"], open_redirect: ["redirect", "redirecionamento"], watering_hole: ["watering", "buraco de rega"], evil_twin: ["evil twin", "wi-fi", "wifi"], popup: ["pop-up", "popup", "suporte tecnico"], credential_harvest: ["credenciais", "pagina de login falsa", "credential"], domain_spoofing: ["spoofing", "falsificacao de dominio", "dominio falso"], website_spoofing: ["site falso", "site falsificado"], https_phishing: ["https", "cadeado"], image_phishing: ["imagem"], search_engine: ["buscador", "loja falsa", "anuncio"], ai_generated: ["gerado por ia", "inteligencia artificial"], seasonal: ["sazonal", "black friday", "imposto de renda"], social_engineering: ["engenharia social"], attachment: ["anexo", "macro"], collab_apps: ["teams", "slack", "docusign", "onedrive"], deceptive: ["phishing enganoso", "em massa"] };
+  Object.assign(TYPE_ALIASES, { thread_hijack: ["sequestro de conversa", "conversa sequestrada", "thread hijack"], oauth_consent: ["oauth", "consentimento"], troca_conta: ["fornecedor mudou", "troca de conta"], desvio_salario: ["desvio de salario", "conta do salario"] });
   function findType(fq) {
     for (const [id, al] of Object.entries(TYPE_ALIASES)) if (al.some(a => fq.includes(a))) return K.TYPE_BY_ID[id];
     return K.ATTACK_TYPES.find(t => fq.includes(E.fold(t.name.split(" ")[0]).toLowerCase()));
@@ -174,8 +175,9 @@
     // marca citada
     const brand = K.BRANDS.find(b => b.re.test(fq));
     let brandTip = brand ? `<p>Dica: o endereço oficial de <b>${esc(brand.name)}</b> é <code>${esc(brand.site)}</code>. Digite no navegador ou use o app — não use links de e-mail.</p>` : "";
+    if (/\bsimula(cao|coes|do|dos)\b/.test(fq) && /(phishing|teste|conscientiza|empresa|treinamento|selo)/.test(fq) && KBI.get("simulacao_phishing")) return kbAnswer(KBI.get("simulacao_phishing"));
     if (/^(o que e|o que sao|oq e|que e|explique|explica o que|significa|define)\b/.test(fq) || /\bo que (e|significa)\b/.test(fq)) {
-      if (/\bphishing\b/.test(fq) && !findType(fq.replace("phishing", ""))) return "<p><b>Phishing</b> é um golpe em que alguém se passa por empresa, órgão ou pessoa de confiança — por e-mail, SMS, site ou telefone — para roubar senhas, dados bancários ou instalar malware. Ele explora a pressa e a distração (engenharia social).</p><p>Veja a aba <b>Biblioteca de golpes</b> para os 27 tipos. Pergunte, por exemplo, “o que é BEC?”.</p>" + src("microsoft", "fortinet");
+      if (/\bphishing\b/.test(fq) && !findType(fq.replace("phishing", ""))) return "<p><b>Phishing</b> é um golpe em que alguém se passa por empresa, órgão ou pessoa de confiança — por e-mail, SMS, site ou telefone — para roubar senhas, dados bancários ou instalar malware. Ele explora a pressa e a distração (engenharia social).</p><p>Veja a aba <b>Biblioteca de golpes</b> para os 32 tipos. Pergunte, por exemplo, “o que é BEC?”.</p>" + src("microsoft", "fortinet");
       const t = findType(fq);
       if (t) return explainType(t);
     }

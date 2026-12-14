@@ -1,5 +1,23 @@
 # Mudanças do ISCA
 
+## 14/12/2026 — Cabeçalho, fraude de pagamento e golpes novos (site e extensão)
+
+Vale para o site e para a extensão (mesmo motor), exceto onde dito.
+
+- **Fraude de pagamento e conversa sequestrada:** novos sinais para "nossos dados bancários mudaram", "RE:" de quem não é o contato de sempre, ZIP com senha, pedido de "permitir acesso" a um app (consentimento OAuth), extorsão com senha e anexo de voz em HTML. Remetente conhecido do Treino (mesmo domínio exato) não vira "conversa sequestrada", e e-mail de fornecedor que só tranquiliza ("nunca pedimos seus dados") continua em Baixo.
+- **Lendo o cabeçalho (site):** na Análise técnica, um quadro em português simples diz quem enviou, para onde vai a resposta (Reply-To) e se SPF, DKIM e DMARC passaram **e estão alinhados** com o remetente. Novos sinais: domínio não alinhado, falsificação do próprio domínio (remetente igual ao destinatário), nome de autoridade com endereço de outra pessoa e e-mail da vítima dentro do link. Cabeçalho colado pela metade não quebra a análise nem inventa "não alinhado". Newsletter de envio em massa com DMARC alinhado não sobe por causa disso.
+- **Simulação de conscientização:** se o cabeçalho traz a marca de uma ferramenta de teste (`X-Phish-Test`, `X-GoPhish…`, `X-KnowBe4…`, `X-Simulacao…`) e a autenticação está certa, aparece o selo "Parece simulação da sua empresa". A porcentagem **não baixa**, e texto escrito no corpo do e-mail nunca ativa o selo. Se a autenticação falhou ou o remetente se falsificou, o selo não aparece.
+- **Plano de ação "Você interagiu?":** veja a entrada logo abaixo.
+- **Biblioteca de golpes:** 5 tipos novos, cada um com exemplo fictício destacado e explicação de um personagem da turma: **sequestro de conversa**, **consentimento OAuth**, **fornecedor mudou de conta**, **desvio de salário** e **simulação de conscientização**. Abaixo dos cartões, "Para ler com calma": o que SPF/DKIM/DMARC provam (e não provam), como ler o link da direita para a esquerda e falsos positivos comuns.
+- **Lumi:** novas respostas sobre DMARC e alinhamento, "passou no DMARC, então é seguro?" (não: só prova que veio de servidores autorizados daquele domínio; domínio parecido também passa), Reply-To diferente do remetente, simulação de phishing, "o fornecedor mudou de conta" (confirme por telefone, num número que você já tinha) e como ver o cabeçalho.
+- **Extensão:** o painel mostra o selo de simulação quando o motor o encontra. Nada novo vai para a rede. O Gmail e o Outlook não entregam o cabeçalho técnico à extensão; por isso, hoje, o selo aparece principalmente no site, com o cabeçalho colado.
+- **Medido no fim (sem ajustar nada por causa deles):**
+  - Casos de teste (155) e difíceis (24), com 50% ou mais: 0 alarmes falsos e 0 golpes perdidos nos dois. Com 25% ou mais: 5 e 4 alarmes falsos, como antes.
+  - Cego 1 (30 casos): 96,7%, 0 alarmes falsos, 1 golpe perdido (com 50%).
+  - Cego 2 (151 casos): 98,7%, 1 alarme falso e 1 golpe perdido (com 50%).
+  - Cego 3: links 48 de 50 e e-mails 18 de 20 certos.
+  - Os conjuntos cegos não entraram em nenhum ajuste.
+
 ## 14/12/2026 — Plano de ação: "Você interagiu?"
 
 - A aba "Já cliquei / informei dados" virou **"Você interagiu?"**: seis botões (Só abri, Cliquei no link, Digitei senha/dados, Abri o anexo, Paguei / fiz Pix, Liguei / instalei app). Cada um mostra poucos passos, do mais urgente ao menos urgente, em linguagem calma. Em fraude de pagamento, o primeiro passo é ligar ao banco no número que você já tinha e avisar o Financeiro.
