@@ -1530,7 +1530,7 @@
     const abri = [
       "Respire: só abrir a mensagem, na maioria das vezes, não causa dano.",
       "Não clique em nada, não baixe anexos e não responda.",
-      "Apague a mensagem ou marque como phishing/spam (veja a aba Denunciar).",
+      "Denuncie como phishing/spam (veja a aba Denunciar) e depois apague.",
       "Se ela trazia um pedido de dinheiro ou de dados, confirme com a pessoa ou empresa por um contato que você já tinha."
     ];
     const cliquei = [
@@ -1550,9 +1550,10 @@
       "No trabalho, avise a TI e o responsável por segurança hoje mesmo."
     ];
     const anexo = [
+      "Se for aparelho do trabalho, avise a TI agora, antes de qualquer outra coisa.",
       "Desconecte o aparelho da internet (Wi-Fi e cabo) para o arquivo não se comunicar.",
       "Não habilite macros nem \"conteúdo\" se o arquivo pediu, e não abra de novo.",
-      "Rode o antivírus completo; no computador do trabalho, avise a TI antes de qualquer outra coisa.",
+      "Rode o antivírus completo.",
       "De outro aparelho, troque as senhas importantes (e-mail, banco, redes) e ative a verificação em duas etapas.",
       "Se o aparelho ficar lento, abrir janelas sozinho ou mostrar pedidos de resgate, procure ajuda técnica.",
       "Guarde o arquivo sem abrir, para a TI ou para a denúncia, e depois apague."
@@ -1573,13 +1574,11 @@
       "Se é a empresa que pagou, avise o Financeiro e a diretoria imediatamente."
     ];
     const liguei = [
-      "Se alguém pediu para instalar um app (AnyDesk, TeamViewer, \"suporte\", \"segurança\"), desinstale agora. Se não souber qual, desconecte da internet primeiro.",
-      "Desconecte o aparelho da internet (Wi-Fi e dados móveis) para cortar o acesso da pessoa.",
-      "De outro aparelho, troque as senhas do e-mail, do banco e das redes, e ative a verificação em duas etapas.",
-      "Ligue para o banco pelo número do verso do cartão, avise o que aconteceu e peça bloqueio de acessos e do cartão.",
-      "Se já fez transferência ou Pix durante a ligação, peça a contestação ao banco imediatamente.",
-      "Passe o antivírus e, se tiver dúvida, restaure o aparelho de fábrica.",
-      "Não retorne a ligação para o número que ligou ou que estava na mensagem. Registre boletim de ocorrência."
+      "Desconecte o aparelho da internet agora (Wi-Fi e dados móveis): isso corta na hora o acesso remoto.",
+      "Desinstale o app de acesso remoto que a pessoa pediu (AnyDesk, TeamViewer, \"suporte\", \"segurança\"). Se não souber qual é, procure ajuda técnica de confiança antes de restaurar o aparelho de fábrica (isso apaga seus dados).",
+      "Ligue para o banco pelo número do verso do cartão ou do app oficial, conte o que houve e peça bloqueio de acessos e do cartão. Se fez Pix ou transferência durante a ligação, peça a contestação nessa mesma chamada.",
+      "De outro aparelho, troque as senhas do e-mail, do banco e das redes e ative a verificação em duas etapas.",
+      "Não retorne a ligação para o número que ligou ou que estava na mensagem. Registre boletim de ocorrência e guarde prints e registros da chamada."
     ];
     return { abri, cliquei, senha, anexo, paguei, liguei };
   }

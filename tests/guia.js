@@ -124,9 +124,11 @@ const NOMEADOS = [
     C.forEach(c => {
       const rec = analisar(c).recommendations;
       chaves.forEach(k => { if (!Array.isArray(rec.interacao[k]) || !rec.interacao[k].length || rec.interacao[k].some(s => !s || typeof s !== "string")) throw new Error(`${c.id}: ${k} vazio`); });
-      Object.values(rec.interacao).flat().forEach(s => { if (/n[uú]mero (do|da) (e-?mail|mensagem)/i.test(s) && !/n[aã]o|nunca/i.test(s)) throw new Error("recomenda número do e-mail: " + s); });
+      Object.values(rec.interacao).flat().forEach(s => { if (/n[uú]mero\b[^.]{0,40}\b(da|na|do|no|d[ao]) (mensagem|e-?mail|liga[cç][aã]o)|n[uú]mero que (estava|veio|aparece|ligou)/i.test(s) && !/\b(n[aã]o|nunca)\b/i.test(s)) throw new Error("recomenda número da mensagem: " + s); });
     });
     const l = rt.interacao.liguei.join(" ");
+    if (!/^Desconecte/.test(rt.interacao.liguei[0]) || !/^Desinstale/.test(rt.interacao.liguei[1]) || !/n[aã]o retorne/i.test(l) || /restaure o aparelho/i.test(l) && !/ajuda t[eé]cnica/i.test(l)) throw new Error("ordem do liguei");
+    if (!/^Se for aparelho do trabalho/.test(rt.interacao.anexo[0])) throw new Error("anexo[0] deveria avisar a TI");
     if (!/desinstal/i.test(l) || !/desconecte/i.test(l) || !/outro aparelho/i.test(l)) throw new Error("liguei incompleto");
     if (!/n[aã]o clique/i.test(rt.interacao.abri.join(" "))) throw new Error("abri sem orientação");
   } },
