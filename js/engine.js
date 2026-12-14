@@ -497,7 +497,7 @@
     if (ofIni) add(`Começa com ${ofIni}, mas o site real é ${reg}`, "critical", 28, "domain_spoofing");
     const nl = !lk && !ofIni && host ? nomeNoLink(host, path + search) : null;
     if (nl) add(nl.onde === "endereço" ? `Usa o nome “${nl.chave}” (${nl.nome}) no endereço, mas não é o site oficial (${nl.oficial})` : `Usa o nome “${nl.chave}” (${nl.nome}) num link de hospedagem gratuita, encurtador ou IP — o site oficial é ${nl.oficial}`, "critical", 24, "website_spoofing");
-    if (/@/.test(raw.replace(/^https?:\/\//i, "").split("/")[0])) add("Caractere @ antes do domínio (ofuscação do destino)", "critical", 20, "website_spoofing");
+    if (/@/.test(raw.replace(/^https?:\/\//i, "").split("/")[0])) add("Caractere @ antes do domínio (ofuscação do destino)", "critical", 22, "website_spoofing");
     const redir = /[?&](url|u|redirect|redirect_uri|redir|next|target|dest|destination|goto|link|continue|returnurl|r)=(https?%3a|https?:|%2f%2f|\/\/)/i.test(search);
     if (redir) add("Redirecionamento escondido na URL (open redirect)", "high", 16, "open_redirect");
     // No site oficial da própria empresa, /account ou ?token= é normal (descadastro, minha conta)
@@ -1057,28 +1057,96 @@
     }
 
     // 7) Cabeçalhos técnicos
-    const headerInfo = { present: !!headersRaw, auth: {}, replyTo: "", returnPath: "", recipients: 0 };
+    const headerInfo = { present: !!headersRaw, from: senderEmail, returnPath: "", replyTo: "", messageId: "", recipients: 0, received: [], entregou: null, auth: {}, authDom: { spf: null, dkim: null, dmarc: null }, alinhado: null, listUnsub: false };
     if (headersRaw) {
       const authText = fold([].concat(headers["authentication-results"] || [], headers["arc-authentication-results"] || [], headers["received-spf"] || []).join(" ; "));
       const pick = (k) => { const m = authText.match(new RegExp(k + "\\s*=\\s*(\\w+)")); return m ? m[1] : null; };
       headerInfo.auth = { spf: pick("spf") || ((headers["received-spf"] || [""])[0].split(" ")[0].toLowerCase() || null), dkim: pick("dkim"), dmarc: pick("dmarc") };
+      // Domínios citados na autenticação (smtp.mailfrom=, header.d=, header.from=)
+      const domDe = (k) => { const m = authText.match(new RegExp(k + "\\s*=\\s*<?(?:[^\\s;<>@]*@)?([a-z0-9][a-z0-9.-]*\\.[a-z]{2,})")); return m ? registeredDomain(m[1]) : null; };
+      headerInfo.authDom = { spf: domDe("smtp\\.mailfrom"), dkim: domDe("header\\.d"), dmarc: domDe("header\\.from") };
+      const passou = v => v && /pass/.test(v);
+      const temAuth = !!(headerInfo.auth.spf || headerInfo.auth.dkim || headerInfo.auth.dmarc);
+      let passEstranho = false;
+      if (temAuth && senderReg) {
+        if (passou(headerInfo.auth.dmarc)) headerInfo.alinhado = true;
+        else {
+          const passes = [["spf", headerInfo.auth.spf], ["dkim", headerInfo.auth.dkim]].filter(([, v]) => passou(v));
+          if (passes.some(([k]) => headerInfo.authDom[k] === senderReg)) headerInfo.alinhado = true;
+          else if (passes.some(([k]) => headerInfo.authDom[k])) { headerInfo.alinhado = false; passEstranho = true; }
+          else if (passes.length === 0 && (headerInfo.auth.spf || headerInfo.auth.dkim)) headerInfo.alinhado = false;
+          // pass sem domínio citado: não dá para afirmar nada (continua null)
+        }
+      }
       const failed = Object.entries(headerInfo.auth).filter(([, v]) => v && /fail|softfail|none|permerror|temperror/.test(v) && !/pass/.test(v));
+      const hard = failed.filter(([, v]) => /fail|permerror/.test(v) && v !== "none");
       if (failed.length) {
-        const hard = failed.filter(([, v]) => /fail|permerror/.test(v) && v !== "none");
         addSignal({ id: "auth_fail", label: "Autenticação do remetente falhou (" + failed.map(([k, v]) => k.toUpperCase() + "=" + v).join(", ") + ")", pts: hard.length ? 22 + 6 * (hard.length - 1) : 8, sev: hard.length ? "critical" : "med", types: ["domain_spoofing"], ms: 3, matches: failed.map(([k, v]) => k + "=" + v) });
+      }
+      // Passou em SPF/DKIM, mas em nome de OUTRO domínio e sem DMARC que ligue ao remetente: o "De" não foi autenticado
+      if (headerInfo.alinhado === false && passEstranho && !passou(headerInfo.auth.dmarc)) {
+        const o = ["spf", "dkim"].map(k => headerInfo.authDom[k]).filter(d => d && d !== senderReg);
+        addSignal({ id: "dmarc_unaligned", label: `O remetente (${senderReg}) não foi autenticado: a verificação passou em nome de outro domínio (${[...new Set(o)].join(", ")})`, pts: 14, sev: "high", types: ["domain_spoofing"], ms: 3, matches: [...new Set(o)] });
       }
       const rt = parseAddress((headers["reply-to"] || [""])[0]).email;
       const rp = parseAddress((headers["return-path"] || [""])[0]).email;
       headerInfo.replyTo = rt; headerInfo.returnPath = rp;
+      headerInfo.messageId = ((headers["message-id"] || [""])[0] || "").replace(/^<|>$/g, "");
+      headerInfo.listUnsub = !!(headers["list-unsubscribe"] && headers["list-unsubscribe"].length);
       if (rt && senderReg && registeredDomain(rt.split("@").pop()) !== senderReg) {
-        addSignal({ id: "reply_to", label: "Resposta vai para outro endereço (Reply-To diferente do remetente)", pts: 18, sev: "high", types: ["bec", "domain_spoofing"], ms: 7, matches: [rt] });
+        const gratis = !!(K.FREE_PROVIDERS || {})[registeredDomain(rt.split("@").pop())];
+        addSignal({ id: "reply_to", label: gratis ? "Resposta vai para um e-mail gratuito (Reply-To de provedor pessoal diferente do remetente)" : "Resposta vai para outro endereço (Reply-To diferente do remetente)", pts: gratis ? 24 : 18, sev: "high", types: ["bec", "domain_spoofing"], ms: 7, matches: [rt] });
       }
       if (rp && senderReg && registeredDomain(rp.split("@").pop()) !== senderReg) {
         addSignal({ id: "return_path", label: "Return-Path de outro domínio (comum em serviços de envio, mas vale conferir)", pts: 4, sev: "low", types: ["domain_spoofing"], matches: [rp] });
       }
-      const rec = [].concat(headers["to"] || [], headers["cc"] || []).join(",").match(/@/g);
+      const toAll = [].concat(headers["to"] || [], headers["cc"] || []).join(",");
+      const rec = toAll.match(/@/g);
       headerInfo.recipients = rec ? rec.length : 0;
+      // Caminho do e-mail: "from X (ip) by Y", mais antiga primeiro
+      const ipRe = /\[?((?:\d{1,3}\.){3}\d{1,3}|[0-9a-f]{0,4}(?::[0-9a-f]{0,4}){2,7})\]?/i;
+      const interno = (por) => !por || /(^|\.)(local|internal|localhost|lan)$/i.test(por) || /^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)/.test(por);
+      const rcv = (headers["received"] || []).map(l => {
+        const m = l.match(/\bfrom\s+(\S+)\s*(\([^)]*\))?[\s\S]*?\bby\s+(\S+)/i);
+        if (!m) return null;
+        const ipm = m[2] ? m[2].match(ipRe) : null;
+        return { de: m[1].replace(/[;,]$/, ""), ip: ipm ? ipm[1] : null, por: m[3].replace(/[;,]$/, "") };
+      }).filter(Boolean);
+      const entreg = rcv.find(x => !interno(x.por));
+      headerInfo.entregou = entreg ? { de: entreg.de, ip: entreg.ip } : null;
+      headerInfo.received = rcv.slice().reverse();
+      // Falsificação do próprio domínio: o "De" e o "Para" são do mesmo domínio e a autenticação falhou
+      const toRegs = (toAll.match(/[\p{L}\p{N}._%+-]+@([\p{L}\p{N}.-]+\.[\p{L}]{2,})/gu) || []).map(e => registeredDomain(e.split("@").pop().toLowerCase()));
+      const forte = ["spf", "dmarc"].filter(k => headerInfo.auth[k] && /fail|permerror/.test(headerInfo.auth[k]) && !/softfail/.test(headerInfo.auth[k]));
+      if (senderReg && !provider.free && toRegs.includes(senderReg) && forte.length) {
+        addSignal({ id: "self_spoof", label: `O e-mail finge vir do SEU próprio domínio (${senderReg}) e a verificação falhou — alguém de fora se passando por colega`, pts: 28, sev: "critical", types: ["domain_spoofing", "bec"], ms: 3, matches: [senderReg, ...forte.map(k => k + "=" + headerInfo.auth[k])] });
+      }
+      // E-mail da vítima dentro do link (pré-preenche o formulário de login falso)
+      const alvoEmails = [].concat(toAll.match(/[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.[\p{L}]{2,}/gu) || []).map(e => e.toLowerCase());
+      headerInfo._alvos = alvoEmails;
     }
+    // Nome de exibição com cargo/área vindo de fora
+    {
+      const papel = foldDisplay.match(/\b(diretor(?:a)?|diretoria|ceo|cfo|presidente|financeiro|financeira|rh|recursos humanos|suporte|ti|seguranca)\b/);
+      if (papel && senderReg) {
+        const toD = ([].concat(headers["to"] || []).join(",").match(/@([\p{L}\p{N}.-]+\.[\p{L}]{2,})/u) || [])[1];
+        const toReg = toD ? registeredDomain(toD.toLowerCase()) : "";
+        const interna = /^(diretor|diretora|diretoria|ceo|cfo|presidente|financeiro|financeira|rh|recursos humanos|ti)$/.test(papel[1]);
+        const corpDestino = toReg && !(K.FREE_PROVIDERS || {})[toReg] && toReg !== senderReg && interna && !isKnownOfficial(senderDomain) && !topRank(senderReg);
+        if (provider.free || corpDestino) addSignal({ id: "authority_name", label: `Nome de exibição com cargo/área (“${addr.display}”) mas o e-mail vem de ${provider.free ? "provedor gratuito" : "fora da sua empresa"} (${senderReg})`, pts: 8, sev: "med", types: ["bec", "deceptive"], ms: 7, matches: [addr.display] });
+      }
+    }
+    // victim_in_url: depende dos links (urls) e do destinatário
+    if (headerInfo._alvos && headerInfo._alvos.length) {
+      const hit = [];
+      urls.forEach(u => {
+        let q = ""; try { q = decodeURIComponent(((u.url || "").split("?")[1] || "").replace(/\+/g, " ")); } catch { q = ((u.url || "").split("?")[1] || ""); }
+        const ql = q.toLowerCase();
+        headerInfo._alvos.forEach(a => { if (ql.includes(a)) hit.push(a); });
+      });
+      if (hit.length) addSignal({ id: "victim_in_url", label: "O link já traz o SEU e-mail embutido (golpe usa isso para preencher a página falsa de login)", pts: 12, sev: "high", types: ["credential_harvest", "deceptive"], ms: 1, matches: [...new Set(hit)].slice(0, 2) });
+    }
+    delete headerInfo._alvos;
     // Conversa sequestrada: "RE:/ENC:/FW:" de um domínio parecido (mas diferente) com outro que aparece na própria conversa
     if (/^\s*(?:re|res|enc|fw|fwd)\s*:/i.test(subject) && senderReg) {
       const semHifen = d => d.split(".")[0].replace(/-/g, "");
@@ -1228,6 +1296,7 @@
     if (trustKind === "official" && crit === 0) trust.push(officialBrand ? `Remetente do domínio oficial de ${officialBrand.name} (${senderReg})` : `Remetente de domínio oficial (${senderReg})`);
     else if (trustKind === "reputable" && crit === 0) trust.push(`Domínio do remetente é muito acessado e estabelecido (${senderReg}, top ${topRank(senderReg).toLocaleString("pt-BR")} do ranking Tranco)`);
     if (trust.length && headersRaw && headerInfo.auth && /pass/.test(headerInfo.auth.dmarc || "")) trust.push("DMARC=pass: o domínio do remetente foi autenticado");
+    else if (headersRaw && headerInfo.listUnsub && headerInfo.alinhado === true) trust.push("Envio em massa com descadastro e autenticação alinhada ao remetente");
     if (urls.length && urls.every(u => u.official)) trust.push("Todos os links levam a domínios oficiais conhecidos");
     const percent = sc.percent;
     const level = percent >= 75 ? LEVELS.extreme : percent >= 50 ? LEVELS.high : percent >= 25 ? LEVELS.med : LEVELS.low;
