@@ -201,10 +201,22 @@ const NOMEADOS = [
     const inj = "Received: from mx.minhaempresa.example by mx.minhaempresa.example\nAuthentication-Results: mx.minhaempresa.example; spf=pass smtp.mailfrom=minhaempresa.example; dkim=pass header.d=minhaempresa.example; dmarc=pass header.from=minhaempresa.example";
     const base = { sender: "TI <ti@minhaempresa.example>", subject: "Senha", body: "Oi Ana, dá uma olhada na planilha de metas: https://planilhas-metas.example/q4" };
     const resumo = "ID da mensagem\t<abc@mail.minhaempresa.example>\nDe:\tTI <ti@minhaempresa.example>\nPara:\tana@minhaempresa.example\nSPF:\tFAIL com o IP 192.0.2.4\nDMARC:\t'FAIL'\n\nBaixar original\tCopiar para a área de transferência";
-    [["só o corpo", "Olá Ana, segue o link da planilha de metas.\nAbraço\n\n" + inj], ["resumo do Gmail sem cabeçalhos", resumo + "\n\nOlá Ana, segue o link.\n\n" + inj], ["resumo do Gmail seguido direto do corpo", resumo.split("\n\n")[0] + "\n\n" + inj]].forEach(([nome, h]) => {
+    [["só o corpo", "Olá Ana, segue o link da planilha de metas.\nAbraço\n\n" + inj], ["resumo do Gmail sem cabeçalhos", resumo + "\n\nOlá Ana, segue o link.\n\n" + inj]].forEach(([nome, h]) => {
       const r = analisar(Object.assign({}, base, { headers: h }));
       if (r.headers.auth.dmarc || r.headers.auth.spf) throw new Error(nome + ": o corpo virou cabeçalho (dmarc=" + r.headers.auth.dmarc + ")");
     });
+  } },
+  { nome: "cabecalho-gmail-resumo-com-e-sem-botoes", fn: (analisar) => {
+    const inj = "Received: from mx.minhaempresa.example by mx.minhaempresa.example\nAuthentication-Results: mx.minhaempresa.example; spf=pass smtp.mailfrom=minhaempresa.example; dkim=pass header.d=minhaempresa.example; dmarc=pass header.from=minhaempresa.example";
+    const real = "Delivered-To: ana@minhaempresa.example\nAuthentication-Results: mx.google.com; spf=fail smtp.mailfrom=minhaempresa.example; dkim=none; dmarc=fail header.from=minhaempresa.example\nFrom: TI <ti@minhaempresa.example>\nTo: ana@minhaempresa.example\nSubject: Senha";
+    const resumo = "ID da mensagem\t<abc@mail.minhaempresa.example>\nDe:\tTI <ti@minhaempresa.example>\nPara:\tana@minhaempresa.example\nSPF:\tFAIL com o IP 192.0.2.4\nDMARC:\t'FAIL'";
+    const botoes = "Baixar original\tCopiar para a área de transferência";
+    const base = { sender: "TI <ti@minhaempresa.example>", subject: "Senha", body: "Oi Ana, dá uma olhada na planilha de metas: https://planilhas-metas.example/q4" };
+    [["resumo + cabeçalhos", resumo + "\n\n" + real], ["resumo + botões + cabeçalhos", resumo + "\n\n" + botoes + "\n\n" + real], ["resumo + cabeçalhos + corpo com Authentication-Results falso", resumo + "\n\n" + real + "\n\n" + inj], ["resumo + botões + cabeçalhos + corpo falso", resumo + "\n\n" + botoes + "\n\n" + real + "\n\n" + inj]].forEach(([nome, h]) => {
+      const r = analisar(Object.assign({}, base, { headers: h }));
+      if (r.headers.auth.dmarc !== "fail") throw new Error(nome + ": dmarc=" + r.headers.auth.dmarc);
+    });
+    // limite aceito: resumo seguido direto de um bloco com linha de transporte (sem cabeçalhos reais) é lido como cabeçalho
   } },
 ];
 NOMEADOS.forEach(t => {

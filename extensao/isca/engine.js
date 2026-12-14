@@ -680,12 +680,10 @@
     const blocos = (raw || "").replace(/\r\n?/g, "\n").trim().split(/\n[ \t]*\n/);
     const transporte = /^(Received|Authentication-Results|ARC-Authentication-Results|Delivered-To|Return-Path|DKIM-Signature|Received-SPF):/im;
     const resumoGmail = /^(ID da mensagem|Message ID)\s*[:\t]/im;
-    const botoes = /^(Baixar original|Download original|Copiar para|Copy to clipboard)/im;
     const comoCabecalho = /^[A-Za-z0-9-]{2,40}: *\S/m;
     if (!resumoGmail.test(blocos[0])) return comoCabecalho.test(blocos[0]) ? blocos[0] : "";
-    // resumo do Gmail: depois dele vem a linha de botões e só então os cabeçalhos (com linha de transporte); sem isso, não há cabeçalho
-    if (blocos[1] === undefined || !botoes.test(blocos[1]) || transporte.test(blocos[1])) return "";
-    return blocos[2] !== undefined && transporte.test(blocos[2]) ? blocos[2] : "";
+    // resumo do Gmail: olha só os dois blocos seguintes (botões e/ou cabeçalhos) e pega o primeiro com linha de transporte
+    return blocos.slice(1, 3).find(x => transporte.test(x)) || "";
   }
   function parseHeaders(raw) {
     const out = {};
