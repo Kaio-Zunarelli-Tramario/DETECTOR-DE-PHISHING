@@ -46,8 +46,12 @@ Por segurança, nenhum navegador deixa um site instalar extensões sozinho; por 
 - **% ao passar o mouse (opcional):** marque “Mostrar a % de cada link quando eu passar o mouse” na aba Conferir link. Cada link do e-mail mostra a % em cima dele, na cor do risco; os arriscados dizem o motivo. Fica desligado até você ligar.
 - **Treino pessoal:** no painel do e-mail, “Era golpe” bloqueia o remetente e os sites dos links; “Era legítimo” põe o remetente na lista de confiança. Fica guardado neste navegador. **Exportar/Importar** usa o mesmo arquivo do site.
 - A extensão desembrulha os links reescritos pelo Gmail (`google.com/url?q=`) e pelo Outlook (SafeLinks), então mostra para onde o link vai de verdade.
+- **Selo de teste de conscientização: hoje não aparece na extensão.** A extensão não consegue ler o cabeçalho técnico (o Gmail e o Outlook não o entregam às extensões), e o selo depende dele. No site, com o cabeçalho colado, o selo aparece quando há a marca de uma ferramenta de teste e o remetente passou na autenticação. Mesmo com o selo, trate como golpe: não clique e denuncie pelo botão de phishing.
+- **Golpes novos (mesmo motor):** troca de conta de fornecedor, conversa sequestrada, ZIP com senha, pedido de "permitir acesso" (OAuth), extorsão com senha e falsificação do próprio domínio. A tela "Lendo o cabeçalho" e a biblioteca ficam no site.
 
 ## Atualizar
 Baixe o .zip de novo pelo site (ou rode `python tools/montar-extensao.py`, que copia o motor atualizado para `extensao/isca/`
 e refaz o .zip), troque a pasta e clique em **Recarregar** na página de extensões. A verificação automática do GitHub falha se o
 .zip publicado ficar diferente da extensão.
+
+Nota (14/12/2026): o motor da extensão agora também devolve os passos de "Você interagiu?" (só abri, cliquei, senha, anexo, paguei, liguei); a tela com os seis botões fica no site.

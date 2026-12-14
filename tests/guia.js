@@ -1,0 +1,228 @@
+/* Roda tests/casos-guia.js: confere faixa de % e ids de sinais de cada caso.
+   Uso: node tests/guia.js
+   Para estender: adicione casos em casos-guia.js, ou testes nomeados em NOMEADOS. */
+const fs = require("fs");
+const path = require("path");
+const vm = require("vm");
+
+const root = path.join(__dirname, "..");
+const ctx = { console, URL };
+ctx.window = ctx;
+vm.createContext(ctx);
+["knowledge.js", "datasets.js", "corpus-br.js", "engine.js", "cabecalho.js"].forEach(f => {
+  const p = path.join(root, "js", f);
+  if (fs.existsSync(p)) vm.runInContext(fs.readFileSync(p, "utf8"), ctx, { filename: f });
+});
+const E = ctx.ISCA.engine;
+const analisar = c => E.analyze(Object.assign({ useML: true }, c));
+const falhas = [];
+
+require("./casos-guia.js").forEach(c => {
+  const r = analisar(c), ids = r.signals.map(s => s.id), e = c.espera || {}, erros = [];
+  if (e.min != null && r.percent < e.min) erros.push(`esperava ≥${e.min}%`);
+  if (e.max != null && r.percent > e.max) erros.push(`esperava ≤${e.max}%`);
+  (e.sinais || []).forEach(s => { if (!ids.includes(s)) erros.push(`faltou sinal ${s}`); });
+  Object.entries(e.pts || {}).forEach(([id, v]) => { const s = r.signals.find(x => x.id === id); if (!s || s.pts !== v) erros.push(`sinal ${id} esperava ${v} pts, veio ${s ? s.pts : "ausente"}`); });
+  (e.semSinais || []).forEach(s => { if (ids.includes(s)) erros.push(`sinal indevido ${s}`); });
+  if (e.simulacao === true && !r.simulation) erros.push("esperava selo de simulação");
+  if (e.simulacao === false && r.simulation !== null) erros.push("selo de simulação indevido");
+  if (erros.length) { falhas.push(c.id); console.log(`✗ ${c.id} ${r.percent}% [${ids.join(",")}] — ${erros.join("; ")}`); }
+  else console.log(`✓ ${c.id} ${r.percent}%`);
+});
+
+/* Testes nomeados extras: { nome, fn(analisar, E) } — fn lança Error se falhar. */
+const NOMEADOS = [
+  { nome: "simulacao-so-por-cabecalho", fn: (analisar) => {
+    const base = { sender: "Suporte TI <suporte@portal-colaborador.example>", subject: "Sua senha expira hoje", body: "Prezado colaborador, sua senha expira hoje. Clique aqui para manter a mesma senha: https://portal-colaborador.example/renovar e informe seu login e senha para evitar o bloqueio da conta." };
+    const auth = "Authentication-Results: mx.minhaempresa.example; spf=pass smtp.mailfrom=portal-colaborador.example; dkim=pass header.d=portal-colaborador.example; dmarc=pass header.from=portal-colaborador.example";
+    const hdr = h => "From: Suporte TI <suporte@portal-colaborador.example>\nTo: ana.lima@minhaempresa.example\n" + h + "\n" + auth + "\nSubject: Sua senha expira hoje\n";
+    const sem = analisar(Object.assign({}, base, { headers: hdr("X-Mailer: Exemplo") }));
+    if (sem.simulation !== null) throw new Error("sem cabeçalho de simulação deveria ser null");
+    ["X-Simulacao-Phishing: campanha", "X-PHISHTEST: 1", "X-Phish-Sim: ok", "X-KnowBe4-Id: 123", "X-Gophish-Contact: a"].forEach(h => {
+      const r = analisar(Object.assign({}, base, { headers: hdr(h) }));
+      if (!r.simulation || !r.simulation.cabecalho) throw new Error("faltou simulation para " + h);
+      if (r.percent !== sem.percent) throw new Error(`% mudou com ${h}: ${sem.percent} -> ${r.percent}`);
+      if (!/ferramenta de teste de conscientização/.test(r.headline)) throw new Error("headline sem aviso de teste para " + h);
+      if (!/a chance não muda/.test(r.headline) || !/não clique/i.test(r.headline)) throw new Error("headline sem 'a chance não muda'/'não clique': " + r.headline);
+      if (/^(?:Parece um teste|É um teste|Sem sinais)/.test(r.headline) || /golpe de mentira|está testando a equipe/i.test(r.headline)) throw new Error("headline começa tranquilizando: " + r.headline);
+    });
+    const brando = analisar({ sender: "Suporte TI <suporte@portal-colaborador.example>", subject: "Treinamento", body: "Olá, tudo bem? Segue o calendário do treinamento da semana.", headers: hdr("X-Simulacao-Phishing: campanha") });
+    if (!brando.simulation) throw new Error("faltou simulation no caso brando");
+    if (brando.percent < 50 && /de verdade/.test(brando.headline)) throw new Error("headline não pode dizer 'phishing de verdade' abaixo de 50%: " + brando.headline);
+    const corpo = analisar(Object.assign({}, base, { body: base.body + " Esta é uma simulação de phishing de conscientização. X-Simulacao-Phishing: campanha", headers: hdr("X-Mailer: Exemplo") }));
+    if (corpo.simulation !== null) throw new Error("texto no corpo não pode ativar simulação");
+    const corpoSemHdr = analisar(Object.assign({}, base, { body: base.body + " X-Simulacao-Phishing: campanha" }));
+    if (corpoSemHdr.simulation !== null) throw new Error("corpo sem cabeçalhos não pode ativar simulação");
+  } },
+  { nome: "cabecalho-tela-tabela-caminho-auth", fn: (analisar, E) => {
+    const C = require("./casos-guia.js");
+    const caso = C.find(c => c.id === "leg-newsletter"), g = C.find(c => c.id === "golpe-proprio-dominio");
+    const h = ctx.ISCA.cabecalho;
+    const r = analisar(caso), out = h.html(r, E, E.escapeHtml);
+    ["Return-Path", "bounce-123@envios-massa.example", "⚠", "domínio diferente do remetente", "Autenticação", "SPF", "DKIM", "DMARC", "lojaexemplo.example", "alinhado"].forEach(t => { if (!out.includes(t)) throw new Error("faltou na tela: " + t); });
+    if (!out.includes(h.FRASE) || h.FRASE !== "Passar prova que o e-mail veio mesmo desse domínio — não que o domínio é confiável.") throw new Error("frase fixa ausente ou alterada");
+    if (/falsific/i.test(out)) throw new Error("não pode dizer falsificado");
+    const rg = analisar(g), og = h.html(rg, E, E.escapeHtml);
+    if (!og.includes("Caminho da mensagem") || !og.includes("vps-203.hospedagem.example") || !og.includes("198.51.100.7")) throw new Error("caminho ausente");
+    if (!/class="entregou"/.test(og) || !og.includes("Leia de baixo para cima")) throw new Error("destaque de entregou/leitura ausente");
+    const m = h.modelo(rg, E);
+    if (!m.linhas.some(l => l.campo === "De")) throw new Error("linha De ausente");
+    const rn = analisar(C.find(c => c.id === "golpe-nao-alinhado"));
+    if (rn.headers.alinhado === false && !h.html(rn, E, E.escapeHtml).includes("não alinhado")) throw new Error("faltou 'não alinhado'");
+    const rr = analisar(C.find(c => c.id === "golpe-replyto-gratis")), orr = h.html(rr, E, E.escapeHtml);
+    if (!orr.includes("Reply-To") || !orr.includes("⚠")) throw new Error("Reply-To diferente sem ⚠");
+    const rl = analisar(C.find(c => c.id === "leg-re-conhecido")), ol = h.modelo(rl, E);
+    if (ol.linhas.some(l => l.ok === false)) throw new Error("legítimo sem ⚠ esperado");
+  } },
+  { nome: "cabecalho-tela-escapa-html", fn: (analisar, E) => {
+    const h = ctx.ISCA.cabecalho;
+    const r = analisar({ sender: "Ana <ana@empresa.example>", subject: "Oi", body: "Olá", headers: "From: Ana <ana@empresa.example>\nReply-To: <script>alert(1)</script>@x.example\nMessage-ID: <a\"onload=\"x@empresa.example>\nReceived: from <img src=x onerror=1>.example (a.example [198.51.100.1]) by mx.empresa.example; Mon, 14 Dec 2026 09:00:00 -0300\nAuthentication-Results: mx.e.example; spf=pass smtp.mailfrom=<script>.example\n" });
+    const out = h.html(r, E, E.escapeHtml);
+    if (/<script|<img/i.test(out)) throw new Error("HTML não escapado: " + out.slice(0, 200));
+    r.headers.notaAlinhamento = "<b>x</b>"; r.headers.received = [{ de: "<script>1</script>", ip: "<i>", por: "x" }];
+    const o2 = h.html(r, E, E.escapeHtml);
+    if (/<script|<i>|<b>x/.test(o2)) throw new Error("nota/caminho não escapados");
+  } },
+  { nome: "cabecalho-sem-cabecalho-so-dica", fn: (analisar, E) => {
+    const h = ctx.ISCA.cabecalho;
+    const out = h.html(analisar({ sender: "Ana <ana@empresa.example>", subject: "Oi", body: "Olá, tudo bem?" }), E, E.escapeHtml);
+    if (!out.includes("Mostrar original") || !out.includes("Exibir origem da mensagem")) throw new Error("dica ausente");
+    if (/<table|cab-linha|cab-caminho|Autenticação/.test(out)) throw new Error("não pode haver tabela sem cabeçalho");
+  } },
+  { nome: "cabecalho-alinhado-nulo-nao-mostra-alinhamento", fn: (analisar, E) => {
+    const h = ctx.ISCA.cabecalho;
+    const r = analisar({ sender: "Ana <ana@empresa.example>", subject: "Oi", body: "Olá", headers: "From: Ana <ana@empresa.example>\nSubject: Oi\n" });
+    if (r.headers.alinhado !== null) throw new Error("pré-condição");
+    if (/alinhado/.test(h.html(r, E, E.escapeHtml).replace(/Domínio avaliado/g, ""))) throw new Error("mostrou alinhamento com null");
+  } },
+  { nome: "cabecalho-nota-alinhamento", fn: (analisar, E) => {
+    const h = ctx.ISCA.cabecalho;
+    const r = analisar(require("./casos-guia.js").find(c => c.id === "leg-esp-sem-dmarc"));
+    if (r.headers.notaAlinhamento && !h.html(r, E, E.escapeHtml).includes(E.escapeHtml(r.headers.notaAlinhamento))) throw new Error("nota não aparece");
+  } },
+  { nome: "simulacao-forjada-nao-vale", fn: (analisar, E) => {
+    const C = require("./casos-guia.js");
+    const f = analisar(C.find(c => c.id === "golpe-simulacao-forjada"));
+    if (f.simulation !== null) throw new Error("simulation deveria ser null com autenticação falha");
+    if (/teste de conscientização/.test(f.headline)) throw new Error("headline não pode chamar de teste: " + f.headline);
+    if (!analisar(C.find(c => c.id === "simulacao")).simulation) throw new Error("simulação sem falha de auth deve manter o selo");
+  } },
+  { nome: "cabecalho-autenticacao-falhou-nao-alinhado", fn: (analisar, E) => {
+    const h = ctx.ISCA.cabecalho, C = require("./casos-guia.js");
+    const o = h.html(analisar(C.find(c => c.id === "golpe-simulacao-forjada")), E, E.escapeHtml);
+    if (!o.includes("autenticação falhou") || /não alinhado/.test(o)) throw new Error("deveria dizer só 'autenticação falhou'");
+    const o2 = h.html(analisar(C.find(c => c.id === "golpe-nao-alinhado")), E, E.escapeHtml);
+    if (!o2.includes("não alinhado")) throw new Error("passou por outro domínio deve ser 'não alinhado'");
+    if (h.modelo(analisar(C.find(c => c.id === "golpe-simulacao-forjada")), E).alinhado !== "autenticação falhou") throw new Error("modelo");
+  } },
+  { nome: "cabecalho-parcial-sem-erro", fn: (analisar) => {
+    const r = analisar({ sender: "Ana <ana@empresa.example>", subject: "Oi", body: "Olá, tudo bem?", headers: "Received: from a.example (a.example [198.51.100.1])\n  by mx.empresa.example with ESMTP;\n  Mon, 14 Dec 2026 09:00:00 -0300\nReceived: from b.example (b.example [198.51.100.2])\n  by a.example\n  with SMTP; Mon, 14 Dec 2026 08:59:00 -0300\n" });
+    if (r.headers.alinhado !== null) throw new Error("alinhado deveria ser null, veio " + r.headers.alinhado);
+    if (!Array.isArray(r.headers.received) || r.headers.received.length !== 2) throw new Error("received deveria ter 2, veio " + (r.headers.received && r.headers.received.length));
+  } },
+  { nome: "voce-interagiu-passos", fn: (analisar, E) => {
+    const C = require("./casos-guia.js"), chaves = ["abri", "cliquei", "senha", "anexo", "paguei", "liguei"];
+    const rt = analisar(C.find(c => c.id === "golpe-troca-conta")).recommendations;
+    if (!/banco/i.test(rt.interacao.paguei[0]) || !/(j[aá] tinha)/i.test(rt.interacao.paguei[0])) throw new Error("paguei[0] deveria mandar ligar ao banco no número que já tinha");
+    if (!rt.interacao.paguei.some(s => /Financeiro/.test(s))) throw new Error("paguei sem aviso ao Financeiro");
+    if (!rt.ifClicked.length) throw new Error("ifClicked sumiu");
+    C.forEach(c => {
+      const rec = analisar(c).recommendations;
+      chaves.forEach(k => { if (!Array.isArray(rec.interacao[k]) || !rec.interacao[k].length || rec.interacao[k].some(s => !s || typeof s !== "string")) throw new Error(`${c.id}: ${k} vazio`); });
+      Object.values(rec.interacao).flat().forEach(s => { if (/n[uú]mero\b[^.]{0,40}\b(da|na|do|no|d[ao]) (mensagem|e-?mail|liga[cç][aã]o)|n[uú]mero que (estava|veio|aparece|ligou)/i.test(s) && !/\b(n[aã]o|nunca)\b/i.test(s)) throw new Error("recomenda número da mensagem: " + s); });
+    });
+    const l = rt.interacao.liguei.join(" ");
+    if (!/^Desconecte/.test(rt.interacao.liguei[0]) || !/^Desinstale/.test(rt.interacao.liguei[1]) || !/n[aã]o retorne/i.test(l) || /restaur(e|ar) o aparelho/i.test(l) && !/ajuda t[eé]cnica/i.test(l)) throw new Error("ordem do liguei");
+    if (!/^Se for aparelho do trabalho/.test(rt.interacao.anexo[0])) throw new Error("anexo[0] deveria avisar a TI");
+    if (!/desinstal/i.test(l) || !/desconecte/i.test(l) || !/outro aparelho/i.test(l)) throw new Error("liguei incompleto");
+    if (!/n[aã]o clique/i.test(rt.interacao.abri.join(" "))) throw new Error("abri sem orientação");
+  } },
+  { nome: "voce-interagiu-html", fn: (analisar, E) => {
+    const rec = analisar(require("./casos-guia.js").find(c => c.id === "golpe-troca-conta")).recommendations;
+    const vazio = E.interacaoHtml(rec, null, E.escapeHtml);
+    if ((vazio.match(/<button/g) || []).length !== 6 || (vazio.match(/aria-pressed="false"/g) || []).length !== 6 || /<ol/.test(vazio)) throw new Error("estado inicial");
+    ["Só abri", "Cliquei no link", "Digitei senha/dados", "Abri o anexo", "Paguei / fiz Pix", "Liguei / instalei app"].forEach(t => { if (!vazio.includes(t)) throw new Error("faltou rótulo " + t); });
+    const p = E.interacaoHtml(rec, "paguei", E.escapeHtml);
+    if ((p.match(/aria-pressed="true"/g) || []).length !== 1 || !p.includes('data-interacao="paguei"') || (p.match(/<li>/g) || []).length !== rec.interacao.paguei.length) throw new Error("estado selecionado");
+    if (/<script/i.test(E.interacaoHtml({ interacao: { abri: ["<script>x</script>"] } }, "abri", E.escapeHtml))) throw new Error("não escapou");
+  } },
+  { nome: "simulacao-exige-autenticacao", fn: (analisar) => {
+    const C = require("./casos-guia.js"), s = C.find(c => c.id === "simulacao");
+    const semAuth = analisar(Object.assign({}, s, { headers: s.headers.replace(/Authentication-Results:[^\n]*\n/, "") }));
+    if (semAuth.simulation !== null) throw new Error("sem Authentication-Results não pode haver selo");
+    const naoAlinhado = analisar(Object.assign({}, s, { headers: s.headers.replace(/Authentication-Results:[^\n]*/, "Authentication-Results: mx.minhaempresa.example; spf=pass smtp.mailfrom=envios.example; dkim=pass header.d=envios.example") }));
+    if (naoAlinhado.simulation !== null) throw new Error("autenticação em nome de outro domínio não pode dar selo");
+  } },
+  { nome: "cabecalho-para-na-linha-em-branco", fn: (analisar) => {
+    const C = require("./casos-guia.js"), c = C.find(x => x.id === "golpe-corpo-no-cabecalho");
+    const so = analisar(Object.assign({}, c, { headers: c.headers.split("\n\n")[0] + "\n" }));
+    const r = analisar(c);
+    if (r.simulation !== null || r.headers.auth.dmarc || r.percent !== so.percent) throw new Error(`linhas depois da linha em branco contaram: ${so.percent} -> ${r.percent}, dmarc=${r.headers.auth.dmarc}`);
+  } },
+  { nome: "dmarc-falhou-nao-conta-tres-vezes", fn: (analisar) => {
+    const C = require("./casos-guia.js");
+    ["golpe-proprio-dominio", "golpe-proprio-dominio-outro-envio", "golpe-simulacao-forjada"].forEach(id => {
+      const r = analisar(C.find(c => c.id === id)), af = r.signals.find(x => x.id === "auth_fail");
+      if (!r.signals.some(x => x.id === "self_spoof")) throw new Error(id + ": self_spoof sumiu");
+      if (r.signals.some(x => x.id === "dmarc_unaligned")) throw new Error(id + ": dmarc_unaligned com DMARC falho");
+      if (af && af.pts > 8) throw new Error(`${id}: auth_fail somou ${af.pts} pts junto com self_spoof`);
+    });
+  } },
+  { nome: "a-favor-envio-em-massa-so-sem-sinal-grave", fn: (analisar) => {
+    const r = analisar({ sender: "Cobrança <cobranca@grafica-nova.example>", subject: "Nova conta para pagamento", body: "Prezados, informamos que nossos dados bancários mudaram. Pague a fatura na conta abaixo ainda hoje. Banco 000, Ag 0000, Conta 00000-0.", headers: "From: Cobrança <cobranca@grafica-nova.example>\nTo: ana@minhaempresa.example\nAuthentication-Results: mx.minhaempresa.example; spf=pass smtp.mailfrom=grafica-nova.example; dkim=pass header.d=grafica-nova.example; dmarc=pass header.from=grafica-nova.example\nList-Unsubscribe: <https://grafica-nova.example/sair>\nSubject: Nova conta para pagamento\n" });
+    if (!r.signals.some(x => x.sev === "critical")) throw new Error("pré-condição: sinal crítico");
+    if (r.trust.some(t => /Envio em massa/.test(t))) throw new Error("linha 'a favor' de envio em massa num golpe");
+    const leg = analisar(require("./casos-guia.js").find(c => c.id === "leg-newsletter"));
+    if (leg.headers.listUnsub && leg.headers.alinhado === true && !leg.trust.some(t => /Envio em massa|DMARC=pass/.test(t))) throw new Error("newsletter perdeu a linha a favor");
+  } },
+  { nome: "oauth-revogar-acesso", fn: (analisar) => {
+    const rec = analisar(require("./casos-guia.js").find(c => c.id === "golpe-oauth")).recommendations;
+    ["senha", "cliquei"].forEach(k => { if (!rec.interacao[k].some(s => /revogue o acesso do app/i.test(s) && /trocar a senha não remove/i.test(s))) throw new Error(k + " sem passo de revogar o app"); });
+    const outro = analisar(require("./casos-guia.js").find(c => c.id === "golpe-troca-conta")).recommendations;
+    if (outro.interacao.senha.some(s => /revogue o acesso do app/i.test(s))) throw new Error("revogar app aparece sem oauth_consent");
+  } },
+  { nome: "cabecalho-gmail-auth-lido", fn: (analisar) => {
+    const c = require("./casos-guia.js").find(x => x.id === "cabecalho-gmail-mostrar-original");
+    const r = analisar(c);
+    if (r.headers.auth.dmarc !== "fail") throw new Error("DMARC do Mostrar original não foi lido: " + r.headers.auth.dmarc);
+    const so = analisar(Object.assign({}, c, { headers: c.headers.split("\n\n").slice(2).join("\n\n") }));
+    if (so.percent > r.percent + 2 || r.percent < 50) throw new Error("colar a página inteira dá " + r.percent + "% e só os cabeçalhos " + so.percent + "%");
+  } },
+  { nome: "lista-falsa-so-googlegroups-e-groupsio", fn: (analisar) => {
+    const c = require("./casos-guia.js").find(x => x.id === "golpe-proprio-dominio-lista-falsa");
+    ["googlegroups.com", "groups.io", "meu.googlegroups.com"].forEach(d => {
+      const r = analisar(Object.assign({}, c, { headers: c.headers.replace(/atacante\.example/g, d) }));
+      if (r.signals.some(s => s.id === "self_spoof")) throw new Error(d + " deveria valer como lista");
+    });
+    const f = analisar(Object.assign({}, c, { headers: c.headers.replace(/atacante\.example/g, "falsogooglegroups.com") }));
+    if (!f.signals.some(s => s.id === "self_spoof")) throw new Error("falsogooglegroups.com não é lista");
+  } },
+  { nome: "cabecalho-corpo-colado-nao-vira-cabecalho", fn: (analisar) => {
+    const inj = "Received: from mx.minhaempresa.example by mx.minhaempresa.example\nAuthentication-Results: mx.minhaempresa.example; spf=pass smtp.mailfrom=minhaempresa.example; dkim=pass header.d=minhaempresa.example; dmarc=pass header.from=minhaempresa.example";
+    const base = { sender: "TI <ti@minhaempresa.example>", subject: "Senha", body: "Oi Ana, dá uma olhada na planilha de metas: https://planilhas-metas.example/q4" };
+    const resumo = "ID da mensagem\t<abc@mail.minhaempresa.example>\nDe:\tTI <ti@minhaempresa.example>\nPara:\tana@minhaempresa.example\nSPF:\tFAIL com o IP 192.0.2.4\nDMARC:\t'FAIL'\n\nBaixar original\tCopiar para a área de transferência";
+    [["só o corpo", "Olá Ana, segue o link da planilha de metas.\nAbraço\n\n" + inj], ["resumo do Gmail sem cabeçalhos", resumo + "\n\nOlá Ana, segue o link.\n\n" + inj]].forEach(([nome, h]) => {
+      const r = analisar(Object.assign({}, base, { headers: h }));
+      if (r.headers.auth.dmarc || r.headers.auth.spf) throw new Error(nome + ": o corpo virou cabeçalho (dmarc=" + r.headers.auth.dmarc + ")");
+    });
+  } },
+  { nome: "cabecalho-gmail-resumo-com-e-sem-botoes", fn: (analisar) => {
+    const inj = "Received: from mx.minhaempresa.example by mx.minhaempresa.example\nAuthentication-Results: mx.minhaempresa.example; spf=pass smtp.mailfrom=minhaempresa.example; dkim=pass header.d=minhaempresa.example; dmarc=pass header.from=minhaempresa.example";
+    const real = "Delivered-To: ana@minhaempresa.example\nAuthentication-Results: mx.google.com; spf=fail smtp.mailfrom=minhaempresa.example; dkim=none; dmarc=fail header.from=minhaempresa.example\nFrom: TI <ti@minhaempresa.example>\nTo: ana@minhaempresa.example\nSubject: Senha";
+    const resumo = "ID da mensagem\t<abc@mail.minhaempresa.example>\nDe:\tTI <ti@minhaempresa.example>\nPara:\tana@minhaempresa.example\nSPF:\tFAIL com o IP 192.0.2.4\nDMARC:\t'FAIL'";
+    const botoes = "Baixar original\tCopiar para a área de transferência";
+    const base = { sender: "TI <ti@minhaempresa.example>", subject: "Senha", body: "Oi Ana, dá uma olhada na planilha de metas: https://planilhas-metas.example/q4" };
+    [["resumo + cabeçalhos", resumo + "\n\n" + real], ["resumo + botões + cabeçalhos", resumo + "\n\n" + botoes + "\n\n" + real], ["resumo + cabeçalhos + corpo com Authentication-Results falso", resumo + "\n\n" + real + "\n\n" + inj], ["resumo + botões + cabeçalhos + corpo falso", resumo + "\n\n" + botoes + "\n\n" + real + "\n\n" + inj]].forEach(([nome, h]) => {
+      const r = analisar(Object.assign({}, base, { headers: h }));
+      if (r.headers.auth.dmarc !== "fail") throw new Error(nome + ": dmarc=" + r.headers.auth.dmarc);
+    });
+    // limite aceito: resumo seguido direto de um bloco com linha de transporte (sem cabeçalhos reais) é lido como cabeçalho
+  } },
+];
+NOMEADOS.forEach(t => {
+  try { t.fn(analisar, E); console.log("✓ " + t.nome); }
+  catch (err) { falhas.push(t.nome); console.log(`✗ ${t.nome} — ${err.message}`); }
+});
+
+if (falhas.length) { console.log(`\n${falhas.length} falha(s): ${falhas.join(", ")}`); process.exit(1); }
+console.log("\nGuia: tudo certo.");

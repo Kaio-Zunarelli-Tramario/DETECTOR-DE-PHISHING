@@ -119,6 +119,7 @@
     .pct { font-family: ui-monospace, Consolas, monospace; padding: 2px 8px; border-radius: 999px; background: var(--c, #1d3354); color: #04121f; }
     .panel { position: fixed; right: 18px; bottom: 70px; z-index: 2147483647; width: 380px; max-height: 72vh; overflow: auto; border-radius: 16px; border: 1px solid #1d3354; background: #071021; color: #dbe6f8; box-shadow: 0 24px 60px -20px rgba(0,0,0,.7); padding: 16px; font-size: 13px; line-height: 1.45; }
     .hidden { display: none !important; }
+    .sim { margin: 0 0 12px; padding: 8px 12px; border: 1px solid #1688ff; border-radius: 8px; background: rgba(22,136,255,.12); color: #8cc4ff; font-size: 12.5px; }
     .top { display: flex; align-items: center; gap: 12px; }
     .big { font-size: 34px; font-weight: 700; color: var(--c); font-family: ui-monospace, Consolas, monospace; }
     .lv { display: inline-block; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--c); color: var(--c); font-weight: 700; letter-spacing: .08em; font-size: 11px; }
@@ -354,6 +355,7 @@
       p.innerHTML = tabsHtml() + `
         <div class="top"><span class="big">${r.percent}%</span><div><span class="lv">${esc(r.level.label)}</span><div style="color:#7487a8;font-size:12px;margin-top:4px">chance de phishing</div></div></div>
         <div class="hl">${esc(r.headline)}</div>
+        ${r.simulation ? `<div class="sim" title="Encontrado o cabeçalho ${esc(r.simulation.cabecalho)}">Tem a marca de uma ferramenta de teste de conscientização. Se a sua empresa faz esses testes, provavelmente é um — mesmo assim, trate como golpe: não clique e denuncie pelo botão de phishing. A chance não muda.</div>` : ""}
         ${sigs ? `<h4>O que pesou</h4><ul>${sigs}</ul>` : `<p class="ok">Nenhum sinal suspeito nas regras.</p>`}
         ${r.trust && r.trust.length ? `<h4>A favor</h4><ul>${r.trust.map(t => `<li class="ok">${esc(t)}</li>`).join("")}</ul>` : ""}
         ${sMk}

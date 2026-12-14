@@ -152,7 +152,32 @@ ISCA.ATTACK_TYPES = [
     desc: "Manipulação psicológica — medo, ganância, curiosidade, urgência, autoridade — para fazer você revelar dados ou agir sem pensar.",
     indicators: ["Gatilhos: urgência, autoridade forjada, quebra de processo, recompensa ou ameaça", "Apelo emocional (familiar em apuros, prêmio)"],
     prevention: ["Pare e respire: urgência é a principal arma do golpe"],
-    sources: ["fortinet", "access", "microsoft"] }
+    sources: ["fortinet", "access", "microsoft"] },
+  { id: "thread_hijack", name: "Sequestro de conversa", channel: "E-mail",
+    desc: "O golpista entra numa conversa de e-mail real (com \"RE:\" e o histórico colado) e, no meio dela, muda o pagamento, o link ou o anexo. Como a conversa é verdadeira, ninguém desconfia.",
+    indicators: ["\"RE:\" ou \"Enc:\" numa conversa que você não começou", "Remetente com endereço quase igual ao do contato de sempre", "Pedido novo no meio do assunto antigo (conta, link, anexo)", "O tom é o de sempre, só o pedido mudou"],
+    prevention: ["Compare o endereço do remetente com o que você já tem salvo, letra por letra", "Pedido novo de pagamento ou de login, mesmo dentro de uma conversa antiga, confirme por telefone"],
+    sources: [] },
+  { id: "oauth_consent", name: "Consentimento OAuth (\"permitir acesso\")", channel: "E-mail / Web",
+    desc: "Em vez de roubar sua senha, o golpista cria um aplicativo com nome inocente e pede que você clique em \"Permitir\" para ele ler seu e-mail e seus arquivos. A senha nem muda, e a autenticação em duas etapas não ajuda.",
+    indicators: ["Pedido para \"autorizar\" ou \"permitir acesso\" de um app que você não conhece", "Lista de permissões grande: ler e-mail, arquivos, contatos", "Nome de app que lembra o da empresa (\"Leitor de Documentos\")", "Convite para abrir um documento compartilhado que pede essa autorização"],
+    prevention: ["Leia as permissões antes de aceitar: um leitor de PDF não precisa dos seus e-mails", "Já aceitou? Revogue o app nas configurações de segurança da sua conta e avise a TI"],
+    sources: [] },
+  { id: "troca_conta", name: "Fornecedor mudou de conta", channel: "E-mail",
+    desc: "Um e-mail que parece do seu fornecedor avisa que o banco ou a conta para receber mudou. O próximo pagamento vai direto para o golpista, e só se descobre quando o fornecedor verdadeiro cobra.",
+    indicators: ["\"Nossos dados bancários mudaram\" por e-mail", "Pedido para pagar na conta nova já na próxima fatura", "Conta em nome de outra pessoa ou de outra empresa", "Remetente ou Reply-To com domínio parecido com o do fornecedor"],
+    prevention: ["Ligue para um telefone que você já tinha, nunca o que veio no e-mail", "Troca de conta só com confirmação de duas pessoas e por escrito no cadastro do fornecedor"],
+    sources: [] },
+  { id: "desvio_salario", name: "Desvio de salário", channel: "E-mail",
+    desc: "Alguém se passa por você e escreve ao RH pedindo para trocar a conta onde cai o salário. O próximo pagamento vai para o golpista e você só descobre no dia do depósito.",
+    indicators: ["Pedido de troca de conta do salário por e-mail", "Remetente com Gmail ou outro endereço pessoal", "Pressa: \"antes do fechamento da folha\"", "Não quer falar por telefone"],
+    prevention: ["RH confirma por telefone ou pessoalmente, com o número do cadastro", "Troca de conta só pelo portal do colaborador, com login"],
+    sources: [] },
+  { id: "simulacao", name: "Simulação de conscientização", channel: "E-mail",
+    desc: "A própria empresa manda um phishing de mentira para treinar a equipe. Ele imita golpe de verdade (por isso o ISCA continua marcando alto), mas o clique vai para um aviso de treinamento, não para um ladrão.",
+    indicators: ["Cabeçalho do e-mail com a marca de uma ferramenta de treinamento", "Isca clássica: fatura, senha expirando, entrega", "Chega a muita gente da empresa ao mesmo tempo"],
+    prevention: ["Trate como golpe de verdade: não clique e use o botão de reportar da empresa", "Se a empresa avisou que fará testes, confirme com a TI antes de achar que é simulação"],
+    sources: [] }
 ];
 ISCA.TYPE_BY_ID = Object.fromEntries(ISCA.ATTACK_TYPES.map(t => [t.id, t]));
 

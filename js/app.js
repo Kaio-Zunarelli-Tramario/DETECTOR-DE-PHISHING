@@ -322,7 +322,13 @@
     $("ms-score").textContent = found + "/10 presentes";
     $("ms-check").innerHTML = r.msChecklist.map(c => `<div class="check ${c.status}"><span class="ck">${c.status === "found" ? "!" : c.status === "clear" ? "✓" : "?"}</span><span>${esc(c.text)}${c.status === "manual" ? " <i class='faint'>(só você sabe)</i>" : ""}</span></div>`).join("");
 
+    // Lendo o cabeçalho + selo de simulação
+    $("cabecalho-info").innerHTML = K.cabecalho.html(r, E, esc);
+    $("sim-badge").classList.toggle("hidden", !r.simulation);
+    if (r.simulation) $("sim-badge").title = "Encontrado o cabeçalho " + r.simulation.cabecalho + ". Tem a marca de uma ferramenta de teste de conscientização. Se a sua empresa faz esses testes, provavelmente é um — mesmo assim, trate como golpe: não clique e denuncie pelo botão de phishing. A chance de phishing não muda.";
+
     // Plano
+    state.interacao = null;
     renderPlan(document.querySelector("#plan-tabs .active").dataset.tab);
 
     // Texto
@@ -362,6 +368,11 @@
     document.querySelectorAll("#plan-tabs button").forEach(x => x.classList.toggle("active", x === b));
     renderPlan(b.dataset.tab);
   });
+  $("plan").addEventListener("click", e => {
+    const b = e.target.closest("[data-interacao]"); if (!b) return;
+    state.interacao = b.dataset.interacao; renderPlan("clicked");
+    const nb = $("plan").querySelector(`[data-interacao="${state.interacao}"]`); if (nb) nb.focus();
+  });
   function renderPlan(tab) {
     const r = state.last; if (!r) return;
     const rec = r.recommendations;
@@ -376,7 +387,7 @@
       const links = r.urls.length ? `<div class="sub-h">Destino real de cada link</div>` + r.urls.slice(0, 6).map(u => `<div class="channel"><i data-lucide="${u.flags.length ? "shield-alert" : "link-2"}" class="i" style="color:${u.flags.length ? "var(--extreme)" : "var(--muted)"};margin-top:2px"></i><div><b class="mono">${esc(u.reg || u.host)}</b><span>${u.flags.length ? "Não acesse — " + esc(u.flags[0].label) : "Mesmo sem alertas, prefira acessar pelo caminho oficial."}</span></div></div>`).join("") : "";
       html = official + html + links;
     }
-    if (tab === "clicked") html = steps(rec.ifClicked) + `<div class="alert info"><i data-lucide="message-circle" class="i"></i><span>Tem dúvidas sobre o seu caso? Abra o <b>Assistente local</b> e conte o que aconteceu (ex.: “informei minha senha”).</span></div>`;
+    if (tab === "clicked") html = E.interacaoHtml(rec, state.interacao, esc) + `<div class="alert info" style="margin-top:12px"><i data-lucide="message-circle" class="i"></i><span>Tem dúvidas sobre o seu caso? Abra o <b>Assistente local</b> e conte o que aconteceu (ex.: “informei minha senha”).</span></div>`;
     $("plan").innerHTML = html; icons();
   }
 
@@ -613,6 +624,25 @@
     renderLibrary(); $("lib-search").focus();
   });
   renderLibrary();
+
+  // Três cartões de leitura rápida, abaixo dos golpes
+  $("lib-dicas").innerHTML = `
+    <div class="panel"><div class="panel-head"><h3 class="panel-title"><span class="idx">1</span> O que SPF, DKIM e DMARC provam</h3></div><ol class="steps">
+      <li><b>Provam</b> que o e-mail saiu de servidores autorizados pelo domínio que aparece no remetente.</li>
+      <li><b>Não provam</b> que o domínio é confiável: um golpista pode registrar <code>banco-aurora-clientes.example</code> e configurar tudo certinho. Esse e-mail passa.</li>
+      <li>Falhou? É um sinal de alerta forte, mas lista de discussão e encaminhamento automático também podem fazer o DMARC falhar. Passou? Só quer dizer que o endereço não foi forjado, e o resto da análise continua valendo.</li>
+      <li><b>Alinhamento</b>: o domínio conferido pelo SPF ou pelo DKIM precisa ser o mesmo do remetente. Se for outro, o aviso de “passou” não ajuda.</li></ol></div>
+    <div class="panel"><div class="panel-head"><h3 class="panel-title"><span class="idx">2</span> Leia o link da direita para a esquerda</h3></div><ol class="steps">
+      <li>Pare na primeira barra depois do <code>https://</code>: o que vem antes dela é o endereço do site.</li>
+      <li>Nesse trecho, leia de trás para frente. O dono é o nome que vem logo antes da terminação. Terminações como <code>.com</code>, <code>.example</code> e também <code>.com.br</code> contam como uma só. Exemplo: em <code>banco-aurora.entrar.contas-seguras.example</code>, o dono é <b>contas-seguras.example</b>, e não o banco. Em <code>aurora.pagamentos-rapidos.com.br</code>, a terminação é <code>.com.br</code> e o dono é <b>pagamentos-rapidos.com.br</b>.</li>
+      <li>Nomes bonitos antes (<code>banco-aurora.</code>) são só enfeite que o golpista escolhe.</li>
+      <li>O que vem depois da barra (<code>/aurora/login</code>) não muda o dono do site.</li></ol></div>
+    <div class="panel"><div class="panel-head"><h3 class="panel-title"><span class="idx">3</span> Falsos positivos comuns</h3></div><ol class="steps">
+      <li>E-mail verdadeiro de empresa grande com envio em massa: o remetente técnico é de outra empresa, e está certo.</li>
+      <li>Aviso de segurança real do seu banco, que também fala em “não clique em links” e “nunca pedimos sua senha”.</li>
+      <li>Teste de conscientização da sua empresa: parece golpe de propósito. Mesmo com a marca de teste no cabeçalho, trate como golpe e denuncie pelo botão de phishing.</li>
+      <li>Newsletter com link de descadastro e muito texto de venda. Se você assinou, é só propaganda.</li>
+      <li>Na dúvida, use <b>Era legítimo</b> para ensinar o ISCA e confira pelo app ou site oficial.</li></ol></div>`;
 
   const steps = arr => `<ol class="steps">${arr.map(s => `<li>${s}</li>`).join("")}</ol>`;
   $("protect-grid").innerHTML = `

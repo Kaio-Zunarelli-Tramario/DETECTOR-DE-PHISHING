@@ -97,7 +97,22 @@
       say: "Golpes aproveitam datas: Black Friday, Natal, imposto de renda, volta às aulas. Na correria da data, um prêmio que você nem pediu parece normal. Se a promoção é real, ela está no app da loja." },
     social_engineering: { who: "concha", kind: "chat", from: "Mensagem de [[número desconhecido]]",
       body: "Oi mãe, [[troquei de número]]! Salva esse.\nTô com um problema, preciso pagar um boleto [[urgente]] e meu app travou.\n[[Consegue fazer um PIX de R$ 1.800 pra mim?]] Te devolvo amanhã ❤",
-      say: "Não tem link nem vírus: é só manipulação. O golpista se passa por alguém querido, cria urgência e pede dinheiro. Antes de qualquer PIX, ligue para o número antigo da pessoa ou faça uma pergunta que só ela saberia." }
+      say: "Não tem link nem vírus: é só manipulação. O golpista se passa por alguém querido, cria urgência e pede dinheiro. Antes de qualquer PIX, ligue para o número antigo da pessoa ou faça uma pergunta que só ela saberia." },
+    thread_hijack: { who: "siba", kind: "email", from: "Paulo Exemplar <[[paulo.exemplar@transportes-rota.example]]>", subject: "[[RE: Fatura 1182 — frete de outubro]]",
+      body: "Oi, Bia, tudo certo?\n\nSobre a fatura do frete que conversamos: [[abra a versão corrigida aqui]] antes de pagar.\n\n[[https://transportes-rota.example/fatura-1182-corrigida]]\n\n> Em 08/10, Bia escreveu:\n> Paulo, pode me mandar a fatura de outubro?\n> Em 08/10, Paulo escreveu:\n> Claro! Segue anexa.",
+      say: "A conversa é de verdade: o golpista invadiu a caixa de e-mail de alguém e respondeu no meio dela. Por isso o histórico e o tom estão certos. O que mudou é o pedido: um link novo antes de pagar. Compare o endereço com o do Paulo de sempre e, na dúvida, ligue." },
+    oauth_consent: { who: "concha", kind: "web", url: "https://[[contas-seguras.example]]/autorizar", title: "Leitor de Documentos quer acessar sua conta",
+      body: "O aplicativo [[Leitor de Documentos Pro]] pede permissão para:\n\n• [[Ler e enviar e-mails em seu nome]]\n• [[Ver e baixar todos os seus arquivos]]\n• Ver seus contatos\n\n[ Cancelar ]   [ [[Permitir]] ]",
+      say: "Aqui ninguém pediu sua senha. Você mesmo abre a porta clicando em “Permitir”. O nome do app é inocente, mas as permissões não combinam com um leitor de documentos. Quando a lista for grande demais, cancele. Se já aceitou, revogue nas configurações da conta." },
+    troca_conta: { who: "lumi", kind: "email", from: "Cobrança — Gráfica Prisma <[[cobranca@grafica-prisma.example]]>", subject: "Aviso: [[nova conta para pagamento]]",
+      body: "Prezados,\n\nInformamos que [[nossos dados bancários mudaram]]. A partir da próxima fatura, depositar em:\n\nBanco Exemplo · ag. 0001 · c/c 12345-6\nTitular: [[Marlon A. Souza]]\n\nPedimos [[atualizar o cadastro ainda hoje]].",
+      say: "É o golpe mais caro do e-mail: o dinheiro sai certinho, só que para a conta errada. Repare que o titular é uma pessoa, e não a empresa. Antes de mudar qualquer coisa, ligue para o fornecedor num telefone que você já tinha, nunca o do próprio e-mail." },
+    desvio_salario: { who: "concha", kind: "email", from: "Rafael Lima <[[rafael.lima.pessoal@mail-exemplo.example]]>", subject: "[[Trocar conta do salário]]",
+      body: "Oi, RH. Tudo bem?\n\nAbri uma conta nova e [[preciso trocar o banco onde recebo o salário]] ainda neste mês.\n\nBanco Exemplo · ag. 0002 · c/c 98765-4\n\n[[Não consigo atender telefone hoje]], por favor responda só por aqui.",
+      say: "Ninguém invadiu o RH: o golpista só escreveu fingindo ser você. O pedido para falar apenas por e-mail serve para ninguém confirmar. O RH deve ligar para o número do cadastro ou pedir a troca no portal do colaborador." },
+    simulacao: { who: "tico", kind: "email", from: "Suporte de TI <[[suporte@ti-empresa-exemplo.example]]>", subject: "[[Sua senha expira hoje]]",
+      body: "Olá,\n\nsua senha de rede [[expira em 2 horas]]. Para manter o acesso, [[confirme agora]]:\n\n[[https://acesso-empresa-exemplo.example/senha]]\n\nEquipe de TI\n\n(No cabeçalho técnico: marca de ferramenta de treinamento, como “X-Phish-Test”.)",
+      say: "A marca de uma ferramenta de teste no cabeçalho não prova nada sozinha: quem envia escreve o cabeçalho que quiser. Se a sua empresa faz esses testes, provavelmente é um. Mesmo assim, trate como golpe: não clique e denuncie pelo botão de phishing. A porcentagem continua alta porque o e-mail se comporta como golpe." }
   };
 
   function mock(t, ex) {
