@@ -327,6 +327,37 @@
       font(9, k === "Domínio real" ? "bold" : "normal", C.text); vl.forEach((l, j) => text(l, M + 44, y + 5.2 + j * 4.2));
       y += h;
     });
+    // Lendo o cabeçalho: só quando o cabeçalho foi colado
+    const cab = K.cabecalho ? K.cabecalho.modelo(r, K.engine) : { present: false };
+    if (cab.present) {
+      y += 5; ensure(30);
+      thead([["CABEÇALHO", M + 4], ["O QUE O ISCA LEU", M + 44]]);
+      const cl = cab.linhas.map(l => [l.campo, (l.ok === true ? "[ok] " : l.ok === false ? "[atenção] " : "") + l.valor + (l.porque ? "  -  " + l.porque : ""), l.ok === false]);
+      cab.auth.forEach(a => cl.push([a.nome, (a.valor || "não informado") + (a.dominio ? "  (avaliou " + a.dominio + ")" : ""), false]));
+      if (cab.alinhado) cl.push(["Alinhamento", cab.alinhado + " com o remetente", cab.alinhado === "não alinhado"]);
+      if (cab.nota) cl.push(["Nota", cab.nota, false]);
+      cl.forEach(([k, v, aviso], i) => {
+        font(9, "normal", C.text); const vl = lines(v, CW - 48), h = vl.length * 4.2 + 4.4;
+        ensure(h);
+        doc.setFillColor(...(i % 2 ? C.white : C.soft)); doc.rect(M, y, CW, h, "F");
+        font(7.3, "bold", C.muted); text(k.toUpperCase(), M + 4, y + 5.2);
+        font(9, aviso ? "bold" : "normal", aviso ? C.coral : C.text); vl.forEach((l, j) => text(l, M + 44, y + 5.2 + j * 4.2));
+        y += h;
+      });
+      if (cab.caminho.length) {
+        y += 4; ensure(20);
+        thead([["CAMINHO DA MENSAGEM (mais recente primeiro)", M + 4]]);
+        font(8, "normal", C.muted); lines(cab.leitura, CW - 8).forEach(l => { ensure(4.5); text(l, M + 4, y + 4); y += 4; });
+        y += 2;
+        cab.caminho.forEach((c, i) => {
+          const t = (i + 1) + ". " + c.de + (c.ip ? " [" + c.ip + "]" : "") + "  ->  " + c.por + (c.entregou ? "   << chegou de fora aqui" : "");
+          font(9, c.entregou ? "bold" : "normal", C.text); const vl = lines(t, CW - 12), h = vl.length * 4.2 + 3;
+          ensure(h); vl.forEach((l, j) => text(l, M + 6, y + 4 + j * 4.2)); y += h;
+        });
+      }
+      y += 2; font(8.5, "bold", C.text); lines(cab.frase, CW - 8).forEach(l => { ensure(4.5); text(l, M + 4, y + 4); y += 4.4; });
+    }
+    if (r.simulation) { y += 3; font(8.5, "bold", C.text); lines("Parece simulação da sua empresa (cabeçalho " + r.simulation.cabecalho + "). A porcentagem não muda: continua sendo um golpe de teste.", CW - 8).forEach(l => { ensure(4.5); text(l, M + 4, y + 4); y += 4.4; }); }
     tend();
 
     /* ------------------------------ 02 MOTOR ------------------------------ */

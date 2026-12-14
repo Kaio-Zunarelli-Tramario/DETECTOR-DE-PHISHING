@@ -9,7 +9,7 @@ const root = path.join(__dirname, "..");
 const ctx = { console, URL };
 ctx.window = ctx;
 vm.createContext(ctx);
-["knowledge.js", "datasets.js", "corpus-br.js", "engine.js"].forEach(f => {
+["knowledge.js", "datasets.js", "corpus-br.js", "engine.js", "cabecalho.js"].forEach(f => {
   const p = path.join(root, "js", f);
   if (fs.existsSync(p)) vm.runInContext(fs.readFileSync(p, "utf8"), ctx, { filename: f });
 });
@@ -48,6 +48,52 @@ const NOMEADOS = [
     if (corpo.simulation !== null) throw new Error("texto no corpo não pode ativar simulação");
     const corpoSemHdr = analisar(Object.assign({}, base, { body: base.body + " X-Simulacao-Phishing: campanha" }));
     if (corpoSemHdr.simulation !== null) throw new Error("corpo sem cabeçalhos não pode ativar simulação");
+  } },
+  { nome: "cabecalho-tela-tabela-caminho-auth", fn: (analisar, E) => {
+    const C = require("./casos-guia.js");
+    const caso = C.find(c => c.id === "leg-newsletter"), g = C.find(c => c.id === "golpe-proprio-dominio");
+    const h = ctx.ISCA.cabecalho;
+    const r = analisar(caso), out = h.html(r, E, E.escapeHtml);
+    ["Return-Path", "bounce-123@envios-massa.example", "⚠", "domínio diferente do remetente", "Autenticação", "SPF", "DKIM", "DMARC", "lojaexemplo.example", "alinhado"].forEach(t => { if (!out.includes(t)) throw new Error("faltou na tela: " + t); });
+    if (!out.includes(h.FRASE) || h.FRASE !== "Passar prova que o e-mail veio mesmo desse domínio — não que o domínio é confiável.") throw new Error("frase fixa ausente ou alterada");
+    if (/falsific/i.test(out)) throw new Error("não pode dizer falsificado");
+    const rg = analisar(g), og = h.html(rg, E, E.escapeHtml);
+    if (!og.includes("Caminho da mensagem") || !og.includes("vps-203.hospedagem.example") || !og.includes("198.51.100.7")) throw new Error("caminho ausente");
+    if (!/class="entregou"/.test(og) || !og.includes("Leia de baixo para cima")) throw new Error("destaque de entregou/leitura ausente");
+    const m = h.modelo(rg, E);
+    if (!m.linhas.some(l => l.campo === "De")) throw new Error("linha De ausente");
+    const rn = analisar(C.find(c => c.id === "golpe-nao-alinhado"));
+    if (rn.headers.alinhado === false && !h.html(rn, E, E.escapeHtml).includes("não alinhado")) throw new Error("faltou 'não alinhado'");
+    const rr = analisar(C.find(c => c.id === "golpe-replyto-gratis")), orr = h.html(rr, E, E.escapeHtml);
+    if (!orr.includes("Reply-To") || !orr.includes("⚠")) throw new Error("Reply-To diferente sem ⚠");
+    const rl = analisar(C.find(c => c.id === "leg-re-conhecido")), ol = h.modelo(rl, E);
+    if (ol.linhas.some(l => l.ok === false)) throw new Error("legítimo sem ⚠ esperado");
+  } },
+  { nome: "cabecalho-tela-escapa-html", fn: (analisar, E) => {
+    const h = ctx.ISCA.cabecalho;
+    const r = analisar({ sender: "Ana <ana@empresa.example>", subject: "Oi", body: "Olá", headers: "From: Ana <ana@empresa.example>\nReply-To: <script>alert(1)</script>@x.example\nMessage-ID: <a\"onload=\"x@empresa.example>\nReceived: from <img src=x onerror=1>.example (a.example [198.51.100.1]) by mx.empresa.example; Mon, 14 Dec 2026 09:00:00 -0300\nAuthentication-Results: mx.e.example; spf=pass smtp.mailfrom=<script>.example\n" });
+    const out = h.html(r, E, E.escapeHtml);
+    if (/<script|<img/i.test(out)) throw new Error("HTML não escapado: " + out.slice(0, 200));
+    r.headers.notaAlinhamento = "<b>x</b>"; r.headers.received = [{ de: "<script>1</script>", ip: "<i>", por: "x" }];
+    const o2 = h.html(r, E, E.escapeHtml);
+    if (/<script|<i>|<b>x/.test(o2)) throw new Error("nota/caminho não escapados");
+  } },
+  { nome: "cabecalho-sem-cabecalho-so-dica", fn: (analisar, E) => {
+    const h = ctx.ISCA.cabecalho;
+    const out = h.html(analisar({ sender: "Ana <ana@empresa.example>", subject: "Oi", body: "Olá, tudo bem?" }), E, E.escapeHtml);
+    if (!out.includes("Mostrar original") || !out.includes("Exibir origem da mensagem")) throw new Error("dica ausente");
+    if (/<table|cab-linha|cab-caminho|Autenticação/.test(out)) throw new Error("não pode haver tabela sem cabeçalho");
+  } },
+  { nome: "cabecalho-alinhado-nulo-nao-mostra-alinhamento", fn: (analisar, E) => {
+    const h = ctx.ISCA.cabecalho;
+    const r = analisar({ sender: "Ana <ana@empresa.example>", subject: "Oi", body: "Olá", headers: "From: Ana <ana@empresa.example>\nSubject: Oi\n" });
+    if (r.headers.alinhado !== null) throw new Error("pré-condição");
+    if (/alinhado/.test(h.html(r, E, E.escapeHtml).replace(/Domínio avaliado/g, ""))) throw new Error("mostrou alinhamento com null");
+  } },
+  { nome: "cabecalho-nota-alinhamento", fn: (analisar, E) => {
+    const h = ctx.ISCA.cabecalho;
+    const r = analisar(require("./casos-guia.js").find(c => c.id === "leg-esp-sem-dmarc"));
+    if (r.headers.notaAlinhamento && !h.html(r, E, E.escapeHtml).includes(E.escapeHtml(r.headers.notaAlinhamento))) throw new Error("nota não aparece");
   } },
   { nome: "cabecalho-parcial-sem-erro", fn: (analisar) => {
     const r = analisar({ sender: "Ana <ana@empresa.example>", subject: "Oi", body: "Olá, tudo bem?", headers: "Received: from a.example (a.example [198.51.100.1])\n  by mx.empresa.example with ESMTP;\n  Mon, 14 Dec 2026 09:00:00 -0300\nReceived: from b.example (b.example [198.51.100.2])\n  by a.example\n  with SMTP; Mon, 14 Dec 2026 08:59:00 -0300\n" });

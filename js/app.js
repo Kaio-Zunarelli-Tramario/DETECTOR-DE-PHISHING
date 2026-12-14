@@ -322,6 +322,11 @@
     $("ms-score").textContent = found + "/10 presentes";
     $("ms-check").innerHTML = r.msChecklist.map(c => `<div class="check ${c.status}"><span class="ck">${c.status === "found" ? "!" : c.status === "clear" ? "✓" : "?"}</span><span>${esc(c.text)}${c.status === "manual" ? " <i class='faint'>(só você sabe)</i>" : ""}</span></div>`).join("");
 
+    // Lendo o cabeçalho + selo de simulação
+    $("cabecalho-info").innerHTML = K.cabecalho.html(r, E, esc);
+    $("sim-badge").classList.toggle("hidden", !r.simulation);
+    if (r.simulation) $("sim-badge").title = "Encontrado o cabeçalho " + r.simulation.cabecalho + ". A chance de phishing não muda: o e-mail continua sendo um golpe de mentira bem feito.";
+
     // Plano
     renderPlan(document.querySelector("#plan-tabs .active").dataset.tab);
 

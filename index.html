@@ -300,7 +300,7 @@
                 <div class="cap gauge-cap">CHANCE DE PHISHING</div>
               </div>
               <div class="verdict-text">
-                <span class="lv-badge" id="lv-badge"><span class="dot"></span><span id="lv-text">AGUARDANDO</span></span>
+                <span class="lv-badge" id="lv-badge"><span class="dot"></span><span id="lv-text">AGUARDANDO</span></span> <span class="sim-badge hidden" id="sim-badge"><i data-lucide="graduation-cap" class="i"></i><span>Parece simulação da sua empresa</span></span>
                 <h2 id="verdict-title">—</h2>
                 <div class="headline" id="verdict-sub" role="status" aria-live="polite"></div>
                 <div class="scale" id="scale">
@@ -354,7 +354,7 @@
             <details class="tecnico" id="tecnico">
               <summary>
                 <i data-lucide="microscope" class="i"></i>
-                <span class="tecnico-txt"><b>Análise técnica detalhada</b><small>remetente, links desarmados, tipo de ataque, golpes parecidos, checklist Microsoft, motor de decisão e texto</small></span>
+                <span class="tecnico-txt"><b>Análise técnica detalhada</b><small>remetente, links desarmados, leitura do cabeçalho, tipo de ataque, golpes parecidos, checklist Microsoft, motor de decisão e texto</small></span>
                 <i data-lucide="chevron-down" class="i tecnico-seta"></i>
               </summary>
               <div class="tecnico-corpo col">
@@ -369,31 +369,36 @@
                 </div>
               </div>
 
+              <div class="panel">
+                <div class="panel-head"><h3 class="panel-title"><span class="idx">06</span> Lendo o cabeçalho</h3><span class="panel-note">quem enviou, por onde passou e se confere</span></div>
+                <div id="cabecalho-info"></div>
+              </div>
+
               <div class="grid-2">
                 <div class="panel">
-                  <div class="panel-head"><h3 class="panel-title"><span class="idx">06</span> Tipo de ataque provável</h3></div>
+                  <div class="panel-head"><h3 class="panel-title"><span class="idx">07</span> Tipo de ataque provável</h3></div>
                   <div id="vectors"></div>
                 </div>
                 <div class="panel">
-                  <div class="panel-head"><h3 class="panel-title"><span class="idx">07</span> Golpes parecidos</h3><span class="panel-note">similaridade com campanhas conhecidas</span></div>
+                  <div class="panel-head"><h3 class="panel-title"><span class="idx">08</span> Golpes parecidos</h3><span class="panel-note">similaridade com campanhas conhecidas</span></div>
                   <div id="campaigns"></div>
                 </div>
               </div>
 
               <div class="grid-2">
                 <div class="panel">
-                  <div class="panel-head"><h3 class="panel-title"><span class="idx">08</span> Checklist Microsoft</h3><span class="panel-note mono" id="ms-score"></span></div>
+                  <div class="panel-head"><h3 class="panel-title"><span class="idx">09</span> Checklist Microsoft</h3><span class="panel-note mono" id="ms-score"></span></div>
                   <div id="ms-check"></div>
                 </div>
                 <div class="panel">
-                  <div class="panel-head"><h3 class="panel-title"><span class="idx">09</span> Motor de decisão</h3><span class="panel-note">como o % foi calculado</span></div>
+                  <div class="panel-head"><h3 class="panel-title"><span class="idx">10</span> Motor de decisão</h3><span class="panel-note">como o % foi calculado</span></div>
                   <div id="engine"></div>
                 </div>
               </div>
 
               <div class="panel">
                 <div class="panel-head">
-                  <h3 class="panel-title"><span class="idx">10</span> Inspeção do texto</h3>
+                  <h3 class="panel-title"><span class="idx">11</span> Inspeção do texto</h3>
                   <div class="tabs" id="text-tabs">
                     <button data-tab="hl" class="active">Trechos destacados</button>
                     <button data-tab="raw">Texto bruto / OCR</button>
@@ -586,6 +591,7 @@
   <script src="js/corpus-br.js"></script>
   <script src="js/engine.js"></script>
   <script src="js/parsers.js"></script>
+  <script src="js/cabecalho.js"></script>
   <script src="js/feedback.js"></script>
   <script src="js/lumi-kb.js"></script>
   <script src="js/chat.js"></script>

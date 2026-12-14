@@ -1,0 +1,72 @@
+/* =====================================================================
+   ISCA — "Lendo o cabeçalho": modelo e HTML da parte técnica.
+   Só formata o que o motor já devolveu em r.headers; não lê rede.
+   Usado pela tela (js/app.js) e pelo laudo (js/pdf.js).
+   ===================================================================== */
+(function () {
+  const K = (window.ISCA = window.ISCA || {});
+  const FRASE = "Passar prova que o e-mail veio mesmo desse domínio — não que o domínio é confiável.";
+  const DICA = "Para ver o caminho e a autenticação, copie os cabeçalhos do e-mail: no Gmail use “Mostrar original”; no Outlook use “Exibir origem da mensagem”. Depois cole no campo de cabeçalhos.";
+  const LEITURA = "Leia de baixo para cima: a linha de baixo é por onde o e-mail começou, a de cima é onde ele chegou até você.";
+
+  function dominioDe(valor, reg) {
+    const m = String(valor || "").match(/@?([a-z0-9][a-z0-9.-]*\.[a-z]{2,})\s*>?\s*$/i);
+    return m ? reg(m[1].toLowerCase()) : "";
+  }
+
+  // Dados puros (sem HTML) para a tela e o PDF. E = K.engine
+  function modelo(r, E) {
+    const h = r.headers || {};
+    if (!h.present) return { present: false, dica: DICA };
+    const reg = d => (E && E.registeredDomain ? E.registeredDomain(d) : d);
+    const refDom = dominioDe(h.from, reg);
+    const linha = (campo, valor, porque) => {
+      if (!valor) return null;
+      const d = campo === "Message-ID" ? dominioDe(valor, reg) : dominioDe(valor, reg);
+      if (!refDom || !d) return { campo, valor, ok: null, porque: "" };
+      const igual = d === refDom;
+      return { campo, valor, ok: igual, porque: igual ? "mesmo domínio do remetente" : porque };
+    };
+    const linhas = [
+      h.from ? { campo: "De", valor: h.from, ok: null, porque: "endereço que aparece como remetente" } : null,
+      linha("Return-Path", h.returnPath, "domínio diferente do remetente; comum em serviços de envio em massa, mas vale conferir"),
+      linha("Reply-To", h.replyTo, "as respostas vão para outro domínio, não para o remetente"),
+      linha("Message-ID", h.messageId, "identificador criado em outro domínio; costuma ser normal em serviços de envio, confira com o resto")
+    ].filter(Boolean);
+    const caminho = (h.received || []).slice().reverse().map(x => ({
+      de: x.de, ip: x.ip, por: x.por,
+      entregou: !!(h.entregou && h.entregou.de === x.de && (h.entregou.ip || null) === (x.ip || null))
+    }));
+    const auth = ["spf", "dkim", "dmarc"].map(k => ({
+      nome: k.toUpperCase(), valor: (h.auth || {})[k] || null, dominio: (h.authDom || {})[k] || null,
+      bom: /pass/.test((h.auth || {})[k] || "")
+    }));
+    return {
+      present: true, linhas, caminho, auth,
+      alinhado: h.alinhado === true ? "alinhado" : h.alinhado === false ? "não alinhado" : null,
+      nota: h.notaAlinhamento || null, frase: FRASE, leitura: LEITURA
+    };
+  }
+
+  // HTML da tela. esc = escapeHtml do motor; todo valor vem do cabeçalho (controlado por quem enviou)
+  function html(r, E, esc) {
+    const m = modelo(r, E);
+    if (!m.present) return `<p class="faint cab-dica" style="margin:0">${esc(m.dica)}</p>`;
+    const marca = ok => ok === true ? `<span class="cab-ok" aria-label="confere">✓</span>` : ok === false ? `<span class="cab-aviso" aria-label="atenção">⚠</span>` : `<span class="cab-neutro">·</span>`;
+    const tabela = m.linhas.length ? `<div class="cab-tabela">${m.linhas.map(l => `
+      <div class="cab-linha ${l.ok === false ? "aviso" : ""}">${marca(l.ok)}<div><div><b>${esc(l.campo)}</b> <span class="mono">${esc(l.valor)}</span></div>${l.porque ? `<div class="faint">${esc(l.porque)}</div>` : ""}</div></div>`).join("")}</div>` : "";
+    const caminho = m.caminho.length ? `
+      <div class="cab-sub">Caminho da mensagem</div>
+      <div class="faint cab-leitura">${esc(m.leitura)}</div>
+      <ol class="cab-caminho">${m.caminho.map(c => `<li class="${c.entregou ? "entregou" : ""}"><span class="mono">${esc(c.de)}${c.ip ? ` [${esc(c.ip)}]` : ""}</span> <span class="faint">→ ${esc(c.por)}</span>${c.entregou ? ` <span class="tag good">chegou de fora aqui</span>` : ""}</li>`).join("")}</ol>` : "";
+    const authLinhas = m.auth.map(a => `<div class="cab-auth-linha"><b>${a.nome}</b> <span class="tag ${a.valor ? (a.bom ? "good" : "bad") : ""}">${esc(a.valor || "não informado")}</span>${a.dominio ? ` <span class="faint">avaliou</span> <span class="mono">${esc(a.dominio)}</span>` : ""}</div>`).join("");
+    const alin = m.alinhado ? `<div class="cab-auth-linha"><b>Domínio avaliado</b> <span class="tag ${m.alinhado === "alinhado" ? "good" : "warn"}">${esc(m.alinhado)}</span> <span class="faint">com o remetente</span></div>` : "";
+    return `${tabela}${caminho}
+      <div class="cab-sub">Autenticação</div>
+      ${authLinhas}${alin}
+      ${m.nota ? `<div class="cab-nota"><b>Obs.:</b> ${esc(m.nota)}</div>` : ""}
+      <div class="cab-frase">${esc(m.frase)}</div>`;
+  }
+
+  K.cabecalho = { modelo, html, FRASE, DICA, LEITURA };
+})();
