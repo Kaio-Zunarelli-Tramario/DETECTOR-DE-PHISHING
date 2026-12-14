@@ -1060,6 +1060,7 @@
 
     // 7) Cabeçalhos técnicos
     const headerInfo = { present: !!headersRaw, from: senderEmail, returnPath: "", replyTo: "", messageId: "", recipients: 0, received: [], entregou: null, auth: {}, authDom: { spf: null, dkim: null, dmarc: null }, alinhado: null, listUnsub: false, notaAlinhamento: null };
+    let pendNA = null;
     if (headersRaw) {
       const authText = fold([].concat(headers["authentication-results"] || [], headers["arc-authentication-results"] || [], headers["received-spf"] || []).join(" ; "));
       const pick = (k) => { const m = authText.match(new RegExp(k + "\\s*=\\s*(\\w+)")); return m ? m[1] : null; };
@@ -1093,13 +1094,7 @@
         const semDmarc = !headerInfo.auth.dmarc || headerInfo.auth.dmarc === "none";
         const servico = o.some(d => ESP_ENVIO.some(e => d === e || d.endsWith("." + e)));
         const listUn = !!(headers["list-unsubscribe"] && headers["list-unsubscribe"].length);
-        const outroRisco = signals.some(x => x.sev === "high" || x.sev === "critical");
-        if (!outroRisco || (semDmarc && (listUn || servico))) {
-          // Envio em massa por serviço de e-mail, sem outro sinal de golpe: só informa
-          headerInfo.notaAlinhamento = `A verificação passou em nome de ${o.join(", ")}, não de ${senderReg}. É comum em envio em massa por serviço de e-mail; sem outro sinal de golpe, não pesa.`;
-        } else {
-          addSignal({ id: "dmarc_unaligned", label: `O remetente (${senderReg}) não foi autenticado: a verificação passou em nome de outro domínio (${o.join(", ")})`, pts: 14, sev: "high", types: ["domain_spoofing"], ms: 3, matches: o });
-        }
+        pendNA = { o, semDmarc, servico, listUn };
       }
       const rt = parseAddress((headers["reply-to"] || [""])[0]).email;
       const rp = parseAddress((headers["return-path"] || [""])[0]).email;
@@ -1153,10 +1148,12 @@
     // victim_in_url: depende dos links (urls) e do destinatário
     if (headerInfo._alvos && headerInfo._alvos.length) {
       const hit = [];
+      // Autenticação alinhada NÃO prova que o domínio é legítimo (golpista autentica o domínio que registra): só se isenta link de descadastro/preferências
       const desc = (headers["list-unsubscribe"] || []).join(" ").match(/[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)+/gi) || [];
-      const propriosRegs = headerInfo.alinhado === true ? new Set([senderReg, registeredDomain((headerInfo.returnPath || "").split("@").pop()), ...desc.map(d => registeredDomain(d.toLowerCase()))].filter(Boolean)) : new Set();
+      const propriosRegs = new Set([senderReg, ...desc.map(d => registeredDomain(d.toLowerCase()))].filter(Boolean));
+      const ehDescadastro = u => /descadastr|unsubscribe|opt-?out|preferenc|\/sair\b|cancelar-?inscricao/i.test((u.url || "").replace(/^https?:\/\/[^/?#]*/i, ""));
       urls.forEach(u => {
-        if (u.official || (u.reg && propriosRegs.has(u.reg))) return;
+        if (u.official || u.rank || (u.reg && propriosRegs.has(u.reg) && ehDescadastro(u))) return;
         let q = ""; try { q = decodeURIComponent(((u.url || "").split("?")[1] || "").replace(/\+/g, " ")); } catch { q = ((u.url || "").split("?")[1] || ""); }
         const ql = q.toLowerCase();
         headerInfo._alvos.forEach(a => { if (ql.includes(a)) hit.push(a); });
@@ -1164,6 +1161,16 @@
       if (hit.length) addSignal({ id: "victim_in_url", label: "O link já traz o SEU e-mail embutido (golpe usa isso para preencher a página falsa de login)", pts: 12, sev: "high", types: ["credential_harvest", "deceptive"], ms: 1, matches: [...new Set(hit)].slice(0, 2) });
     }
     delete headerInfo._alvos;
+    // Decide só agora, com reply_to, victim_in_url e os demais sinais já no conjunto
+    if (pendNA) {
+      const { o, semDmarc, servico, listUn } = pendNA;
+      const outroRisco = signals.some(x => x.sev === "high" || x.sev === "critical");
+      if (!outroRisco || (semDmarc && (listUn || servico))) {
+        headerInfo.notaAlinhamento = `A verificação passou em nome de ${o.join(", ")}, não de ${senderReg}. É comum em envio em massa por serviço de e-mail; sem outro sinal de golpe, não pesa.`;
+      } else {
+        addSignal({ id: "dmarc_unaligned", label: `O remetente (${senderReg}) não foi autenticado: a verificação passou em nome de outro domínio (${o.join(", ")})`, pts: 14, sev: "high", types: ["domain_spoofing"], ms: 3, matches: o });
+      }
+    }
     // Conversa sequestrada: "RE:/ENC:/FW:" de um domínio parecido (mas diferente) com outro que aparece na própria conversa
     if (/^\s*(?:re|res|enc|fw|fwd)\s*:/i.test(subject) && senderReg) {
       const semHifen = d => d.split(".")[0].replace(/-/g, "");
