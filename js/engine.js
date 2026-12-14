@@ -780,13 +780,13 @@
     R("nfe_bait", "“Nota fiscal / documento fiscal” para baixar ou visualizar", /\b(baix(?:e|ar) (?:a )?(?:nota|nf-?e|documento)|visualiz(?:e|ar) (?:o )?pdf|baixar (?:o )?xml|download do xml|nf-?e\.(?:zip|rar|html?)|documento fiscal referente)\b/g, 10, "med", ["attachment"]),
     R("seed", "Pede frase de recuperação/semente de carteira cripto", /\b(frase de (?:recuperacao|seguranca|semente)|seed phrase|recovery phrase|chave privada|private key)\b/g, 26, "critical", ["credential_harvest"]),
     // ZIP/RAR com a senha escrita no próprio e-mail: a senha serve para o antivírus não enxergar o conteúdo
-    R("zip_password", "Arquivo compactado com a senha escrita no próprio e-mail (esconde o conteúdo do antivírus)", /\b(?:compactad[oa]s?|zip|rar|7z|protegid[oa] (?:por|com) senha)\b[^\n]{0,120}?\bsenha(?: (?:do arquivo|de acesso|para (?:abrir|extrair|descompactar)(?: o arquivo)?))?\s*(?:e|:|=|sera)\s*["']?(?=[a-z0-9@#$*!_-]*\d)[a-z0-9@#$*!_-]{3,20}\b/g, 16, "high", ["attachment"]),
+    R("zip_password", "Arquivo compactado com a senha escrita no próprio e-mail (esconde o conteúdo do antivírus)", /\b(?:compactad[oa]s?|zip|rar|7z|protegid[oa] (?:por|com) senha)\b[^\n]{0,120}?\bsenha(?: (?:do arquivo|de acesso|para (?:abrir|extrair|descompactar)(?: o arquivo)?))?\s*(?:e|:|=|sera)\s*["']?(?=[a-z0-9@#$*!_-]*\d)[a-z0-9@#$*!_-]{3,20}\b/g, 3, "low", ["attachment"]),
     // "Autorize o aplicativo X a acessar sua caixa": consentimento OAuth que dá acesso sem pedir senha
     R("oauth_consent", "Pede para autorizar um aplicativo a acessar sua caixa de e-mail ou conta", /\b(?:autoriz(?:e|ar)|permit(?:a|ir)|conced(?:a|er)|aprov(?:e|ar))\b[^.\n]{0,50}\b(?:aplicativo|app|extensao|complemento|add-?in)\b[^.\n]{0,60}\b(?:acessar|acesso|ler|visualizar)\b[^.\n]{0,40}\b(?:caixa|e-?mails?|conta|contatos|arquivos|drive)\b/g, 26, "critical", ["credential_harvest"]),
     // "Eu sei sua senha ... pague em bitcoin"
     R("extortion_password", "Chantagem dizendo saber sua senha e exigindo pagamento", /\b(?:eu )?(?:sei|tenho|descobri|obtive|consegui)\b[^.\n]{0,20}\bsua senha\b[\s\S]{0,300}\b(?:bitcoin|btc|pague|pagamento|transfira|carteira)\b/g, 28, "critical", ["social_engineering"]),
-    // "Mensagem de voz" com anexo que é página (.htm/.html/.svg) ou arquivo compactado
-    R("voice_html", "Falsa mensagem de voz com anexo que é página ou arquivo compactado", /\b(?:mensage[nm] de voz|voicemail|recado de voz|caixa postal de voz)\b[\s\S]{0,200}?\b[\w-]+\.(?:html?|shtml|svg|zip|rar)\b/g, 24, "critical", ["attachment"])
+    // "Mensagem de voz" com anexo que é página (.htm/.html/.svg): áudio de verdade nunca vem nesses formatos, a página abre um login falso
+    R("voice_html", "Falsa mensagem de voz com anexo que é uma página (.htm/.html/.svg)", /\b(?:mensage[nm] de voz|voicemail|recado de voz|caixa postal de voz)\b[\s\S]{0,200}?\b[\w-]+\.(?:html?|svg)\b/g, 24, "critical", ["attachment"])
   ];
 
   // Trechos como "nunca pedimos sua senha" não devem contar como pedido de senha
@@ -871,7 +871,11 @@
             && /\b(?:cpf|cnpj)\b/.test(w) && /\b(?:primeiros|apenas numeros|digitos|numeros)\b/.test(w);
         })()) continue;
         // Aviso de conscientização citando o golpe ("golpistas que dizem que sabem sua senha...") não é a chantagem
-        if (rule.id === "extortion_password" && /\b(?:golpistas?|criminosos?|dizem|diz|alert\w+|exemplos?|mensagens? (?:como|do tipo)|e-?mails? (?:como|do tipo)|se (?:voce )?receb\w+)\b[^.\n]{0,80}$/.test(f.slice(Math.max(0, start - 100), start))) continue;
+        if (rule.id === "extortion_password") {
+          const ant = Math.max(f.lastIndexOf(".", start - 1), f.lastIndexOf("!", start - 1), f.lastIndexOf("?", start - 1), f.lastIndexOf("\n", start - 1));
+          const ini2 = Math.max(f.lastIndexOf(".", ant - 1), f.lastIndexOf("!", ant - 1), f.lastIndexOf("?", ant - 1), f.lastIndexOf("\n", ant - 1)) + 1;
+          if (/\b(?:golpistas?|criminosos?|dizem|diz|alert\w+|exemplos?|golpe comum|existe um e-?mail|existem e-?mails?|o criminoso escreve|se (?:voce )?receb\w+|nao responda|nao pague|mensagens? (?:como|do tipo)|e-?mails? (?:como|do tipo))\b/.test(f.slice(ini2, Math.min(f.length, end + 80)))) continue;
+        }
         // "os dados bancários são os mesmos do cadastro" / "não pedimos seus dados": tranquiliza, não pede
         if (rule.id === "personal_data") {
           const ini = Math.max(f.lastIndexOf(".", start), f.lastIndexOf("!", start), f.lastIndexOf("?", start), f.lastIndexOf("\n", start)) + 1;
@@ -1215,6 +1219,18 @@
     // 8) Gatilho triplo de engenharia social
     const has = id => signals.some(s => s.id === id);
 
+    // oauth_consent só vale quando quem pede é de fora: TI do próprio domínio do destinatário pedindo para autorizar um app é rotina
+    if (has("oauth_consent")) {
+      const dest = new Set([].concat(headers["to"] || [], headers["delivered-to"] || [], toLine ? [toLine[1]] : []).join(" ").toLowerCase().match(/@[a-z0-9.-]+\.[a-z]{2,}/g) || []);
+      const regsDest = [...dest].map(d => registeredDomain(d.slice(1))).filter(Boolean);
+      if (senderReg && regsDest.includes(senderReg)) signals.splice(0, signals.length, ...signals.filter(x => x.id !== "oauth_consent"));
+    }
+    // zip_password sozinho (fornecedor mandando zip com senha) quase não pesa; com link, urgência ou outro risco vira sinal de golpe
+    {
+      const z = signals.find(x => x.id === "zip_password");
+      if (z && (urls.length || signals.some(x => x.id !== "zip_password" && (["urgency", "threat", "risky_file", "double_ext", "macro", "sender_lookalike", "reply_to", "auth_fail"].includes(x.id) || x.sev === "critical")))) { z.pts = 16; z.sev = "high"; }
+    }
+
     // 9) Fatos oficiais: a mensagem pede algo que a própria instituição diz que nunca faz
     // Num boletim, a Receita/Correios/um banco só conta se estiver no nome de quem envia ou no assunto
     const factsHit = (K.OFFICIAL_FACTS || []).filter(fx => fx.re.test(brandText) && (!boletim || fx.re.test(foldDisplay) || fx.re.test(subjF)));
@@ -1414,7 +1430,8 @@
   // Resumo de uma linha: o que é e o que fazer
   function buildHeadline(r) {
     const h = buildHeadlineBase(r);
-    return r.simulation ? "Parece um teste de conscientização da sua empresa, mas se comporta como phishing de verdade. " + h : h;
+    if (!r.simulation) return h;
+    return (r.percent >= 50 ? "Parece um teste de conscientização da sua empresa, mas se comporta como phishing de verdade. " : "Parece um teste de conscientização da sua empresa. ") + h;
   }
   function buildHeadlineBase(r) {
     const lv = r.level.id;

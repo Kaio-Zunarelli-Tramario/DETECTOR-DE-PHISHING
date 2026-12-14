@@ -41,6 +41,9 @@ const NOMEADOS = [
       if (r.percent !== sem.percent) throw new Error(`% mudou com ${h}: ${sem.percent} -> ${r.percent}`);
       if (!/teste de conscientização/.test(r.headline)) throw new Error("headline sem aviso de teste para " + h);
     });
+    const brando = analisar({ sender: "Suporte TI <suporte@minhaempresa.example>", subject: "Treinamento", body: "Olá, tudo bem? Segue o calendário do treinamento da semana.", headers: hdr("X-Simulacao-Phishing: campanha") });
+    if (!brando.simulation) throw new Error("faltou simulation no caso brando");
+    if (brando.percent < 50 && /de verdade/.test(brando.headline)) throw new Error("headline não pode dizer 'phishing de verdade' abaixo de 50%: " + brando.headline);
     const corpo = analisar(Object.assign({}, base, { body: base.body + " Esta é uma simulação de phishing de conscientização. X-Simulacao-Phishing: campanha", headers: hdr("X-Mailer: Exemplo") }));
     if (corpo.simulation !== null) throw new Error("texto no corpo não pode ativar simulação");
     const corpoSemHdr = analisar(Object.assign({}, base, { body: base.body + " X-Simulacao-Phishing: campanha" }));
