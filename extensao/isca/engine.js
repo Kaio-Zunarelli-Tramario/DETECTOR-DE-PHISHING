@@ -674,19 +674,18 @@
   // Listas de discussão e encaminhadores conhecidos: só eles explicam um DMARC quebrado em e-mail interno (qualquer um pode enviar por um ESP)
   const HOSTS_LISTA = ["googlegroups.com", "groups.io"];
   const ehHostLista = d => !!d && HOSTS_LISTA.some(l => d === l || d.endsWith("." + l));
-  // Isola o bloco do cabeçalho de verdade. O texto colado pode começar por um resumo (página "Mostrar original" do Gmail)
-  // e só depois trazer os cabeçalhos; o que vem depois do bloco real é corpo e não conta.
+  // Isola o bloco do cabeçalho de verdade. Só olha além do primeiro bloco quando ele é o resumo da página
+  // "Mostrar original" do Gmail (e o que vem depois é botão ou os cabeçalhos). Texto de corpo nunca vira cabeçalho.
   function blocoCabecalho(raw) {
     const blocos = (raw || "").replace(/\r\n?/g, "\n").trim().split(/\n[ \t]*\n/);
     const transporte = /^(Received|Authentication-Results|ARC-Authentication-Results|Delivered-To|Return-Path|DKIM-Signature|Received-SPF):/im;
     const resumoGmail = /^(ID da mensagem|Message ID)\s*[:\t]/im;
-    const cabecalhoComum = /^(From|To|Subject|Date|Message-ID|MIME-Version|Reply-To|Cc|X-[\w-]+): +\S/im;
-    for (const b of blocos) {
-      if (transporte.test(b)) return b;
-      // um bloco de cabeçalho sem linhas de transporte encerra a busca (o que vem depois é corpo)
-      if (cabecalhoComum.test(b) && !resumoGmail.test(b)) return b;
-    }
-    return blocos[0];
+    const botoes = /^(Baixar original|Download original|Copiar para|Copy to clipboard)/im;
+    const comoCabecalho = /^[A-Za-z0-9-]{2,40}: *\S/m;
+    if (!resumoGmail.test(blocos[0])) return comoCabecalho.test(blocos[0]) ? blocos[0] : "";
+    // resumo do Gmail: depois dele vem a linha de botões e só então os cabeçalhos (com linha de transporte); sem isso, não há cabeçalho
+    if (blocos[1] === undefined || !botoes.test(blocos[1]) || transporte.test(blocos[1])) return "";
+    return blocos[2] !== undefined && transporte.test(blocos[2]) ? blocos[2] : "";
   }
   function parseHeaders(raw) {
     const out = {};

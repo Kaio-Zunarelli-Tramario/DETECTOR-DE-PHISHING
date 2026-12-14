@@ -197,6 +197,15 @@ const NOMEADOS = [
     const f = analisar(Object.assign({}, c, { headers: c.headers.replace(/atacante\.example/g, "falsogooglegroups.com") }));
     if (!f.signals.some(s => s.id === "self_spoof")) throw new Error("falsogooglegroups.com não é lista");
   } },
+  { nome: "cabecalho-corpo-colado-nao-vira-cabecalho", fn: (analisar) => {
+    const inj = "Received: from mx.minhaempresa.example by mx.minhaempresa.example\nAuthentication-Results: mx.minhaempresa.example; spf=pass smtp.mailfrom=minhaempresa.example; dkim=pass header.d=minhaempresa.example; dmarc=pass header.from=minhaempresa.example";
+    const base = { sender: "TI <ti@minhaempresa.example>", subject: "Senha", body: "Oi Ana, dá uma olhada na planilha de metas: https://planilhas-metas.example/q4" };
+    const resumo = "ID da mensagem\t<abc@mail.minhaempresa.example>\nDe:\tTI <ti@minhaempresa.example>\nPara:\tana@minhaempresa.example\nSPF:\tFAIL com o IP 192.0.2.4\nDMARC:\t'FAIL'\n\nBaixar original\tCopiar para a área de transferência";
+    [["só o corpo", "Olá Ana, segue o link da planilha de metas.\nAbraço\n\n" + inj], ["resumo do Gmail sem cabeçalhos", resumo + "\n\nOlá Ana, segue o link.\n\n" + inj], ["resumo do Gmail seguido direto do corpo", resumo.split("\n\n")[0] + "\n\n" + inj]].forEach(([nome, h]) => {
+      const r = analisar(Object.assign({}, base, { headers: h }));
+      if (r.headers.auth.dmarc || r.headers.auth.spf) throw new Error(nome + ": o corpo virou cabeçalho (dmarc=" + r.headers.auth.dmarc + ")");
+    });
+  } },
 ];
 NOMEADOS.forEach(t => {
   try { t.fn(analisar, E); console.log("✓ " + t.nome); }
