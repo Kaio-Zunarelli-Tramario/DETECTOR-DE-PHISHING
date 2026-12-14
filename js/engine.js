@@ -739,7 +739,7 @@
     R("br_baits", "Isca típica de golpe brasileiro (entrega, CPF, dívida, benefício)", /\b(encomenda (?:retida|taxada|tributada)|objeto (?:retido|taxado|tributado)|desembaraco aduaneiro|aguardando pagamento|cpf (?:irregular|suspenso|pendente|cancelado|bloqueado)|malha fina|declaracao (?:retida|pendente)|divida ativa|serasa|spc|nome (?:sujo|negativado)|cnh (?:suspensa|bloqueada|cassada)|multas? de transito|ipva (?:atrasado|em atraso|pendente)|fgts|valores a receber|auxilio|beneficio (?:liberado|bloqueado|suspenso)|pontos (?:expiram|vao expirar|expirando)|nivel ouro|conta gov)\b/g, 16, "high", ["deceptive", "seasonal"]),
     R("generic_greeting", "Saudação genérica / impessoal", /(?:^|\n)\s*(prezad[oa]s? (?:cliente|usuario|correntista|senhor|colaborador|fornecedor)|car[oa] (?:cliente|usuario|fornecedor)|ola,? cliente|estimad[oa] cliente|dear (?:customer|user|client|account holder|member|valued|vendor|supplier)|sr\.?\(a\)|cliente \w+ bank)/g, 8, "med", ["deceptive"], 9),
     R("bec", "Pedido de transferência ou troca de dados bancários", /\b(transferencia (?:urgente|bancaria|internacional|imediata)|faca (?:um|uma) (?:pix|ted|transferencia)|wire transfer|preciso que (?:voce|vc) (?:faca|realize|pague|compre)|cart(?:ao|oes)[ -]presente|gift ?cards?|favor (?:rapido|urgente|discreto))\b/g, 20, "high", ["bec", "whaling"]),
-    R("bank_change", "Pede para pagar numa conta bancária NOVA/alterada (fraude de fornecedor)", /\b(alteracao (?:de|dos|nos) dados bancarios|novas? contas? (?:bancaria|corrente|para pagamento)|conta nova|novos dados bancarios|mudan\w+ de banco|(?:mudamos|alteramos|trocamos) (?:de|nossa|nossos|os|o) (?:conta|banco|dados bancarios)|atualizamos (?:nossos )?dados bancarios|change of bank details|new bank account)\b/g, 24, "critical", ["bec"]),
+    R("bank_change", "Pede para pagar numa conta bancária NOVA/alterada (fraude de fornecedor)", /\b(alteracao (?:de|dos|nos) dados bancarios|novas? contas? (?:bancaria|corrente|para pagamento)|conta nova|novos dados bancarios|mudan\w+ de banco|(?:mudamos|alteramos|trocamos) (?:de|nossa|nossos|os|o) (?:conta|banco|dados bancarios)|atualizamos (?:nossos )?dados bancarios|change of bank details|new bank account|(?:nossa|minha|a) conta (?:bancaria )?(?:foi|esta|ficou) (?:alterad[ao]|trocad[ao]|atualizad[ao]|mudou)|(?:nossos|meus) dados bancarios (?:foram|mudaram) (?:alterad|trocad|atualizad)|(?:desconsider(?:e|ar)|ignor(?:e|ar)) (?:a|as|os|o) (?:conta|contas|dados bancarios|boleto|chave pix) anterior(?:es)?|pagu?e(?:m)? (?:na|nesta|para a) conta abaixo|(?:trocar|alterar|mudar|atualizar) (?:a|minha|para a) conta (?:do|de|para) (?:meu )?(?:salario|pagamento|recebimento)|(?:trocar|alterar|mudar|atualizar) (?:a|minha|para a) conta (?:do |de )?(?:meu )?salario|(?:nova|novo) (?:chave pix|favorecido))\b/g, 26, "critical", ["bec"], 2),
     R("secrecy", "Pedido de sigilo ou indisponibilidade suspeita", /\b(nao comente|confidencial|sigilo|sigilos[ao]|em segredo|nao conte (?:a|para) ninguem|entre nos|estou em (?:uma )?reuniao|discret[oa]|nao posso (?:falar|atender) agora|keep this confidential|between us|i am in a meeting)\b/g, 14, "high", ["whaling", "bec"]),
     R("macro", "Pede para habilitar macros/conteúdo", /\b(habilit(?:e|ar) (?:o )?(?:conteudo|edicao|macros?)|ativ(?:e|ar) (?:o )?(?:conteudo|macros?)|enable (?:content|editing|macros))\b/g, 22, "critical", ["attachment"], 5),
     R("risky_file", "Menciona arquivo de tipo perigoso", /\b[\w-]+\.(exe|scr|iso|img|zip|rar|7z|html?|js|vbs|docm|xlsm|apk|msi|bat|lnk|hta|one)\b/g, 16, "high", ["attachment"]),
@@ -860,6 +860,13 @@
           return /\b(?:abertura|abrir|acessar|acessa-la|visualizar)\b[^.\n]{0,60}\b(?:anexo|anexa|fatura|boleto|documento|pdf)\b|\b(?:anexo|fatura anexa|documento anexo)\b[^.\n]{0,60}\b(?:digite|informe|e o|sera)\b/.test(w)
             && /\b(?:cpf|cnpj)\b/.test(w) && /\b(?:primeiros|apenas numeros|digitos|numeros)\b/.test(w);
         })()) continue;
+        // "os dados bancários são os mesmos do cadastro" / "não pedimos seus dados": tranquiliza, não pede
+        if (rule.id === "personal_data") {
+          const ini = Math.max(f.lastIndexOf(".", start), f.lastIndexOf("!", start), f.lastIndexOf("?", start), f.lastIndexOf("\n", start)) + 1;
+          const fimM = f.slice(end).search(/[.!?\n]/);
+          const frase = f.slice(ini, fimM < 0 ? f.length : end + fimM);
+          if (/\b(?:mesmos? do cadastro|mesmos dados|(?:nao|nunca) (?:pedimos|solicitamos)|nao (?:houve|ha) (?:nenhuma )?(?:alteracao|mudanca))\b/.test(frase)) continue;
+        }
         if ((rule.id === "credentials" || rule.id === "personal_data" || rule.id === "mfa") && (NEGATION.test(f.slice(Math.max(0, start - 60), start)) || /^\s*(?:e|:)\s*\d{4,8}\b/.test(f.slice(end, end + 14)) || (rule.id === "credentials" && /^(?:senha|password)$/.test(f.slice(start, end)) && /^\s*(?:d[ae] (?:reuniao|sala|aula|evento|acesso)\s*)?:\s*[a-z0-9@#$*!._-]{3,20}\s*$/m.test(f.slice(end, end + 40)) && /\b(webex|zoom|teams|google meet|meet\.google|reuniao|aula|sala|evento|wi-?fi)\b/.test(f)))) continue;
         matches.push(content.slice(start, end));
         ranges.push({ start, end, sev: rule.sev });
@@ -1071,6 +1078,26 @@
       }
       const rec = [].concat(headers["to"] || [], headers["cc"] || []).join(",").match(/@/g);
       headerInfo.recipients = rec ? rec.length : 0;
+    }
+    // Conversa sequestrada: "RE:/ENC:/FW:" de um domínio parecido (mas diferente) com outro que aparece na própria conversa
+    if (/^\s*(?:re|res|enc|fw|fwd)\s*:/i.test(subject) && senderReg) {
+      const semHifen = d => d.split(".")[0].replace(/-/g, "");
+      const parecido = (a, b) => {
+        if (a === b) return false;
+        const x = semHifen(a), y = semHifen(b);
+        if (x === y) return true;
+        if (Math.min(x.length, y.length) >= 6 && (x.includes(y) || y.includes(x))) return true;
+        if (Math.abs(x.length - y.length) <= 1 && x.length >= 6) { let d = 0; for (let k = 0, m = 0; k < x.length && m < y.length; ) { if (x[k] === y[m]) { k++; m++; } else { d++; if (d > 1) break; if (x.length > y.length) k++; else if (y.length > x.length) m++; else { k++; m++; } } } return d <= 1 && x[0] === y[0]; }
+        return false;
+      };
+      const vistos = new Set();
+      const conv = [].concat(headers["cc"] || [], headers["in-reply-to"] || [], headers["references"] || [], headers["to"] || []).join(" ") + " " + body;
+      (conv.toLowerCase().match(/[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)+/g) || []).forEach(h => { const r = registeredDomain(h); if (r && r.includes(".")) vistos.add(r); });
+      PERFIL.confiaveis.forEach(k => { const d = String(k).split("@").pop(); if (d && d.includes(".")) vistos.add(registeredDomain(d)); });
+      if (!vistos.has(senderReg)) {
+        const alvo = [...vistos].find(d => parecido(senderReg, d));
+        if (alvo) addSignal({ id: "thread_hijack", label: `Responde a uma conversa, mas de um domínio parecido com o que você já conhece (${senderReg} em vez de ${alvo})`, pts: 30, sev: "high", types: ["bec", "domain_spoofing"], ms: 7, matches: [senderReg, alvo] });
+      }
     }
     const toLine = (input.uiText || "").match(/(?:^|\n)\s*(?:para|to|cc)\s*:([^\n]+)/i);
     const toCount = Math.max(headerInfo.recipients, toLine ? (toLine[1].match(/@/g) || []).length : 0);

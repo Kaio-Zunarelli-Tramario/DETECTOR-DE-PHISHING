@@ -148,5 +148,11 @@ usaRede.length ? fail("código que lê o e-mail acessa a rede: " + usaRede.join(
 const ctrl = fs.readdirSync(path.join(root, "js")).filter(f => f.endsWith(".js")).filter(f => /[ --]/.test(fs.readFileSync(path.join(root, "js", f), "utf8")));
 ctrl.length ? fail("caracteres de controle invisíveis em: " + ctrl.join(", ")) : ok("código sem caracteres de controle invisíveis");
 
+// 8) Casos do guia (cabeÃ§alho, fraude de pagamento, interaÃ§Ã£o)
+{
+  const r = require("child_process").spawnSync(process.execPath, [path.join(__dirname, "guia.js")], { encoding: "utf8" });
+  r.status === 0 ? ok("tests/guia.js: casos do guia passam") : fail("tests/guia.js falhou:\n" + r.stdout);
+}
+
 if (fails.length) { console.log(`\n${fails.length} verificação(ões) falharam.`); process.exit(1); }
 console.log("\nTudo certo.");
