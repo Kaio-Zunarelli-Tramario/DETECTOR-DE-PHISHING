@@ -467,9 +467,90 @@
     K.AMEACAS = { urls, hosts, fonte: (lista && lista.fonte) || "lista pública", em: lista && lista.em };
   }
 
-  function inspectUrl(raw, fromQr) {
+  // ---- Links reescritos por filtros de segurança de e-mail e redirecionadores ----
+  // unwrapUrl(raw) -> { url, via, opaco?, cadeia? }. Desembrulha até 3 camadas. Função pura: nunca lança erro.
+  // Só vale o nome exato do site (ou subdomínio dele): safelinks.protection.outlook.com.golpe.example NÃO conta.
+  const hostEh = (h, d) => h === d || h.endsWith("." + d);
+  const soHttp = s => (typeof s === "string" && /^https?:\/\/[^\s/]+/i.test(s.trim())) ? s.trim() : "";
+  // Base64 (comum ou da URL) -> texto UTF-8, sem depender de atob/Buffer
+  const deB64 = s => {
+    try {
+      const A = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/", t = String(s).replace(/-/g, "+").replace(/_/g, "/").replace(/=+$/, "");
+      if (!t || /[^A-Za-z0-9+/]/.test(t)) return "";
+      const bytes = []; let acc = 0, bits = 0;
+      for (const c of t) { acc = (acc << 6) | A.indexOf(c); bits += 6; if (bits >= 8) { bits -= 8; bytes.push((acc >> bits) & 255); acc &= (1 << bits) - 1; } }
+      try { return decodeURIComponent(bytes.map(b => "%" + b.toString(16).padStart(2, "0")).join("")); } catch { return String.fromCharCode(...bytes); }
+    } catch { return ""; }
+  };
+  const dePct = s => { try { return decodeURIComponent(s); } catch { return String(s); } };
+  const primeiroHttp = (u, nomes) => { for (const n of nomes) { const v = soHttp(u.searchParams.get(n)); if (v) return v; } return ""; };
+  function desembrulharUma(raw) {
+    let u;
+    try { u = new URL(raw); } catch { return null; }
+    if (!/^https?:$/.test(u.protocol)) return null;
+    const h = u.hostname.toLowerCase().replace(/\.$/, ""), p = u.pathname;
+    let m;
+    if (hostEh(h, "safelinks.protection.outlook.com")) { const d = primeiroHttp(u, ["url"]); return d ? { url: d, via: "Microsoft Safe Links" } : null; }
+    if (h === "urldefense.proofpoint.com" && /^\/v[12]\/url/.test(p)) {
+      let d = u.searchParams.get("u") || "";
+      if (/^\/v2\//.test(p)) d = dePct(d.replace(/-/g, "%").replace(/_/g, "/"));
+      d = soHttp(d); return d ? { url: d, via: "Proofpoint URL Defense" } : null;
+    }
+    if (h === "urldefense.com" && (m = raw.match(/\/v3\/__(.+?)__;([^\s]*)/))) {
+      let d = m[1];
+      if (d.includes("*")) { const seg = deB64((m[2].split("!")[0]) || ""), n = (d.match(/\*/g) || []).length; if (seg && seg.length === n) { let i = 0; d = d.replace(/\*/g, () => seg[i++]); } }
+      d = soHttp(d); return d ? { url: d, via: "Proofpoint URL Defense" } : null;
+    }
+    if (/^(?:www\.)?google\.(?:com?\.)?[a-z]{2,3}$/.test(h) && p === "/url") { const d = primeiroHttp(u, ["q", "url"]); return d ? { url: d, via: "redirecionador do Google" } : null; }
+    if (/^(?:www\.)?bing\.com$/.test(h) && p.startsWith("/ck/a")) { const v = u.searchParams.get("u") || ""; const d = soHttp(/^a1/.test(v) ? deB64(v.slice(2)) : ""); return d ? { url: d, via: "redirecionador do Bing" } : null; }
+    if (/^(?:www\.|m\.)?youtube\.com$/.test(h) && p === "/redirect") { const d = primeiroHttp(u, ["q"]); return d ? { url: d, via: "redirecionador do YouTube" } : null; }
+    if (h === "linkprotect.cudasvc.com" && p.startsWith("/url")) { const d = primeiroHttp(u, ["a"]); return d ? { url: d, via: "Barracuda Email Protection" } : null; }
+    if (hostEh(h, "protection.sophos.com")) {
+      const v = u.searchParams.get("u") || ""; const d = soHttp(v) || soHttp(deB64(v)); return d ? { url: d, via: "Sophos Email" } : null;
+    }
+    if (h === "secure-web.cisco.com" && (m = raw.match(/^https?:\/\/secure-web\.cisco\.com\/[^/?#]+\/(.+)$/i))) { const d = soHttp(dePct(m[1])); return d ? { url: d, via: "Cisco Secure Email" } : null; }
+    if ((h === "l.facebook.com" || h === "lm.facebook.com") && p === "/l.php") { const d = primeiroHttp(u, ["u"]); return d ? { url: d, via: "redirecionador do Facebook" } : null; }
+    if (hostEh(h, "linkedin.com") && p.startsWith("/redir/redirect")) { const d = primeiroHttp(u, ["url"]); return d ? { url: d, via: "redirecionador do LinkedIn" } : null; }
+    // Destino impossível de decifrar sem internet
+    if (hostEh(h, "t.co")) return { url: raw, via: "encurtador do X (t.co)", opaco: true };
+    if (hostEh(h, "lnkd.in")) return { url: raw, via: "encurtador do LinkedIn (lnkd.in)", opaco: true };
+    if (/^protect[a-z0-9-]*\.mimecast(?:-offshore)?\.com$/.test(h) && p.startsWith("/s/")) return { url: raw, via: "Mimecast", opaco: true };
+    return null;
+  }
+  function unwrapUrl(raw) {
+    try {
+      let cur = typeof raw === "string" ? raw.trim() : "";
+      if (!cur) return { url: raw, via: null };
+      const cadeia = [];
+      for (let i = 0; i < 3; i++) {
+        const r = desembrulharUma(cur);
+        if (!r) break;
+        cadeia.push(r.via);
+        if (r.opaco) return { url: cur, via: cadeia[0], opaco: true, cadeia };
+        cur = r.url;
+      }
+      return cadeia.length ? { url: cur, via: cadeia[0], cadeia } : { url: raw, via: null };
+    } catch { return { url: raw, via: null }; }
+  }
+
+  // Nota em português simples para o link que veio reescrito (usada pelo site, pela extensão e pelo detector de links)
+  function notaReescrito(re, destino) {
+    if (!re || !re.via) return "";
+    if (re.opaco) return `Link reescrito (${re.via}). O destino real não dá para ver sem abrir o link, e o ISCA não abre links por você. Confira se você esperava esse e-mail.`;
+    const filtro = /^(Microsoft Safe Links|Proofpoint|Barracuda|Sophos|Cisco)/.test(re.via);
+    return (filtro ? `Link reescrito pelo filtro de segurança da empresa (${re.via}).` : `Link que passa por um redirecionador (${re.via}) antes de chegar ao site.`) + ` O ISCA conferiu o destino real: ${destino}.`;
+  }
+  function inspectUrl(raw, fromQr, prof = 0) {
     // https:\\\\site\\pagina: o navegador troca a barra invertida por "/" e abre do mesmo jeito
     if (/^https?:[\\/]*\\/i.test(raw)) raw = raw.replace(/\\/g, "/").replace(/^(https?):\/+/i, "$1://");
+    // Link reescrito por filtro de e-mail ou redirecionador: confere o destino real como se fosse o link
+    const un = unwrapUrl(raw);
+    if (un.via && un.url !== raw) {
+      const r = inspectUrl(un.url, fromQr, prof);
+      r.reescrito = { via: un.via, original: raw, cadeia: un.cadeia, opaco: !!(un.opaco || (r.reescrito && r.reescrito.opaco)) };
+      return r;
+    }
+    const opaco = !!(un.via && un.opaco);
     const forParse = /^https?:\/\//i.test(raw) ? raw : "http://" + raw.replace(/^\/\//, "");
     let host = "", protocol = "", path = "", search = "";
     try {
@@ -487,7 +568,7 @@
     if (host && naListaDeGolpes(raw, host)) add(`Endereço está numa lista pública de golpes já denunciados (${K.AMEACAS.fonte})`, "critical", 30, "website_spoofing");
     if (host.split(".").some(p => p.startsWith("xn--"))) add("Domínio Punycode (caracteres disfarçados)", "critical", 25, "domain_spoofing");
     // maps.app.goo.gl só leva ao Google Maps: não esconde o destino
-    if ((K.SHORTENERS.has(host) || K.SHORTENERS.has(reg)) && host !== "maps.app.goo.gl") add("Encurtador de URL (esconde o destino)", "high", 16, "smishing");
+    if (!opaco && (K.SHORTENERS.has(host) || K.SHORTENERS.has(reg)) && host !== "maps.app.goo.gl") add("Encurtador de URL (esconde o destino)", "high", 16, "smishing");
     if (K.SUSPICIOUS_TLDS.some(t => host.endsWith(t))) add("Extensão de domínio comum em golpes", "high", 14, "website_spoofing");
     const lk = lookalike(host);
     if (lk) add(`Domínio imitando ${lk.brand.name}: ${lk.reason}`, "critical", 28, "domain_spoofing");
@@ -499,7 +580,23 @@
     if (nl) add(nl.onde === "endereço" ? `Usa o nome “${nl.chave}” (${nl.nome}) no endereço, mas não é o site oficial (${nl.oficial})` : `Usa o nome “${nl.chave}” (${nl.nome}) num link de hospedagem gratuita, encurtador ou IP — o site oficial é ${nl.oficial}`, "critical", 24, "website_spoofing");
     if (/@/.test(raw.replace(/^https?:\/\//i, "").split("/")[0])) add("Caractere @ antes do domínio (ofuscação do destino)", "critical", 22, "website_spoofing");
     const redir = /[?&](url|u|redirect|redirect_uri|redir|next|target|dest|destination|goto|link|continue|returnurl|r)=(https?%3a|https?:|%2f%2f|\/\/)/i.test(search);
-    if (redir) add("Redirecionamento escondido na URL (open redirect)", "high", 16, "open_redirect");
+    if (redir && !opaco) add("Redirecionamento escondido na URL (open redirect)", "high", 16, "open_redirect");
+    // Redirecionador de site desconhecido: o destino também é conferido e seus sinais entram junto
+    let destinoOculto = null;
+    if (redir && !opaco && prof < 2) {
+      try {
+        const q = new URL(forParse).searchParams;
+        for (const n of ["url", "u", "redirect", "redirect_uri", "redir", "next", "target", "dest", "destination", "goto", "link", "continue", "returnurl", "r"]) {
+          const v = q.get(n);
+          if (v && /^https?:\/\/[^\s/]+/i.test(v.trim())) {
+            const d = inspectUrl(v.trim(), false, prof + 1);
+            destinoOculto = { url: v.trim(), host: d.host };
+            d.flags.forEach(fl => { if (!flags.some(x => x.label === fl.label) && !/^URL muito longa/.test(fl.label)) flags.push(fl); });
+            break;
+          }
+        }
+      } catch { /* sem parâmetros legíveis */ }
+    }
     // No site oficial da própria empresa, /account ou ?token= é normal (descadastro, minha conta)
     if (!(host && isKnownOfficial(host)) && (/login|signin|sign-in|verify|verifica|secure|seguranca|update|atualiza|account|conta|auth|confirm|valida|acesso|recadastr|desbloq|token|senha|password|wallet|boleto|fatura|pagamento|webscr/i.test(path + search) || /login|secure|verify|verifica|seguranca|conta|account|auth|update|atualiza/i.test(host.replace(reg, "")))) add("Termos de login/validação na URL", "med", 8, "credential_harvest");
     // Em site comum, página .htm/.html é normal; em armazenamento/hospedagem gratuita (storage.googleapis, r2.dev, ipfs…) é truque clássico
@@ -520,7 +617,8 @@
     // Túnel aberto no computador do golpista pelos kits de phishing (Zphisher, PyPhisher…): some em horas
     const tunel = host ? TUNEIS.find(t => host === t || host.endsWith("." + t)) : null;
     if (tunel) add(`Link por túnel temporário (${tunel}) — usado por kits de phishing, sai do ar em horas`, "high", 18, "website_spoofing");
-    if (raw.length > 120) add("URL muito longa (pode esconder o destino)", "low", 4, "open_redirect");
+    if (opaco) add(`Link reescrito por ${un.via}: o destino real não dá para conferir sem abrir`, "low", 3, "deceptive");
+    if (raw.length > 120 && !opaco) add("URL muito longa (pode esconder o destino)", "low", 4, "open_redirect");
     if (!ehIP && !reg.startsWith("xn--") && /-{2,}|\d{4,}/.test(reg.split(".")[0]) || (reg.split(".")[0].match(/-/g) || []).length >= 2) add("Domínio com hífens/números em excesso", "med", 8, "domain_spoofing");
     if (protocol === "http:") add("Sem HTTPS (conexão não cifrada)", "low", 5, "https_phishing");
     if (fromQr) add("Link escondido em QR Code", "high", 14, "quishing");
@@ -530,7 +628,7 @@
 
     const score = flags.reduce((s, f) => s + f.pts, 0);
     const rank = host ? topRank(reg) : 0;
-    return { url: raw, host, display: host ? unicodeHost(host) : "", reg, protocol, flags, score, defanged: defang(raw), nomeLink: nl, tunel, tema, contaFalsa: falsa, lookalike: lk, marks: domainMarks(host, lk), fromQr: !!fromQr, official: host ? isKnownOfficial(host) : false, rank, freeHosting: fh };
+    return { url: raw, host, display: host ? unicodeHost(host) : "", reg, protocol, flags, score, defanged: defang(raw), nomeLink: nl, tunel, tema, contaFalsa: falsa, lookalike: lk, marks: domainMarks(host, lk), fromQr: !!fromQr, official: host ? isKnownOfficial(host) : false, rank, freeHosting: fh, reescrito: opaco ? { via: un.via, original: raw, opaco: true } : null, destinoOculto };
   }
 
   // Procura um domínio oficial conhecido inteiro antes do domínio real (nunca o próprio domínio real: google.com.br não conta).
@@ -1634,5 +1732,5 @@
     return `<div class="sub-h" style="margin-top:0">O que você fez com essa mensagem?</div><div class="seg" role="group" aria-label="O que você fez com essa mensagem" style="flex-wrap:wrap;gap:2px">${botoes}</div>${corpo}`;
   }
 
-  K.engine = { NOTA_SIMULACAO, carregarAmeacas, setPerfil, chavePerfil, podeBloquear, analyze, scoreFeat, PESOS, PESOS_PADRAO, buildAI, interacaoHtml, fold, escapeHtml, extractUrls, inspectUrl, parseHeaders, parseAddress, registeredDomain, lookalike, domainMarks, defang, detectPlatform, LEVELS, RULES, AI_INFO, retrain };
+  K.engine = { NOTA_SIMULACAO, carregarAmeacas, setPerfil, chavePerfil, podeBloquear, analyze, scoreFeat, PESOS, PESOS_PADRAO, buildAI, interacaoHtml, fold, escapeHtml, extractUrls, inspectUrl, unwrapUrl, notaReescrito, parseHeaders, parseAddress, registeredDomain, lookalike, domainMarks, defang, detectPlatform, LEVELS, RULES, AI_INFO, retrain };
 })();

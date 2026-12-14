@@ -309,6 +309,7 @@
         <div class="host">${esc(u.display || u.host || "inválido")} ${u.official ? tag("domínio oficial conhecido", "good") : u.rank ? tag("site popular (Tranco #" + u.rank.toLocaleString("pt-BR") + ")", "") : ""}</div>
         ${marksHtml(u.marks)}
         <div class="raw">${esc(u.defanged)}</div>
+        ${u.reescrito ? `<div class="faint" style="margin:4px 0">${esc(E.notaReescrito(u.reescrito, u.defanged))}</div>` : ""}
         <div class="flags">${u.flags.length ? u.flags.map(f => `<span class="flag" style="--c:${(SEVC[f.sev] || SEVC.low)[1]}">${esc(f.label)}</span>`).join("") : `<span class="faint">Sem alertas extras na URL</span>`}</div>
       </div>`).join("") : `<p class="faint" style="margin:0">Nenhum link encontrado. ${r.signals.some(x => x.id === "callback") ? "Golpes sem link costumam pedir para você ligar (callback)." : ""}</p>`;
 

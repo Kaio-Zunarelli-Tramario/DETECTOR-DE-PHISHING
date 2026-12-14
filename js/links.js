@@ -30,10 +30,17 @@
     const found = E.extractUrls(raw);
     if (found.length) raw = found[0];
     if (!raw) return null;
+    // Link reescrito por filtro de e-mail ou redirecionador: confere o destino real, não o link embrulhado
+    const un = E.unwrapUrl(raw);
+    let reescrito = null;
+    if (un.via && un.url !== raw) { reescrito = { via: un.via, original: raw, cadeia: un.cadeia, opaco: !!un.opaco }; raw = un.url; }
     const u = E.inspectUrl(raw, false);
+    if (reescrito) u.reescrito = u.reescrito && u.reescrito.opaco ? Object.assign({}, u.reescrito, { original: reescrito.original }) : reescrito;
     if (!u.host) return { error: "Não consegui ler esse endereço. Confira se copiou o link inteiro." };
     const items = [];
     const add = (state, title, desc, pts = 0, extra = "") => items.push({ state, title, desc, pts, extra });
+
+    if (u.reescrito) add(u.reescrito.opaco ? "unk" : "ok", "Link reescrito: " + u.reescrito.via, E.notaReescrito(u.reescrito, u.defanged));
 
     // 1) Tamanho
     const len = raw.length;

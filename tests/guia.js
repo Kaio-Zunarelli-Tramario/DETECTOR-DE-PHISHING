@@ -218,6 +218,75 @@ const NOMEADOS = [
     });
     // limite aceito: resumo seguido direto de um bloco com linha de transporte (sem cabeçalhos reais) é lido como cabeçalho
   } },
+  { nome: "unwrapUrl-servicos-aninhamento-e-malformados", fn: (analisar, E) => {
+    const U = E.unwrapUrl, dest = "https://micr0soft-login.example/office365/verify?a=1&b=2";
+    const eq = (nome, got, url, via, opaco) => {
+      if (got.url !== url) throw new Error(`${nome}: url ${got.url} != ${url}`);
+      if (got.via !== via) throw new Error(`${nome}: via ${got.via} != ${via}`);
+      if (!!got.opaco !== !!opaco) throw new Error(`${nome}: opaco ${got.opaco}`);
+    };
+    const enc = encodeURIComponent, b64 = s => Buffer.from(s).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    eq("safelinks", U("https://eur01.safelinks.protection.outlook.com/?url=" + enc(dest) + "&data=x&reserved=0"), dest, "Microsoft Safe Links");
+    eq("proofpoint v2", U("https://urldefense.proofpoint.com/v2/url?u=https-3A__micr0soft-2Dlogin.example_office365_verify-3Fa-3D1-26b-3D2&d=D&c=c"), dest, "Proofpoint URL Defense");
+    eq("proofpoint v3", U("https://urldefense.com/v3/__" + dest + "__;!!AbC$"), dest, "Proofpoint URL Defense");
+    eq("google .com", U("https://www.google.com/url?sa=t&q=" + enc(dest)), dest, "redirecionador do Google");
+    eq("google .com.br url=", U("https://www.google.com.br/url?sa=t&url=" + enc(dest) + "&q="), dest, "redirecionador do Google");
+    eq("bing", U("https://www.bing.com/ck/a?!&&p=1&u=a1" + b64(dest) + "&ntb=1"), dest, "redirecionador do Bing");
+    eq("barracuda", U("https://linkprotect.cudasvc.com/url?a=" + enc(dest) + "&c=E,1,x"), dest, "Barracuda Email Protection");
+    eq("sophos pct", U("https://eu-west-1.protection.sophos.com/?d=x&u=" + enc(dest) + "&i=1"), dest, "Sophos Email");
+    eq("sophos b64", U("https://us-west-2.protection.sophos.com/?u=" + b64(dest)), dest, "Sophos Email");
+    eq("cisco", U("https://secure-web.cisco.com/1AbCdEf-token_123/" + enc(dest)), dest, "Cisco Secure Email");
+    eq("facebook", U("https://l.facebook.com/l.php?u=" + enc(dest) + "&h=AT0"), dest, "redirecionador do Facebook");
+    eq("linkedin", U("https://www.linkedin.com/redir/redirect?url=" + enc(dest) + "&urlhash=ab"), dest, "redirecionador do LinkedIn");
+    const mm = "https://protect-us.mimecast.com/s/AbC123xYz";
+    eq("mimecast opaco", U(mm), mm, "Mimecast", true);
+    eq("t.co opaco", U("https://t.co/AbCdEf"), "https://t.co/AbCdEf", "encurtador do X (t.co)", true);
+    eq("lnkd.in opaco", U("https://lnkd.in/dAbCdEf"), "https://lnkd.in/dAbCdEf", "encurtador do LinkedIn (lnkd.in)", true);
+    // aninhado: Safe Links dentro de Proofpoint dentro de Google
+    const sl = "https://nam12.safelinks.protection.outlook.com/?url=" + enc(dest);
+    const pp = "https://urldefense.com/v3/__" + sl + "__;!!x$";
+    const g = U("https://www.google.com/url?q=" + enc(pp));
+    eq("aninhado 3 níveis", g, dest, "redirecionador do Google");
+    if (g.cadeia.length !== 3) throw new Error("cadeia deveria ter 3 camadas: " + JSON.stringify(g.cadeia));
+    const quatro = U("https://www.google.com/url?q=" + enc("https://www.facebook.com/x") );
+    eq("não rewriter dentro", quatro, "https://www.facebook.com/x", "redirecionador do Google");
+    const n4 = "https://l.facebook.com/l.php?u=" + enc("https://www.google.com/url?q=" + enc(pp));
+    if (U(n4).url === dest) throw new Error("4 níveis não deveria desembrulhar tudo");
+    eq("safelinks -> mimecast", U("https://nam12.safelinks.protection.outlook.com/?url=" + enc(mm)), mm, "Microsoft Safe Links", true);
+    // host exato: imitações não desembrulham
+    ["https://safelinks.protection.outlook.com.golpe.example/?url=" + enc(dest), "https://xsafelinks.protection.outlook.com/?url=" + enc(dest),
+     "https://safelinks.protection.outlook.com@golpe.example/?url=" + enc(dest), "https://urldefense.proofpoint.com.golpe.example/v2/url?u=https-3A__a.example_x",
+     "https://www.google.com.golpe.example/url?q=" + enc(dest), "https://golpe.example/www.google.com/url?q=" + enc(dest), "https://protect-us.mimecast.com.golpe.example/s/abc",
+     "https://nott.co/abc", "https://l.facebook.com.golpe.example/l.php?u=" + enc(dest), "https://www.linkedin.com.golpe.example/redir/redirect?url=" + enc(dest)
+    ].forEach(x => eq("imitação " + x.slice(0, 50), U(x), x, null));
+    // sem destino utilizável: devolve como veio
+    eq("safelinks sem url", U("https://nam12.safelinks.protection.outlook.com/?data=x"), "https://nam12.safelinks.protection.outlook.com/?data=x", null);
+    eq("destino javascript", U("https://www.google.com/url?q=" + enc("javascript:alert(1)")), "https://www.google.com/url?q=" + enc("javascript:alert(1)"), null);
+    // malformados: nunca lançam
+    [undefined, null, 0, 42, {}, [], "", "   ", "not a url", "https://", "http://[::1", "%%%", "https://urldefense.com/v3/__", "https://urldefense.proofpoint.com/v2/url?u=-%ZZ", "https://secure-web.cisco.com/x/%E0%A4%A", "https://www.google.com/url?q=%E0%A4%A", "javascript:alert(1)", "\u0000\u0001", "a".repeat(100000)].forEach(x => {
+      let r; try { r = U(x); } catch (err) { throw new Error("lançou para " + String(x).slice(0, 30) + ": " + err.message); }
+      if (!r || typeof r !== "object" || !("url" in r) || !("via" in r)) throw new Error("formato inesperado para " + String(x).slice(0, 30));
+      if (r.via !== null) throw new Error("não deveria reconhecer: " + String(x).slice(0, 30));
+    });
+  } },
+  { nome: "links-reescritos-campo-reescrito-e-opaco", fn: (analisar, E) => {
+    const sl = "https://nam12.safelinks.protection.outlook.com/?url=" + encodeURIComponent("https://micr0soft-login.example/office365/verify") + "&data=x&reserved=0";
+    const r = analisar({ sender: "Microsoft 365 <no-reply@m365-alerta.example>", subject: "Senha", body: "Mantenha a mesma senha: " + sl });
+    const u = r.urls[0];
+    if (!u.reescrito || u.reescrito.via !== "Microsoft Safe Links" || u.reescrito.original !== sl) throw new Error("faltou reescrito: " + JSON.stringify(u.reescrito));
+    if (u.host !== "micr0soft-login.example") throw new Error("deveria analisar o destino, veio " + u.host);
+    const mm = analisar({ sender: "Equipe Notion <team@makenotion.com>", subject: "Novidades de dezembro", body: "Oi, veja as novidades do mês: https://protect-us.mimecast.com/s/AbC123xYz Abraços" });
+    const m = mm.urls[0];
+    if (!m.reescrito || !m.reescrito.opaco || m.reescrito.via !== "Mimecast") throw new Error("mimecast deveria ser opaco");
+    if (mm.signals.some(s => /open redirect|muito longa|Encurtador/.test(s.label))) throw new Error("opaco não deveria virar open redirect: " + mm.signals.map(s => s.label));
+    if (mm.percent > 15) throw new Error("mimecast numa newsletter deveria ficar baixo, veio " + mm.percent);
+    const tco = E.inspectUrl("https://t.co/AbCdEf", false);
+    if (tco.flags.some(f => /open redirect|Encurtador/.test(f.label)) || !tco.reescrito || !tco.reescrito.opaco) throw new Error("t.co opaco: " + JSON.stringify(tco.flags));
+    const normal = E.inspectUrl("https://www.notion.so/releases", false);
+    if (normal.reescrito) throw new Error("link comum não tem reescrito");
+    const aberto = E.inspectUrl("https://promocoes-loja.example/ir?url=https%3A%2F%2Fmicr0soft-login.example%2Foffice365%2Fverify", false);
+    if (!aberto.flags.some(f => /open redirect/.test(f.label)) || !aberto.flags.some(f => /^Domínio imitando/.test(f.label))) throw new Error("open redirect desconhecido deve manter o sinal e somar o destino: " + aberto.flags.map(f => f.label));
+  } },
 ];
 NOMEADOS.forEach(t => {
   try { t.fn(analisar, E); console.log("✓ " + t.nome); }

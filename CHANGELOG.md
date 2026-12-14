@@ -1,5 +1,15 @@
 # Mudanças do ISCA
 
+## 14/12/2026 — Links reescritos por filtros de e-mail (site e extensão)
+
+- **O embrulho do filtro não vira alarme:** e-mail de empresa troca cada link por um endereço do filtro de segurança (Microsoft Safe Links, Proofpoint v2 e v3, Barracuda, Sophos, Cisco) ou do Google, Bing, YouTube, Facebook e LinkedIn. Antes, uma newsletter legítima subia de 3% para 31% só por causa disso. Agora o ISCA abre o embrulho (até 3 camadas) e confere o **destino real** como se fosse o link.
+- **Golpe escondido atrás do filtro é pego:** o destino com nome imitando marca volta a pesar (antes o sinal se perdia atrás do embrulho).
+- **Redirecionador de site desconhecido continua suspeito:** `…?url=https://…` num site que não é um filtro conhecido mantém o aviso de redirecionamento e ainda soma os sinais do destino.
+- **Só vale o nome exato:** `safelinks.protection.outlook.com.golpe.example` não é desembrulhado e continua suspeito.
+- **Mimecast, `t.co` e `lnkd.in`:** o destino não dá para decifrar sem abrir o link; viram uma nota discreta, sem contar como redirecionamento escondido.
+- **Aviso em português simples:** na lista de links do resultado e no detector de links aparece "Link reescrito pelo filtro de segurança da empresa (Microsoft Safe Links). O ISCA conferiu o destino real: …".
+- **Extensão:** o link que você passa o mouse e a lista de links do e-mail usam o mesmo desembrulhador, então mostram o veredito do destino real.
+
 ## 14/12/2026 — Cabeçalho, fraude de pagamento e golpes novos (site e extensão)
 
 Vale para o site e para a extensão (mesmo motor), exceto onde dito.

@@ -17,6 +17,9 @@
   function realHref(href) {
     try {
       const u = new URL(href, location.href);
+      // Motor do ISCA: Safe Links, Proofpoint, Barracuda, Sophos, Cisco, Google, Facebook, LinkedIn… (destinos opacos ficam como estão)
+      const un = E.unwrapUrl && E.unwrapUrl(u.href);
+      if (un && un.via && !un.opaco && /^https?:/i.test(un.url)) return un.url;
       if (/(^|\.)google\.[a-z.]+$/.test(u.hostname) && u.pathname === "/url") return u.searchParams.get("q") || u.searchParams.get("url") || href;
       if (/safelinks\.protection\.outlook\.com$/.test(u.hostname)) return u.searchParams.get("url") || href;
       return u.href;
