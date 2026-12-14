@@ -30,6 +30,22 @@ require("./casos-guia.js").forEach(c => {
 
 /* Testes nomeados extras: { nome, fn(analisar, E) } — fn lança Error se falhar. */
 const NOMEADOS = [
+  { nome: "simulacao-so-por-cabecalho", fn: (analisar) => {
+    const base = { sender: "Suporte TI <suporte@portal-colaborador.example>", subject: "Sua senha expira hoje", body: "Prezado colaborador, sua senha expira hoje. Clique aqui para manter a mesma senha: https://portal-colaborador.example/renovar e informe seu login e senha para evitar o bloqueio da conta." };
+    const hdr = h => "From: Suporte TI <suporte@portal-colaborador.example>\nTo: ana.lima@minhaempresa.example\n" + h + "\nSubject: Sua senha expira hoje\n";
+    const sem = analisar(Object.assign({}, base, { headers: hdr("X-Mailer: Exemplo") }));
+    if (sem.simulation !== null) throw new Error("sem cabeçalho de simulação deveria ser null");
+    ["X-Simulacao-Phishing: campanha", "X-PHISHTEST: 1", "X-Phish-Sim: ok", "X-KnowBe4-Id: 123", "X-Gophish-Contact: a"].forEach(h => {
+      const r = analisar(Object.assign({}, base, { headers: hdr(h) }));
+      if (!r.simulation || !r.simulation.cabecalho) throw new Error("faltou simulation para " + h);
+      if (r.percent !== sem.percent) throw new Error(`% mudou com ${h}: ${sem.percent} -> ${r.percent}`);
+      if (!/teste de conscientização/.test(r.headline)) throw new Error("headline sem aviso de teste para " + h);
+    });
+    const corpo = analisar(Object.assign({}, base, { body: base.body + " Esta é uma simulação de phishing de conscientização. X-Simulacao-Phishing: campanha", headers: hdr("X-Mailer: Exemplo") }));
+    if (corpo.simulation !== null) throw new Error("texto no corpo não pode ativar simulação");
+    const corpoSemHdr = analisar(Object.assign({}, base, { body: base.body + " X-Simulacao-Phishing: campanha" }));
+    if (corpoSemHdr.simulation !== null) throw new Error("corpo sem cabeçalhos não pode ativar simulação");
+  } },
   { nome: "cabecalho-parcial-sem-erro", fn: (analisar) => {
     const r = analisar({ sender: "Ana <ana@empresa.example>", subject: "Oi", body: "Olá, tudo bem?", headers: "Received: from a.example (a.example [198.51.100.1])\n  by mx.empresa.example with ESMTP;\n  Mon, 14 Dec 2026 09:00:00 -0300\nReceived: from b.example (b.example [198.51.100.2])\n  by a.example\n  with SMTP; Mon, 14 Dec 2026 08:59:00 -0300\n" });
     if (r.headers.alinhado !== null) throw new Error("alinhado deveria ser null, veio " + r.headers.alinhado);

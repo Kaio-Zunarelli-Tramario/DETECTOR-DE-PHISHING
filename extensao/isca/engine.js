@@ -778,7 +778,15 @@
     R("upgrade_bait", "Convite “exclusivo” para segmento/cartão premium", /\b(seu perfil foi (?:selecionado|aprovado|escolhido)|segmento (?:principal|prime|exclusive|private)|cartao (?:black|infinite|platinum) (?:pre-?aprovado|liberado)|aceit(?:e|ar) o convite)\b/g, 12, "high", ["deceptive", "credential_harvest"]),
     R("reply_bait", "Pede que você responda com telefone ou dados (sem link)", /\b(responda (?:este e-?mail |a esta mensagem )?(?:com|informando)|informe (?:seu |o )?(?:telefone|numero|melhor horario)|melhor horario (?:para|de) (?:contato|retorno)|responda com seu)\b/g, 12, "high", ["vishing", "social_engineering"]),
     R("nfe_bait", "“Nota fiscal / documento fiscal” para baixar ou visualizar", /\b(baix(?:e|ar) (?:a )?(?:nota|nf-?e|documento)|visualiz(?:e|ar) (?:o )?pdf|baixar (?:o )?xml|download do xml|nf-?e\.(?:zip|rar|html?)|documento fiscal referente)\b/g, 10, "med", ["attachment"]),
-    R("seed", "Pede frase de recuperação/semente de carteira cripto", /\b(frase de (?:recuperacao|seguranca|semente)|seed phrase|recovery phrase|chave privada|private key)\b/g, 26, "critical", ["credential_harvest"])
+    R("seed", "Pede frase de recuperação/semente de carteira cripto", /\b(frase de (?:recuperacao|seguranca|semente)|seed phrase|recovery phrase|chave privada|private key)\b/g, 26, "critical", ["credential_harvest"]),
+    // ZIP/RAR com a senha escrita no próprio e-mail: a senha serve para o antivírus não enxergar o conteúdo
+    R("zip_password", "Arquivo compactado com a senha escrita no próprio e-mail (esconde o conteúdo do antivírus)", /\b(?:compactad[oa]s?|zip|rar|7z|protegid[oa] (?:por|com) senha)\b[^\n]{0,120}?\bsenha(?: (?:do arquivo|de acesso|para (?:abrir|extrair|descompactar)(?: o arquivo)?))?\s*(?:e|:|=|sera)\s*["']?(?=[a-z0-9@#$*!_-]*\d)[a-z0-9@#$*!_-]{3,20}\b/g, 16, "high", ["attachment"]),
+    // "Autorize o aplicativo X a acessar sua caixa": consentimento OAuth que dá acesso sem pedir senha
+    R("oauth_consent", "Pede para autorizar um aplicativo a acessar sua caixa de e-mail ou conta", /\b(?:autoriz(?:e|ar)|permit(?:a|ir)|conced(?:a|er)|aprov(?:e|ar))\b[^.\n]{0,50}\b(?:aplicativo|app|extensao|complemento|add-?in)\b[^.\n]{0,60}\b(?:acessar|acesso|ler|visualizar)\b[^.\n]{0,40}\b(?:caixa|e-?mails?|conta|contatos|arquivos|drive)\b/g, 26, "critical", ["credential_harvest"]),
+    // "Eu sei sua senha ... pague em bitcoin"
+    R("extortion_password", "Chantagem dizendo saber sua senha e exigindo pagamento", /\b(?:eu )?(?:sei|tenho|descobri|obtive|consegui)\b[^.\n]{0,20}\bsua senha\b[\s\S]{0,300}\b(?:bitcoin|btc|pague|pagamento|transfira|carteira)\b/g, 28, "critical", ["social_engineering"]),
+    // "Mensagem de voz" com anexo que é página (.htm/.html/.svg) ou arquivo compactado
+    R("voice_html", "Falsa mensagem de voz com anexo que é página ou arquivo compactado", /\b(?:mensage[nm] de voz|voicemail|recado de voz|caixa postal de voz)\b[\s\S]{0,200}?\b[\w-]+\.(?:html?|shtml|svg|zip|rar)\b/g, 24, "critical", ["attachment"])
   ];
 
   // Trechos como "nunca pedimos sua senha" não devem contar como pedido de senha
@@ -862,6 +870,8 @@
           return /\b(?:abertura|abrir|acessar|acessa-la|visualizar)\b[^.\n]{0,60}\b(?:anexo|anexa|fatura|boleto|documento|pdf)\b|\b(?:anexo|fatura anexa|documento anexo)\b[^.\n]{0,60}\b(?:digite|informe|e o|sera)\b/.test(w)
             && /\b(?:cpf|cnpj)\b/.test(w) && /\b(?:primeiros|apenas numeros|digitos|numeros)\b/.test(w);
         })()) continue;
+        // Aviso de conscientização citando o golpe ("golpistas que dizem que sabem sua senha...") não é a chantagem
+        if (rule.id === "extortion_password" && /\b(?:golpistas?|criminosos?|dizem|diz|alert\w+|exemplos?|mensagens? (?:como|do tipo)|e-?mails? (?:como|do tipo)|se (?:voce )?receb\w+)\b[^.\n]{0,80}$/.test(f.slice(Math.max(0, start - 100), start))) continue;
         // "os dados bancários são os mesmos do cadastro" / "não pedimos seus dados": tranquiliza, não pede
         if (rule.id === "personal_data") {
           const ini = Math.max(f.lastIndexOf(".", start), f.lastIndexOf("!", start), f.lastIndexOf("?", start), f.lastIndexOf("\n", start)) + 1;
@@ -1366,6 +1376,12 @@
     };
     if (senderLook && !res.impersonated.some(x => x.name === senderLook.brand.name)) res.impersonated.unshift({ name: senderLook.brand.name, site: senderLook.brand.site });
     urls.forEach(u => { if (u.lookalike && !res.impersonated.some(x => x.name === u.lookalike.brand.name)) res.impersonated.push({ name: u.lookalike.brand.name, site: u.lookalike.brand.site }); });
+    // Teste de conscientização: só pelo NOME de um cabeçalho de ferramenta de simulação, nunca pelo texto do e-mail. Não muda a %.
+    res.simulation = null;
+    if (headersRaw) {
+      const sim = Object.keys(headers).find(k => /^x-(?:simulacao[\w-]*|phish[-_]?(?:test|sim)[\w-]*|gophish[\w-]*|knowbe4[\w-]*)$/.test(k));
+      if (sim) { const orig = headersRaw.match(new RegExp("^(" + sim.replace(/[^\w-]/g, "") + ")\\s*:", "im")); res.simulation = { cabecalho: orig ? orig[1] : sim }; }
+    }
     res.recommendations = buildRecommendations(res);
     res.headline = buildHeadline(res);
     return res;
@@ -1397,6 +1413,10 @@
 
   // Resumo de uma linha: o que é e o que fazer
   function buildHeadline(r) {
+    const h = buildHeadlineBase(r);
+    return r.simulation ? "Parece um teste de conscientização da sua empresa, mas se comporta como phishing de verdade. " + h : h;
+  }
+  function buildHeadlineBase(r) {
     const lv = r.level.id;
     const camp = r.campaigns[0] && r.campaigns[0].similarity >= 0.18 ? r.campaigns[0].campaign.replace(/\s*\((?:RNP|EN)[^)]*\)\s*$/, "") : "";
     const type = r.attackTypes[0] ? r.attackTypes[0].name : "";
