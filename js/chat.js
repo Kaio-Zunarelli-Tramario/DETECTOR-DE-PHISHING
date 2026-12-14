@@ -115,9 +115,11 @@
   // "O que é X?" — busca na biblioteca de golpes
   const TYPE_ALIASES = { bec: ["bec", "comprometimento de e-mail", "fraude do ceo"], spear: ["spear", "direcionado"], whaling: ["whaling", "baleia", "executivo"], smishing: ["smishing", "sms"], vishing: ["vishing", "voz", "deepfake"], quishing: ["quishing"], clone: ["clone", "clonagem", "clonado"], pharming: ["pharming", "dns"], angler: ["angler", "rede social", "redes sociais"], callback: ["callback", "toad"], mitm_mfa: ["man-in-the-middle", "mitm", "homem no meio"], open_redirect: ["redirect", "redirecionamento"], watering_hole: ["watering", "buraco de rega"], evil_twin: ["evil twin", "wi-fi", "wifi"], popup: ["pop-up", "popup", "suporte tecnico"], credential_harvest: ["credenciais", "pagina de login falsa", "credential"], domain_spoofing: ["spoofing", "falsificacao de dominio", "dominio falso"], website_spoofing: ["site falso", "site falsificado"], https_phishing: ["https", "cadeado"], image_phishing: ["imagem"], search_engine: ["buscador", "loja falsa", "anuncio"], ai_generated: ["gerado por ia", "inteligencia artificial"], seasonal: ["sazonal", "black friday", "imposto de renda"], social_engineering: ["engenharia social"], attachment: ["anexo", "macro"], collab_apps: ["teams", "slack", "docusign", "onedrive"], deceptive: ["phishing enganoso", "em massa"] };
   Object.assign(TYPE_ALIASES, { thread_hijack: ["sequestro de conversa", "conversa sequestrada", "thread hijack"], oauth_consent: ["oauth", "consentimento"], troca_conta: ["fornecedor mudou", "troca de conta"], desvio_salario: ["desvio de salario", "conta do salario"] });
+  // Palavra inteira: "cabecalho" não pode cair em "bec"
+  const temPalavra = (fq, a) => new RegExp("(?:^|[^a-z0-9])" + a.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![a-z0-9])").test(fq);
   function findType(fq) {
-    for (const [id, al] of Object.entries(TYPE_ALIASES)) if (al.some(a => fq.includes(a))) return K.TYPE_BY_ID[id];
-    return K.ATTACK_TYPES.find(t => fq.includes(E.fold(t.name.split(" ")[0]).toLowerCase()));
+    for (const [id, al] of Object.entries(TYPE_ALIASES)) if (al.some(a => temPalavra(fq, a))) return K.TYPE_BY_ID[id];
+    return K.ATTACK_TYPES.find(t => temPalavra(fq, E.fold(t.name.split(" ")[0]).toLowerCase()));
   }
   function explainType(t) {
     return `<p><b>${esc(t.name)}</b> <span class="faint">(${esc(t.channel)})</span></p><p>${esc(t.desc)}</p><p>Sinais:</p>` + ul(t.indicators.map(esc)) + "<p>Como se proteger:</p>" + ul(t.prevention.map(esc)) + src(...t.sources);

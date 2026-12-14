@@ -357,7 +357,7 @@
       }
       y += 2; font(8.5, "bold", C.text); lines(cab.frase, CW - 8).forEach(l => { ensure(4.5); text(l, M + 4, y + 4); y += 4.4; });
     }
-    if (r.simulation) { y += 3; font(8.5, "bold", C.text); lines("Parece simulação da sua empresa (cabeçalho " + r.simulation.cabecalho + "). A porcentagem não muda: continua sendo um golpe de teste.", CW - 8).forEach(l => { ensure(4.5); text(l, M + 4, y + 4); y += 4.4; }); }
+    if (r.simulation) { y += 3; font(8.5, "bold", C.text); lines("Cabeçalho " + r.simulation.cabecalho + ": tem a marca de uma ferramenta de teste de conscientização. Se a sua empresa faz esses testes, provavelmente é um. Mesmo assim, trate como golpe: não clique e denuncie pelo botão de phishing. A porcentagem não muda.", CW - 8).forEach(l => { ensure(4.5); text(l, M + 4, y + 4); y += 4.4; }); }
     tend();
 
     /* ------------------------------ 02 MOTOR ------------------------------ */

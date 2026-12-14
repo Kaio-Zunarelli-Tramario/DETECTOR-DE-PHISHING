@@ -674,7 +674,8 @@
   function parseHeaders(raw) {
     const out = {};
     if (!raw) return out;
-    const unfolded = raw.replace(/\r\n/g, "\n").replace(/\n[ \t]+/g, " ");
+    // O cabeçalho termina na primeira linha em branco: o que vem depois é corpo e o remetente escreve o que quiser ali
+    const unfolded = raw.replace(/\r\n?/g, "\n").replace(/^\s*\n/, "").split(/\n[ \t]*\n/)[0].replace(/\n[ \t]+/g, " ");
     unfolded.split("\n").forEach(line => {
       const m = line.match(/^([A-Za-z0-9-]{2,40}):\s?(.*)$/);
       if (m) { const k = m[1].toLowerCase(); (out[k] = out[k] || []).push(m[2].trim()); }
@@ -840,7 +841,8 @@
     const sender = (input.sender || "").trim();
     const subject = (input.subject || "").trim();
     const body = (input.body || "").trim();
-    const headersRaw = (input.headers || "").trim();
+    // Só o bloco do cabeçalho: tudo depois da primeira linha em branco é corpo
+    const headersRaw = (input.headers || "").replace(/\r\n?/g, "\n").trim().split(/\n[ \t]*\n/)[0];
     const useML = input.useML !== false;
 
     const content = (subject ? subject + "\n" : "") + body;
@@ -881,7 +883,9 @@
           const ini = Math.max(f.lastIndexOf(".", start), f.lastIndexOf("!", start), f.lastIndexOf("?", start), f.lastIndexOf("\n", start)) + 1;
           const fimM = f.slice(end).search(/[.!?\n]/);
           const frase = f.slice(ini, fimM < 0 ? f.length : end + fimM);
-          if (/\b(?:mesmos? do cadastro|mesmos dados|(?:nao|nunca) (?:pedimos|solicitamos)|nao (?:houve|ha) (?:nenhuma )?(?:alteracao|mudanca)|dados (?:estao|ficam|foram) (?:salvos|guardados|protegidos)|cadastrar (?:uma )?nova chave)\b/.test(frase) && !/\b(?:informe|informar|envie|enviar|atualize|atualizar|confirme|confirmar|digite|preencha|cadastre seus)\b|https?:\/\//.test(frase)) continue;
+          const calma = frase.match(/\b(?:mesmos? do cadastro|mesmos dados|(?:nao|nunca) (?:pedimos|solicitamos)|nao (?:houve|ha) (?:nenhuma )?(?:alteracao|mudanca)|dados (?:estao|ficam|foram) (?:salvos|guardados|protegidos)|cadastrar (?:uma )?nova chave)\b/);
+          // "nunca pedimos seus dados, MAS desta vez..." ou qualquer verbo de pedido na frase: a calma vira isca
+          if (calma && !/\b(?:mas|porem)\b/.test(frase.slice(calma.index + calma[0].length)) && !/\b(?:informe|informar|envie|enviar|mande|mandar|atualize|atualizar|confirme|confirmar|digite|digitar|preencha|cadastre seus|forneca|fornecer|insira|inserir|responda com|passe)\b|https?:\/\//.test(frase)) continue;
         }
         if ((rule.id === "credentials" || rule.id === "personal_data" || rule.id === "mfa") && (NEGATION.test(f.slice(Math.max(0, start - 60), start)) || /^\s*(?:e|:)\s*\d{4,8}\b/.test(f.slice(end, end + 14)) || (rule.id === "credentials" && /^(?:senha|password)$/.test(f.slice(start, end)) && /^\s*(?:d[ae] (?:reuniao|sala|aula|evento|acesso)\s*)?:\s*[a-z0-9@#$*!._-]{3,20}\s*$/m.test(f.slice(end, end + 40)) && /\b(webex|zoom|teams|google meet|meet\.google|reuniao|aula|sala|evento|wi-?fi)\b/.test(f)))) continue;
         matches.push(content.slice(start, end));
@@ -1103,7 +1107,8 @@
         addSignal({ id: "auth_fail", label: "Autenticação do remetente falhou (" + failed.map(([k, v]) => k.toUpperCase() + "=" + v).join(", ") + ")" + (dmarcOk ? ", mas o DMARC passou alinhado ao remetente" : ""), pts: dmarcOk ? 8 : hard.length ? 22 + 6 * (hard.length - 1) : 8, sev: dmarcOk ? "med" : hard.length ? "critical" : "med", types: ["domain_spoofing"], ms: 3, matches: failed.map(([k, v]) => k + "=" + v) });
       }
       // Passou em SPF/DKIM, mas em nome de OUTRO domínio e sem DMARC que ligue ao remetente: o "De" não foi autenticado
-      if (headerInfo.alinhado === false && passEstranho && !passou(headerInfo.auth.dmarc)) {
+      // Com DMARC falho, auth_fail já conta essa falha: não soma de novo como "não alinhado"
+      if (headerInfo.alinhado === false && passEstranho && !passou(headerInfo.auth.dmarc) && !/fail|permerror/.test(headerInfo.auth.dmarc || "")) {
         const o = [...new Set(["spf", "dkim"].map(k => headerInfo.authDom[k]).filter(d => d && d !== senderReg))];
         const semDmarc = !headerInfo.auth.dmarc || headerInfo.auth.dmarc === "none";
         const servico = o.some(d => ESP_ENVIO.some(e => d === e || d.endsWith("." + e)));
@@ -1140,8 +1145,18 @@
       // Falsificação do próprio domínio: o "De" e o "Para" são do mesmo domínio e a autenticação falhou
       const toRegs = (toAll.match(/[\p{L}\p{N}._%+-]+@([\p{L}\p{N}.-]+\.[\p{L}]{2,})/gu) || []).map(e => registeredDomain(e.split("@").pop().toLowerCase()));
       const forte = ["spf", "dmarc"].filter(k => headerInfo.auth[k] && /fail|permerror/.test(headerInfo.auth[k]) && !/softfail/.test(headerInfo.auth[k]));
-      if (senderReg && !provider.free && toRegs.includes(senderReg) && forte.length && !passou(headerInfo.auth.dmarc) && headerInfo.alinhado !== true) {
+      // Lista de discussão ou encaminhador (List-Id/List-Unsubscribe e SPF/DKIM passou em nome de outro domínio) quebra o DMARC sem ser golpe
+      const viaLista = !!((headers["list-id"] || []).length || (headers["list-unsubscribe"] || []).length)
+        && ["spf", "dkim"].some(k => passou(headerInfo.auth[k]) && headerInfo.authDom[k] && headerInfo.authDom[k] !== senderReg);
+      if (senderReg && !provider.free && toRegs.includes(senderReg) && forte.length && !passou(headerInfo.auth.dmarc) && headerInfo.alinhado !== true && !viaLista) {
+        // A mesma falha já entrou em auth_fail: aqui ela vira a explicação, e auth_fail fica só como registro
+        const af = signals.find(x => x.id === "auth_fail");
+        if (af) { af.pts = Math.min(af.pts, 8); af.sev = "med"; }
         addSignal({ id: "self_spoof", label: `O e-mail finge vir do SEU próprio domínio (${senderReg}) e a verificação falhou — alguém de fora se passando por colega`, pts: 28, sev: "critical", types: ["domain_spoofing", "bec"], ms: 3, matches: [senderReg, ...forte.map(k => k + "=" + headerInfo.auth[k])] });
+      } else if (senderReg && !provider.free && toRegs.includes(senderReg) && forte.length && viaLista) {
+        // Colega escrevendo para uma lista do próprio domínio: a lista reenvia em nome dela e o DMARC quebra. Fica registrado, sem peso de golpe
+        const af = signals.find(x => x.id === "auth_fail");
+        if (af) { af.pts = Math.min(af.pts, 8); af.sev = "med"; af.label += " — comum quando o e-mail passa por lista de discussão ou encaminhamento"; }
       }
       // E-mail da vítima dentro do link (pré-preenche o formulário de login falso)
       const alvoEmails = [].concat(toAll.match(/[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.[\p{L}]{2,}/gu) || []).map(e => e.toLowerCase());
@@ -1178,7 +1193,7 @@
     // Decide só agora, com reply_to, victim_in_url e os demais sinais já no conjunto
     if (pendNA) {
       const { o, semDmarc, servico, listUn } = pendNA;
-      const outroRisco = signals.some(x => x.sev === "high" || x.sev === "critical");
+      const outroRisco = signals.some(x => x.id !== "auth_fail" && (x.sev === "high" || x.sev === "critical"));
       if (!outroRisco || (semDmarc && (listUn || servico))) {
         headerInfo.notaAlinhamento = `A verificação passou em nome de ${o.join(", ")}, não de ${senderReg}. É comum em envio em massa por serviço de e-mail; sem outro sinal de golpe, não pesa.`;
       } else {
@@ -1206,9 +1221,10 @@
       PERFIL.confiaveis.forEach(k => { const d = String(k).split("@").pop(); if (d && d.includes(".")) add(forte, d); });
       dominios(body).forEach(h => add(fraco, h));
       const outroSinal = signals.some(s => ["bank_change", "bec", "urgency", "threat"].includes(s.id)) || /https?:\/\//i.test(body);
-      const cands = [...forte].concat(outroSinal ? [...fraco] : []);
-      if (!forte.has(senderReg) && !fraco.has(senderReg)) {
-        const alvo = cands.find(d => parecido(senderReg, d));
+      // Só a prova de conversa no cabeçalho isenta o remetente: citar o próprio domínio no corpo (assinatura, link) é fácil para o golpista.
+      // A isenção pelo corpo vale apenas para candidatos que também vieram só do corpo.
+      if (!forte.has(senderReg)) {
+        const alvo = [...forte].find(d => parecido(senderReg, d)) || (outroSinal && !fraco.has(senderReg) ? [...fraco].find(d => parecido(senderReg, d)) : undefined);
         if (alvo) addSignal({ id: "thread_hijack", label: `Responde a uma conversa, mas de um domínio parecido com o que você já conhece (${senderReg} em vez de ${alvo})`, pts: 30, sev: "high", types: ["bec", "domain_spoofing"], ms: 7, matches: [senderReg, alvo] });
       }
     }
@@ -1347,7 +1363,7 @@
     if (trustKind === "official" && crit === 0) trust.push(officialBrand ? `Remetente do domínio oficial de ${officialBrand.name} (${senderReg})` : `Remetente de domínio oficial (${senderReg})`);
     else if (trustKind === "reputable" && crit === 0) trust.push(`Domínio do remetente é muito acessado e estabelecido (${senderReg}, top ${topRank(senderReg).toLocaleString("pt-BR")} do ranking Tranco)`);
     if (trust.length && headersRaw && headerInfo.auth && /pass/.test(headerInfo.auth.dmarc || "")) trust.push("DMARC=pass: o domínio do remetente foi autenticado");
-    else if (headersRaw && headerInfo.listUnsub && headerInfo.alinhado === true) trust.push("Envio em massa com descadastro e autenticação alinhada ao remetente");
+    else if (headersRaw && headerInfo.listUnsub && headerInfo.alinhado === true && crit === 0) trust.push("Envio em massa com descadastro e autenticação alinhada ao remetente");
     if (urls.length && urls.every(u => u.official)) trust.push("Todos os links levam a domínios oficiais conhecidos");
     const percent = sc.percent;
     const level = percent >= 75 ? LEVELS.extreme : percent >= 50 ? LEVELS.high : percent >= 25 ? LEVELS.med : LEVELS.low;
@@ -1393,13 +1409,14 @@
     };
     if (senderLook && !res.impersonated.some(x => x.name === senderLook.brand.name)) res.impersonated.unshift({ name: senderLook.brand.name, site: senderLook.brand.site });
     urls.forEach(u => { if (u.lookalike && !res.impersonated.some(x => x.name === u.lookalike.brand.name)) res.impersonated.push({ name: u.lookalike.brand.name, site: u.lookalike.brand.site }); });
-    // Teste de conscientização: só pelo NOME de um cabeçalho de ferramenta de simulação, nunca pelo texto do e-mail. Não muda a %.
+    // Marca de teste de conscientização: só pelo NOME de um cabeçalho de ferramenta de simulação, nunca pelo texto do e-mail. Não muda a %.
     res.simulation = null;
     if (headersRaw) {
       const sim = Object.keys(headers).find(k => /^x-(?:simulacao[\w-]*|phish[-_]?(?:test|sim)[\w-]*|gophish[\w-]*|knowbe4[\w-]*)$/.test(k));
-      // Cabeçalho é controlado por quem envia: com falha de autenticação ou falsificação, não vale como aviso de teste
+      // Quem envia escreve o cabeçalho que quiser: só vale com o remetente autenticado (alinhado ou DMARC=pass) e sem falha nem falsificação
+      const autenticado = headerInfo.alinhado === true || /pass/.test(headerInfo.auth.dmarc || "");
       const suspeito = res.signals.some(x => ["auth_fail", "self_spoof", "dmarc_unaligned"].includes(x.id));
-      if (sim && !suspeito) { const orig = headersRaw.match(new RegExp("^(" + sim.replace(/[^\w-]/g, "") + ")\\s*:", "im")); res.simulation = { cabecalho: orig ? orig[1] : sim }; }
+      if (sim && autenticado && !suspeito) { const orig = headersRaw.match(new RegExp("^(" + sim.replace(/[^\w-]/g, "") + ")\\s*:", "im")); res.simulation = { cabecalho: orig ? orig[1] : sim }; }
     }
     res.recommendations = buildRecommendations(res);
     res.headline = buildHeadline(res);
@@ -1431,10 +1448,12 @@
   ];
 
   // Resumo de uma linha: o que é e o que fazer
+  const NOTA_SIMULACAO = "Tem a marca de uma ferramenta de teste de conscientização; a chance não muda. Se a sua empresa faz esses testes, provavelmente é um — mesmo assim, trate como golpe: não clique e denuncie pelo botão de phishing.";
   function buildHeadline(r) {
     const h = buildHeadlineBase(r);
     if (!r.simulation) return h;
-    return (r.percent >= 50 ? "Parece um teste de conscientização da sua empresa, mas se comporta como phishing de verdade. " : "Parece um teste de conscientização da sua empresa. ") + h;
+    // Nunca começa tranquilizando: o aviso de golpe vem primeiro; abaixo de 25% a frase "sem sinais fortes" sai
+    return r.level.id === "low" ? NOTA_SIMULACAO : h + " " + NOTA_SIMULACAO;
   }
   function buildHeadlineBase(r) {
     const lv = r.level.id;
@@ -1580,6 +1599,12 @@
       "De outro aparelho, troque as senhas do e-mail, do banco e das redes e ative a verificação em duas etapas.",
       "Não retorne a ligação para o número que ligou ou que estava na mensagem. Registre boletim de ocorrência e guarde prints e registros da chamada."
     ];
+    // Consentimento OAuth: o app continua com acesso mesmo depois da troca de senha
+    if (has("oauth_consent")) {
+      const revogar = "Se você autorizou o aplicativo, revogue o acesso do app nas permissões da conta — trocar a senha não remove.";
+      senha.unshift(revogar);
+      cliquei.splice(1, 0, revogar);
+    }
     return { abri, cliquei, senha, anexo, paguei, liguei };
   }
 
@@ -1595,5 +1620,5 @@
     return `<div class="sub-h" style="margin-top:0">O que você fez com essa mensagem?</div><div class="seg" role="group" aria-label="O que você fez com essa mensagem" style="flex-wrap:wrap;gap:2px">${botoes}</div>${corpo}`;
   }
 
-  K.engine = { carregarAmeacas, setPerfil, chavePerfil, podeBloquear, analyze, scoreFeat, PESOS, PESOS_PADRAO, buildAI, interacaoHtml, fold, escapeHtml, extractUrls, inspectUrl, parseHeaders, parseAddress, registeredDomain, lookalike, domainMarks, defang, detectPlatform, LEVELS, RULES, AI_INFO, retrain };
+  K.engine = { NOTA_SIMULACAO, carregarAmeacas, setPerfil, chavePerfil, podeBloquear, analyze, scoreFeat, PESOS, PESOS_PADRAO, buildAI, interacaoHtml, fold, escapeHtml, extractUrls, inspectUrl, parseHeaders, parseAddress, registeredDomain, lookalike, domainMarks, defang, detectPlatform, LEVELS, RULES, AI_INFO, retrain };
 })();

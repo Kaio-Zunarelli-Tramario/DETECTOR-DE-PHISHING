@@ -98,7 +98,7 @@
     social_engineering: { who: "concha", kind: "chat", from: "Mensagem de [[número desconhecido]]",
       body: "Oi mãe, [[troquei de número]]! Salva esse.\nTô com um problema, preciso pagar um boleto [[urgente]] e meu app travou.\n[[Consegue fazer um PIX de R$ 1.800 pra mim?]] Te devolvo amanhã ❤",
       say: "Não tem link nem vírus: é só manipulação. O golpista se passa por alguém querido, cria urgência e pede dinheiro. Antes de qualquer PIX, ligue para o número antigo da pessoa ou faça uma pergunta que só ela saberia." },
-    thread_hijack: { who: "siba", kind: "email", from: "Paulo Teixeira <[[paulo.teixeira@transportes-rota.example]]>", subject: "[[RE: Fatura 1182 — frete de outubro]]",
+    thread_hijack: { who: "siba", kind: "email", from: "Paulo Exemplar <[[paulo.exemplar@transportes-rota.example]]>", subject: "[[RE: Fatura 1182 — frete de outubro]]",
       body: "Oi, Bia, tudo certo?\n\nSobre a fatura do frete que conversamos: [[abra a versão corrigida aqui]] antes de pagar.\n\n[[https://transportes-rota.example/fatura-1182-corrigida]]\n\n> Em 08/10, Bia escreveu:\n> Paulo, pode me mandar a fatura de outubro?\n> Em 08/10, Paulo escreveu:\n> Claro! Segue anexa.",
       say: "A conversa é de verdade: o golpista invadiu a caixa de e-mail de alguém e respondeu no meio dela. Por isso o histórico e o tom estão certos. O que mudou é o pedido: um link novo antes de pagar. Compare o endereço com o do Paulo de sempre e, na dúvida, ligue." },
     oauth_consent: { who: "concha", kind: "web", url: "https://[[contas-seguras.example]]/autorizar", title: "Leitor de Documentos quer acessar sua conta",
@@ -112,7 +112,7 @@
       say: "Ninguém invadiu o RH: o golpista só escreveu fingindo ser você. O pedido para falar apenas por e-mail serve para ninguém confirmar. O RH deve ligar para o número do cadastro ou pedir a troca no portal do colaborador." },
     simulacao: { who: "tico", kind: "email", from: "Suporte de TI <[[suporte@ti-empresa-exemplo.example]]>", subject: "[[Sua senha expira hoje]]",
       body: "Olá,\n\nsua senha de rede [[expira em 2 horas]]. Para manter o acesso, [[confirme agora]]:\n\n[[https://acesso-empresa-exemplo.example/senha]]\n\nEquipe de TI\n\n(No cabeçalho técnico: marca de ferramenta de treinamento, como “X-Phish-Test”.)",
-      say: "Se o cabeçalho tem a marca de uma ferramenta de treinamento, a empresa está testando a equipe. O golpe é de mentira, mas bem feito: por isso a porcentagem continua alta. Reaja como se fosse de verdade e use o botão de reportar." }
+      say: "A marca de uma ferramenta de teste no cabeçalho não prova nada sozinha: quem envia escreve o cabeçalho que quiser. Se a sua empresa faz esses testes, provavelmente é um. Mesmo assim, trate como golpe: não clique e denuncie pelo botão de phishing. A porcentagem continua alta porque o e-mail se comporta como golpe." }
   };
 
   function mock(t, ex) {

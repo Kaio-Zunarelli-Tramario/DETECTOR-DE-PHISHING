@@ -58,7 +58,7 @@
     const caminho = m.caminho.length ? `
       <div class="cab-sub">Caminho da mensagem</div>
       <div class="faint cab-leitura">${esc(m.leitura)}</div>
-      <ol class="cab-caminho">${m.caminho.map(c => `<li class="${c.entregou ? "entregou" : ""}"><span class="mono">${esc(c.de)}${c.ip ? ` [${esc(c.ip)}]` : ""}</span> <span class="faint">→ ${esc(c.por)}</span>${c.entregou ? ` <span class="tag good">chegou de fora aqui</span>` : ""}</li>`).join("")}</ol>` : "";
+      <ol class="cab-caminho">${m.caminho.map(c => `<li class="${c.entregou ? "entregou" : ""}"><span class="mono">${esc(c.de)}${c.ip ? ` [${esc(c.ip)}]` : ""}</span> <span class="faint">→ ${esc(c.por)}</span>${c.entregou ? ` <span class="tag">chegou de fora aqui</span>` : ""}</li>`).join("")}</ol>` : "";
     const authLinhas = m.auth.map(a => `<div class="cab-auth-linha"><b>${a.nome}</b> <span class="tag ${a.valor ? (a.bom ? "good" : "bad") : ""}">${esc(a.valor || "não informado")}</span>${a.dominio ? ` <span class="faint">avaliou</span> <span class="mono">${esc(a.dominio)}</span>` : ""}</div>`).join("");
     const alin = m.alinhado ? `<div class="cab-auth-linha"><b>Domínio avaliado</b> <span class="tag ${m.alinhado === "alinhado" ? "good" : "warn"}">${esc(m.alinhado)}</span>${m.alinhado === "autenticação falhou" ? "" : ` <span class="faint">com o remetente</span>`}</div>` : "";
     return `${tabela}${caminho}

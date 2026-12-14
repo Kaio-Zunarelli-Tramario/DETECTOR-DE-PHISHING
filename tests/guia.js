@@ -24,6 +24,8 @@ require("./casos-guia.js").forEach(c => {
   (e.sinais || []).forEach(s => { if (!ids.includes(s)) erros.push(`faltou sinal ${s}`); });
   Object.entries(e.pts || {}).forEach(([id, v]) => { const s = r.signals.find(x => x.id === id); if (!s || s.pts !== v) erros.push(`sinal ${id} esperava ${v} pts, veio ${s ? s.pts : "ausente"}`); });
   (e.semSinais || []).forEach(s => { if (ids.includes(s)) erros.push(`sinal indevido ${s}`); });
+  if (e.simulacao === true && !r.simulation) erros.push("esperava selo de simulação");
+  if (e.simulacao === false && r.simulation !== null) erros.push("selo de simulação indevido");
   if (erros.length) { falhas.push(c.id); console.log(`✗ ${c.id} ${r.percent}% [${ids.join(",")}] — ${erros.join("; ")}`); }
   else console.log(`✓ ${c.id} ${r.percent}%`);
 });
@@ -32,16 +34,19 @@ require("./casos-guia.js").forEach(c => {
 const NOMEADOS = [
   { nome: "simulacao-so-por-cabecalho", fn: (analisar) => {
     const base = { sender: "Suporte TI <suporte@portal-colaborador.example>", subject: "Sua senha expira hoje", body: "Prezado colaborador, sua senha expira hoje. Clique aqui para manter a mesma senha: https://portal-colaborador.example/renovar e informe seu login e senha para evitar o bloqueio da conta." };
-    const hdr = h => "From: Suporte TI <suporte@portal-colaborador.example>\nTo: ana.lima@minhaempresa.example\n" + h + "\nSubject: Sua senha expira hoje\n";
+    const auth = "Authentication-Results: mx.minhaempresa.example; spf=pass smtp.mailfrom=portal-colaborador.example; dkim=pass header.d=portal-colaborador.example; dmarc=pass header.from=portal-colaborador.example";
+    const hdr = h => "From: Suporte TI <suporte@portal-colaborador.example>\nTo: ana.lima@minhaempresa.example\n" + h + "\n" + auth + "\nSubject: Sua senha expira hoje\n";
     const sem = analisar(Object.assign({}, base, { headers: hdr("X-Mailer: Exemplo") }));
     if (sem.simulation !== null) throw new Error("sem cabeçalho de simulação deveria ser null");
     ["X-Simulacao-Phishing: campanha", "X-PHISHTEST: 1", "X-Phish-Sim: ok", "X-KnowBe4-Id: 123", "X-Gophish-Contact: a"].forEach(h => {
       const r = analisar(Object.assign({}, base, { headers: hdr(h) }));
       if (!r.simulation || !r.simulation.cabecalho) throw new Error("faltou simulation para " + h);
       if (r.percent !== sem.percent) throw new Error(`% mudou com ${h}: ${sem.percent} -> ${r.percent}`);
-      if (!/teste de conscientização/.test(r.headline)) throw new Error("headline sem aviso de teste para " + h);
+      if (!/ferramenta de teste de conscientização/.test(r.headline)) throw new Error("headline sem aviso de teste para " + h);
+      if (!/a chance não muda/.test(r.headline) || !/não clique/i.test(r.headline)) throw new Error("headline sem 'a chance não muda'/'não clique': " + r.headline);
+      if (/^(?:Parece um teste|É um teste|Sem sinais)/.test(r.headline) || /golpe de mentira|está testando a equipe/i.test(r.headline)) throw new Error("headline começa tranquilizando: " + r.headline);
     });
-    const brando = analisar({ sender: "Suporte TI <suporte@minhaempresa.example>", subject: "Treinamento", body: "Olá, tudo bem? Segue o calendário do treinamento da semana.", headers: hdr("X-Simulacao-Phishing: campanha") });
+    const brando = analisar({ sender: "Suporte TI <suporte@portal-colaborador.example>", subject: "Treinamento", body: "Olá, tudo bem? Segue o calendário do treinamento da semana.", headers: hdr("X-Simulacao-Phishing: campanha") });
     if (!brando.simulation) throw new Error("faltou simulation no caso brando");
     if (brando.percent < 50 && /de verdade/.test(brando.headline)) throw new Error("headline não pode dizer 'phishing de verdade' abaixo de 50%: " + brando.headline);
     const corpo = analisar(Object.assign({}, base, { body: base.body + " Esta é uma simulação de phishing de conscientização. X-Simulacao-Phishing: campanha", headers: hdr("X-Mailer: Exemplo") }));
@@ -127,7 +132,7 @@ const NOMEADOS = [
       Object.values(rec.interacao).flat().forEach(s => { if (/n[uú]mero\b[^.]{0,40}\b(da|na|do|no|d[ao]) (mensagem|e-?mail|liga[cç][aã]o)|n[uú]mero que (estava|veio|aparece|ligou)/i.test(s) && !/\b(n[aã]o|nunca)\b/i.test(s)) throw new Error("recomenda número da mensagem: " + s); });
     });
     const l = rt.interacao.liguei.join(" ");
-    if (!/^Desconecte/.test(rt.interacao.liguei[0]) || !/^Desinstale/.test(rt.interacao.liguei[1]) || !/n[aã]o retorne/i.test(l) || /restaure o aparelho/i.test(l) && !/ajuda t[eé]cnica/i.test(l)) throw new Error("ordem do liguei");
+    if (!/^Desconecte/.test(rt.interacao.liguei[0]) || !/^Desinstale/.test(rt.interacao.liguei[1]) || !/n[aã]o retorne/i.test(l) || /restaur(e|ar) o aparelho/i.test(l) && !/ajuda t[eé]cnica/i.test(l)) throw new Error("ordem do liguei");
     if (!/^Se for aparelho do trabalho/.test(rt.interacao.anexo[0])) throw new Error("anexo[0] deveria avisar a TI");
     if (!/desinstal/i.test(l) || !/desconecte/i.test(l) || !/outro aparelho/i.test(l)) throw new Error("liguei incompleto");
     if (!/n[aã]o clique/i.test(rt.interacao.abri.join(" "))) throw new Error("abri sem orientação");
@@ -140,6 +145,41 @@ const NOMEADOS = [
     const p = E.interacaoHtml(rec, "paguei", E.escapeHtml);
     if ((p.match(/aria-pressed="true"/g) || []).length !== 1 || !p.includes('data-interacao="paguei"') || (p.match(/<li>/g) || []).length !== rec.interacao.paguei.length) throw new Error("estado selecionado");
     if (/<script/i.test(E.interacaoHtml({ interacao: { abri: ["<script>x</script>"] } }, "abri", E.escapeHtml))) throw new Error("não escapou");
+  } },
+  { nome: "simulacao-exige-autenticacao", fn: (analisar) => {
+    const C = require("./casos-guia.js"), s = C.find(c => c.id === "simulacao");
+    const semAuth = analisar(Object.assign({}, s, { headers: s.headers.replace(/Authentication-Results:[^\n]*\n/, "") }));
+    if (semAuth.simulation !== null) throw new Error("sem Authentication-Results não pode haver selo");
+    const naoAlinhado = analisar(Object.assign({}, s, { headers: s.headers.replace(/Authentication-Results:[^\n]*/, "Authentication-Results: mx.minhaempresa.example; spf=pass smtp.mailfrom=envios.example; dkim=pass header.d=envios.example") }));
+    if (naoAlinhado.simulation !== null) throw new Error("autenticação em nome de outro domínio não pode dar selo");
+  } },
+  { nome: "cabecalho-para-na-linha-em-branco", fn: (analisar) => {
+    const C = require("./casos-guia.js"), c = C.find(x => x.id === "golpe-corpo-no-cabecalho");
+    const so = analisar(Object.assign({}, c, { headers: c.headers.split("\n\n")[0] + "\n" }));
+    const r = analisar(c);
+    if (r.simulation !== null || r.headers.auth.dmarc || r.percent !== so.percent) throw new Error(`linhas depois da linha em branco contaram: ${so.percent} -> ${r.percent}, dmarc=${r.headers.auth.dmarc}`);
+  } },
+  { nome: "dmarc-falhou-nao-conta-tres-vezes", fn: (analisar) => {
+    const C = require("./casos-guia.js");
+    ["golpe-proprio-dominio", "golpe-proprio-dominio-outro-envio", "golpe-simulacao-forjada"].forEach(id => {
+      const r = analisar(C.find(c => c.id === id)), af = r.signals.find(x => x.id === "auth_fail");
+      if (!r.signals.some(x => x.id === "self_spoof")) throw new Error(id + ": self_spoof sumiu");
+      if (r.signals.some(x => x.id === "dmarc_unaligned")) throw new Error(id + ": dmarc_unaligned com DMARC falho");
+      if (af && af.pts > 8) throw new Error(`${id}: auth_fail somou ${af.pts} pts junto com self_spoof`);
+    });
+  } },
+  { nome: "a-favor-envio-em-massa-so-sem-sinal-grave", fn: (analisar) => {
+    const r = analisar({ sender: "Cobrança <cobranca@grafica-nova.example>", subject: "Nova conta para pagamento", body: "Prezados, informamos que nossos dados bancários mudaram. Pague a fatura na conta abaixo ainda hoje. Banco 000, Ag 0000, Conta 00000-0.", headers: "From: Cobrança <cobranca@grafica-nova.example>\nTo: ana@minhaempresa.example\nAuthentication-Results: mx.minhaempresa.example; spf=pass smtp.mailfrom=grafica-nova.example; dkim=pass header.d=grafica-nova.example; dmarc=pass header.from=grafica-nova.example\nList-Unsubscribe: <https://grafica-nova.example/sair>\nSubject: Nova conta para pagamento\n" });
+    if (!r.signals.some(x => x.sev === "critical")) throw new Error("pré-condição: sinal crítico");
+    if (r.trust.some(t => /Envio em massa/.test(t))) throw new Error("linha 'a favor' de envio em massa num golpe");
+    const leg = analisar(require("./casos-guia.js").find(c => c.id === "leg-newsletter"));
+    if (leg.headers.listUnsub && leg.headers.alinhado === true && !leg.trust.some(t => /Envio em massa|DMARC=pass/.test(t))) throw new Error("newsletter perdeu a linha a favor");
+  } },
+  { nome: "oauth-revogar-acesso", fn: (analisar) => {
+    const rec = analisar(require("./casos-guia.js").find(c => c.id === "golpe-oauth")).recommendations;
+    ["senha", "cliquei"].forEach(k => { if (!rec.interacao[k].some(s => /revogue o acesso do app/i.test(s) && /trocar a senha não remove/i.test(s))) throw new Error(k + " sem passo de revogar o app"); });
+    const outro = analisar(require("./casos-guia.js").find(c => c.id === "golpe-troca-conta")).recommendations;
+    if (outro.interacao.senha.some(s => /revogue o acesso do app/i.test(s))) throw new Error("revogar app aparece sem oauth_consent");
   } },
 ];
 NOMEADOS.forEach(t => {
