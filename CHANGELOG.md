@@ -3,10 +3,10 @@
 ## 14/12/2026 — Gatilhos de engenharia social (site)
 
 - **Novo cartão no resultado:** "Que gatilhos este e-mail usa?" mostra seis chips (urgência, autoridade, medo, sigilo, rotina de trabalho, curiosidade ou recompensa). Cada chip diz "presente" ou "ausente" em texto, não só pela cor, e funciona nos temas escuro e claro e com leitor de tela.
-- **Aprende com o próprio e-mail:** os gatilhos acesos mostram até 2 trechos entre aspas e uma frase simples de como aquilo mexe com você. Embaixo, uma dica: golpes costumam juntar 2 ou mais gatilhos; sentiu pressa, medo ou sigilo, pare e confira por outro canal. Sem gatilhos e com risco baixo, a frase é calma.
-- **Só explica, não pontua:** a porcentagem e os sinais continuam os mesmos. Nada nos conjuntos de teste mudou (a porcentagem de cada caso conhecido ficou igual).
-- **Sigilo pega mais jeitos de pedir segredo:** "não posso atender", "responda só por aqui", "não fale com ninguém", "estou numa reunião".
-- **Laudo PDF:** nova linha "Gatilhos usados". **Lumi:** responde "quais são os gatilhos?" e "por que golpe dá pressa?".
+- **Aprende com o próprio e-mail:** os gatilhos acesos mostram até 2 trechos entre aspas e uma frase simples de como aquilo mexe com você. Embaixo, uma dica: golpes costumam juntar 2 ou mais gatilhos; sentiu pressa, medo ou sigilo, pare e confira por outro canal. Com risco baixo, os chips acesos ficam em azul neutro e a frase é calma ("poucos sinais, isso é comum em e-mail legítimo"); o aviso de "2 ou mais gatilhos" só aparece de risco médio para cima. Rotina de trabalho só acende com link, arquivo de risco ou outro sinal forte (anexo ou cobrança sozinhos não bastam).
+- **Só explica, não pontua:** a porcentagem e os sinais continuam os mesmos. Um teste compara a porcentagem e os sinais de 250 casos com os do motor anterior: tudo igual.
+- **Sigilo no cartão, sem mexer no motor:** "responda só por aqui", "não posso atender" ou "estou em reunião" só acendem o Sigilo quando o mesmo e-mail também pede dinheiro ou dados; "não comente" e "entre nós" acendem sozinhos. A regra de pontuação do sinal de sigilo não mudou.
+- **Laudo PDF:** nova linha "Gatilhos usados". **Lumi:** responde "quais são os gatilhos?" e "por que golpe dá pressa?", mesmo com um e-mail analisado.
 - **Extensão:** só recebeu a cópia atualizada do motor; o cartão aparece no site.
 
 ## 14/12/2026 — Links reescritos por filtros de e-mail (site e extensão)

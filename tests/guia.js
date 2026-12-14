@@ -367,11 +367,31 @@ const NOMEADOS = [
     const sig = r.gatilhos.find(g => g.id === "sigilo");
     if (!sig.frases.length) throw new Error("sigilo sem frase citada");
   } },
-  { nome: "gatilhos-sigilo-pega-indisponibilidade", fn: (analisar) => {
-    ["Não posso atender agora, responda só por aqui.", "Estou em reunião e não posso falar. Fica entre nós.", "Responda só por este e-mail e não fale com ninguém sobre isso."].forEach(t => {
-      const r = analisar({ sender: "Chefe <chefe@exemplo.example>", subject: "Pedido", body: t });
-      if (!r.gatilhos.find(g => g.id === "sigilo").ativo) throw new Error("sigilo apagado: " + t);
-    });
+  { nome: "gatilhos-sigilo-exige-contexto-de-dinheiro-ou-dados", fn: (analisar) => {
+    const sig = t => analisar({ sender: "Chefe <chefe@exemplo.example>", subject: "Pedido", body: t }).gatilhos.find(g => g.id === "sigilo");
+    // com pedido de dinheiro/dados no mesmo e-mail: acende
+    ["Não posso atender agora, responda só por aqui. Preciso de uma transferência bancária hoje.", "Estou em reunião e não posso falar. Faça o pix e me mande o comprovante.", "Responda só por este e-mail e não fale com ninguém sobre isso. Preciso que me passe a senha."].forEach(t => { if (!sig(t).ativo) throw new Error("sigilo apagado: " + t); });
+    // colega em reunião, sem pedir nada: apagado
+    ["Estou em reunião agora, falamos depois do almoço.", "Não consigo falar agora, estou dirigindo.", "Responda só por este e-mail para manter o histórico."].forEach(t => { if (sig(t).ativo) throw new Error("sigilo aceso sem contexto: " + t); });
+    // pedido explícito de segredo acende sozinho
+    if (!sig("Não comente com ninguém.").ativo) throw new Error("não comente deveria acender");
+  } },
+  { nome: "gatilhos-rotina-so-com-reforco", fn: (analisar) => {
+    const rot = (b, extra) => analisar(Object.assign({ sender: "Setor <setor@exemplo.example>", subject: "Documento", body: b }, extra || {})).gatilhos.find(g => g.id === "rotina");
+    if (rot("Segue em anexo o boleto do pagamento.").ativo) throw new Error("anexo/financeiro sem reforço não deveria acender");
+    if (!rot("Segue em anexo o boleto do pagamento: https://exemplo-pagamentos.example/boleto").ativo) throw new Error("com link deveria acender");
+    if (!rot("Nossos dados bancários mudaram, faça o pagamento na conta nova.").ativo) throw new Error("bank_change sozinho deveria acender");
+  } },
+  { nome: "gatilhos-nao-mexem-na-porcentagem-nem-nos-sinais", fn: (analisar) => {
+    // Pino: % e sinais (id:pontos) gerados pelo motor de 3c95870, antes dos gatilhos. Qualquer diferença quebra.
+    const snap = require("./snapshot-percent.json");
+    let n = 0;
+    ["casos-teste.js", "casos-dificeis.js", "casos-guia.js"].forEach(f => require("./" + f).forEach((c, i) => {
+      const r = analisar(c), atual = r.percent + "|" + r.signals.map(s => s.id + ":" + s.pts).join(",");
+      if (snap[f + "#" + i] !== atual) throw new Error(`${f}#${i}: era ${snap[f + "#" + i]} agora ${atual}`);
+      n++;
+    }));
+    if (n !== Object.keys(snap).length) throw new Error("número de casos mudou: " + n);
   } },
   { nome: "gatilhos-newsletter-legitima-nenhum", fn: (analisar) => {
     const r = analisar({ sender: "Newsletter <news@blogtech.com.br>", subject: "As novidades da semana", body: "Nesta edição: 5 dicas de produtividade, novidades em IA e o lançamento do nosso curso. Boa leitura!" });
@@ -383,16 +403,6 @@ const NOMEADOS = [
     const g = r.gatilhos.find(x => x.id === "recompensa");
     if (!g.ativo || !g.frases.length) throw new Error("recompensa apagada");
   } },
-  { nome: "gatilhos-nao-mexem-na-porcentagem", fn: (analisar) => {
-    // A % de casos conhecidos fica fixa: a lista de gatilhos só explica, não pontua
-    const esperado = [["casos-teste.js", 0], ["casos-dificeis.js", 0]];
-    esperado.forEach(([f]) => require("./" + f).slice(0, 12).forEach(c => {
-      const a = analisar(c), b = analisar(c);
-      if (a.percent !== b.percent || JSON.stringify(a.signals) !== JSON.stringify(b.signals)) throw new Error("não determinístico em " + f);
-      const soma = a.signals.reduce((s, x) => s + x.pts, 0);
-      if (soma !== a.parts.heuristicPoints) throw new Error("pontos dos sinais mudaram em " + f);
-    }));
-  } },
   { nome: "gatilhos-html-escapa-e-tem-texto-acessivel", fn: (analisar, E) => {
     if (typeof E.gatilhosHtml !== "function") throw new Error("E.gatilhosHtml ausente");
     const r = analisar({ sender: "x <x@exemplo.example>", subject: "s", body: "urgente" });
@@ -401,7 +411,12 @@ const NOMEADOS = [
     if (/<script/i.test(h)) throw new Error("script sem escapar");
     if (!h.includes("&lt;script&gt;")) throw new Error("frase não escapada");
     if (!/presente/.test(h) || !/ausente/.test(h)) throw new Error("faltou texto presente/ausente");
-    if ((h.match(/aria-label=/g) || []).length < 6) throw new Error("faltou aria-label nos 6 chips");
+    if ((h.match(/class="gat-chip /g) || []).length !== 6) throw new Error("faltam os 6 chips");
+    // risco baixo com chip aceso: cor neutra e linha sem alarme
+    const bx = Object.assign({}, falso, { level: { id: "low" } }), hb = E.gatilhosHtml(bx, E.escapeHtml);
+    if (!/gat-baixo/.test(hb) || /2 ou mais/.test(hb) || !/comum em e-mail legítimo/.test(hb)) throw new Error("estilo/linha de risco baixo");
+    const hm = E.gatilhosHtml(Object.assign({}, falso, { level: { id: "med" }, gatilhos: falso.gatilhos.map((g, i) => i < 2 ? Object.assign({}, g, { ativo: true }) : g) }), E.escapeHtml);
+    if (/gat-baixo/.test(hm) || !/2 ou mais/.test(hm)) throw new Error("risco médio deveria alertar");
     // sem nenhum aceso e risco baixo: linha calma, sem o aviso de "2 ou mais gatilhos"
     const calmo = Object.assign({}, r, { gatilhos: r.gatilhos.map(g => Object.assign({}, g, { ativo: false, frases: [] })), percent: 3, level: { id: "low" } });
     const hc = E.gatilhosHtml(calmo, E.escapeHtml);
