@@ -671,11 +671,28 @@
   /* --------------------------- Cabeçalhos ---------------------------- */
   // Serviços de envio de e-mail em massa (o remetente aparece com o domínio da loja, mas quem envia é o serviço)
   const ESP_ENVIO = ["sendgrid.net", "amazonses.com", "mailgun.org", "mailchimp.com", "mcsv.net", "rsgsv.net", "mandrillapp.com", "sparkpostmail.com", "postmarkapp.com", "sendinblue.com", "brevo.com", "hubspotemail.net", "klaviyomail.com", "mktomail.com", "exacttarget.com", "salesforce.com", "constantcontact.com", "rdstation.com.br", "mailjet.com", "customer.io"];
+  // Listas de discussão e encaminhadores conhecidos: só eles explicam um DMARC quebrado em e-mail interno (qualquer um pode enviar por um ESP)
+  const HOSTS_LISTA = ["googlegroups.com", "groups.io"];
+  const ehHostLista = d => !!d && HOSTS_LISTA.some(l => d === l || d.endsWith("." + l));
+  // Isola o bloco do cabeçalho de verdade. O texto colado pode começar por um resumo (página "Mostrar original" do Gmail)
+  // e só depois trazer os cabeçalhos; o que vem depois do bloco real é corpo e não conta.
+  function blocoCabecalho(raw) {
+    const blocos = (raw || "").replace(/\r\n?/g, "\n").trim().split(/\n[ \t]*\n/);
+    const transporte = /^(Received|Authentication-Results|ARC-Authentication-Results|Delivered-To|Return-Path|DKIM-Signature|Received-SPF):/im;
+    const resumoGmail = /^(ID da mensagem|Message ID)\s*[:\t]/im;
+    const cabecalhoComum = /^(From|To|Subject|Date|Message-ID|MIME-Version|Reply-To|Cc|X-[\w-]+): +\S/im;
+    for (const b of blocos) {
+      if (transporte.test(b)) return b;
+      // um bloco de cabeçalho sem linhas de transporte encerra a busca (o que vem depois é corpo)
+      if (cabecalhoComum.test(b) && !resumoGmail.test(b)) return b;
+    }
+    return blocos[0];
+  }
   function parseHeaders(raw) {
     const out = {};
     if (!raw) return out;
     // O cabeçalho termina na primeira linha em branco: o que vem depois é corpo e o remetente escreve o que quiser ali
-    const unfolded = raw.replace(/\r\n?/g, "\n").replace(/^\s*\n/, "").split(/\n[ \t]*\n/)[0].replace(/\n[ \t]+/g, " ");
+    const unfolded = blocoCabecalho(raw).replace(/\n[ \t]+/g, " ");
     unfolded.split("\n").forEach(line => {
       const m = line.match(/^([A-Za-z0-9-]{2,40}):\s?(.*)$/);
       if (m) { const k = m[1].toLowerCase(); (out[k] = out[k] || []).push(m[2].trim()); }
@@ -842,7 +859,7 @@
     const subject = (input.subject || "").trim();
     const body = (input.body || "").trim();
     // Só o bloco do cabeçalho: tudo depois da primeira linha em branco é corpo
-    const headersRaw = (input.headers || "").replace(/\r\n?/g, "\n").trim().split(/\n[ \t]*\n/)[0];
+    const headersRaw = blocoCabecalho(input.headers || "");
     const useML = input.useML !== false;
 
     const content = (subject ? subject + "\n" : "") + body;
@@ -1147,7 +1164,7 @@
       const forte = ["spf", "dmarc"].filter(k => headerInfo.auth[k] && /fail|permerror/.test(headerInfo.auth[k]) && !/softfail/.test(headerInfo.auth[k]));
       // Lista de discussão ou encaminhador (List-Id/List-Unsubscribe e SPF/DKIM passou em nome de outro domínio) quebra o DMARC sem ser golpe
       const viaLista = !!((headers["list-id"] || []).length || (headers["list-unsubscribe"] || []).length)
-        && ["spf", "dkim"].some(k => passou(headerInfo.auth[k]) && headerInfo.authDom[k] && headerInfo.authDom[k] !== senderReg);
+        && ["spf", "dkim"].some(k => passou(headerInfo.auth[k]) && ehHostLista(headerInfo.authDom[k]));
       if (senderReg && !provider.free && toRegs.includes(senderReg) && forte.length && !passou(headerInfo.auth.dmarc) && headerInfo.alinhado !== true && !viaLista) {
         // A mesma falha já entrou em auth_fail: aqui ela vira a explicação, e auth_fail fica só como registro
         const af = signals.find(x => x.id === "auth_fail");

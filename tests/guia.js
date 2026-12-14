@@ -181,6 +181,22 @@ const NOMEADOS = [
     const outro = analisar(require("./casos-guia.js").find(c => c.id === "golpe-troca-conta")).recommendations;
     if (outro.interacao.senha.some(s => /revogue o acesso do app/i.test(s))) throw new Error("revogar app aparece sem oauth_consent");
   } },
+  { nome: "cabecalho-gmail-auth-lido", fn: (analisar) => {
+    const c = require("./casos-guia.js").find(x => x.id === "cabecalho-gmail-mostrar-original");
+    const r = analisar(c);
+    if (r.headers.auth.dmarc !== "fail") throw new Error("DMARC do Mostrar original não foi lido: " + r.headers.auth.dmarc);
+    const so = analisar(Object.assign({}, c, { headers: c.headers.split("\n\n").slice(2).join("\n\n") }));
+    if (so.percent > r.percent + 2 || r.percent < 50) throw new Error("colar a página inteira dá " + r.percent + "% e só os cabeçalhos " + so.percent + "%");
+  } },
+  { nome: "lista-falsa-so-googlegroups-e-groupsio", fn: (analisar) => {
+    const c = require("./casos-guia.js").find(x => x.id === "golpe-proprio-dominio-lista-falsa");
+    ["googlegroups.com", "groups.io", "meu.googlegroups.com"].forEach(d => {
+      const r = analisar(Object.assign({}, c, { headers: c.headers.replace(/atacante\.example/g, d) }));
+      if (r.signals.some(s => s.id === "self_spoof")) throw new Error(d + " deveria valer como lista");
+    });
+    const f = analisar(Object.assign({}, c, { headers: c.headers.replace(/atacante\.example/g, "falsogooglegroups.com") }));
+    if (!f.signals.some(s => s.id === "self_spoof")) throw new Error("falsogooglegroups.com não é lista");
+  } },
 ];
 NOMEADOS.forEach(t => {
   try { t.fn(analisar, E); console.log("✓ " + t.nome); }
