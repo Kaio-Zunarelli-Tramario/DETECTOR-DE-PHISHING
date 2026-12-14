@@ -334,7 +334,7 @@
       thead([["CABEÇALHO", M + 4], ["O QUE O ISCA LEU", M + 44]]);
       const cl = cab.linhas.map(l => [l.campo, (l.ok === true ? "[ok] " : l.ok === false ? "[atenção] " : "") + l.valor + (l.porque ? "  -  " + l.porque : ""), l.ok === false]);
       cab.auth.forEach(a => cl.push([a.nome, (a.valor || "não informado") + (a.dominio ? "  (avaliou " + a.dominio + ")" : ""), false]));
-      if (cab.alinhado) cl.push(["Alinhamento", cab.alinhado + " com o remetente", cab.alinhado === "não alinhado"]);
+      if (cab.alinhado) cl.push(["Alinhamento", cab.alinhado === "autenticação falhou" ? cab.alinhado : cab.alinhado + " com o remetente", false]);
       if (cab.nota) cl.push(["Nota", cab.nota, false]);
       cl.forEach(([k, v, aviso], i) => {
         font(9, "normal", C.text); const vl = lines(v, CW - 48), h = vl.length * 4.2 + 4.4;

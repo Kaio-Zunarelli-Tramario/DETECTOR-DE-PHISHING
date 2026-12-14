@@ -1397,7 +1397,9 @@
     res.simulation = null;
     if (headersRaw) {
       const sim = Object.keys(headers).find(k => /^x-(?:simulacao[\w-]*|phish[-_]?(?:test|sim)[\w-]*|gophish[\w-]*|knowbe4[\w-]*)$/.test(k));
-      if (sim) { const orig = headersRaw.match(new RegExp("^(" + sim.replace(/[^\w-]/g, "") + ")\\s*:", "im")); res.simulation = { cabecalho: orig ? orig[1] : sim }; }
+      // Cabeçalho é controlado por quem envia: com falha de autenticação ou falsificação, não vale como aviso de teste
+      const suspeito = res.signals.some(x => ["auth_fail", "self_spoof", "dmarc_unaligned"].includes(x.id));
+      if (sim && !suspeito) { const orig = headersRaw.match(new RegExp("^(" + sim.replace(/[^\w-]/g, "") + ")\\s*:", "im")); res.simulation = { cabecalho: orig ? orig[1] : sim }; }
     }
     res.recommendations = buildRecommendations(res);
     res.headline = buildHeadline(res);

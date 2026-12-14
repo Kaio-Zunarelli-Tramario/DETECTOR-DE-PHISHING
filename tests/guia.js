@@ -95,6 +95,21 @@ const NOMEADOS = [
     const r = analisar(require("./casos-guia.js").find(c => c.id === "leg-esp-sem-dmarc"));
     if (r.headers.notaAlinhamento && !h.html(r, E, E.escapeHtml).includes(E.escapeHtml(r.headers.notaAlinhamento))) throw new Error("nota não aparece");
   } },
+  { nome: "simulacao-forjada-nao-vale", fn: (analisar, E) => {
+    const C = require("./casos-guia.js");
+    const f = analisar(C.find(c => c.id === "golpe-simulacao-forjada"));
+    if (f.simulation !== null) throw new Error("simulation deveria ser null com autenticação falha");
+    if (/teste de conscientização/.test(f.headline)) throw new Error("headline não pode chamar de teste: " + f.headline);
+    if (!analisar(C.find(c => c.id === "simulacao")).simulation) throw new Error("simulação sem falha de auth deve manter o selo");
+  } },
+  { nome: "cabecalho-autenticacao-falhou-nao-alinhado", fn: (analisar, E) => {
+    const h = ctx.ISCA.cabecalho, C = require("./casos-guia.js");
+    const o = h.html(analisar(C.find(c => c.id === "golpe-simulacao-forjada")), E, E.escapeHtml);
+    if (!o.includes("autenticação falhou") || /não alinhado/.test(o)) throw new Error("deveria dizer só 'autenticação falhou'");
+    const o2 = h.html(analisar(C.find(c => c.id === "golpe-nao-alinhado")), E, E.escapeHtml);
+    if (!o2.includes("não alinhado")) throw new Error("passou por outro domínio deve ser 'não alinhado'");
+    if (h.modelo(analisar(C.find(c => c.id === "golpe-simulacao-forjada")), E).alinhado !== "autenticação falhou") throw new Error("modelo");
+  } },
   { nome: "cabecalho-parcial-sem-erro", fn: (analisar) => {
     const r = analisar({ sender: "Ana <ana@empresa.example>", subject: "Oi", body: "Olá, tudo bem?", headers: "Received: from a.example (a.example [198.51.100.1])\n  by mx.empresa.example with ESMTP;\n  Mon, 14 Dec 2026 09:00:00 -0300\nReceived: from b.example (b.example [198.51.100.2])\n  by a.example\n  with SMTP; Mon, 14 Dec 2026 08:59:00 -0300\n" });
     if (r.headers.alinhado !== null) throw new Error("alinhado deveria ser null, veio " + r.headers.alinhado);

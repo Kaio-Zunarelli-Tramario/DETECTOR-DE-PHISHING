@@ -529,6 +529,8 @@ mark.md { background: var(--mark-md); box-shadow: inset 0 -2px 0 var(--med); }
 /* Lendo o cabeçalho (análise técnica) e selo de simulação */
 .sim-badge { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; padding: 4px 10px; border-radius: 7px; font-size: 12px; font-weight: 600; color: var(--accent-2); border: 1px solid color-mix(in srgb, var(--accent-2) 45%, transparent); background: color-mix(in srgb, var(--accent-2) 12%, transparent); vertical-align: middle; }
 .sim-badge .i { width: 14px; height: 14px; }
+.cab-tabela, .cab-caminho, .cab-auth-linha, .cab-linha, .cab-caminho li, .cab-auth-linha b, .cab-auth-linha .mono, .cab-linha .mono { color: var(--text-strong); }
+.cab-auth-linha .faint, .cab-linha .faint, .cab-caminho .faint, .cab-leitura { color: var(--muted); }
 .cab-tabela { display: grid; gap: 6px; }
 .cab-linha { display: flex; gap: 9px; align-items: flex-start; font-size: 12.5px; word-break: break-word; }
 .cab-linha > span { width: 18px; flex-shrink: 0; text-align: center; font-weight: 700; }

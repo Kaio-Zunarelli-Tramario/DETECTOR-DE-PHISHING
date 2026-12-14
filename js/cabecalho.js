@@ -22,7 +22,7 @@
     const refDom = dominioDe(h.from, reg);
     const linha = (campo, valor, porque) => {
       if (!valor) return null;
-      const d = campo === "Message-ID" ? dominioDe(valor, reg) : dominioDe(valor, reg);
+      const d = dominioDe(valor, reg);
       if (!refDom || !d) return { campo, valor, ok: null, porque: "" };
       const igual = d === refDom;
       return { campo, valor, ok: igual, porque: igual ? "mesmo domínio do remetente" : porque };
@@ -43,7 +43,7 @@
     }));
     return {
       present: true, linhas, caminho, auth,
-      alinhado: h.alinhado === true ? "alinhado" : h.alinhado === false ? "não alinhado" : null,
+      alinhado: h.alinhado === true ? "alinhado" : h.alinhado === false ? (auth.some(a => a.bom && a.nome !== "DMARC") ? "não alinhado" : "autenticação falhou") : null,
       nota: h.notaAlinhamento || null, frase: FRASE, leitura: LEITURA
     };
   }
@@ -60,7 +60,7 @@
       <div class="faint cab-leitura">${esc(m.leitura)}</div>
       <ol class="cab-caminho">${m.caminho.map(c => `<li class="${c.entregou ? "entregou" : ""}"><span class="mono">${esc(c.de)}${c.ip ? ` [${esc(c.ip)}]` : ""}</span> <span class="faint">→ ${esc(c.por)}</span>${c.entregou ? ` <span class="tag good">chegou de fora aqui</span>` : ""}</li>`).join("")}</ol>` : "";
     const authLinhas = m.auth.map(a => `<div class="cab-auth-linha"><b>${a.nome}</b> <span class="tag ${a.valor ? (a.bom ? "good" : "bad") : ""}">${esc(a.valor || "não informado")}</span>${a.dominio ? ` <span class="faint">avaliou</span> <span class="mono">${esc(a.dominio)}</span>` : ""}</div>`).join("");
-    const alin = m.alinhado ? `<div class="cab-auth-linha"><b>Domínio avaliado</b> <span class="tag ${m.alinhado === "alinhado" ? "good" : "warn"}">${esc(m.alinhado)}</span> <span class="faint">com o remetente</span></div>` : "";
+    const alin = m.alinhado ? `<div class="cab-auth-linha"><b>Domínio avaliado</b> <span class="tag ${m.alinhado === "alinhado" ? "good" : "warn"}">${esc(m.alinhado)}</span>${m.alinhado === "autenticação falhou" ? "" : ` <span class="faint">com o remetente</span>`}</div>` : "";
     return `${tabela}${caminho}
       <div class="cab-sub">Autenticação</div>
       ${authLinhas}${alin}
