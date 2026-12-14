@@ -255,6 +255,9 @@
     ];
     $("meta-chips").innerHTML = chips.map(([ic, k, v]) => `<span class="mchip"><i data-lucide="${ic}" class="i" style="width:13px;height:13px"></i>${k}: <b>${esc(v)}</b></span>`).join("");
 
+    // Gatilhos de engenharia social (só explica; não muda a %)
+    $("gatilhos").innerHTML = E.gatilhosHtml(r, esc);
+
     // Motor
     const bar = (label, v, color, sub) => `<div class="bar-row"><div class="top"><span>${label}</span><span>${Math.round(v * 100)}%</span></div><div class="bar"><div style="background:${color}" data-w="${Math.round(v * 100)}"></div></div>${sub ? `<div class="bar-sub">${sub}</div>` : ""}</div>`;
     $("engine").innerHTML =

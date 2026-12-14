@@ -1,5 +1,14 @@
 # Mudanças do ISCA
 
+## 14/12/2026 — Gatilhos de engenharia social (site)
+
+- **Novo cartão no resultado:** "Que gatilhos este e-mail usa?" mostra seis chips (urgência, autoridade, medo, sigilo, rotina de trabalho, curiosidade ou recompensa). Cada chip diz "presente" ou "ausente" em texto, não só pela cor, e funciona nos temas escuro e claro e com leitor de tela.
+- **Aprende com o próprio e-mail:** os gatilhos acesos mostram até 2 trechos entre aspas e uma frase simples de como aquilo mexe com você. Embaixo, uma dica: golpes costumam juntar 2 ou mais gatilhos; sentiu pressa, medo ou sigilo, pare e confira por outro canal. Sem gatilhos e com risco baixo, a frase é calma.
+- **Só explica, não pontua:** a porcentagem e os sinais continuam os mesmos. Nada nos conjuntos de teste mudou (a porcentagem de cada caso conhecido ficou igual).
+- **Sigilo pega mais jeitos de pedir segredo:** "não posso atender", "responda só por aqui", "não fale com ninguém", "estou numa reunião".
+- **Laudo PDF:** nova linha "Gatilhos usados". **Lumi:** responde "quais são os gatilhos?" e "por que golpe dá pressa?".
+- **Extensão:** só recebeu a cópia atualizada do motor; o cartão aparece no site.
+
 ## 14/12/2026 — Links reescritos por filtros de e-mail (site e extensão)
 
 - **O embrulho do filtro não vira alarme:** e-mail de empresa troca cada link por um endereço do filtro de segurança (Microsoft Safe Links, Proofpoint v2 e v3, Barracuda, Sophos, Cisco) ou do Google, Bing, YouTube, Facebook e LinkedIn. Antes, uma newsletter legítima subia de 3% para 31% só por causa disso. Agora o ISCA abre o embrulho (até 3 camadas) e confere o **destino real** como se fosse o link.

@@ -877,7 +877,7 @@
     R("generic_greeting", "Saudação genérica / impessoal", /(?:^|\n)\s*(prezad[oa]s? (?:cliente|usuario|correntista|senhor|colaborador|fornecedor)|car[oa] (?:cliente|usuario|fornecedor)|ola,? cliente|estimad[oa] cliente|dear (?:customer|user|client|account holder|member|valued|vendor|supplier)|sr\.?\(a\)|cliente \w+ bank)/g, 8, "med", ["deceptive"], 9),
     R("bec", "Pedido de transferência ou troca de dados bancários", /\b(transferencia (?:urgente|bancaria|internacional|imediata)|faca (?:um|uma) (?:pix|ted|transferencia)|wire transfer|preciso que (?:voce|vc) (?:faca|realize|pague|compre)|cart(?:ao|oes)[ -]presente|gift ?cards?|favor (?:rapido|urgente|discreto))\b/g, 20, "high", ["bec", "whaling"]),
     R("bank_change", "Pede para pagar numa conta bancária NOVA/alterada (fraude de fornecedor)", /\b(alteracao (?:de|dos|nos) dados bancarios|novas? contas? (?:bancaria|corrente|para pagamento)|conta nova|novos dados bancarios|mudan\w+ de banco|(?:mudamos|alteramos|trocamos) (?:de|nossa|nossos|os|o) (?:conta|banco|dados bancarios)|atualizamos (?:nossos )?dados bancarios|change of bank details|new bank account|(?:nossa|minha) conta (?:bancaria )?(?:foi|esta|ficou) (?:alterad[ao]|trocad[ao]|mudou)(?=[^.!?\n]{0,80}\b(?:pagu|pagamento|deposit|transfir|transferencia|pix))|(?:nossos|meus) dados bancarios (?:foram|mudaram) (?:alterad|trocad|atualizad)|desconsider(?:e|ar) (?:a|as|os|o) (?:(?:conta|contas|dados bancarios|boleto|chave pix) )?anterior(?:es)?|pagu?e(?:m)? (?:na|nesta|para a) conta abaixo|(?:trocar|alterar|mudar|atualizar) (?:a|minha|para a) conta (?:do|de|para) (?:meu )?(?:salario|pagamento|recebimento)|(?:trocar|alterar|mudar|atualizar) (?:a|minha|para a) conta (?:do |de )?(?:meu )?salario|novo favorecido (?=[^.!?\n]{0,60}\b(?:pagu|pagamento|deposit|transfir))|(?:use|usar|utilize|utilizar) (?:a )?nova chave pix (?:abaixo )?para (?:pagar|pagamento|deposit|transfer)|ignor(?:e|ar) (?:a )?conta anterior e (?:deposit|pagu|transfir)\w*)\b/g, 26, "critical", ["bec"], 2),
-    R("secrecy", "Pedido de sigilo ou indisponibilidade suspeita", /\b(nao comente|confidencial|sigilo|sigilos[ao]|em segredo|nao conte (?:a|para) ninguem|entre nos|estou em (?:uma )?reuniao|discret[oa]|nao posso (?:falar|atender) agora|keep this confidential|between us|i am in a meeting)\b/g, 14, "high", ["whaling", "bec"]),
+    R("secrecy", "Pedido de sigilo ou indisponibilidade suspeita", /\b(nao comente|confidencial|sigilo|sigilos[ao]|em segredo|nao conte (?:a|para) ninguem|entre nos|estou (?:em (?:uma )?|numa )reuniao|discret[oa]|nao (?:posso|consigo) (?:falar|atender) agora|nao (?:posso|consigo) (?:atender|falar|ligar)(?=[,.;!:]|\s*$)|responda so (?:por aqui|por (?:este|esse) e-?mail|por e-?mail|por mensagem)|nao (?:fale|conte|diga|avise) (?:isso |nada )?(?:com|a|para) (?:ninguem|outras pessoas)|keep this confidential|between us|i am in a meeting)\b/g, 14, "high", ["whaling", "bec"]),
     R("macro", "Pede para habilitar macros/conteúdo", /\b(habilit(?:e|ar) (?:o )?(?:conteudo|edicao|macros?)|ativ(?:e|ar) (?:o )?(?:conteudo|macros?)|enable (?:content|editing|macros))\b/g, 22, "critical", ["attachment"], 5),
     R("risky_file", "Menciona arquivo de tipo perigoso", /\b[\w-]+\.(exe|scr|iso|img|zip|rar|7z|html?|js|vbs|docm|xlsm|apk|msi|bat|lnk|hta|one)\b/g, 16, "high", ["attachment"]),
     // "fatura.pdf.html": finge ser documento, mas abre página (ou programa)
@@ -969,6 +969,52 @@
     // Remetente verificado pelo Gmail: sempre uma % menor (menos da metade sem sinal crítico; 25% a menos com sinal crítico)
     if (F.verificado) raw *= crit === 0 ? 0.45 : 0.75;
     return { raw, pH, sim, H, percent: Math.max(1, Math.min(99, Math.round(raw * 100))) };
+  }
+
+  /* ------------------ Gatilhos de engenharia social --------------------
+     Só EXPLICA o que o golpe faz com quem lê. Nunca muda a % nem os sinais:
+     é uma leitura dos sinais que já existem (puro, testável em Node). */
+  const GATILHOS = [
+    { id: "urgencia", nome: "Urgência", sinais: ["urgency", "mailbox", "points", "bill_discount", "seasonal"],
+      explica: "Cria pressa para você agir antes de pensar: com o relógio correndo, a gente pula as conferências que faria com calma." },
+    { id: "autoridade", nome: "Autoridade", sinais: ["authority", "authority_name", "bec", "self_spoof", "sender_lookalike", "tax_doc"], prefixo: "brand_",
+      explica: "Fala como chefe, banco ou órgão público para que você obedeça sem questionar." },
+    { id: "medo", nome: "Medo", sinais: ["threat", "account_alert", "scareware", "sextortion", "extortion_password", "toll"],
+      explica: "Ameaça com bloqueio, multa ou exposição para que o susto fale mais alto que a prudência." },
+    { id: "sigilo", nome: "Sigilo", sinais: ["secrecy"],
+      explica: "Pede segredo ou diz que não dá para conversar, assim ninguém por perto avisa que é golpe." },
+    { id: "rotina", nome: "Rotina de trabalho", sinais: ["collab", "nfe_bait", "financial", "attachment", "voice_html", "oauth_consent", "bank_change", "zip_password"],
+      explica: "Se disfarça de tarefa comum do dia (nota, boleto, documento para abrir), quando clicar parece automático." },
+    { id: "recompensa", nome: "Curiosidade ou recompensa", sinais: ["prize", "too_good", "get_rich", "crypto", "upgrade_bait", "job", "easy_job", "loan_fee", "debt_deal"],
+      explica: "Acena com prêmio, dinheiro fácil ou vantagem rara, e a vontade de ganhar apaga a desconfiança." }
+  ];
+  // Trecho curto (até ~80 caracteres) do e-mail ao redor do que o sinal achou
+  function trechoDe(content, achado) {
+    const t = String(achado || "").trim(); if (!t) return "";
+    const i = content.toLowerCase().indexOf(t.toLowerCase());
+    if (i < 0) return t.length > 80 ? t.slice(0, 79).trimEnd() + "…" : t;
+    // a frase inteira onde o sinal apareceu (assim o mesmo trecho não se repete de gatilho em gatilho)
+    let a = i, b = i + t.length;
+    while (a > 0 && !/[.!?\n]/.test(content[a - 1]) && i - a < 300) a--;
+    while (b < content.length && !/[.!?\n]/.test(content[b]) && b - (i + t.length) < 300) b++;
+    let x = content.slice(a, b).replace(/\s+/g, " ").trim();
+    if (x.length > 80) { const k = Math.max(0, x.toLowerCase().indexOf(t.toLowerCase()) - 20); x = (k ? "…" : "") + x.slice(k, k + 78).trim() + "…"; }
+    return x;
+  }
+  function gatilhosDe(r) {
+    return GATILHOS.map(g => {
+      const hit = r.signals.filter(s => g.sinais.includes(s.id) || (g.prefixo && s.id.startsWith(g.prefixo)));
+      const frases = [];
+      hit.forEach(s => {
+        let achados = s.matches || [];
+        if (s.source !== "conteúdo") achados = s.id === "authority_name" ? [r.sender.display].filter(Boolean) : achados.slice(0, 1);
+        achados.forEach(m => {
+          const f = s.source === "conteúdo" ? trechoDe(r.content, m) : String(m).slice(0, 80);
+          if (f && frases.length < 2 && !frases.some(y => { const p = f.toLowerCase().slice(2, 22), q = y.toLowerCase().slice(2, 22); return y.toLowerCase().includes(p) || f.toLowerCase().includes(q); })) frases.push(f);
+        });
+      });
+      return { id: g.id, nome: g.nome, ativo: hit.length > 0, frases, explica: g.explica };
+    });
   }
 
   function analyze(input) {
@@ -1552,6 +1598,7 @@
       const suspeito = res.signals.some(x => ["auth_fail", "self_spoof", "dmarc_unaligned"].includes(x.id));
       if (sim && autenticado && !suspeito) { const orig = headersRaw.match(new RegExp("^(" + sim.replace(/[^\w-]/g, "") + ")\\s*:", "im")); res.simulation = { cabecalho: orig ? orig[1] : sim }; }
     }
+    res.gatilhos = gatilhosDe(res);
     res.recommendations = buildRecommendations(res);
     res.headline = buildHeadline(res);
     return res;
@@ -1754,5 +1801,17 @@
     return `<div class="sub-h" style="margin-top:0">O que você fez com essa mensagem?</div><div class="seg" role="group" aria-label="O que você fez com essa mensagem" style="flex-wrap:wrap;gap:2px">${botoes}</div>${corpo}`;
   }
 
-  K.engine = { NOTA_SIMULACAO, carregarAmeacas, setPerfil, chavePerfil, podeBloquear, analyze, scoreFeat, PESOS, PESOS_PADRAO, buildAI, interacaoHtml, fold, escapeHtml, extractUrls, inspectUrl, unwrapUrl, notaReescrito, veredictoLink, tituloLink, parseHeaders, parseAddress, registeredDomain, lookalike, domainMarks, defang, detectPlatform, LEVELS, RULES, AI_INFO, retrain };
+  /* HTML do cartão "Que gatilhos este e-mail usa?" (puro, testável em Node). esc = escapador de HTML. */
+  function gatilhosHtml(r, esc) {
+    const g = r.gatilhos || [], on = g.filter(x => x.ativo), baixo = r.level && r.level.id === "low";
+    const chips = g.map(x => `<li class="gat-chip ${x.ativo ? "on" : "off"}" aria-label="${esc(x.nome)}: ${x.ativo ? "presente" : "ausente"}"><span class="gat-mark" aria-hidden="true">${x.ativo ? "●" : "○"}</span>${esc(x.nome)}<small class="gat-st">${x.ativo ? "presente" : "ausente"}</small></li>`).join("");
+    const det = on.map(x => `<li><b>${esc(x.nome)}</b>${x.frases.length ? " " + x.frases.map(f => `<q>${esc(f)}</q>`).join(" ") : ""}<span class="gat-ex">${esc(x.explica)}</span></li>`).join("");
+    const foot = on.length >= 2 ? "Golpes costumam juntar 2 ou mais gatilhos. Quando você sentir pressa, medo ou sigilo, pare e confira por outro canal."
+      : on.length === 1 ? "Um gatilho sozinho não prova golpe, mas é o empurrão que os golpistas mais usam. Se sentir pressa, medo ou sigilo, pare e confira por outro canal."
+      : baixo ? "Nenhum gatilho de pressão apareceu aqui. Nesse ponto a mensagem está tranquila; mesmo assim, confira remetente e links antes de agir."
+      : "O texto não usa gatilhos de pressão, mas o risco vem de outros sinais (remetente, links). Veja os sinais abaixo.";
+    return `<ul class="gat-chips" aria-label="Seis gatilhos de engenharia social">${chips}</ul>${det ? `<ul class="gat-det">${det}</ul>` : ""}<p class="gat-foot">${esc(foot)}</p>`;
+  }
+
+  K.engine = { gatilhosHtml, GATILHOS, NOTA_SIMULACAO, carregarAmeacas, setPerfil, chavePerfil, podeBloquear, analyze, scoreFeat, PESOS, PESOS_PADRAO, buildAI, interacaoHtml, fold, escapeHtml, extractUrls, inspectUrl, unwrapUrl, notaReescrito, veredictoLink, tituloLink, parseHeaders, parseAddress, registeredDomain, lookalike, domainMarks, defang, detectPlatform, LEVELS, RULES, AI_INFO, retrain };
 })();
