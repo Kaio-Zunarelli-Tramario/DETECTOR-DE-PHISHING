@@ -669,6 +669,8 @@
   }
 
   /* --------------------------- Cabeçalhos ---------------------------- */
+  // Serviços de envio de e-mail em massa (o remetente aparece com o domínio da loja, mas quem envia é o serviço)
+  const ESP_ENVIO = ["sendgrid.net", "amazonses.com", "mailgun.org", "mailchimp.com", "mcsv.net", "rsgsv.net", "mandrillapp.com", "sparkpostmail.com", "postmarkapp.com", "sendinblue.com", "brevo.com", "hubspotemail.net", "klaviyomail.com", "mktomail.com", "exacttarget.com", "salesforce.com", "constantcontact.com", "rdstation.com.br", "mailjet.com", "customer.io"];
   function parseHeaders(raw) {
     const out = {};
     if (!raw) return out;
@@ -1057,7 +1059,7 @@
     }
 
     // 7) Cabeçalhos técnicos
-    const headerInfo = { present: !!headersRaw, from: senderEmail, returnPath: "", replyTo: "", messageId: "", recipients: 0, received: [], entregou: null, auth: {}, authDom: { spf: null, dkim: null, dmarc: null }, alinhado: null, listUnsub: false };
+    const headerInfo = { present: !!headersRaw, from: senderEmail, returnPath: "", replyTo: "", messageId: "", recipients: 0, received: [], entregou: null, auth: {}, authDom: { spf: null, dkim: null, dmarc: null }, alinhado: null, listUnsub: false, notaAlinhamento: null };
     if (headersRaw) {
       const authText = fold([].concat(headers["authentication-results"] || [], headers["arc-authentication-results"] || [], headers["received-spf"] || []).join(" ; "));
       const pick = (k) => { const m = authText.match(new RegExp(k + "\\s*=\\s*(\\w+)")); return m ? m[1] : null; };
@@ -1080,13 +1082,24 @@
       }
       const failed = Object.entries(headerInfo.auth).filter(([, v]) => v && /fail|softfail|none|permerror|temperror/.test(v) && !/pass/.test(v));
       const hard = failed.filter(([, v]) => /fail|permerror/.test(v) && v !== "none");
+      // DMARC passou com DKIM/SPF alinhado ao remetente: uma falha isolada de SPF (ex.: sistema interno) não derruba a autenticação do "De"
+      const dmarcOk = passou(headerInfo.auth.dmarc) && headerInfo.alinhado === true;
       if (failed.length) {
-        addSignal({ id: "auth_fail", label: "Autenticação do remetente falhou (" + failed.map(([k, v]) => k.toUpperCase() + "=" + v).join(", ") + ")", pts: hard.length ? 22 + 6 * (hard.length - 1) : 8, sev: hard.length ? "critical" : "med", types: ["domain_spoofing"], ms: 3, matches: failed.map(([k, v]) => k + "=" + v) });
+        addSignal({ id: "auth_fail", label: "Autenticação do remetente falhou (" + failed.map(([k, v]) => k.toUpperCase() + "=" + v).join(", ") + ")" + (dmarcOk ? ", mas o DMARC passou alinhado ao remetente" : ""), pts: dmarcOk ? 8 : hard.length ? 22 + 6 * (hard.length - 1) : 8, sev: dmarcOk ? "med" : hard.length ? "critical" : "med", types: ["domain_spoofing"], ms: 3, matches: failed.map(([k, v]) => k + "=" + v) });
       }
       // Passou em SPF/DKIM, mas em nome de OUTRO domínio e sem DMARC que ligue ao remetente: o "De" não foi autenticado
       if (headerInfo.alinhado === false && passEstranho && !passou(headerInfo.auth.dmarc)) {
-        const o = ["spf", "dkim"].map(k => headerInfo.authDom[k]).filter(d => d && d !== senderReg);
-        addSignal({ id: "dmarc_unaligned", label: `O remetente (${senderReg}) não foi autenticado: a verificação passou em nome de outro domínio (${[...new Set(o)].join(", ")})`, pts: 14, sev: "high", types: ["domain_spoofing"], ms: 3, matches: [...new Set(o)] });
+        const o = [...new Set(["spf", "dkim"].map(k => headerInfo.authDom[k]).filter(d => d && d !== senderReg))];
+        const semDmarc = !headerInfo.auth.dmarc || headerInfo.auth.dmarc === "none";
+        const servico = o.some(d => ESP_ENVIO.some(e => d === e || d.endsWith("." + e)));
+        const listUn = !!(headers["list-unsubscribe"] && headers["list-unsubscribe"].length);
+        const outroRisco = signals.some(x => x.sev === "high" || x.sev === "critical");
+        if (!outroRisco || (semDmarc && (listUn || servico))) {
+          // Envio em massa por serviço de e-mail, sem outro sinal de golpe: só informa
+          headerInfo.notaAlinhamento = `A verificação passou em nome de ${o.join(", ")}, não de ${senderReg}. É comum em envio em massa por serviço de e-mail; sem outro sinal de golpe, não pesa.`;
+        } else {
+          addSignal({ id: "dmarc_unaligned", label: `O remetente (${senderReg}) não foi autenticado: a verificação passou em nome de outro domínio (${o.join(", ")})`, pts: 14, sev: "high", types: ["domain_spoofing"], ms: 3, matches: o });
+        }
       }
       const rt = parseAddress((headers["reply-to"] || [""])[0]).email;
       const rp = parseAddress((headers["return-path"] || [""])[0]).email;
@@ -1118,28 +1131,32 @@
       // Falsificação do próprio domínio: o "De" e o "Para" são do mesmo domínio e a autenticação falhou
       const toRegs = (toAll.match(/[\p{L}\p{N}._%+-]+@([\p{L}\p{N}.-]+\.[\p{L}]{2,})/gu) || []).map(e => registeredDomain(e.split("@").pop().toLowerCase()));
       const forte = ["spf", "dmarc"].filter(k => headerInfo.auth[k] && /fail|permerror/.test(headerInfo.auth[k]) && !/softfail/.test(headerInfo.auth[k]));
-      if (senderReg && !provider.free && toRegs.includes(senderReg) && forte.length) {
+      if (senderReg && !provider.free && toRegs.includes(senderReg) && forte.length && !passou(headerInfo.auth.dmarc) && headerInfo.alinhado !== true) {
         addSignal({ id: "self_spoof", label: `O e-mail finge vir do SEU próprio domínio (${senderReg}) e a verificação falhou — alguém de fora se passando por colega`, pts: 28, sev: "critical", types: ["domain_spoofing", "bec"], ms: 3, matches: [senderReg, ...forte.map(k => k + "=" + headerInfo.auth[k])] });
       }
       // E-mail da vítima dentro do link (pré-preenche o formulário de login falso)
       const alvoEmails = [].concat(toAll.match(/[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.[\p{L}]{2,}/gu) || []).map(e => e.toLowerCase());
       headerInfo._alvos = alvoEmails;
     }
-    // Nome de exibição com cargo/área vindo de fora
+    // Nome de exibição com cargo de autoridade (ou que se diz da empresa do destinatário) vindo de provedor gratuito ou de domínio parecido com o do destinatário
     {
-      const papel = foldDisplay.match(/\b(diretor(?:a)?|diretoria|ceo|cfo|presidente|financeiro|financeira|rh|recursos humanos|suporte|ti|seguranca)\b/);
-      if (papel && senderReg) {
-        const toD = ([].concat(headers["to"] || []).join(",").match(/@([\p{L}\p{N}.-]+\.[\p{L}]{2,})/u) || [])[1];
-        const toReg = toD ? registeredDomain(toD.toLowerCase()) : "";
-        const interna = /^(diretor|diretora|diretoria|ceo|cfo|presidente|financeiro|financeira|rh|recursos humanos|ti)$/.test(papel[1]);
-        const corpDestino = toReg && !(K.FREE_PROVIDERS || {})[toReg] && toReg !== senderReg && interna && !isKnownOfficial(senderDomain) && !topRank(senderReg);
-        if (provider.free || corpDestino) addSignal({ id: "authority_name", label: `Nome de exibição com cargo/área (“${addr.display}”) mas o e-mail vem de ${provider.free ? "provedor gratuito" : "fora da sua empresa"} (${senderReg})`, pts: 8, sev: "med", types: ["bec", "deceptive"], ms: 7, matches: [addr.display] });
-      }
+      const toD = ([].concat(headers["to"] || []).join(",").match(/@([\p{L}\p{N}.-]+\.[\p{L}]{2,})/u) || [])[1];
+      const toReg = toD ? registeredDomain(toD.toLowerCase()) : "";
+      const rotulo = toReg ? toReg.split(".")[0] : "";
+      const alta = foldDisplay.match(/\b(diretor(?:a)?|diretoria|ceo|cfo|presidente|suporte ti|rh da empresa|ti da empresa)\b/);
+      const papel = /\b(financeiro|financeira|rh|ti|suporte|seguranca|diretoria|diretor|presidente|ceo|cfo)\b/.test(foldDisplay);
+      const daEmpresa = !!(rotulo.length >= 4 && papel && foldDisplay.replace(/[^a-z0-9]/g, "").includes(rotulo.replace(/-/g, "")));
+      const sl = senderReg ? senderReg.split(".")[0].replace(/-/g, "") : "", rl = rotulo.replace(/-/g, "");
+      const parecidoComDestino = !!(toReg && senderReg && toReg !== senderReg && rl.length >= 5 && sl.length >= 5 && (sl.includes(rl) || rl.includes(sl) || (Math.abs(sl.length - rl.length) <= 1 && sl[0] === rl[0] && [...sl].filter((c, i) => c !== rl[i]).length <= 2)));
+      if ((alta || daEmpresa) && (provider.free || parecidoComDestino)) addSignal({ id: "authority_name", label: `Nome de exibição com cargo/área (“${addr.display}”) mas o e-mail vem de ${provider.free ? "provedor gratuito" : "um domínio parecido com o da sua empresa"} (${senderReg})`, pts: 8, sev: "med", types: ["bec", "deceptive"], ms: 7, matches: [addr.display] });
     }
     // victim_in_url: depende dos links (urls) e do destinatário
     if (headerInfo._alvos && headerInfo._alvos.length) {
       const hit = [];
+      const desc = (headers["list-unsubscribe"] || []).join(" ").match(/[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)+/gi) || [];
+      const propriosRegs = headerInfo.alinhado === true ? new Set([senderReg, registeredDomain((headerInfo.returnPath || "").split("@").pop()), ...desc.map(d => registeredDomain(d.toLowerCase()))].filter(Boolean)) : new Set();
       urls.forEach(u => {
+        if (u.official || (u.reg && propriosRegs.has(u.reg))) return;
         let q = ""; try { q = decodeURIComponent(((u.url || "").split("?")[1] || "").replace(/\+/g, " ")); } catch { q = ((u.url || "").split("?")[1] || ""); }
         const ql = q.toLowerCase();
         headerInfo._alvos.forEach(a => { if (ql.includes(a)) hit.push(a); });
