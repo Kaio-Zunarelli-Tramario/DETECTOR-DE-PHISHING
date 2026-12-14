@@ -874,7 +874,7 @@
         if (rule.id === "extortion_password") {
           const ant = Math.max(f.lastIndexOf(".", start - 1), f.lastIndexOf("!", start - 1), f.lastIndexOf("?", start - 1), f.lastIndexOf("\n", start - 1));
           const ini2 = Math.max(f.lastIndexOf(".", ant - 1), f.lastIndexOf("!", ant - 1), f.lastIndexOf("?", ant - 1), f.lastIndexOf("\n", ant - 1)) + 1;
-          if (/\b(?:golpistas?|criminosos?|dizem|diz|alert\w+|exemplos?|golpe comum|existe um e-?mail|existem e-?mails?|o criminoso escreve|se (?:voce )?receb\w+|nao responda|nao pague|mensagens? (?:como|do tipo)|e-?mails? (?:como|do tipo))\b/.test(f.slice(ini2, Math.min(f.length, end + 80)))) continue;
+          if (/\b(?:golpistas?|criminosos?|dizem|diz|alert\w+|exemplos?|golpe comum|existe um e-?mail|existem e-?mails?|o criminoso escreve|se (?:voce )?receb\w+ (?:um|uma|algum|alguma|algo|e-?mail|mensagem)[^.\n]{0,30}\b(?:dizendo|assim|como|do tipo|parecid\w+)|mensagens? (?:como|do tipo)|e-?mails? (?:como|do tipo))\b/.test(f.slice(ini2, Math.min(f.length, end + 80)))) continue;
         }
         // "os dados bancários são os mesmos do cadastro" / "não pedimos seus dados": tranquiliza, não pede
         if (rule.id === "personal_data") {
@@ -1223,7 +1223,8 @@
     if (has("oauth_consent")) {
       const dest = new Set([].concat(headers["to"] || [], headers["delivered-to"] || [], toLine ? [toLine[1]] : []).join(" ").toLowerCase().match(/@[a-z0-9.-]+\.[a-z]{2,}/g) || []);
       const regsDest = [...dest].map(d => registeredDomain(d.slice(1))).filter(Boolean);
-      if (senderReg && regsDest.includes(senderReg)) signals.splice(0, signals.length, ...signals.filter(x => x.id !== "oauth_consent"));
+      const autenticado = (/pass/.test((headerInfo.auth && headerInfo.auth.dmarc) || "") || headerInfo.alinhado === true) && !has("auth_fail") && !has("self_spoof");
+      if (senderReg && autenticado && regsDest.includes(senderReg)) signals.splice(0, signals.length, ...signals.filter(x => x.id !== "oauth_consent"));
     }
     // zip_password sozinho (fornecedor mandando zip com senha) quase não pesa; com link, urgência ou outro risco vira sinal de golpe
     {
