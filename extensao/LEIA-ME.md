@@ -51,3 +51,5 @@ Por segurança, nenhum navegador deixa um site instalar extensões sozinho; por 
 Baixe o .zip de novo pelo site (ou rode `python tools/montar-extensao.py`, que copia o motor atualizado para `extensao/isca/`
 e refaz o .zip), troque a pasta e clique em **Recarregar** na página de extensões. A verificação automática do GitHub falha se o
 .zip publicado ficar diferente da extensão.
+
+Nota (14/12/2026): o motor da extensão agora também devolve os passos de "Você interagiu?" (só abri, cliquei, senha, anexo, paguei, liguei); a tela com os seis botões fica no site.

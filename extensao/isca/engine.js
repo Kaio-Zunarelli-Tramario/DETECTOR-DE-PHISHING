@@ -1512,8 +1512,89 @@
       "Acompanhe extratos e confira no Registrato (Banco Central) se abriram contas ou empréstimos no seu CPF.",
       "Em caso de prejuízo, registre boletim de ocorrência (delegacia online do seu estado) e guarde prints."
     ];
-    return { now, report, safe, ifClicked };
+    return { now, report, safe, ifClicked, interacao: buildInteracao(r, has, types) };
   }
 
-  K.engine = { carregarAmeacas, setPerfil, chavePerfil, podeBloquear, analyze, scoreFeat, PESOS, PESOS_PADRAO, buildAI, fold, escapeHtml, extractUrls, inspectUrl, parseHeaders, parseAddress, registeredDomain, lookalike, domainMarks, defang, detectPlatform, LEVELS, RULES, AI_INFO, retrain };
+  /* "Você interagiu?": passos curtos por tipo de interação, em ordem de urgência.
+     Toda chave tem passos genéricos; alguns passos se ajustam ao tipo de ataque. */
+  const INTERACAO_OPCOES = [
+    { id: "abri", rotulo: "Só abri" },
+    { id: "cliquei", rotulo: "Cliquei no link" },
+    { id: "senha", rotulo: "Digitei senha/dados" },
+    { id: "anexo", rotulo: "Abri o anexo" },
+    { id: "paguei", rotulo: "Paguei / fiz Pix" },
+    { id: "liguei", rotulo: "Liguei / instalei app" }
+  ];
+  function buildInteracao(r, has, types) {
+    const bec = types.has("bec") || types.has("whaling") || has("bank_change") || has("bec");
+    const abri = [
+      "Respire: só abrir a mensagem, na maioria das vezes, não causa dano.",
+      "Não clique em nada, não baixe anexos e não responda.",
+      "Apague a mensagem ou marque como phishing/spam (veja a aba Denunciar).",
+      "Se ela trazia um pedido de dinheiro ou de dados, confirme com a pessoa ou empresa por um contato que você já tinha."
+    ];
+    const cliquei = [
+      "Feche a página agora e não digite nada nela.",
+      "Se o navegador baixou algum arquivo, não abra: apague.",
+      "Limpe o histórico e os dados recentes do navegador e feche todas as abas.",
+      "Passe o antivírus no aparelho para garantir.",
+      "Fique atento nos próximos dias a avisos de login e a mensagens estranhas nas suas contas."
+    ];
+    const senha = [
+      "Troque a senha dessa conta agora, de outro aparelho se puder, pelo site ou app oficial.",
+      "Se usa a mesma senha em outros lugares, troque nesses também, começando por e-mail e banco.",
+      "Ative a verificação em duas etapas, de preferência por aplicativo.",
+      "Nas configurações da conta, encerre todas as sessões abertas e confira os aparelhos conectados.",
+      "Se deu dados de cartão ou banco, ligue para o banco pelo número do verso do cartão e peça bloqueio.",
+      "Se deu CPF e documentos, vigie extratos e consulte o Registrato (Banco Central) para ver se abriram contas no seu nome.",
+      "No trabalho, avise a TI e o responsável por segurança hoje mesmo."
+    ];
+    const anexo = [
+      "Desconecte o aparelho da internet (Wi-Fi e cabo) para o arquivo não se comunicar.",
+      "Não habilite macros nem \"conteúdo\" se o arquivo pediu, e não abra de novo.",
+      "Rode o antivírus completo; no computador do trabalho, avise a TI antes de qualquer outra coisa.",
+      "De outro aparelho, troque as senhas importantes (e-mail, banco, redes) e ative a verificação em duas etapas.",
+      "Se o aparelho ficar lento, abrir janelas sozinho ou mostrar pedidos de resgate, procure ajuda técnica.",
+      "Guarde o arquivo sem abrir, para a TI ou para a denúncia, e depois apague."
+    ];
+    const paguei = bec ? [
+      "Ligue agora para o seu banco, no número que você já tinha (verso do cartão ou app oficial), e peça a contestação ou devolução do valor.",
+      "Se é a empresa que pagou, avise o Financeiro e a diretoria antes de qualquer outra coisa.",
+      "Peça ao banco que tente recuperar o valor com o banco que recebeu. Quanto mais rápido, maiores as chances.",
+      "Ligue para o fornecedor ou a pessoa real, num número que você já tinha, e confirme a conta correta.",
+      "Registre boletim de ocorrência e guarde comprovantes, e-mails e prints. Não apague a mensagem.",
+      "Não responda ao golpista nem faça novo pagamento \"para resolver\"."
+    ] : [
+      "Ligue agora para o seu banco, no número do verso do cartão ou do app oficial, e peça para contestar o Pix ou o pagamento.",
+      "Se pagou no cartão, peça o bloqueio do cartão e a contestação da compra.",
+      "Guarde comprovante, mensagens e prints. Não apague nada.",
+      "Registre boletim de ocorrência (delegacia online do seu estado).",
+      "Não envie mais dinheiro nem pague \"taxa para liberar\": é parte do golpe.",
+      "Se é a empresa que pagou, avise o Financeiro e a diretoria imediatamente."
+    ];
+    const liguei = [
+      "Se alguém pediu para instalar um app (AnyDesk, TeamViewer, \"suporte\", \"segurança\"), desinstale agora. Se não souber qual, desconecte da internet primeiro.",
+      "Desconecte o aparelho da internet (Wi-Fi e dados móveis) para cortar o acesso da pessoa.",
+      "De outro aparelho, troque as senhas do e-mail, do banco e das redes, e ative a verificação em duas etapas.",
+      "Ligue para o banco pelo número do verso do cartão, avise o que aconteceu e peça bloqueio de acessos e do cartão.",
+      "Se já fez transferência ou Pix durante a ligação, peça a contestação ao banco imediatamente.",
+      "Passe o antivírus e, se tiver dúvida, restaure o aparelho de fábrica.",
+      "Não retorne a ligação para o número que ligou ou que estava na mensagem. Registre boletim de ocorrência."
+    ];
+    return { abri, cliquei, senha, anexo, paguei, liguei };
+  }
+
+  /* HTML do bloco "Você interagiu?" (puro, testável em Node). esc = escapador de HTML. */
+  function interacaoHtml(rec, escolha, esc) {
+    const opc = INTERACAO_OPCOES, sel = opc.some(o => o.id === escolha) ? escolha : null;
+    const botoes = opc.map(o => `<button type="button" data-interacao="${o.id}" aria-pressed="${o.id === sel}"${o.id === sel ? ' class="on"' : ""}>${esc(o.rotulo)}</button>`).join("");
+    let corpo;
+    if (sel) {
+      const rot = opc.find(o => o.id === sel).rotulo;
+      corpo = `<div class="sub-h">${esc(rot)}: o que fazer, em ordem</div><ol class="steps">${rec.interacao[sel].map(s => `<li>${esc(s)}</li>`).join("")}</ol>`;
+    } else corpo = `<p class="faint" style="margin:10px 0 0">Escolha o que aconteceu para ver os passos, do mais urgente ao menos urgente. Calma: agir rápido resolve a maioria dos casos.</p>`;
+    return `<div class="sub-h" style="margin-top:0">O que você fez com essa mensagem?</div><div class="seg" role="group" aria-label="O que você fez com essa mensagem" style="flex-wrap:wrap;gap:2px">${botoes}</div>${corpo}`;
+  }
+
+  K.engine = { carregarAmeacas, setPerfil, chavePerfil, podeBloquear, analyze, scoreFeat, PESOS, PESOS_PADRAO, buildAI, interacaoHtml, fold, escapeHtml, extractUrls, inspectUrl, parseHeaders, parseAddress, registeredDomain, lookalike, domainMarks, defang, detectPlatform, LEVELS, RULES, AI_INFO, retrain };
 })();

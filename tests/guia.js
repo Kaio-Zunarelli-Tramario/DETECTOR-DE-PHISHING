@@ -114,7 +114,31 @@ const NOMEADOS = [
     const r = analisar({ sender: "Ana <ana@empresa.example>", subject: "Oi", body: "Olá, tudo bem?", headers: "Received: from a.example (a.example [198.51.100.1])\n  by mx.empresa.example with ESMTP;\n  Mon, 14 Dec 2026 09:00:00 -0300\nReceived: from b.example (b.example [198.51.100.2])\n  by a.example\n  with SMTP; Mon, 14 Dec 2026 08:59:00 -0300\n" });
     if (r.headers.alinhado !== null) throw new Error("alinhado deveria ser null, veio " + r.headers.alinhado);
     if (!Array.isArray(r.headers.received) || r.headers.received.length !== 2) throw new Error("received deveria ter 2, veio " + (r.headers.received && r.headers.received.length));
-  } }
+  } },
+  { nome: "voce-interagiu-passos", fn: (analisar, E) => {
+    const C = require("./casos-guia.js"), chaves = ["abri", "cliquei", "senha", "anexo", "paguei", "liguei"];
+    const rt = analisar(C.find(c => c.id === "golpe-troca-conta")).recommendations;
+    if (!/banco/i.test(rt.interacao.paguei[0]) || !/(j[aá] tinha)/i.test(rt.interacao.paguei[0])) throw new Error("paguei[0] deveria mandar ligar ao banco no número que já tinha");
+    if (!rt.interacao.paguei.some(s => /Financeiro/.test(s))) throw new Error("paguei sem aviso ao Financeiro");
+    if (!rt.ifClicked.length) throw new Error("ifClicked sumiu");
+    C.forEach(c => {
+      const rec = analisar(c).recommendations;
+      chaves.forEach(k => { if (!Array.isArray(rec.interacao[k]) || !rec.interacao[k].length || rec.interacao[k].some(s => !s || typeof s !== "string")) throw new Error(`${c.id}: ${k} vazio`); });
+      Object.values(rec.interacao).flat().forEach(s => { if (/n[uú]mero (do|da) (e-?mail|mensagem)/i.test(s) && !/n[aã]o|nunca/i.test(s)) throw new Error("recomenda número do e-mail: " + s); });
+    });
+    const l = rt.interacao.liguei.join(" ");
+    if (!/desinstal/i.test(l) || !/desconecte/i.test(l) || !/outro aparelho/i.test(l)) throw new Error("liguei incompleto");
+    if (!/n[aã]o clique/i.test(rt.interacao.abri.join(" "))) throw new Error("abri sem orientação");
+  } },
+  { nome: "voce-interagiu-html", fn: (analisar, E) => {
+    const rec = analisar(require("./casos-guia.js").find(c => c.id === "golpe-troca-conta")).recommendations;
+    const vazio = E.interacaoHtml(rec, null, E.escapeHtml);
+    if ((vazio.match(/<button/g) || []).length !== 6 || (vazio.match(/aria-pressed="false"/g) || []).length !== 6 || /<ol/.test(vazio)) throw new Error("estado inicial");
+    ["Só abri", "Cliquei no link", "Digitei senha/dados", "Abri o anexo", "Paguei / fiz Pix", "Liguei / instalei app"].forEach(t => { if (!vazio.includes(t)) throw new Error("faltou rótulo " + t); });
+    const p = E.interacaoHtml(rec, "paguei", E.escapeHtml);
+    if ((p.match(/aria-pressed="true"/g) || []).length !== 1 || !p.includes('data-interacao="paguei"') || (p.match(/<li>/g) || []).length !== rec.interacao.paguei.length) throw new Error("estado selecionado");
+    if (/<script/i.test(E.interacaoHtml({ interacao: { abri: ["<script>x</script>"] } }, "abri", E.escapeHtml))) throw new Error("não escapou");
+  } },
 ];
 NOMEADOS.forEach(t => {
   try { t.fn(analisar, E); console.log("✓ " + t.nome); }

@@ -328,6 +328,7 @@
     if (r.simulation) $("sim-badge").title = "Encontrado o cabeçalho " + r.simulation.cabecalho + ". A chance de phishing não muda: o e-mail continua sendo um golpe de mentira bem feito.";
 
     // Plano
+    state.interacao = null;
     renderPlan(document.querySelector("#plan-tabs .active").dataset.tab);
 
     // Texto
@@ -367,6 +368,11 @@
     document.querySelectorAll("#plan-tabs button").forEach(x => x.classList.toggle("active", x === b));
     renderPlan(b.dataset.tab);
   });
+  $("plan").addEventListener("click", e => {
+    const b = e.target.closest("[data-interacao]"); if (!b) return;
+    state.interacao = b.dataset.interacao; renderPlan("clicked");
+    const nb = $("plan").querySelector(`[data-interacao="${state.interacao}"]`); if (nb) nb.focus();
+  });
   function renderPlan(tab) {
     const r = state.last; if (!r) return;
     const rec = r.recommendations;
@@ -381,7 +387,7 @@
       const links = r.urls.length ? `<div class="sub-h">Destino real de cada link</div>` + r.urls.slice(0, 6).map(u => `<div class="channel"><i data-lucide="${u.flags.length ? "shield-alert" : "link-2"}" class="i" style="color:${u.flags.length ? "var(--extreme)" : "var(--muted)"};margin-top:2px"></i><div><b class="mono">${esc(u.reg || u.host)}</b><span>${u.flags.length ? "Não acesse — " + esc(u.flags[0].label) : "Mesmo sem alertas, prefira acessar pelo caminho oficial."}</span></div></div>`).join("") : "";
       html = official + html + links;
     }
-    if (tab === "clicked") html = steps(rec.ifClicked) + `<div class="alert info"><i data-lucide="message-circle" class="i"></i><span>Tem dúvidas sobre o seu caso? Abra o <b>Assistente local</b> e conte o que aconteceu (ex.: “informei minha senha”).</span></div>`;
+    if (tab === "clicked") html = E.interacaoHtml(rec, state.interacao, esc) + `<div class="alert info" style="margin-top:12px"><i data-lucide="message-circle" class="i"></i><span>Tem dúvidas sobre o seu caso? Abra o <b>Assistente local</b> e conte o que aconteceu (ex.: “informei minha senha”).</span></div>`;
     $("plan").innerHTML = html; icons();
   }
 

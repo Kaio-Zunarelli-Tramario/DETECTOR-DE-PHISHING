@@ -1,5 +1,9 @@
 # Mudanças do ISCA
 
+## 14/12/2026 — Plano de ação: "Você interagiu?"
+
+- A aba "Já cliquei / informei dados" virou **"Você interagiu?"**: seis botões (Só abri, Cliquei no link, Digitei senha/dados, Abri o anexo, Paguei / fiz Pix, Liguei / instalei app). Cada um mostra poucos passos, do mais urgente ao menos urgente, em linguagem calma. Em fraude de pagamento, o primeiro passo é ligar ao banco no número que você já tinha e avisar o Financeiro.
+
 ## 11/12/2026 — Site e extensão 1.3.1: detector de links e IA mais espertos, menos alarme falso
 
 Vale para o site e para a extensão (mesmo motor).
