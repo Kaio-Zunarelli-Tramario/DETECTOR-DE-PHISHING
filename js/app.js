@@ -92,6 +92,15 @@
     updateCount();
   }
 
+  // Usado pelo "Treine o olho": leva um caso para a aba Análise e analisa (mesmo caminho de um e-mail colado)
+  K.carregarNoFormulario = c => {
+    document.querySelector('[data-view="analyze"]').click();
+    resetInputExtras(); state.source = "exemplo do treino";
+    $("sender").value = c.sender || ""; $("subject").value = c.subject || ""; $("headers").value = c.headers || "";
+    fillFields({ body: c.body, headers: c.headers });
+    run(); $("verdict").scrollIntoView({ block: "start" });
+  };
+
   // Colar e-mail completo no corpo → preenche os campos
   $("body").addEventListener("paste", e => {
     const t = e.clipboardData && e.clipboardData.getData("text/plain");
@@ -680,6 +689,8 @@
   $("chat-sugs").innerHTML = SUGS.map(s => `<button class="chip" type="button">${esc(s)}</button>`).join("");
   $("chat-sugs").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) ask(b.textContent); });
   $("chat-body").addEventListener("click", e => { const b = e.target.closest("[data-q]"); if (b) ask(b.dataset.q); });
+  // Botão dentro da resposta da Lumi que leva a outra parte do site (ex.: "Treine o olho")
+  $("chat-body").addEventListener("click", e => { const g = e.target.closest("[data-go]"); if (g && g.dataset.go === "treino" && K.abrirTreinoOlho) { K.abrirTreinoOlho(); $("chat-panel").classList.add("hidden"); $("chat-fab").classList.remove("hidden"); } });
   let chatOpened = false;
   function openChat() {
     $("chat-panel").classList.remove("hidden"); $("chat-fab").classList.add("hidden");

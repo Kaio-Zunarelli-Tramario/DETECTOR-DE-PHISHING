@@ -21,6 +21,7 @@
     { view: "links", sel: "#ld-form", title: "Detector de links", text: "Recebeu um link solto por SMS ou WhatsApp? Cole aqui e clique em Analisar. O site não é aberto: o ISCA só olha o endereço." },
     { view: "links", sel: "#ld-presets", title: "Testar com exemplos", text: "Sem link agora? Clique num exemplo para ver como o Doutor Siba desmascara um endereço falso." },
     { view: "library", sel: "#lib-search", title: "Biblioteca de golpes", text: "Busque um tipo de golpe (BEC, QR Code, SMS…) e veja os sinais e como se proteger." },
+    { view: "library", sel: "#lib-aba-olho", title: "Treine o olho", text: "Quer praticar? Veja e-mails inventados e decida se são golpe ou não. Depois o ISCA mostra a resposta e o porquê. Sua pontuação não é salva." },
     { view: "protect", sel: "#view-protect .team", title: "Sobre", text: "Aqui você conhece a turma e encontra as dicas de proteção e o que fazer se caiu num golpe." },
     { view: "analyze", sel: "#chat-fab", title: "Dúvidas? Chame a Lumi", text: "A Lumi é a assistente local. Pergunte “posso clicar no link?” ou “já cliquei, e agora?”." },
     { view: "analyze", sel: "#btn-settings", title: "Configurações", text: "Troque o tema (Mar profundo ou Águas rasas) e veja o treino pessoal: os exemplos que você ensinou à IA. Para guardar, exporte um arquivo." },

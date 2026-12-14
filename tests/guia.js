@@ -16,6 +16,7 @@ vm.createContext(ctx);
 const E = ctx.ISCA.engine;
 const analisar = c => E.analyze(Object.assign({ useML: true }, c));
 const falhas = [];
+const olho = () => { if (!ctx.ISCA.olho || !ctx.ISCA.olho.CASOS) ["treino-casos.js", "treino-olho.js"].forEach(f => vm.runInContext(fs.readFileSync(path.join(root, "js", f), "utf8"), ctx, { filename: f })); return ctx.ISCA.olho; };
 
 require("./casos-guia.js").forEach(c => {
   const r = analisar(c), ids = r.signals.map(s => s.id), e = c.espera || {}, erros = [];
@@ -503,6 +504,62 @@ const NOMEADOS = [
     espera("caí no golpe e paguei", /Mandei dinheiro ao golpista/);
     ["paguei uma fraude", "paguei o falso empréstimo, socorro"].forEach(q => espera(q, /Mandei dinheiro ao golpista/));
     ["o que é política de privacidade", "policy reject"].forEach(q => { if (/pol[ií]tica do DMARC/i.test(tit(q))) throw new Error(`"${q}" caiu na política do DMARC`); });
+  } },
+  /* ---------- Treine o olho: você decide ---------- */
+  { nome: "treino-olho-casos-completos", fn: () => {
+    const O = olho();
+    const VAL = ["golpe", "legitimo", "simulacao", "extorsao", "bec"];
+    if (O.CASOS.length !== 14) throw new Error("esperava 14 casos, há " + O.CASOS.length);
+    const ids = new Set();
+    O.CASOS.forEach(c => {
+      ["id", "remetente", "assunto", "corpo", "porque", "oQueFazer", "dica"].forEach(k => { if (typeof c[k] !== "string" || !c[k].trim()) throw new Error(`${c.id || "?"}: falta ${k}`); });
+      if (c.cabecalhos !== undefined && typeof c.cabecalhos !== "string") throw new Error(c.id + ": cabecalhos deve ser texto");
+      if (!VAL.includes(c.resposta)) throw new Error(`${c.id}: resposta inválida (${c.resposta})`);
+      if (ids.has(c.id)) throw new Error("id repetido " + c.id); ids.add(c.id);
+      const frases = c.porque.split(/(?<=[.!?])\s+/).filter(Boolean).length;
+      if (frases < 2 || frases > 3) throw new Error(`${c.id}: "porque" deve ter 2 a 3 frases (tem ${frases})`);
+      if (/@(?!(?:[\w.-]*\.example\b|[\w.-]*\.example>))[\w.-]+\.\w+/.test(c.remetente + " " + c.corpo + " " + (c.cabecalhos || ""))) throw new Error(c.id + ": só domínios .example");
+    });
+    const cont = r => O.CASOS.filter(c => c.resposta === r).length;
+    if (cont("legitimo") !== 4) throw new Error("esperava 4 legítimos");
+    if (cont("simulacao") !== 1 || cont("extorsao") !== 1 || cont("bec") < 1) throw new Error("mistura de respostas incompleta");
+  } },
+  { nome: "treino-olho-consistente-com-o-motor", fn: (analisar) => {
+    const O = olho(), ruins = [];
+    O.CASOS.forEach(c => {
+      const r = analisar({ sender: c.remetente, subject: c.assunto, body: c.corpo, headers: c.cabecalhos || "" });
+      if (["golpe", "bec", "extorsao"].includes(c.resposta) && r.percent < 50) ruins.push(`${c.id} ${r.percent}% (esperava ≥50)`);
+      if (c.resposta === "legitimo" && r.percent >= 25) ruins.push(`${c.id} ${r.percent}% (esperava <25)`);
+      if (c.resposta === "simulacao" && !r.simulation) ruins.push(`${c.id} sem selo de simulação`);
+      if (c.resposta !== "simulacao" && r.simulation) ruins.push(`${c.id} com selo de simulação indevido`);
+    });
+    if (ruins.length) throw new Error(ruins.join("; "));
+  } },
+  { nome: "treino-olho-render-escapa-html", fn: (analisar, E) => {
+    const O = olho(), esc = E.escapeHtml, x = "<script>alert(1)</script>";
+    const c = { id: "x", remetente: x, assunto: x, corpo: x, cabecalhos: x, resposta: "golpe", porque: x + " um. dois.", oQueFazer: x, dica: x };
+    const r = analisar({ sender: "a <a@b.example>", subject: "s", body: x });
+    r.signals = [{ id: "s", label: x, pts: 5 }];
+    const html = O.cartaoHtml(c, esc) + O.revelarHtml(c, r, "legitimo", esc, { ultimo: false }) + O.botoesHtml(esc, "golpe", "golpe") + O.placarHtml(3, 14, esc);
+    if (/<script/i.test(html)) throw new Error("<script> sem escapar");
+    if (!/&lt;script&gt;/.test(html)) throw new Error("o texto escapado não apareceu");
+    // botões: aria-pressed real e pontuação em texto
+    if (!/aria-pressed="true"/.test(O.botoesHtml(esc, "golpe", "legitimo")) || !/<button type="button"/.test(O.botoesHtml(esc, null, "golpe"))) throw new Error("botões sem aria-pressed");
+    if (!/Você acertou 3 de 14/.test(O.placarHtml(3, 14, esc))) throw new Error("placar");
+    // resultado ao vivo: porcentagem, nível e no máximo 3 sinais
+    const rr = analisar({ sender: O.CASOS[4].remetente, subject: O.CASOS[4].assunto, body: O.CASOS[4].corpo });
+    const h = O.revelarHtml(O.CASOS[4], rr, "golpe", esc, { gatilhos: E.gatilhosHtml(rr, esc) });
+    if (!new RegExp(rr.percent + "%").test(h) || (h.match(/<li>/g) || []).length < 1 || !/Acertou!/.test(h) || !/data-ac="ver"/.test(h)) throw new Error("revelação incompleta");
+    if (O.resumo(rr).sinais.length > 3) throw new Error("mais de 3 sinais");
+    if (O.embaralhar([1, 2, 3, 4, 5]).slice().sort().join() !== "1,2,3,4,5") throw new Error("embaralhar perdeu itens");
+    [[14, 14], [9, 14], [5, 14], [1, 14]].forEach(([a, t]) => { if (!O.mensagemFinal(a, t)) throw new Error("mensagem final vazia"); });
+  } },
+  { nome: "treino-olho-lumi-aponta-para-a-secao", fn: () => {
+    ["lumi-kb.js", "chat.js"].forEach(f => { if (!ctx.ISCA.chat || f === "lumi-kb.js") vm.runInContext(fs.readFileSync(path.join(root, "js", f), "utf8"), ctx, { filename: f }); });
+    ["como treinar", "quero praticar", "como treinar para reconhecer golpes"].forEach(q => {
+      const a = ctx.ISCA.chat.localAnswer(q, null);
+      if (!/Treine o olho/.test(a) || !/data-go="treino"/.test(a)) throw new Error(`"${q}" não levou ao Treine o olho: ${a.replace(/<[^>]+>/g, " ").slice(0, 80)}`);
+    });
   } },
 ];
 NOMEADOS.forEach(t => {

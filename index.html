@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="vendor/fonts.css" />
   <link rel="stylesheet" href="assets/styles.css" />
   <link rel="stylesheet" href="assets/oceano.css" />
-  <link rel="stylesheet" href="assets/personagens.css?v=55" />
+  <link rel="stylesheet" href="assets/personagens.css?v=56" />
   <link rel="stylesheet" href="assets/intro.css?v=7" />
   <script src="vendor/lucide.min.js"></script>
   <script src="vendor/tesseract/tesseract.min.js"></script>
@@ -472,6 +472,11 @@
         </div>
         <input id="lib-search" class="input" style="max-width:280px" placeholder="Buscar: BEC, QR Code, SMS…" />
       </div>
+      <div class="lib-abas" role="group" aria-label="O que você quer ver">
+        <button type="button" class="chip lib-aba" id="lib-aba-catalogo" aria-pressed="true">Os golpes</button>
+        <button type="button" class="chip lib-aba" id="lib-aba-olho" aria-pressed="false">Treine o olho: você decide</button>
+      </div>
+      <div id="lib-catalogo">
       <div class="lib-barra">
         <div class="lib-filtros" id="lib-filtros" role="group" aria-label="Filtrar golpes por canal"></div>
         <span class="lib-count" id="lib-count" role="status" aria-live="polite"></span>
@@ -479,6 +484,14 @@
       <div class="lib-grid" id="lib-grid"></div>
       <h3 class="lib-dicas-titulo">Para ler com calma</h3>
       <div class="protect-grid" id="lib-dicas"></div>
+      </div>
+      <div id="olho" class="olho hidden" aria-labelledby="olho-titulo">
+<div class="panel olho-intro-box">
+        <h3 id="olho-titulo" class="olho-titulo">Treine o olho: você decide</h3>
+        <p class="olho-intro">Veja 14 e-mails inventados, um de cada vez, e diga o que cada um é. Depois você vê a resposta e o que o ISCA acha. Nada é salvo: sua pontuação só existe enquanto esta página está aberta.</p>
+        </div>
+        <div id="olho-palco" aria-live="off"></div>
+      </div>
     </section>
 
     <!-- ============================ PROTEÇÃO ============================ -->
@@ -607,6 +620,8 @@
   <script src="js/app.js"></script>
   <script src="js/links.js"></script>
   <script src="js/biblioteca.js"></script>
+  <script src="js/treino-casos.js"></script>
+  <script src="js/treino-olho.js"></script>
   <script src="js/tour.js"></script>
   <script src="js/pwa.js"></script>
 </body>

@@ -196,6 +196,8 @@
       const eu = /\b(troquei|mudei|alterei|atualizei)\b/.test(fq);
       return (eu ? "<p>Se foi <b>você</b> quem trocou de conta, avise quem te paga por um canal que essa pessoa já conhece (telefone, pessoalmente) e peça que ela confirme com você antes de pagar na conta nova. Golpistas mandam esse mesmo aviso fingindo ser você. Se você <b>recebeu</b> um pedido de troca de conta, veja abaixo:</p>" : "") + kbAnswer(KBI.get("fornecedor_conta"));
     }
+    // Quero praticar / como treinar o olho: leva à aba "Treine o olho" (o treino pessoal da IA é outro assunto e tem a sua resposta)
+    if (/\b(treinar|praticar|pratica|exercitar|quiz|simulado)\b/.test(fq) && !/\b(ensinar|ia|isca|modelo|motor|pessoal|era golpe|era legitimo)\b/.test(fq) && KBI.get("treine_olho")) return kbAnswer(KBI.get("treine_olho"));
     if (/\bsimula(cao|coes|do|dos)\b/.test(fq) && /(phishing|teste|conscientiza|empresa|treinamento|selo)/.test(fq) && KBI.get("simulacao_phishing")) return kbAnswer(KBI.get("simulacao_phishing"));
     if (/^(o que e|o que sao|oq e|que e|explique|explica o que|significa|define)\b/.test(fq) || /\bo que (e|significa)\b/.test(fq)) {
       if (/\bphishing\b/.test(fq) && !findType(fq.replace("phishing", ""))) return "<p><b>Phishing</b> é um golpe em que alguém se passa por empresa, órgão ou pessoa de confiança — por e-mail, SMS, site ou telefone — para roubar senhas, dados bancários ou instalar malware. Ele explora a pressa e a distração (engenharia social).</p><p>Veja a aba <b>Biblioteca de golpes</b> para os 32 tipos. Pergunte, por exemplo, “o que é BEC?”.</p>" + src("microsoft", "fortinet");

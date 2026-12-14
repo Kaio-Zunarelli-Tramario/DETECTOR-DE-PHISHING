@@ -1,5 +1,16 @@
 # Mudanças do ISCA
 
+## 14/12/2026 — Treine o olho: você decide (site)
+
+- **Nova aba na Biblioteca de golpes:** "Treine o olho: você decide". Você vê 14 e-mails inventados, um de cada vez ("Caso 3 de 14"), e escolhe o que cada um é: **É golpe**, **É legítimo**, **Simulação da empresa**, **Extorsão/chantagem** ou **Fraude de pagamento (BEC)**. Quatro deles são e-mails de verdade, inclusive os difíceis (aviso de banco com link oficial, nota fiscal de fornecedor com anexo, pedido de colega e newsletter), para ninguém sair achando que tudo é golpe.
+- **Depois de escolher:** o ISCA diz, com gentileza, se você acertou, mostra a resposta certa, o porquê, o que olhar e o que fazer, e a **análise ao vivo do ISCA** para o mesmo e-mail (porcentagem, nível, os 3 sinais que mais pesaram e os gatilhos). O botão **Ver análise completa** leva o caso para a aba Análise e analisa. Depois, **Próximo**.
+- **No fim:** "Você acertou X de 14", uma mensagem de incentivo e **Recomeçar** (que embaralha a ordem).
+- **Nada é salvo:** a pontuação só existe na memória da página e some ao fechar ou recarregar.
+- **Acessível:** tudo funciona pelo teclado, com botões de verdade e `aria-pressed`; o resultado aparece em texto e não só em cor; vale para os temas escuro e claro.
+- **Lumi e passo a passo:** perguntar "quero praticar" ou "como treinar" à Lumi leva à nova aba (com um botão). O passo a passo da Concha ganhou um passo para ela. Não confundir com o **Treino** das configurações, que é o treino pessoal da IA.
+- **Casos escritos do zero**, com nomes e endereços inventados (`.example`), em `js/treino-casos.js`. Os testes conferem que cada caso tem todos os campos e que o ISCA concorda: golpes, fraudes e extorsões com 50% ou mais, legítimos abaixo de 25%, e a simulação com o selo de teste.
+- **Motor sem mudança:** nada no motor foi alterado. Os números dos testes continuam os mesmos.
+
 ## 14/12/2026 — Menos erros, mais confiança (site e extensão)
 
 Vale para o site e para a extensão (mesmo motor), exceto onde dito.
