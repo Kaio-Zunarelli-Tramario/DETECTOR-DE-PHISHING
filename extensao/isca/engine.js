@@ -1151,9 +1151,9 @@
       // Autenticação alinhada NÃO prova que o domínio é legítimo (golpista autentica o domínio que registra): só se isenta link de descadastro/preferências
       const desc = (headers["list-unsubscribe"] || []).join(" ").match(/[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)+/gi) || [];
       const propriosRegs = new Set([senderReg, ...desc.map(d => registeredDomain(d.toLowerCase()))].filter(Boolean));
-      const ehDescadastro = u => /descadastr|unsubscribe|opt-?out|preferenc|\/sair\b|cancelar-?inscricao/i.test((u.url || "").replace(/^https?:\/\/[^/?#]*/i, ""));
+      const ehDescadastro = u => /descadastr|unsubscribe|opt-?out|preferenc|\/sair\b|cancelar-?inscricao/i.test((u.url || "").replace(/^https?:\/\/[^/?#]*/i, "").split(/[?#]/)[0]);
       urls.forEach(u => {
-        if (u.official || u.rank || (u.reg && propriosRegs.has(u.reg) && ehDescadastro(u))) return;
+        if (u.official || (u.reg && propriosRegs.has(u.reg) && ehDescadastro(u))) return;
         let q = ""; try { q = decodeURIComponent(((u.url || "").split("?")[1] || "").replace(/\+/g, " ")); } catch { q = ((u.url || "").split("?")[1] || ""); }
         const ql = q.toLowerCase();
         headerInfo._alvos.forEach(a => { if (ql.includes(a)) hit.push(a); });
