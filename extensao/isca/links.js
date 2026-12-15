@@ -30,13 +30,25 @@
     const found = E.extractUrls(raw);
     if (found.length) raw = found[0];
     if (!raw) return null;
+    // Link reescrito por filtro de e-mail ou redirecionador: confere o destino real, não o link embrulhado
+    const un = E.unwrapUrl(raw);
+    let reescrito = null;
+    // profundo: passou de 3 camadas. O inspectUrl abaixo recebe o link já sem 3 camadas e não saberia disso sozinho.
+    if (un.via && un.url !== raw) { reescrito = { via: un.via, original: raw, cadeia: un.cadeia, opaco: !!un.opaco, profundo: !!un.profundo }; raw = un.url; }
     const u = E.inspectUrl(raw, false);
+    if (reescrito) u.reescrito = u.reescrito && u.reescrito.opaco ? Object.assign({}, u.reescrito, { original: reescrito.original }) : reescrito;
+    // Embrulhado demais (mais de 3 camadas): o destino não é confiável, mesmo que o site de fora seja conhecido
+    const fundo = u.flags.some(fl => /embrulhado muitas vezes/.test(fl.label)) || !!(reescrito && reescrito.profundo);
+    if (fundo && !u.flags.some(fl => /embrulhado muitas vezes/.test(fl.label))) { u.flags = u.flags.concat({ label: "Link embrulhado muitas vezes — esconde o destino", sev: "med", pts: 10, type: "open_redirect" }); u.score += 10; }
+    if (fundo) u.reescrito = Object.assign({}, u.reescrito || reescrito || { via: "link embrulhado", original: raw }, { profundo: true });
     if (!u.host) return { error: "Não consegui ler esse endereço. Confira se copiou o link inteiro." };
     const items = [];
     const add = (state, title, desc, pts = 0, extra = "") => items.push({ state, title, desc, pts, extra });
 
+    if (u.reescrito) add("unk", "Link reescrito: " + u.reescrito.via, E.notaReescrito(u.reescrito, u.defanged));
+
     // 1) Tamanho
-    const len = raw.length;
+    const len = (reescrito ? reescrito.original : raw).length; // o que a pessoa colou
     const conhecido = oficialDeVerdade(u) || (u.rank && !u.lookalike);
     if (len > 54 && conhecido) add("ok", "Tamanho do link", `${len} caracteres: longo, mas normal em site conhecido (links de e-mail de marca levam códigos de rastreio do clique).`);
     else if (len <= 54) add("ok", "Tamanho do link", `${len} caracteres: curto e fácil de conferir.`);
@@ -151,8 +163,10 @@
     }
 
     let score = items.reduce((s, i) => s + (i.state === "bad" || i.state === "warn" ? i.pts : 0), 0);
-    if (oficialDeVerdade(u) || proprio) score = Math.round(score * 0.3);
+    if (fundo) { /* o desconto de site conhecido não vale para o embrulho */ }
+    else if (oficialDeVerdade(u) || proprio) score = Math.round(score * 0.3);
     else if (u.rank && !u.lookalike) score = Math.round(score * 0.6);
+    if (fundo) score = Math.max(score, 30);
     // Sinais críticos (marca imitada, IP, Punycode, arquivo perigoso…) puxam o risco para cima
     const crit = u.flags.filter(fl => fl.sev === "critical").length + (/^\d{1,3}(\.\d{1,3}){3}$/.test(u.host) ? 1 : 0);
     if (!oficialDeVerdade(u)) { if (u.lookalike) score = Math.max(score, 80); if (crit >= 2) score = Math.max(score, 80); else if (crit === 1) score = Math.max(score, 60); }
@@ -188,7 +202,6 @@
       <div class="dm-ref">oficial: <span class="mono">${esc(mk.official)}</span></div>${mk.notes.length ? `<ul class="dm-notes">${mk.notes.slice(0, 4).map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}</div>`;
   }
 
-  const VERDICT = { low: "Parece seguro", med: "Duvidoso: confirme antes de abrir", high: "Perigoso: não abra", extreme: "Golpe quase certo" };
   const ICON = { ok: "✓", bad: "✗", warn: "!", unk: "?" };
 
   function gauge(score, color) {
@@ -245,7 +258,7 @@
           <div style="text-align:center">${gauge(res.score, c)}<div class="faint" style="letter-spacing:.14em;font-size:10.5px">RISCO DO LINK</div></div>
           <div style="min-width:0">
             <span class="lv-badge" style="--lv:${c}"><span class="dot"></span>${esc(res.level.label)}</span>
-            <div class="ld-verdict" style="--lv:${c}">${esc(VERDICT[res.level.id])}</div>
+            <div class="ld-verdict" style="--lv:${c}">${esc(E.veredictoLink(res.level.id, res.u && res.u.reescrito))}</div>
             ${anatomia(res.u)}
             <div class="ld-defang"><span class="faint mono">${esc(res.u.defanged)}</span><button type="button" class="chip" id="ld-copiar" title="Copia o link desarmado (hxxp e [.]), que ninguém clica sem querer">Copiar desarmado</button></div>
           </div>

@@ -308,6 +308,22 @@ details.adv .adv-body { padding: 10px 11px; }
 .vec p { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
 .vec .bar { margin-top: 7px; height: 4px; }
 
+/* Gatilhos de engenharia social: seis chips, acesos ou apagados (texto "presente/ausente", não só cor) */
+.gat-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.gat-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; padding: 5px 10px; border-radius: 999px; border: 1px dashed var(--border-strong); background: transparent; color: var(--muted); }
+.gat-chip.on { border: 1px solid var(--high); border-style: solid; background: color-mix(in srgb, var(--high) 14%, transparent); color: var(--text-strong); }
+.gat-chip.on .gat-mark { color: var(--high); }
+.gat-st { font-size: 10.5px; font-weight: 500; letter-spacing: .04em; text-transform: uppercase; opacity: .85; }
+.gat-det { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.gat-det li { border: 1px solid var(--border); border-left: 3px solid var(--high); border-radius: 10px; padding: 8px 11px; background: var(--surface-2); font-size: 13px; color: var(--text); line-height: 1.5; }
+.gat-det b { color: var(--text-strong); margin-right: 6px; }
+.gat-det q { font-style: italic; color: var(--text-strong); margin-right: 4px; word-break: break-word; }
+.gat-ex { display: block; margin-top: 3px; font-size: 12.5px; color: var(--muted); }
+.gat-baixo .gat-chip.on { border-color: var(--accent-2); background: var(--accent-2-soft); }
+.gat-baixo .gat-chip.on .gat-mark { color: var(--accent-2); }
+.gat-baixo .gat-det li { border-left-color: var(--accent-2); }
+.gat-foot { margin: 12px 0 0; font-size: 13px; color: var(--text); line-height: 1.5; }
+
 .kv { display: grid; grid-template-columns: 120px 1fr; gap: 6px 12px; font-size: 12.5px; }
 .kv dt { color: var(--muted); }
 .kv dd { margin: 0; color: var(--text-strong); word-break: break-word; }

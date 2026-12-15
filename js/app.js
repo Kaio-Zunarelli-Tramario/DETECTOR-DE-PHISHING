@@ -92,6 +92,15 @@
     updateCount();
   }
 
+  // Usado pelo "Treine o olho": leva um caso para a aba Análise e analisa (mesmo caminho de um e-mail colado)
+  K.carregarNoFormulario = c => {
+    document.querySelector('[data-view="analyze"]').click();
+    resetInputExtras(); state.source = "exemplo do treino";
+    $("sender").value = c.sender || ""; $("subject").value = c.subject || ""; $("headers").value = c.headers || "";
+    fillFields({ body: c.body, headers: c.headers });
+    run(); $("verdict").scrollIntoView({ block: "start" });
+  };
+
   // Colar e-mail completo no corpo → preenche os campos
   $("body").addEventListener("paste", e => {
     const t = e.clipboardData && e.clipboardData.getData("text/plain");
@@ -255,6 +264,9 @@
     ];
     $("meta-chips").innerHTML = chips.map(([ic, k, v]) => `<span class="mchip"><i data-lucide="${ic}" class="i" style="width:13px;height:13px"></i>${k}: <b>${esc(v)}</b></span>`).join("");
 
+    // Gatilhos de engenharia social (só explica; não muda a %)
+    $("gatilhos").innerHTML = E.gatilhosHtml(r, esc);
+
     // Motor
     const bar = (label, v, color, sub) => `<div class="bar-row"><div class="top"><span>${label}</span><span>${Math.round(v * 100)}%</span></div><div class="bar"><div style="background:${color}" data-w="${Math.round(v * 100)}"></div></div>${sub ? `<div class="bar-sub">${sub}</div>` : ""}</div>`;
     $("engine").innerHTML =
@@ -309,6 +321,7 @@
         <div class="host">${esc(u.display || u.host || "inválido")} ${u.official ? tag("domínio oficial conhecido", "good") : u.rank ? tag("site popular (Tranco #" + u.rank.toLocaleString("pt-BR") + ")", "") : ""}</div>
         ${marksHtml(u.marks)}
         <div class="raw">${esc(u.defanged)}</div>
+        ${u.reescrito ? `<div class="faint" style="margin:4px 0">${esc(E.notaReescrito(u.reescrito, u.defanged))}</div>` : ""}
         <div class="flags">${u.flags.length ? u.flags.map(f => `<span class="flag" style="--c:${(SEVC[f.sev] || SEVC.low)[1]}">${esc(f.label)}</span>`).join("") : `<span class="faint">Sem alertas extras na URL</span>`}</div>
       </div>`).join("") : `<p class="faint" style="margin:0">Nenhum link encontrado. ${r.signals.some(x => x.id === "callback") ? "Golpes sem link costumam pedir para você ligar (callback)." : ""}</p>`;
 
@@ -676,6 +689,8 @@
   $("chat-sugs").innerHTML = SUGS.map(s => `<button class="chip" type="button">${esc(s)}</button>`).join("");
   $("chat-sugs").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) ask(b.textContent); });
   $("chat-body").addEventListener("click", e => { const b = e.target.closest("[data-q]"); if (b) ask(b.dataset.q); });
+  // Botão dentro da resposta da Lumi que leva a outra parte do site (ex.: "Treine o olho")
+  $("chat-body").addEventListener("click", e => { const g = e.target.closest("[data-go]"); if (g && g.dataset.go === "treino" && K.abrirTreinoOlho) { K.abrirTreinoOlho(); $("chat-panel").classList.add("hidden"); $("chat-fab").classList.remove("hidden"); } });
   let chatOpened = false;
   function openChat() {
     $("chat-panel").classList.remove("hidden"); $("chat-fab").classList.add("hidden");

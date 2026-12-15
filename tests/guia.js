@@ -16,6 +16,7 @@ vm.createContext(ctx);
 const E = ctx.ISCA.engine;
 const analisar = c => E.analyze(Object.assign({ useML: true }, c));
 const falhas = [];
+const olho = () => { if (!ctx.ISCA.olho || !ctx.ISCA.olho.CASOS) ["treino-casos.js", "treino-olho.js"].forEach(f => vm.runInContext(fs.readFileSync(path.join(root, "js", f), "utf8"), ctx, { filename: f })); return ctx.ISCA.olho; };
 
 require("./casos-guia.js").forEach(c => {
   const r = analisar(c), ids = r.signals.map(s => s.id), e = c.espera || {}, erros = [];
@@ -217,6 +218,436 @@ const NOMEADOS = [
       if (r.headers.auth.dmarc !== "fail") throw new Error(nome + ": dmarc=" + r.headers.auth.dmarc);
     });
     // limite aceito: resumo seguido direto de um bloco com linha de transporte (sem cabeçalhos reais) é lido como cabeçalho
+  } },
+  { nome: "unwrapUrl-servicos-aninhamento-e-malformados", fn: (analisar, E) => {
+    const U = E.unwrapUrl, dest = "https://micr0soft-login.example/office365/verify?a=1&b=2";
+    const eq = (nome, got, url, via, opaco) => {
+      if (got.url !== url) throw new Error(`${nome}: url ${got.url} != ${url}`);
+      if (got.via !== via) throw new Error(`${nome}: via ${got.via} != ${via}`);
+      if (!!got.opaco !== !!opaco) throw new Error(`${nome}: opaco ${got.opaco}`);
+    };
+    const enc = encodeURIComponent, b64 = s => Buffer.from(s).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    eq("safelinks", U("https://eur01.safelinks.protection.outlook.com/?url=" + enc(dest) + "&data=x&reserved=0"), dest, "Microsoft Safe Links");
+    eq("proofpoint v2", U("https://urldefense.proofpoint.com/v2/url?u=https-3A__micr0soft-2Dlogin.example_office365_verify-3Fa-3D1-26b-3D2&d=D&c=c"), dest, "Proofpoint URL Defense");
+    eq("proofpoint v3", U("https://urldefense.com/v3/__" + dest + "__;!!AbC$"), dest, "Proofpoint URL Defense");
+    eq("google .com", U("https://www.google.com/url?sa=t&q=" + enc(dest)), dest, "redirecionador do Google");
+    eq("google .com.br url=", U("https://www.google.com.br/url?sa=t&url=" + enc(dest) + "&q="), dest, "redirecionador do Google");
+    eq("bing", U("https://www.bing.com/ck/a?!&&p=1&u=a1" + b64(dest) + "&ntb=1"), dest, "redirecionador do Bing");
+    eq("barracuda", U("https://linkprotect.cudasvc.com/url?a=" + enc(dest) + "&c=E,1,x"), dest, "Barracuda Email Protection");
+    eq("sophos pct", U("https://eu-west-1.protection.sophos.com/?d=x&u=" + enc(dest) + "&i=1"), dest, "Sophos Email");
+    eq("sophos b64", U("https://us-west-2.protection.sophos.com/?u=" + b64(dest)), dest, "Sophos Email");
+    eq("cisco", U("https://secure-web.cisco.com/1AbCdEf-token_123/" + enc(dest)), dest, "Cisco Secure Email");
+    eq("facebook", U("https://l.facebook.com/l.php?u=" + enc(dest) + "&h=AT0"), dest, "redirecionador do Facebook");
+    eq("linkedin", U("https://www.linkedin.com/redir/redirect?url=" + enc(dest) + "&urlhash=ab"), dest, "redirecionador do LinkedIn");
+    const mm = "https://protect-us.mimecast.com/s/AbC123xYz";
+    eq("mimecast opaco", U(mm), mm, "Mimecast", true);
+    eq("t.co opaco", U("https://t.co/AbCdEf"), "https://t.co/AbCdEf", "encurtador do X (t.co)", true);
+    eq("lnkd.in opaco", U("https://lnkd.in/dAbCdEf"), "https://lnkd.in/dAbCdEf", "encurtador do LinkedIn (lnkd.in)", true);
+    // aninhado: Safe Links dentro de Proofpoint dentro de Google
+    const sl = "https://nam12.safelinks.protection.outlook.com/?url=" + enc(dest);
+    const pp = "https://urldefense.com/v3/__" + sl + "__;!!x$";
+    const g = U("https://www.google.com/url?q=" + enc(pp));
+    eq("aninhado 3 níveis", g, dest, "redirecionador do Google");
+    if (g.cadeia.length !== 3) throw new Error("cadeia deveria ter 3 camadas: " + JSON.stringify(g.cadeia));
+    const quatro = U("https://www.google.com/url?q=" + enc("https://www.facebook.com/x") );
+    eq("não rewriter dentro", quatro, "https://www.facebook.com/x", "redirecionador do Google");
+    const n4 = "https://l.facebook.com/l.php?u=" + enc("https://www.google.com/url?q=" + enc(pp));
+    if (U(n4).url === dest) throw new Error("4 níveis não deveria desembrulhar tudo");
+    eq("safelinks -> mimecast", U("https://nam12.safelinks.protection.outlook.com/?url=" + enc(mm)), mm, "Microsoft Safe Links", true);
+    // host exato: imitações não desembrulham
+    ["https://safelinks.protection.outlook.com.golpe.example/?url=" + enc(dest), "https://xsafelinks.protection.outlook.com/?url=" + enc(dest),
+     "https://safelinks.protection.outlook.com@golpe.example/?url=" + enc(dest), "https://urldefense.proofpoint.com.golpe.example/v2/url?u=https-3A__a.example_x",
+     "https://www.google.com.golpe.example/url?q=" + enc(dest), "https://golpe.example/www.google.com/url?q=" + enc(dest), "https://protect-us.mimecast.com.golpe.example/s/abc",
+     "https://nott.co/abc", "https://l.facebook.com.golpe.example/l.php?u=" + enc(dest), "https://www.linkedin.com.golpe.example/redir/redirect?url=" + enc(dest)
+    ].forEach(x => eq("imitação " + x.slice(0, 50), U(x), x, null));
+    // sem destino utilizável: devolve como veio
+    eq("safelinks sem url", U("https://nam12.safelinks.protection.outlook.com/?data=x"), "https://nam12.safelinks.protection.outlook.com/?data=x", null);
+    eq("destino javascript", U("https://www.google.com/url?q=" + enc("javascript:alert(1)")), "https://www.google.com/url?q=" + enc("javascript:alert(1)"), null);
+    // malformados: nunca lançam
+    [undefined, null, 0, 42, {}, [], "", "   ", "not a url", "https://", "http://[::1", "%%%", "https://urldefense.com/v3/__", "https://urldefense.proofpoint.com/v2/url?u=-%ZZ", "https://secure-web.cisco.com/x/%E0%A4%A", "https://www.google.com/url?q=%E0%A4%A", "javascript:alert(1)", "\u0000\u0001", "a".repeat(100000)].forEach(x => {
+      let r; try { r = U(x); } catch (err) { throw new Error("lançou para " + String(x).slice(0, 30) + ": " + err.message); }
+      if (!r || typeof r !== "object" || !("url" in r) || !("via" in r)) throw new Error("formato inesperado para " + String(x).slice(0, 30));
+      if (r.via !== null) throw new Error("não deveria reconhecer: " + String(x).slice(0, 30));
+    });
+  } },
+  { nome: "links-reescritos-campo-reescrito-e-opaco", fn: (analisar, E) => {
+    const sl = "https://nam12.safelinks.protection.outlook.com/?url=" + encodeURIComponent("https://micr0soft-login.example/office365/verify") + "&data=x&reserved=0";
+    const r = analisar({ sender: "Microsoft 365 <no-reply@m365-alerta.example>", subject: "Senha", body: "Mantenha a mesma senha: " + sl });
+    const u = r.urls[0];
+    if (!u.reescrito || u.reescrito.via !== "Microsoft Safe Links" || u.reescrito.original !== sl) throw new Error("faltou reescrito: " + JSON.stringify(u.reescrito));
+    if (u.host !== "micr0soft-login.example") throw new Error("deveria analisar o destino, veio " + u.host);
+    const mm = analisar({ sender: "Equipe Notion <team@makenotion.com>", subject: "Novidades de dezembro", body: "Oi, veja as novidades do mês: https://protect-us.mimecast.com/s/AbC123xYz Abraços" });
+    const m = mm.urls[0];
+    if (!m.reescrito || !m.reescrito.opaco || m.reescrito.via !== "Mimecast") throw new Error("mimecast deveria ser opaco");
+    if (mm.signals.some(s => /open redirect|muito longa|Encurtador/.test(s.label))) throw new Error("opaco não deveria virar open redirect: " + mm.signals.map(s => s.label));
+    if (mm.percent > 15) throw new Error("mimecast numa newsletter deveria ficar baixo, veio " + mm.percent);
+    // t.co e lnkd.in qualquer um cria: continuam pesando como encurtador (pelo menos o que o bit.ly pesa)
+    const bit = E.inspectUrl("https://bit.ly/AbCdEf", false);
+    ["https://t.co/AbCdEf", "https://lnkd.in/dAbCdEf"].forEach(l => {
+      const x = E.inspectUrl(l, false);
+      if (!x.flags.some(f => /^Encurtador/.test(f.label))) throw new Error(l + " perdeu o aviso de encurtador");
+      if (x.score < bit.score) throw new Error(`${l} pesa ${x.score}, bit.ly pesa ${bit.score}`);
+      if (!x.reescrito || !x.reescrito.opaco) throw new Error(l + " deveria vir marcado como opaco");
+    });
+    const mimf = E.inspectUrl("https://protect-us.mimecast.com/s/AbC123xYz", false);
+    if (mimf.flags.some(f => /^Encurtador/.test(f.label)) || mimf.score > 5) throw new Error("mimecast deveria ser só nota baixa: " + JSON.stringify(mimf.flags));
+    const normal = E.inspectUrl("https://www.notion.so/releases", false);
+    if (normal.reescrito) throw new Error("link comum não tem reescrito");
+    const aberto = E.inspectUrl("https://promocoes-loja.example/ir?url=https%3A%2F%2Fmicr0soft-login.example%2Foffice365%2Fverify", false);
+    if (!aberto.flags.some(f => /open redirect/.test(f.label)) || !aberto.flags.some(f => /^Domínio imitando/.test(f.label))) throw new Error("open redirect desconhecido deve manter o sinal e somar o destino: " + aberto.flags.map(f => f.label));
+  } },
+  { nome: "veredito-opaco-nunca-parece-seguro", fn: (analisar, E) => {
+    const op = { via: "Mimecast", opaco: true };
+    ["low", "med"].forEach(n => { const t = E.veredictoLink(n, op); if (/parece seguro/i.test(t) || !/não verificável/.test(t)) throw new Error(n + ": " + t); });
+    [0, 10, 30, 49].forEach(p => { const t = E.tituloLink(p, op); if (/parece seguro/i.test(t) || !/não verificável/.test(t)) throw new Error(p + ": " + t); });
+    if (E.veredictoLink("low", null) !== "Parece seguro" || E.tituloLink(5, null) !== "parece seguro") throw new Error("link comum perdeu o veredito normal");
+    if (E.veredictoLink("high", op) !== "Perigoso: não abra" || E.tituloLink(80, op) !== "golpe quase certo") throw new Error("risco alto não pode ser suavizado");
+    if (E.veredictoLink("low", { via: "Microsoft Safe Links", opaco: false }) !== "Parece seguro") throw new Error("não opaco segue o normal");
+  } },
+  { nome: "embrulho-profundo-sem-estouro-de-pilha", fn: (analisar, E) => {
+    const evil = "https://evil.example/", prefixo = "https://www.google.com/url?q=";
+    [5000, 8000].forEach(n => {
+      const u = prefixo.repeat(n) + evil;
+      const t0 = Date.now();
+      let x, r;
+      try { x = E.inspectUrl(u, false); r = analisar({ sender: "Banco <aviso@banco-seguro.example>", subject: "Aviso", body: "Veja: " + u }); } catch (err) { throw new Error(n + " níveis lançou: " + err.message); }
+      const ms = Date.now() - t0;
+      if (ms > 1000) throw new Error(`${n} níveis levou ${ms} ms`);
+      if (!x.flags.some(f => /embrulhado muitas vezes/.test(f.label) && f.sev === "med")) throw new Error("faltou o aviso de embrulho profundo: " + x.flags.map(f => f.label));
+      if (x.score < 10) throw new Error("deveria ser suspeito, score " + x.score);
+      if (!r.signals.some(s => /embrulhado muitas vezes/.test(s.label))) throw new Error("o sinal não chegou à análise do e-mail");
+    });
+    // 3 camadas reais ainda desembrulham sem o aviso
+    const enc = encodeURIComponent, dest = "https://www.notion.so/releases";
+    const tres = "https://www.google.com/url?q=" + enc("https://l.facebook.com/l.php?u=" + enc("https://www.linkedin.com/redir/redirect?url=" + enc(dest)));
+    const y = E.inspectUrl(tres, false);
+    if (y.host !== "www.notion.so" || y.flags.some(f => /embrulhado/.test(f.label))) throw new Error("3 camadas deveriam ir até o fim sem aviso: " + y.host);
+    // caracteres de controle no destino são removidos
+    const z = E.unwrapUrl("https://www.google.com/url?q=" + enc("https://exemplo.example/a\r\nb\tc\u0000d"));
+    if (/[\u0000-\u001f]/.test(z.url) || z.via === null) throw new Error("controle não removido: " + JSON.stringify(z.url));
+    // sem rótulo repetido no redirecionador desconhecido
+    const o = E.inspectUrl("https://promocoes-loja.example/ir?url=" + enc("https://micr0soft-login.example/conta/login/verify?token=1"), false);
+    const rot = o.flags.map(f => f.label);
+    if (new Set(rot).size !== rot.length) throw new Error("rótulos repetidos: " + rot.join(" | "));
+  } },
+  { nome: "conferir-link-embrulho-profundo-e-encurtadores-opacos", fn: (analisar, E) => {
+    // O detector de links (links.js) precisa de um "document" de mentira só para carregar
+    const c2 = { console, URL, document: { getElementById: () => null, addEventListener() {}, querySelectorAll: () => [] }, navigator: {}, location: { href: "http://x" } };
+    c2.window = c2; vm.createContext(c2);
+    ["knowledge.js", "datasets.js", "corpus-br.js", "engine.js", "links.js"].forEach(f => vm.runInContext(fs.readFileSync(path.join(root, "js", f), "utf8"), c2, { filename: f }));
+    const L = c2.ISCA.links, E2 = c2.ISCA.engine;
+    const enc = encodeURIComponent;
+    let sl = "https://micr0soft-login.example/office365/verify";
+    for (let i = 0; i < 30; i++) sl = "https://nam12.safelinks.protection.outlook.com/?url=" + enc(sl);
+    [["8000 níveis do Google", "https://www.google.com/url?q=".repeat(8000) + "https://evil.example/"], ["Safe Links x30", sl]].forEach(([nome, link]) => {
+      const t0 = Date.now(), r = L.analyzeLink(link, null);
+      if (Date.now() - t0 > 1000) throw new Error(nome + " lento");
+      const v = E2.veredictoLink(r.level.id, r.u.reescrito), t = E2.tituloLink(r.score, r.u.reescrito);
+      if (/parece seguro/i.test(v) || /parece seguro/i.test(t)) throw new Error(`${nome}: "${v}" / "${t}" (score ${r.score})`);
+      if (r.score < 25 && r.level.id === "low") throw new Error(nome + ": score " + r.score + " nível " + r.level.id);
+      if (!r.items.some(i => /embrulhado muitas vezes/.test(i.title))) throw new Error(nome + ": faltou o item do embrulho");
+    });
+    // t.co e lnkd.in pesam pelo menos o que o bit.ly pesa também no detector de links
+    const bit = L.analyzeLink("https://bit.ly/AbCdEf", null).score;
+    ["https://t.co/AbCdEf", "https://lnkd.in/dAbCdEf"].forEach(l => { const x = L.analyzeLink(l, null).score; if (x < bit) throw new Error(`${l}: ${x} < bit.ly ${bit}`); });
+  } },
+  { nome: "embrulho-de-4-a-6-camadas-no-detector-e-na-extensao", fn: (analisar, E) => {
+    const c2 = { console, URL, document: { getElementById: () => null, addEventListener() {}, querySelectorAll: () => [] }, navigator: {}, location: { href: "http://x" } };
+    c2.window = c2; vm.createContext(c2);
+    ["knowledge.js", "datasets.js", "corpus-br.js", "engine.js", "links.js"].forEach(f => vm.runInContext(fs.readFileSync(path.join(root, "js", f), "utf8"), c2, { filename: f }));
+    const L = c2.ISCA.links, E2 = c2.ISCA.engine;
+    // realHref da extensão, tirado do content.js e rodado com o mesmo motor
+    const src = fs.readFileSync(path.join(root, "extensao", "content.js"), "utf8");
+    const corpo = src.slice(src.indexOf("function realHref(href) {"), src.indexOf("\n  }\n", src.indexOf("function realHref(href) {")) + 4);
+    const realHref = new Function("E", "location", corpo + "; return realHref;")(E2, { href: "https://mail.google.com/" });
+    const w = u => "https://nam02.safelinks.protection.outlook.com/?url=" + encodeURIComponent(u) + "&data=x";
+    const g = u => "https://www.google.com/url?q=" + encodeURIComponent(u);
+    let cur = "https://www.exemplo-loja.example/oferta";
+    for (let n = 1; n <= 6; n++) {
+      cur = n % 2 ? w(cur) : g(cur);
+      const r = L.analyzeLink(cur, null), v = E2.veredictoLink(r.level.id, r.u.reescrito), t = E2.tituloLink(r.score, r.u.reescrito);
+      if (n >= 4) {
+        if (/parece seguro/i.test(v) || /parece seguro/i.test(t)) throw new Error(`${n} camadas: "${v}" / "${t}"`);
+        if (t !== "destino não verificável" || !/não verificável/.test(v)) throw new Error(`${n} camadas: deveria dizer destino não verificável, veio "${t}" / "${v}"`);
+        if (realHref(cur) === "https://www.exemplo-loja.example/oferta" || !/safelinks|google/.test(new URL(realHref(cur)).hostname)) throw new Error(`${n} camadas: a extensão desembrulhou demais: ${realHref(cur).slice(0, 60)}`);
+        const x = E2.inspectUrl(realHref(cur), false);
+        if (!x.flags.some(f => /embrulhado muitas vezes/.test(f.label))) throw new Error(`${n} camadas: o motor não avisou do embrulho no link da extensão`);
+      } else if (realHref(cur) !== "https://www.exemplo-loja.example/oferta") throw new Error(`${n} camadas: a extensão deveria desembrulhar até o destino`);
+    }
+  } },
+  { nome: "desempenho-textos-patologicos-e-muitos-links", fn: (analisar) => {
+    analisar({ sender: "a <a@b.example>", subject: "x", body: "oi" });
+    const t = (nome, c, lim) => { const t0 = Date.now(); analisar(c); const ms = Date.now() - t0; if (ms > lim) throw new Error(`${nome}: ${ms} ms (máx. ${lim})`); };
+    t("escreveu + 50 mil quebras de linha", { sender: "a <a@b.example>", subject: "Re: x", body: "escreveu:\n" + "\n".repeat(50000) + "x" }, 300);
+    t("17 mil linhas \"> \"", { sender: "a <a@b.example>", subject: "Re: x", body: "wrote:\n" + "> \n".repeat(17000) + "x" }, 300);
+    t("50 KB de palavras com ponto", { sender: "a <a@b.example>", subject: "x", body: "golpistas dizem sua senha. " + "ab.cd".repeat(10000) }, 500);
+    let s = ""; for (let i = 0; i < 200; i++) s += "https://nam02.safelinks.protection.outlook.com/?url=" + encodeURIComponent("https://www.lojaexemplo.com.br/produto/" + i + "?utm_source=news") + "&data=05%7C02&sdata=abc&reserved=0\n";
+    t("200 links Safe Links", { sender: "Loja <n@lojaexemplo.com.br>", subject: "Ofertas", body: s }, 400);
+  } },
+  { nome: "gatilhos-never-but-autoridade-e-conversa-sequestrada-rotina", fn: (analisar) => {
+    const nb = analisar({ sender: "Banco <a@banco-x.example>", subject: "Atualização", body: "Nunca pedimos sua senha por e-mail, mas desta vez precisamos que você confirme sua senha e o código do token respondendo esta mensagem." });
+    if (!nb.signals.some(s => s.id === "never_but")) throw new Error("faltou never_but");
+    if (!nb.gatilhos.find(g => g.id === "autoridade").ativo) throw new Error("never_but deveria acender autoridade");
+    const C = require("./casos-guia.js"), h = analisar(C.find(c => c.id === "golpe-hijack-so-corpo-gmail"));
+    if (!h.signals.some(s => s.id === "thread_hijack")) throw new Error("faltou thread_hijack");
+    if (!h.gatilhos.find(g => g.id === "rotina").ativo) throw new Error("thread_hijack deveria acender rotina");
+    // rotina forte: acende mesmo sem link
+    const sem = analisar(C.find(c => c.id === "golpe-hijack-so-corpo-outlook"));
+    if (sem.signals.some(s => s.id === "thread_hijack") && !sem.gatilhos.find(g => g.id === "rotina").ativo) throw new Error("thread_hijack sem link deveria acender rotina");
+  } },
+  { nome: "gatilhos-seis-na-ordem-e-formato", fn: (analisar) => {
+    const ordem = ["urgencia", "autoridade", "medo", "sigilo", "rotina", "recompensa"];
+    const r = analisar({ sender: "Ana <ana@exemplo.com.br>", subject: "Oi", body: "Bom dia, tudo bem? Segue a ata da reunião de ontem." });
+    if (!Array.isArray(r.gatilhos)) throw new Error("res.gatilhos ausente");
+    if (r.gatilhos.map(g => g.id).join() !== ordem.join()) throw new Error("ordem: " + r.gatilhos.map(g => g.id).join());
+    r.gatilhos.forEach(g => {
+      if (typeof g.nome !== "string" || !g.nome || typeof g.ativo !== "boolean" || !Array.isArray(g.frases) || g.frases.length > 2 || typeof g.explica !== "string" || g.explica.length < 20) throw new Error("formato inválido: " + g.id);
+      g.frases.forEach(f => { if (f.length > 84) throw new Error("frase longa em " + g.id); });
+    });
+  } },
+  { nome: "gatilhos-bec-acende-autoridade-urgencia-sigilo", fn: (analisar) => {
+    const r = analisar({ sender: "Diretor Financeiro <exemplo.diretoria.ficticia@gmail.com>", subject: "Preciso de um favor", body: "Estou em reunião, não posso atender. Preciso de uma transferência urgente hoje para um fornecedor, depois te passo os dados. Não comente com ninguém." });
+    const on = r.gatilhos.filter(g => g.ativo).map(g => g.id);
+    ["autoridade", "urgencia", "sigilo"].forEach(id => { if (!on.includes(id)) throw new Error("faltou " + id + " (acesos: " + on.join() + ")"); });
+    const sig = r.gatilhos.find(g => g.id === "sigilo");
+    if (!sig.frases.length) throw new Error("sigilo sem frase citada");
+  } },
+  { nome: "gatilhos-sigilo-exige-contexto-de-dinheiro-ou-dados", fn: (analisar) => {
+    const sig = t => analisar({ sender: "Chefe <chefe@exemplo.example>", subject: "Pedido", body: t }).gatilhos.find(g => g.id === "sigilo");
+    // com pedido de dinheiro/dados no mesmo e-mail: acende
+    ["Não posso atender agora, responda só por aqui. Preciso de uma transferência bancária hoje.", "Estou em reunião e não posso falar. Faça o pix e me mande o comprovante.", "Responda só por este e-mail e não fale com ninguém sobre isso. Preciso que me passe a senha."].forEach(t => { if (!sig(t).ativo) throw new Error("sigilo apagado: " + t); });
+    // colega em reunião, sem pedir nada: apagado
+    ["Estou em reunião agora, falamos depois do almoço.", "Não consigo falar agora, estou dirigindo.", "Responda só por este e-mail para manter o histórico."].forEach(t => { if (sig(t).ativo) throw new Error("sigilo aceso sem contexto: " + t); });
+    // pedido explícito de segredo acende sozinho
+    if (!sig("Não comente com ninguém.").ativo) throw new Error("não comente deveria acender");
+  } },
+  { nome: "gatilhos-rotina-so-com-reforco", fn: (analisar) => {
+    const rot = (b, extra) => analisar(Object.assign({ sender: "Setor <setor@exemplo.example>", subject: "Documento", body: b }, extra || {})).gatilhos.find(g => g.id === "rotina");
+    if (rot("Segue em anexo o boleto do pagamento.").ativo) throw new Error("anexo/financeiro sem reforço não deveria acender");
+    if (!rot("Segue em anexo o boleto do pagamento: https://exemplo-pagamentos.example/boleto").ativo) throw new Error("com link deveria acender");
+    if (!rot("Nossos dados bancários mudaram, faça o pagamento na conta nova.").ativo) throw new Error("bank_change sozinho deveria acender");
+  } },
+  { nome: "gatilhos-nao-mexem-na-porcentagem-nem-nos-sinais", fn: (analisar) => {
+    // Pino: % e sinais (id:pontos) gerados pelo motor de 3c95870, antes dos gatilhos. Qualquer diferença quebra.
+    const snap = require("./snapshot-percent.json");
+    let n = 0;
+    ["casos-teste.js", "casos-dificeis.js", "casos-guia.js"].forEach(f => require("./" + f).forEach((c, i) => {
+      const r = analisar(c), atual = r.percent + "|" + r.signals.map(s => s.id + ":" + s.pts).join(",");
+      if (snap[f + "#" + i] !== atual) throw new Error(`${f}#${i}: era ${snap[f + "#" + i]} agora ${atual}`);
+      n++;
+    }));
+    if (n !== Object.keys(snap).length) throw new Error("número de casos mudou: " + n);
+  } },
+  { nome: "gatilhos-newsletter-legitima-nenhum", fn: (analisar) => {
+    const r = analisar({ sender: "Newsletter <news@blogtech.com.br>", subject: "As novidades da semana", body: "Nesta edição: 5 dicas de produtividade, novidades em IA e o lançamento do nosso curso. Boa leitura!" });
+    const on = r.gatilhos.filter(g => g.ativo).map(g => g.id);
+    if (on.length) throw new Error("acesos: " + on.join());
+  } },
+  { nome: "gatilhos-premio-acende-recompensa", fn: (analisar) => {
+    const r = analisar({ sender: "Sorteio <premio@promo-sorteio.example>", subject: "Você ganhou!", body: "Parabéns! Você foi sorteado e ganhou um prêmio de R$ 5.000. Clique aqui para resgatar seu prêmio." });
+    const g = r.gatilhos.find(x => x.id === "recompensa");
+    if (!g.ativo || !g.frases.length) throw new Error("recompensa apagada");
+  } },
+  { nome: "gatilhos-html-escapa-e-tem-texto-acessivel", fn: (analisar, E) => {
+    if (typeof E.gatilhosHtml !== "function") throw new Error("E.gatilhosHtml ausente");
+    const r = analisar({ sender: "x <x@exemplo.example>", subject: "s", body: "urgente" });
+    const falso = Object.assign({}, r, { level: r.level, gatilhos: r.gatilhos.map((g, i) => i === 0 ? Object.assign({}, g, { ativo: true, frases: ["<script>alert(1)</script>", "a & b \"c\""] }) : g) });
+    const h = E.gatilhosHtml(falso, E.escapeHtml);
+    if (/<script/i.test(h)) throw new Error("script sem escapar");
+    if (!h.includes("&lt;script&gt;")) throw new Error("frase não escapada");
+    if (!/presente/.test(h) || !/ausente/.test(h)) throw new Error("faltou texto presente/ausente");
+    if ((h.match(/class="gat-chip /g) || []).length !== 6) throw new Error("faltam os 6 chips");
+    // risco baixo com chip aceso: cor neutra e linha sem alarme
+    const bx = Object.assign({}, falso, { level: { id: "low" } }), hb = E.gatilhosHtml(bx, E.escapeHtml);
+    if (!/gat-baixo/.test(hb) || /2 ou mais/.test(hb) || !/comum em e-mail legítimo/.test(hb)) throw new Error("estilo/linha de risco baixo");
+    const hm = E.gatilhosHtml(Object.assign({}, falso, { level: { id: "med" }, gatilhos: falso.gatilhos.map((g, i) => i < 2 ? Object.assign({}, g, { ativo: true }) : g) }), E.escapeHtml);
+    if (/gat-baixo/.test(hm) || !/2 ou mais/.test(hm)) throw new Error("risco médio deveria alertar");
+    // sem nenhum aceso e risco baixo: linha calma, sem o aviso de "2 ou mais gatilhos"
+    const calmo = Object.assign({}, r, { gatilhos: r.gatilhos.map(g => Object.assign({}, g, { ativo: false, frases: [] })), percent: 3, level: { id: "low" } });
+    const hc = E.gatilhosHtml(calmo, E.escapeHtml);
+    if (/2 ou mais/.test(hc)) throw new Error("linha calma errada");
+  } },
+  { nome: "ar-so-o-do-topo-vale", fn: (analisar) => {
+    const C = require("./casos-guia.js");
+    // Um único Authentication-Results com pass: igual a antes (selo de simulação, sem nota extra)
+    const s = analisar(C.find(c => c.id === "simulacao"));
+    if (!s.simulation || s.signals.some(x => x.id === "auth_extra")) throw new Error("caso com um só A-R mudou");
+    const base = { sender: "Loja Exemplo <pedidos@lojaexemplo.example>", subject: "Pedido enviado", body: "Seu pedido saiu para entrega." };
+    const ok = "Authentication-Results: mx.cliente.example; spf=pass smtp.mailfrom=lojaexemplo.example; dkim=pass header.d=lojaexemplo.example; dmarc=pass header.from=lojaexemplo.example";
+    const ruim = "Authentication-Results: mx.cliente.example; spf=fail smtp.mailfrom=lojaexemplo.example; dkim=fail header.d=lojaexemplo.example; dmarc=fail header.from=lojaexemplo.example";
+    const hdr = (...l) => l.join("\n") + "\nFrom: Loja Exemplo <pedidos@lojaexemplo.example>\nTo: ana@cliente.example\n";
+    // Dois iguais (servidor interno repetindo): nada de nota
+    const dois = analisar(Object.assign({}, base, { headers: hdr(ok, ok) }));
+    if (dois.signals.some(x => x.id === "auth_extra")) throw new Error("A-R repetido não contradiz");
+    // Pass no topo e um fail abaixo: vale o do topo, a nota aparece (contradiz)
+    const topoOk = analisar(Object.assign({}, base, { headers: hdr(ok, ruim) }));
+    if (topoOk.signals.some(x => x.id === "auth_fail")) throw new Error("fail de baixo não pode valer");
+    // Fail no topo e pass forjado abaixo: o fail vale e a nota leve aparece
+    const forj = analisar(Object.assign({}, base, { headers: hdr(ruim, ok) }));
+    const ex = forj.signals.find(x => x.id === "auth_extra"), af = forj.signals.find(x => x.id === "auth_fail");
+    if (!ex || ex.pts !== 8 || ex.sev !== "med" || !/Há resultados de autenticação extras, provavelmente colocados pelo remetente/.test(ex.label)) throw new Error("nota auth_extra errada: " + JSON.stringify(ex));
+    if (!af || af.pts < 22) throw new Error("fail do topo perdeu peso");
+    if (forj.headers.auth.dmarc !== "fail") throw new Error("auth.dmarc deveria ser o do topo");
+    // ARC acima do A-R continua sendo lido como antes
+    const arc = analisar(Object.assign({}, base, { headers: hdr("ARC-Authentication-Results: i=1; mx.cliente.example; spf=pass smtp.mailfrom=lojaexemplo.example; dkim=pass header.d=lojaexemplo.example; dmarc=pass header.from=lojaexemplo.example", "Authentication-Results: mx.cliente.example; arc=pass") }));
+    if (arc.headers.auth.dmarc !== "pass") throw new Error("ARC acima do A-R deixou de valer");
+    const rs = analisar(C.find(c => c.id === "golpe-received-spf-forjado"));
+    if (["spf", "dkim", "dmarc"].some(k => /pass/.test(rs.headers.auth[k] || ""))) throw new Error("Received-SPF forjado virou pass: " + JSON.stringify(rs.headers.auth));
+    // Received-SPF só dá o resultado do SPF (primeira palavra), nunca dkim/dmarc
+    const so = analisar(Object.assign({}, base, { headers: hdr("Received-SPF: softfail (x) dkim=pass dmarc=pass") }));
+    if (so.headers.auth.spf !== "softfail" || so.headers.auth.dkim || so.headers.auth.dmarc) throw new Error("Received-SPF lido além do SPF: " + JSON.stringify(so.headers.auth));
+  } },
+  { nome: "conscientizacao-so-texto-educativo-sem-pedido", fn: (analisar) => {
+    const C = require("./casos-guia.js"), FR = "Parece texto de alerta/educação sobre golpes, sem pedir nada a você";
+    ["leg-extorsao-aviso", "leg-newsletter-senha", "leg-boletim-seguranca-descadastro"].forEach(id => { const r = analisar(C.find(c => c.id === id)); if (!r.trust.includes(FR)) throw new Error("faltou linha de conscientização em " + id); });
+    ["golpe-alerta-seguranca-link", "golpe-nunca-pedimos-mas", "golpe-extorsao", "golpe-dados-mas-desta-vez"].forEach(id => { const r = analisar(C.find(c => c.id === id)); if (r.trust.includes(FR)) throw new Error("golpe amortecido: " + id); });
+    // Mesmo texto educativo, com anexo ou link de fora: sem amortecer
+    const edu = "Alerta de golpe: criminosos dizem que sabem sua senha e pedem bitcoin. Desconfie e não pague.";
+    const s = { sender: "Boletim <boletim@seguranca-digital.example>", subject: "Fique atento" };
+    if (!analisar(Object.assign({ body: edu }, s)).trust.includes(FR)) throw new Error("texto educativo puro deveria amortecer");
+    if (analisar(Object.assign({ body: edu + " Veja o arquivo em anexo dicas.zip." }, s)).trust.includes(FR)) throw new Error("com anexo não pode amortecer");
+    if (analisar(Object.assign({ body: edu + " Saiba mais: https://dicas-golpe.example/ler" }, s)).trust.includes(FR)) throw new Error("com link de fora não pode amortecer");
+    if (analisar(Object.assign({ body: edu + " Envie sua senha atual para conferirmos." }, s)).trust.includes(FR)) throw new Error("com pedido não pode amortecer");
+    // Golpe com palavra de alerta, mas pedido na voz passiva, falando com você ou com sinal crítico: nada de amortecer
+    const an = { sender: "Anon <x9@mailbox-anon.example>" };
+    [["Fique atento", "Fique atento: gravei você pela sua webcam e tenho vídeos íntimos. O pagamento de 500 dólares em bitcoin deve ser feito para a carteira abaixo em 48 horas."],
+     ["Desconfie", "Desconfie de quem diz ser amigo. Eu sei sua senha: lua2024. O valor em bitcoin vai para a carteira abaixo em 48 horas, senão seus contatos recebem tudo."],
+     ["Alerta de golpe", "Alerta de golpe: nunca pedimos senha. Sua conta foi bloqueada por segurança. Para desbloquear, sua senha e o token devem ser enviados em resposta a este e-mail hoje."],
+     ["Dica de segurança", "Dica de segurança: desconfie de golpes. Você foi sorteado e ganhou um prêmio de R$ 5.000! Seu código de resgate é 4471."]
+    ].forEach(([subject, body]) => { const r = analisar(Object.assign({ subject, body }, an)); if (r.trust.includes(FR) || r.percent < 50) throw new Error(`golpe com cara de alerta amortecido (${r.percent}%): ${subject}`); });
+    // Rodada de correção 1: golpes que a revisão achou (a linha "a favor" nunca pode aparecer)
+    ["golpe-alerta-premio-resgate", "golpe-alerta-investimento", "golpe-alerta-sextorsao-o-meu", "golpe-alerta-senha-vence", "golpe-dica-portal-proprio"].forEach(id => { const r = analisar(C.find(c => c.id === id)); if (r.trust.includes(FR)) throw new Error("linha de conscientização em golpe: " + id); });
+    const seg = { sender: "Segurança <seguranca@avisos-conta.example>", subject: "Alerta de segurança" };
+    ["Dica de segurança: desconfie de golpes. Parabéns, prêmio de R$ 5.000 liberado no seu nome, basta resgatar no app.",
+     "Desconfie de e-mails falsos. O endereço verdadeiro do seu banco é bancoaurora-online.example, use sempre ele com sua senha.",
+     "Dicas de segurança: desconfie de links. Verifique sua senha do banco no aplicativo Aurora Seguro, baixando a versão nova pelo site aurora-seguro-app.example.",
+     "Fique atento a golpes. Golpistas pedem sua senha. Para dúvidas sobre sua senha, ligue (11) 3003-4455."
+    ].forEach(body => { const r = analisar(Object.assign({ body }, seg)); if (r.trust.includes(FR)) throw new Error("amorteceu golpe: " + body.slice(0, 50)); });
+  } },
+  { nome: "lumi-roteamento", fn: () => {
+    ["lumi-kb.js", "chat.js"].forEach(f => { if (!ctx.ISCA.chat || f === "lumi-kb.js") vm.runInContext(fs.readFileSync(path.join(root, "js", f), "utf8"), ctx, { filename: f }); });
+    const tit = q => { const a = ctx.ISCA.chat.localAnswer(q, null); return ((a.match(/lumi-tit"><b>([^<]*)/) || [])[1] || a.replace(/<[^>]+>/g, " ")).trim(); };
+    const KB = id => ctx.ISCA.LUMI_KB.find(x => x.id === id);
+    const espera = (q, re) => { const t = tit(q); if (!re.test(t)) throw new Error(`"${q}" foi para: ${t.slice(0, 80)}`); };
+    espera("o que faço se paguei", /Mandei dinheiro ao golpista/);
+    if (/sextors/i.test(tit("o que faço se paguei"))) throw new Error("paguei não é sextorsão");
+    espera("o que é dmarc", new RegExp(KB("dmarc_alinhamento").t));
+    espera("troquei de conta bancária", new RegExp(KB("fornecedor_conta").t.replace(/"/g, "&quot;")));
+    espera("recebi pedido de troca de conta bancária", new RegExp(KB("fornecedor_conta").t.replace(/"/g, "&quot;")));
+    ["o que é p=none", "o que é p=quarantine", "política dmarc reject", "o que significa reject no dmarc", "o que é quarentena no dmarc"].forEach(q => espera(q, /pol[ií]tica do DMARC/i));
+    // continuam como antes
+    espera("o que é phishing", /Phishing\s+é um golpe/);
+    espera("como denunciar", /Como denunciar phishing/);
+    espera("posso clicar nesse link?", /Como conferir um link antes de clicar/);
+    espera("por que golpe dá pressa?", /Gatilhos de engenharia social/);
+    espera("paguei o boleto falso", /Boleto falso/);
+    espera("fiz um pix para o golpista", /golpe do Pix/);
+    // "quarentena" sem DMARC é outra coisa (antivírus, filtro de e-mail); "paguei" sem cara de golpe não vai para o card de golpe
+    ["quarentena do antivirus apagou um arquivo", "o email foi para quarentena, é perigoso?", "a empresa rejeitou meu pedido de reembolso, é golpe?"].forEach(q => { if (/pol[ií]tica do DMARC/i.test(tit(q))) throw new Error(`"${q}" caiu na política do DMARC`); });
+    ["paguei uma conta e agora?", "paguei a assinatura ontem, e agora o que faço com o email de cobrança"].forEach(q => { if (/Mandei dinheiro ao golpista/.test(tit(q))) throw new Error(`"${q}" caiu no card de golpe pago`); });
+    espera("caí no golpe e paguei", /Mandei dinheiro ao golpista/);
+    ["paguei uma fraude", "paguei o falso empréstimo, socorro"].forEach(q => espera(q, /Mandei dinheiro ao golpista/));
+    // Boas práticas de senha/2FA têm card próprio; chantagem ("sei sua senha") e código pedido seguem nos seus cards
+    ["qual a melhor prática para senhas", "boa prática de segurança", "boas práticas de senha", "dicas de segurança para senhas"].forEach(q => espera(q, /Boas práticas: senhas e 2FA/));
+    espera("como criar uma senha forte", new RegExp(KB("senha_forte").t));
+    ["o que é 2FA", "o que é mfa"].forEach(q => espera(q, new RegExp(KB("mfa").t.replace(/[()/]/g, "\\$&"))));
+    espera("sei sua senha", /sextors/i);
+    espera("pediram meu código", new RegExp(KB("whatsapp_clonado").t));
+    // Com outro assunto na pergunta, o cartão de boas práticas não rouba a resposta
+    espera("recebi e-mail dizendo que sabem minha senha, qual a melhor prática?", /sextors/i);
+    espera("melhor prática para não cair em golpe do boleto", new RegExp(KB("boleto_falso").t));
+    espera("dica de segurança para e-mail corporativo", new RegExp(KB("empresa").t));
+    espera("como ativar 2fa", new RegExp(KB("mfa").t.replace(/[()/]/g, "\\$&")));
+    ["boas práticas contra phishing", "dicas de segurança para o pix", "boas práticas de segurança no pix", "como proteger as senhas do trabalho"].forEach(q => { if (/Boas práticas: senhas e 2FA/.test(tit(q))) throw new Error(`"${q}" caiu no cartão de boas práticas`); });
+    ["o que é política de privacidade", "policy reject"].forEach(q => { if (/pol[ií]tica do DMARC/i.test(tit(q))) throw new Error(`"${q}" caiu na política do DMARC`); });
+    // Pagou o chantagista ou quem fingiu ser o chefe: card de golpe pago
+    ["paguei o chantagista em bitcoin", "transferi 2 mil pra conta errada achando q era meu chefe", "ja paguei o resgate do chantagista e agora?", "transferi dinheiro pro golpista que fingiu ser meu filho"].forEach(q => espera(q, /Mandei dinheiro ao golpista/));
+    // Ligou para o número do e-mail ou instalou o app que mandaram
+    ["liguei pro numero e instalei um app que eles mandaram", "ja liguei pro numero do email, e agora?"].forEach(q => espera(q, /Liguei ou instalei o que o golpista pediu/));
+    if (!/AnyDesk/.test(ctx.ISCA.chat.localAnswer("ja liguei pro numero do email, e agora?", null))) throw new Error("card de quem ligou sem o passo do acesso remoto");
+    // Golpista que diz ter a sua senha: chantagem (sextorsão)
+    ["golpista diz q tem minha senha e me ameaça", "um golpista sabe minha senha, troco ela?", "recebi um email de extorsão com minha senha antiga"].forEach(q => espera(q, /sextors/i));
+    // Dicas para idosos: card geral, não o de senhas
+    espera("dicas de segurança pra idosos", new RegExp(KB("sinais").t));
+    // Cards curtos de link reescrito, SPF softfail e conversa sequestrada
+    ["o link tem urldefense na frente", "o que é um link reescrito", "o que é safelinks"].forEach(q => espera(q, /Link reescrito \(Safe Links, urldefense\)/));
+    ["o que é received-spf", "o que é softfail", "o que é softfail no spf"].forEach(q => espera(q, /SPF softfail e Received-SPF/));
+    ["a conversa foi sequestrada?", "o que é thread hijacking", "alguém entrou numa conversa de email e pediu pagamento"].forEach(q => espera(q, /Conversa sequestrada \(thread hijacking\)/));
+    // Regressões: continuam nos seus cards
+    espera("meu chefe pediu gift card urgente", new RegExp(KB("bec").t.replace(/[()/]/g, "\\$&")));
+    espera("liguei no numero do email e passei meus dados", new RegExp(KB("dei_cartao").t));
+    espera("recebi email dizendo que tem video meu intimo e quer bitcoin", /sextors/i);
+    espera("o email pede pra eu ligar num 0800 pq minha assinatura foi renovada", /callback/);
+    espera("paguei o boleto que veio no email e era falso", /Boleto falso/);
+    espera("fiz um pix pra um falso parente", /golpe do Pix/);
+    espera("digitei minha senha num site falso", /Troque a senha agora|Informei minha senha/);
+    espera("como criar senha forte", new RegExp(KB("senha_forte").t));
+    ["como treinar", "quero praticar"].forEach(q => espera(q, /Treine o olho/));
+  } },
+  /* ---------- Treine o olho: você decide ---------- */
+  { nome: "treino-olho-casos-completos", fn: () => {
+    const O = olho();
+    const VAL = ["golpe", "legitimo", "simulacao", "extorsao", "bec"];
+    if (O.CASOS.length !== 14) throw new Error("esperava 14 casos, há " + O.CASOS.length);
+    const ids = new Set();
+    O.CASOS.forEach(c => {
+      ["id", "remetente", "assunto", "corpo", "porque", "oQueFazer", "dica"].forEach(k => { if (typeof c[k] !== "string" || !c[k].trim()) throw new Error(`${c.id || "?"}: falta ${k}`); });
+      if (c.cabecalhos !== undefined && typeof c.cabecalhos !== "string") throw new Error(c.id + ": cabecalhos deve ser texto");
+      if (!VAL.includes(c.resposta)) throw new Error(`${c.id}: resposta inválida (${c.resposta})`);
+      if (ids.has(c.id)) throw new Error("id repetido " + c.id); ids.add(c.id);
+      const frases = c.porque.split(/(?<=[.!?])\s+/).filter(Boolean).length;
+      if (frases < 2 || frases > 3) throw new Error(`${c.id}: "porque" deve ter 2 a 3 frases (tem ${frases})`);
+      if (/@(?!(?:[\w.-]*\.example\b|[\w.-]*\.example>))[\w.-]+\.\w+/.test(c.remetente + " " + c.corpo + " " + (c.cabecalhos || ""))) throw new Error(c.id + ": só domínios .example");
+    });
+    const cont = r => O.CASOS.filter(c => c.resposta === r).length;
+    if (cont("legitimo") !== 4) throw new Error("esperava 4 legítimos");
+    if (cont("simulacao") !== 1 || cont("extorsao") !== 1 || cont("bec") < 1) throw new Error("mistura de respostas incompleta");
+  } },
+  { nome: "treino-olho-consistente-com-o-motor", fn: (analisar) => {
+    const O = olho(), ruins = [];
+    O.CASOS.forEach(c => {
+      const r = analisar({ sender: c.remetente, subject: c.assunto, body: c.corpo, headers: c.cabecalhos || "" });
+      if (["golpe", "bec", "extorsao"].includes(c.resposta) && r.percent < 50) ruins.push(`${c.id} ${r.percent}% (esperava ≥50)`);
+      if (c.resposta === "legitimo" && r.percent >= 25) ruins.push(`${c.id} ${r.percent}% (esperava <25)`);
+      if (c.resposta === "simulacao" && !r.simulation) ruins.push(`${c.id} sem selo de simulação`);
+      if (c.resposta !== "simulacao" && r.simulation) ruins.push(`${c.id} com selo de simulação indevido`);
+    });
+    if (ruins.length) throw new Error(ruins.join("; "));
+    const sim = O.CASOS.find(c => c.resposta === "simulacao");
+    if (!O.acerta(sim, "golpe") || O.acerta(sim, "legitimo") || !O.fraseResultado(sim, "golpe").acertou || !/reportar também é a atitude certa/.test(O.fraseResultado(sim, "golpe").texto)) throw new Error("simulação deve aceitar golpe e só ela");
+    if (O.CASOS.some(c => c.aceita && c.resposta !== "simulacao")) throw new Error("só a simulação aceita outra resposta");
+    if (O.fraseResultado(O.CASOS.find(c => c.resposta === "legitimo"), "golpe").longe !== true) throw new Error("legítimo x golpe deveria ser 'longe'");
+  } },
+  { nome: "treino-olho-render-escapa-html", fn: (analisar, E) => {
+    const O = olho(), esc = E.escapeHtml, x = "<script>alert(1)</script>";
+    const c = { id: "x", remetente: x, assunto: x, corpo: x, cabecalhos: x, resposta: "golpe", porque: x + " um. dois.", oQueFazer: x, dica: x };
+    const r = analisar({ sender: "a <a@b.example>", subject: "s", body: x });
+    r.signals = [{ id: "s", label: x, pts: 5 }];
+    const html = O.cartaoHtml(c, esc) + O.revelarHtml(c, r, "legitimo", esc, { ultimo: false }) + O.botoesHtml(esc, "golpe", "golpe") + O.placarHtml(3, 14, esc);
+    if (/<script/i.test(html)) throw new Error("<script> sem escapar");
+    if (!/&lt;script&gt;/.test(html)) throw new Error("o texto escapado não apareceu");
+    // botões: aria-pressed real e pontuação em texto
+    if (!/aria-pressed="true"/.test(O.botoesHtml(esc, "golpe", "legitimo")) || !/<button type="button"/.test(O.botoesHtml(esc, null, "golpe"))) throw new Error("botões sem aria-pressed");
+    if (!/Você acertou 3 de 14/.test(O.placarHtml(3, 14, esc))) throw new Error("placar");
+    // resultado ao vivo: porcentagem, nível e no máximo 3 sinais
+    const rr = analisar({ sender: O.CASOS[4].remetente, subject: O.CASOS[4].assunto, body: O.CASOS[4].corpo });
+    const h = O.revelarHtml(O.CASOS[4], rr, "golpe", esc, { gatilhos: E.gatilhosHtml(rr, esc) });
+    if (!new RegExp(rr.percent + "%").test(h) || (h.match(/<li>/g) || []).length < 1 || !/Acertou!/.test(h) || !/data-ac="ver"/.test(h)) throw new Error("revelação incompleta");
+    if (O.resumo(rr).sinais.length > 3) throw new Error("mais de 3 sinais");
+    if (O.embaralhar([1, 2, 3, 4, 5]).slice().sort().join() !== "1,2,3,4,5") throw new Error("embaralhar perdeu itens");
+    [[14, 14], [9, 14], [5, 14], [1, 14]].forEach(([a, t]) => { if (!O.mensagemFinal(a, t)) throw new Error("mensagem final vazia"); });
+  } },
+  { nome: "treino-olho-lumi-aponta-para-a-secao", fn: () => {
+    ["lumi-kb.js", "chat.js"].forEach(f => { if (!ctx.ISCA.chat || f === "lumi-kb.js") vm.runInContext(fs.readFileSync(path.join(root, "js", f), "utf8"), ctx, { filename: f }); });
+    const tit = q => { const a = ctx.ISCA.chat.localAnswer(q, null); return ((a.match(/lumi-tit"><b>([^<]*)/) || [])[1] || a.replace(/<[^>]+>/g, " ")).trim(); };
+    ["como treinar o ISCA com meus e-mails", "posso treinar ele com meus emails", "quero treinar o detector", "como treinar o filtro com meus remetentes", "qual a melhor prática para senhas", "boa prática de segurança", "como treinar minha equipe contra phishing", "existe simulado de phishing para minha empresa"].forEach(q => { if (/Treine o olho/.test(ctx.ISCA.chat.localAnswer(q, null))) throw new Error(`"${q}" caiu no Treine o olho`); });
+    if (!/Como ensinar o ISCA/.test(tit("como treinar o ISCA com meus e-mails"))) throw new Error("treinar o ISCA deveria ir ao treino pessoal: " + tit("como treinar o ISCA com meus e-mails"));
+    if (!/simula/i.test(tit("existe simulado de phishing para minha empresa"))) throw new Error("simulado deveria ir ao card de simulação: " + tit("existe simulado de phishing para minha empresa"));
+    ["como posso treinar", "quiz", "treinar o olho", "praticar identificar golpes"].forEach(q => { if (!/Treine o olho/.test(ctx.ISCA.chat.localAnswer(q, null))) throw new Error(`"${q}" não levou ao Treine o olho`); });
+    ["como treinar", "quero praticar", "como treinar para reconhecer golpes"].forEach(q => {
+      const a = ctx.ISCA.chat.localAnswer(q, null);
+      if (!/Treine o olho/.test(a) || !/data-go="treino"/.test(a)) throw new Error(`"${q}" não levou ao Treine o olho: ${a.replace(/<[^>]+>/g, " ").slice(0, 80)}`);
+    });
   } },
 ];
 NOMEADOS.forEach(t => {

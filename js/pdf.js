@@ -407,6 +407,14 @@
       font(7, "normal", C.cyan); text("Fontes: " + t.sources.map(s => K.SOURCES[s].name.split(" ")[0]).join(", "), M + 5, y + srcY);
       y += h + 3;
     });
+    // Gatilhos de engenharia social: só explica, a porcentagem não muda
+    {
+      const gat = r.gatilhos || [], on = gat.filter(g => g.ativo);
+      font(9.5, "bold", C.text); ensure(12); text("Gatilhos usados", M, y + 4); y += 7;
+      para(on.length ? on.map(g => g.nome).join(", ") + "." : "Nenhum dos seis gatilhos de engenharia social (urgência, autoridade, medo, sigilo, rotina de trabalho, curiosidade ou recompensa) apareceu no texto.", 9, C.text);
+      on.forEach(g => para("- " + g.nome + (g.frases.length ? ': "' + g.frases[0] + '"' : "") + " - " + g.explica, 8.3, C.muted, 3));
+      if (on.length >= 2) para("Golpes costumam juntar 2 ou mais gatilhos. Se sentir pressa, medo ou sigilo, pare e confira por outro canal.", 8.3, C.muted);
+    }
     y += 2;
 
     /* ------------------------------ 04 SINAIS ------------------------------ */
