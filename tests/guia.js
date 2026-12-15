@@ -503,6 +503,12 @@ const NOMEADOS = [
     ["paguei uma conta e agora?", "paguei a assinatura ontem, e agora o que faço com o email de cobrança"].forEach(q => { if (/Mandei dinheiro ao golpista/.test(tit(q))) throw new Error(`"${q}" caiu no card de golpe pago`); });
     espera("caí no golpe e paguei", /Mandei dinheiro ao golpista/);
     ["paguei uma fraude", "paguei o falso empréstimo, socorro"].forEach(q => espera(q, /Mandei dinheiro ao golpista/));
+    // Boas práticas de senha/2FA têm card próprio; chantagem ("sei sua senha") e código pedido seguem nos seus cards
+    ["qual a melhor prática para senhas", "boa prática de segurança", "boas práticas de senha", "dicas de segurança para senhas"].forEach(q => espera(q, /Boas práticas: senhas e 2FA/));
+    espera("como criar uma senha forte", new RegExp(KB("senha_forte").t));
+    ["o que é 2FA", "o que é mfa"].forEach(q => espera(q, new RegExp(KB("mfa").t.replace(/[()/]/g, "\\$&"))));
+    espera("sei sua senha", /sextors/i);
+    espera("pediram meu código", new RegExp(KB("whatsapp_clonado").t));
     ["o que é política de privacidade", "policy reject"].forEach(q => { if (/pol[ií]tica do DMARC/i.test(tit(q))) throw new Error(`"${q}" caiu na política do DMARC`); });
   } },
   /* ---------- Treine o olho: você decide ---------- */

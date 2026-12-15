@@ -876,7 +876,7 @@
     R("br_baits", "Isca típica de golpe brasileiro (entrega, CPF, dívida, benefício)", /\b(encomenda (?:retida|taxada|tributada)|objeto (?:retido|taxado|tributado)|desembaraco aduaneiro|aguardando pagamento|cpf (?:irregular|suspenso|pendente|cancelado|bloqueado)|malha fina|declaracao (?:retida|pendente)|divida ativa|serasa|spc|nome (?:sujo|negativado)|cnh (?:suspensa|bloqueada|cassada)|multas? de transito|ipva (?:atrasado|em atraso|pendente)|fgts|valores a receber|auxilio|beneficio (?:liberado|bloqueado|suspenso)|pontos (?:expiram|vao expirar|expirando)|nivel ouro|conta gov)\b/g, 16, "high", ["deceptive", "seasonal"]),
     R("generic_greeting", "Saudação genérica / impessoal", /(?:^|\n)\s*(prezad[oa]s? (?:cliente|usuario|correntista|senhor|colaborador|fornecedor)|car[oa] (?:cliente|usuario|fornecedor)|ola,? cliente|estimad[oa] cliente|dear (?:customer|user|client|account holder|member|valued|vendor|supplier)|sr\.?\(a\)|cliente \w+ bank)/g, 8, "med", ["deceptive"], 9),
     R("bec", "Pedido de transferência ou troca de dados bancários", /\b(transferencia (?:urgente|bancaria|internacional|imediata)|faca (?:um|uma) (?:pix|ted|transferencia)|wire transfer|preciso que (?:voce|vc) (?:faca|realize|pague|compre)|cart(?:ao|oes)[ -]presente|gift ?cards?|favor (?:rapido|urgente|discreto))\b/g, 20, "high", ["bec", "whaling"]),
-    R("bank_change", "Pede para pagar numa conta bancária NOVA/alterada (fraude de fornecedor)", /\b(alteracao (?:de|dos|nos) dados bancarios|novas? contas? (?:bancaria|corrente|para pagamento)|conta nova|novos dados bancarios|mudan\w+ de banco|(?:mudamos|alteramos|trocamos) (?:de|nossa|nossos|os|o) (?:conta|banco|dados bancarios)|atualizamos (?:nossos )?dados bancarios|change of bank details|new bank account|(?:nossa|minha) conta (?:bancaria )?(?:foi|esta|ficou) (?:alterad[ao]|trocad[ao]|mudou)(?=[^.!?\n]{0,80}\b(?:pagu|pagamento|deposit|transfir|transferencia|pix))|(?:nossos|meus) dados bancarios (?:foram|mudaram) (?:alterad|trocad|atualizad)|desconsider(?:e|ar) (?:a|as|os|o) (?:(?:conta|contas|dados bancarios|boleto|chave pix) )?anterior(?:es)?|pagu?e(?:m)? (?:na|nesta|para a) conta abaixo|(?:trocar|alterar|mudar|atualizar) (?:a|minha|para a) conta (?:do|de|para) (?:meu )?(?:salario|pagamento|recebimento)|(?:trocar|alterar|mudar|atualizar) (?:a|minha|para a) conta (?:do |de )?(?:meu )?salario|novo favorecido (?=[^.!?\n]{0,60}\b(?:pagu|pagamento|deposit|transfir))|(?:use|usar|utilize|utilizar) (?:a )?nova chave pix (?:abaixo )?para (?:pagar|pagamento|deposit|transfer)|ignor(?:e|ar) (?:a )?conta anterior e (?:deposit|pagu|transfir)\w*)\b/g, 26, "critical", ["bec"], 2),
+    R("bank_change", "Pede para pagar numa conta bancária NOVA/alterada (fraude de fornecedor)", /\b(alteracao (?:de|dos|nos) dados bancarios|novas? contas? (?:bancaria|corrente|para pagamento)|conta nova|novos dados bancarios|mudan\w+ de banco|(?:mudamos|alteramos|trocamos) (?:de|nossa|nossos|os|o) (?:conta|banco|dados bancarios)|atualizamos (?:nossos )?dados bancarios|change of bank details|new bank account|(?:nossa|minha) conta (?:bancaria )?(?:foi|esta|ficou) (?:alterad[ao]|trocad[ao]|mudou)(?=[^.!?\n]{0,80}\b(?:pagu|pagamento|deposit|transfir|transferencia|pix))|(?:nossos|meus) dados bancarios (?:foram|mudaram) (?:alterad|trocad|atualizad)|desconsider(?:e|ar) (?:a|as|os|o) (?:(?:conta|contas|dados bancarios|boleto|chave pix) )?anterior(?:es)?|pagu?e(?:m)? (?:na|nesta|para a) conta abaixo|pagamento[^.!?\n]{0,40}\bagora (?:deve|devera|precisa) (?:ir|ser feito|ser depositado|ser enviado|cair) (?:para|na|em) (?:a |esta )?conta (?:abaixo|a seguir)|(?:trocar|alterar|mudar|atualizar) (?:a|minha|para a) conta (?:do|de|para) (?:meu )?(?:salario|pagamento|recebimento)|(?:trocar|alterar|mudar|atualizar) (?:a|minha|para a) conta (?:do |de )?(?:meu )?salario|novo favorecido (?=[^.!?\n]{0,60}\b(?:pagu|pagamento|deposit|transfir))|(?:use|usar|utilize|utilizar) (?:a )?nova chave pix (?:abaixo )?para (?:pagar|pagamento|deposit|transfer)|ignor(?:e|ar) (?:a )?conta anterior e (?:deposit|pagu|transfir)\w*)\b/g, 26, "critical", ["bec"], 2),
     R("secrecy", "Pedido de sigilo ou indisponibilidade suspeita", /\b(nao comente|confidencial|sigilo|sigilos[ao]|em segredo|nao conte (?:a|para) ninguem|entre nos|estou em (?:uma )?reuniao|discret[oa]|nao posso (?:falar|atender) agora|keep this confidential|between us|i am in a meeting)\b/g, 14, "high", ["whaling", "bec"]),
     R("macro", "Pede para habilitar macros/conteúdo", /\b(habilit(?:e|ar) (?:o )?(?:conteudo|edicao|macros?)|ativ(?:e|ar) (?:o )?(?:conteudo|macros?)|enable (?:content|editing|macros))\b/g, 22, "critical", ["attachment"], 5),
     R("risky_file", "Menciona arquivo de tipo perigoso", /\b[\w-]+\.(exe|scr|iso|img|zip|rar|7z|html?|js|vbs|docm|xlsm|apk|msi|bat|lnk|hta|one)\b/g, 16, "high", ["attachment"]),
@@ -889,7 +889,7 @@
     R("collab", "Notificação de documento/colaboração (Teams, Drive, DocuSign…)", /\b(microsoft teams|slack|zoom|google meet|webex|sharepoint|onedrive|google drive|dropbox|docusign|compartilhou (?:um|o) (?:arquivo|documento)|shared (?:a|the) (?:file|document)|documento (?:para|aguardando) assinatura|mensagens? (?:perdidas?|nao lidas?)|correio de voz|mensagem de voz)\b/g, 8, "med", ["collab_apps", "credential_harvest"]),
     R("mfa", "Pede para repassar/aprovar código (bypass de MFA)", /\b(aprov(?:e|ar) (?:a )?(?:solicitacao|notificacao|o login)|informe o codigo|repasse o codigo|confirme o codigo|me (?:envie|passe|mande) o codigo|codigo (?:de \d+ digitos )?que (?:enviamos|voce recebeu)|approve the (?:request|sign-?in)|send me the code)\b/g, 20, "critical", ["mitm_mfa"]),
     R("account_alert", "Alerta de acesso/compra suspeita", /\b((?:acesso|login|atividade|tentativa de acesso|compra|transacao|entrada) (?:incomum|suspeit[ao]|nao reconhecid[ao]|nao autorizad[ao])|novo dispositivo|outro dispositivo|unusual (?:sign-?in|activity)|suspicious activity)\b/g, 13, "high", ["deceptive", "credential_harvest"]),
-    R("mailbox", "Senha expirando / caixa de e-mail cheia", /\b(caixa (?:de )?(?:correio|e-?mail|entrada) (?:esta )?(?:cheia|lotada)|armazenamento (?:cheio|esgotado|excedido)|limite de armazenamento|senha (?:expira|vai expirar|expirada|expirou)|manter a mesma senha|password (?:expires|expired)|mailbox (?:full|quota))\b/g, 18, "high", ["credential_harvest"]),
+    R("mailbox", "Senha expirando / caixa de e-mail cheia", /\b(caixa (?:de )?(?:correio|e-?mail|entrada) (?:esta )?(?:cheia|lotada)|armazenamento (?:cheio|esgotado|excedido)|limite de armazenamento|senha(?: d[ao] [a-z-]+(?: [a-z-]+)?)? (?:expira|vai expirar|expirada|expirou|vence|vai vencer|vencida|venceu)|manter a mesma senha|password (?:expires|expired)|mailbox (?:full|quota))\b/g, 18, "high", ["credential_harvest"]),
     R("seasonal", "Tema sazonal explorado em golpes", /\b(black friday|cyber monday|natal|imposto de renda|irpf|restituicao|eleic\w+|copa do mundo|carnaval|dia das maes|13o|decimo terceiro|tax refund)\b/g, 5, "low", ["seasonal"]),
     R("crypto", "Investimento milagroso / criptomoeda", /\b(bitcoin|btc|cripto\w*|usdt|carteira (?:digital|cripto)|retorno garantido|lucro garantido|rendimento de \d+ ?%|dobrar (?:seu|o) dinheiro)\b/g, 14, "high", ["social_engineering"]),
     R("sextortion", "Chantagem / sextorsão", /\b(hackeei|invadi (?:seu|o seu) (?:computador|dispositivo|celular|e-?mail)|gravei voce|sua webcam|videos? intimos?|conteudo adulto|pornografic\w*)\b/g, 25, "critical", ["social_engineering"]),
@@ -981,7 +981,7 @@
       explica: "Cria pressa para você agir antes de pensar: com o relógio correndo, a gente pula as conferências que faria com calma." },
     { id: "autoridade", nome: "Autoridade", sinais: ["authority", "authority_name", "bec", "self_spoof", "sender_lookalike", "tax_doc"], prefixo: "brand_",
       explica: "Fala como chefe, banco ou órgão público para que você obedeça sem questionar." },
-    { id: "medo", nome: "Medo", sinais: ["threat", "account_alert", "scareware", "sextortion", "extortion_password", "toll"],
+    { id: "medo", nome: "Medo", sinais: ["threat", "account_alert", "scareware", "sextortion", "extortion_password", "toll", "callback"],
       explica: "Ameaça com bloqueio, multa ou exposição para que o susto fale mais alto que a prudência." },
     { id: "sigilo", nome: "Sigilo", sinais: [],
       explica: "Pede segredo ou diz que não dá para conversar, assim ninguém por perto avisa que é golpe." },
@@ -1102,12 +1102,22 @@
           const primeira = soltas.some(fr => PRIMEIRA_PESSOA.test(fr) || INSTRUCAO_PAGAR.test(fr));
           if (enquadra && !primeira && !mandaPagar(f)) continue;
         }
+        // Ingresso/cartão de embarque: "apresente o QR Code na entrada" é você MOSTRAR o código, não escanear um (quishing)
+        if (rule.id === "qr") {
+          const ini = Math.max(f.lastIndexOf(".", start), f.lastIndexOf("!", start), f.lastIndexOf("?", start), f.lastIndexOf("\n", start)) + 1;
+          const fimM = f.slice(end).search(/[.!?\n]/);
+          const frase = f.slice(ini, fimM < 0 ? f.length : end + fimM);
+          const MOSTRA_QR = /\b(?:apresente|mostre|exiba|apresentar|mostrar)\b[^.\n]{0,30}\bqr ?code\b[^.\n]{0,40}\b(?:na entrada|na portaria|no embarque|no check-?in|na catraca|na bilheteria)\b/;
+          // a imagem colada vira só "[QR Code]" numa linha: vale o que a frase de instrução diz sobre ela
+          const soImagem = /^\s*\[?\s*qr ?code\s*\]?\s*$/.test(frase);
+          if ((MOSTRA_QR.test(frase) || (soImagem && MOSTRA_QR.test(f))) && !/\b(?:escaneie|escanear|aponte a camera|leia o)\b/.test(soImagem ? f : frase)) continue;
+        }
         // "os dados bancários são os mesmos do cadastro" / "não pedimos seus dados": tranquiliza, não pede
         if (rule.id === "personal_data") {
           const ini = Math.max(f.lastIndexOf(".", start), f.lastIndexOf("!", start), f.lastIndexOf("?", start), f.lastIndexOf("\n", start)) + 1;
           const fimM = f.slice(end).search(/[.!?\n]/);
           const frase = f.slice(ini, fimM < 0 ? f.length : end + fimM);
-          const calma = frase.match(/\b(?:mesmos? do cadastro|mesmos dados|(?:nao|nunca) (?:pedimos|solicitamos)|nao (?:houve|ha) (?:nenhuma )?(?:alteracao|mudanca)|dados (?:estao|ficam|foram) (?:salvos|guardados|protegidos)|cadastrar (?:uma )?nova chave)\b/);
+          const calma = frase.match(/\b(?:mesmos? do cadastro|mesmos dados|(?:nao|nunca) (?:pedimos|solicitamos)|nao (?:houve|ha) (?:nenhuma )?(?:alteracao|mudanca)|(?:sao|seguem|continuam|permanecem) (?:os )?mesmos(?: de sempre)?|mesm[ao]s? de sempre|sem (?:nenhuma )?(?:alteracao|mudanca)|nao (?:mudaram|mudou|foram alterados)|dados (?:estao|ficam|foram) (?:salvos|guardados|protegidos)|cadastrar (?:uma )?nova chave)\b/);
           // "nunca pedimos seus dados, MAS desta vez..." ou qualquer verbo de pedido na frase: a calma vira isca
           if (calma && !/\b(?:mas|porem)\b/.test(frase.slice(calma.index + calma[0].length)) && !/\b(?:informe|informar|envie|enviar|mande|mandar|atualize|atualizar|confirme|confirmar|digite|digitar|preencha|cadastre seus|forneca|fornecer|insira|inserir|responda com|passe)\b|https?:\/\//.test(frase)) continue;
         }
@@ -1291,13 +1301,30 @@
     if (anchorMis.length) addSignal({ id: "anchor_mismatch", label: "O texto do link mostra um site, mas o destino real é outro", pts: 24, sev: "critical", types: ["website_spoofing", "deceptive"], ms: 1, matches: anchorMis.slice(0, 3).map(a => a.text.slice(0, 40) + " → " + a.href.slice(0, 60)) });
     if (input.qrUrls && input.qrUrls.length) addSignal({ id: "qr_found", label: "QR Code encontrado na imagem", pts: 12, sev: "high", types: ["quishing"], matches: input.qrUrls.slice(0, 2) });
 
-    // 6) Callback (TOAD): telefone + cobrança/renovação e nenhum link
+    // 6) Callback (TOAD): o e-mail manda VOCÊ ligar ou chamar no WhatsApp num número dele, com um pretexto
+    //    (cobrança, compra não reconhecida, bloqueio, recado de voz, protocolo). O golpe acontece na ligação.
+    //    Telefone solto na assinatura ou no rodapé ("SAC: 0800…", "Tel. (11)…") não é pedido: sem verbo dirigido
+    //    a quem lê, na mesma frase do número, não conta.
     const phoneRe = /(0800[\s.-]?\d{3}[\s.-]?\d{4}|\(?\+?\d{0,3}\)?\s?\(?\d{2}\)?\s?9?\d{4}[\s.-]?\d{4}|\+1[\s.-]?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4})/;
     // Números dentro de links não são telefone; SAC/Ouvidoria em e-mail do domínio oficial é obrigação legal, não golpe
     const phone = content.replace(/https?:\/\/\S+/g, " ").match(phoneRe);
     const remOficialCb = !!(senderDomain && !senderLook && !provider.free && (K.BRANDS.some(b => isOfficialFor(senderDomain, b)) || isKnownOfficial(senderDomain)));
-    if (phone && !remOficialCb && /(renova|assinatura|cobran|compra|pedido|estorn|cancelar|cancelamento|debitad|aprovad|central|ligue|telefone|call)/.test(f)) {
-      addSignal({ id: "callback", label: urls.length ? "Pede para ligar para um número (possível golpe por telefone)" : "Sem link, mas pede para LIGAR para um número (callback/TOAD)", pts: urls.length ? 10 : 20, sev: urls.length ? "med" : "high", types: ["callback", "vishing"], matches: [phone[0].trim()] });
+    const CB_PEDE = /\b(?:ligue|liguem|ligar para|retorne|retornar|chame|chamar|fale (?:com|conosco)|entre em contato|contate|responda (?:pelo|no|via) (?:whatsapp|zap)|mande (?:uma )?mensagem|call|contact us)\b/;
+    const CB_PRETEXTO = /\b(?:cobranc\w*|cobrad[ao]s?|debitad[ao]s?|bloque\w*|nao (?:reconhece|reconhecid\w*|foi voce)|suspeit\w*|clonad[ao]s?|fraude|mensage[nm] de voz|recado|caixa postal|suporte tecnico|antivirus|licenca|assinatura (?:foi )?renovad[ao]|renovad[ao] automaticamente|renovacao automatica|estorno|reembolso|protocolo|renewed|refund|unauthorized|subscription)\b/;
+    if (phone && !remOficialCb && CB_PRETEXTO.test(f)) {
+      const fSemLink = f.replace(/https?:\/\/\S+/g, m => " ".repeat(m.length)), reTel = new RegExp(phoneRe.source, "g");
+      let m, trecho = null;
+      while (!trecho && (m = reTel.exec(fSemLink))) {
+        // a frase do número, antes dele ("ligue para 0800…") ou logo depois ("0800 591 2207: ligue agora")
+        const antes = fSemLink.slice(Math.max(0, m.index - 120), m.index).split(/[.!?\n]/).pop();
+        const depois = fSemLink.slice(m.index + m[0].length, m.index + m[0].length + 40).split(/[.!?\n]/)[0];
+        const pa = antes.match(CB_PEDE);
+        // "nunca ligue para números de e-mail" é conselho, não pedido; "se precisar, ligue para o SAC" / "dúvidas? ligue" é cortesia de atendimento
+        const cortesia = t => /\b(?:se precisar|caso precise|se tiver (?:alguma )?duvida|em caso de duvidas?|qualquer duvida|duvidas|para mais informacoes)\b[^.\n]{0,20}$/.test(t);
+        if ((pa && !/\b(?:nao|nunca|jamais|nem)\s+(?:\w+\s+)?$/.test(antes.slice(0, pa.index)) && !cortesia(antes.slice(0, pa.index))) || (!pa && CB_PEDE.test(depois)))
+          trecho = content.slice(m.index - (pa ? antes.length - pa.index : 0), m.index + m[0].length).replace(/\s+/g, " ").trim();
+      }
+      if (trecho) addSignal({ id: "callback", label: urls.length ? "Pede para ligar ou chamar no WhatsApp num número do próprio e-mail (golpe por telefone)" : "Sem link, mas pede para ligar ou chamar no WhatsApp num número do e-mail (golpe por telefone, o callback)", pts: urls.length ? 14 : 20, sev: "high", types: ["callback", "vishing"], matches: [trecho.slice(0, 120)] });
     }
 
     // 7) Cabeçalhos técnicos
@@ -1447,7 +1474,14 @@
       }
     }
     // Conversa sequestrada: "RE:/ENC:/FW:" de um domínio parecido (mas diferente) com outro que aparece na própria conversa
-    if (/^\s*(?:re|res|enc|fw|fwd)\s*:/i.test(subject) && senderReg) {
+    // Citação da conversa no próprio corpo ("Em … escreveu:", "De: … Enviado:", "-----Original Message-----") mostra quem
+    // escreveu antes. Serve de prova de conversa mesmo quando só o corpo foi colado (sem assunto nem cabeçalhos).
+    const citados = new Set();
+    if (/\bescreveu:|\bwrote:|-{2,}\s*(?:original message|mensagem original)\s*-{2,}|(?:^|\n)[>\s]*(?:de|from):[^\n]*\n[>\s]*(?:enviad[ao](?: em)?|sent|data|date):/i.test(body)) {
+      (body.match(/(?:^|\n)[>\s]*(?:em\b[^\n]{0,160}?(?:\n[^\n]{0,60}?)?escreveu:|on\b[^\n]{0,160}?(?:\n[^\n]{0,60}?)?wrote:|(?:de|from):[^\n]*)/gi) || [])
+        .forEach(l => (l.toLowerCase().match(/[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+/g) || []).forEach(e => { const r = registeredDomain(e.split("@")[1]); if (r && r.includes(".")) citados.add(r); }));
+    }
+    if ((/^\s*(?:re|res|enc|fw|fwd)\s*:/i.test(subject) || citados.size) && senderReg) {
       const semHifen = d => d.split(".")[0].replace(/-/g, "");
       const parecido = (a, b) => {
         if (a === b) return false;
@@ -1472,6 +1506,20 @@
       if (!forte.has(senderReg)) {
         const alvo = [...forte].find(d => parecido(senderReg, d)) || (outroSinal && !fraco.has(senderReg) ? [...fraco].find(d => parecido(senderReg, d)) : undefined);
         if (alvo) addSignal({ id: "thread_hijack", label: `Responde a uma conversa, mas de um domínio parecido com o que você já conhece (${senderReg} em vez de ${alvo})`, pts: 30, sev: "high", types: ["bec", "domain_spoofing"], ms: 7, matches: [senderReg, alvo] });
+      }
+      // Pela citação no corpo: o remetente de agora difere em 1 ou 2 letras de quem escreveu antes na mesma conversa
+      // (transportes-rotta × transportes-rota). Mesmo nome com outra terminação (empresa.com × empresa.com.br) não conta.
+      if (!forte.has(senderReg) && !citados.has(senderReg) && !signals.some(s => s.id === "thread_hijack")) {
+        const quase = (a, b) => {
+          const x = a.split(".")[0], y = b.split(".")[0];
+          if (x === y || Math.min(x.length, y.length) < 5 || Math.abs(x.length - y.length) > 2) return false;
+          const d = Array.from({ length: x.length + 1 }, (_, i) => [i].concat(Array(y.length).fill(0)));
+          for (let j = 1; j <= y.length; j++) d[0][j] = j;
+          for (let i = 1; i <= x.length; i++) for (let j = 1; j <= y.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (x[i - 1] === y[j - 1] ? 0 : 1));
+          return d[x.length][y.length] <= 2;
+        };
+        const alvo = [...citados].find(d => quase(senderReg, d));
+        if (alvo) addSignal({ id: "thread_hijack", label: `Responde a uma conversa, mas de um domínio parecido com o de quem escreveu antes (${senderReg} em vez de ${alvo})`, pts: 30, sev: "high", types: ["bec", "domain_spoofing"], ms: 7, matches: [senderReg, alvo] });
       }
     }
     const toLine = (input.uiText || "").match(/(?:^|\n)\s*(?:para|to|cc)\s*:([^\n]+)/i);

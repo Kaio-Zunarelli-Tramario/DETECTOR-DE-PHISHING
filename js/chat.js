@@ -179,6 +179,11 @@
     let brandTip = brand ? `<p>Dica: o endereço oficial de <b>${esc(brand.name)}</b> é <code>${esc(brand.site)}</code>. Digite no navegador ou use o app — não use links de e-mail.</p>` : "";
     // Gatilhos / pressa: vale mesmo com e-mail analisado (senão cai na resposta "por que deu X%")
     if ((/\bgatilhos?\b/.test(fq) || /\b(por ?que|porque|pq)\b.*\b(pressa|urgencia|segredo|sigilo)\b/.test(fq) || /\b(da|dar|mete|metem|faz|fazem|passa) pressa\b/.test(fq)) && KBI.get("gatilhos")) return kbAnswer(KBI.get("gatilhos"));
+    // "Melhor prática para senhas", "boa prática de segurança": card de boas práticas (o de sextorsão fala de "sua senha" e pegava essas perguntas).
+    // Chantagem ("sei sua senha") e código pedido por alguém ("pediram meu código") seguem para os seus cards.
+    if (/\b(?:boas?|melhor(?:es)?) praticas?\b|\bdicas? de seguranca\b|\bcomo (?:proteger|deixar segur[ao]s?) (?:as |a |os |o )?(?:minhas? |meus? )?(?:contas?|senhas?)\b/.test(fq) && !/\b(?:sei|sabe|sabem|descobri\w*|tenho|tem) (?:a )?(?:sua|minha) senha\b|\bpedi(?:ram|u)\b/.test(fq) && KBI.get("boas_praticas")) return kbAnswer(KBI.get("boas_praticas"));
+    // "O que é 2FA?" continua no card próprio (o de boas práticas também cita 2FA no título)
+    if (/^(?:o que e|o que sao|oq e|que e|explique|explica|significa|define)\b/.test(fq) && /\b(?:2fa|mfa|duas etapas|dois fatores)\b/.test(fq) && KBI.get("mfa")) return kbAnswer(KBI.get("mfa"));
     // Política do DMARC (p=none/quarantine/reject) antes do card geral; "o que é dmarc" vai para o card de DMARC e alinhamento
     const fqPol = E.fold(String(q || "")).toLowerCase();
     // "quarentena" sozinha é outra coisa (antivírus, filtro de e-mail): só com "dmarc" ou na forma p=…
