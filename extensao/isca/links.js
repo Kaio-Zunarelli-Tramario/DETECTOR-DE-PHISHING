@@ -33,11 +33,13 @@
     // Link reescrito por filtro de e-mail ou redirecionador: confere o destino real, não o link embrulhado
     const un = E.unwrapUrl(raw);
     let reescrito = null;
-    if (un.via && un.url !== raw) { reescrito = { via: un.via, original: raw, cadeia: un.cadeia, opaco: !!un.opaco }; raw = un.url; }
+    // profundo: passou de 3 camadas. O inspectUrl abaixo recebe o link já sem 3 camadas e não saberia disso sozinho.
+    if (un.via && un.url !== raw) { reescrito = { via: un.via, original: raw, cadeia: un.cadeia, opaco: !!un.opaco, profundo: !!un.profundo }; raw = un.url; }
     const u = E.inspectUrl(raw, false);
     if (reescrito) u.reescrito = u.reescrito && u.reescrito.opaco ? Object.assign({}, u.reescrito, { original: reescrito.original }) : reescrito;
     // Embrulhado demais (mais de 3 camadas): o destino não é confiável, mesmo que o site de fora seja conhecido
-    const fundo = u.flags.some(fl => /embrulhado muitas vezes/.test(fl.label));
+    const fundo = u.flags.some(fl => /embrulhado muitas vezes/.test(fl.label)) || !!(reescrito && reescrito.profundo);
+    if (fundo && !u.flags.some(fl => /embrulhado muitas vezes/.test(fl.label))) { u.flags = u.flags.concat({ label: "Link embrulhado muitas vezes — esconde o destino", sev: "med", pts: 10, type: "open_redirect" }); u.score += 10; }
     if (fundo) u.reescrito = Object.assign({}, u.reescrito || reescrito || { via: "link embrulhado", original: raw }, { profundo: true });
     if (!u.host) return { error: "Não consegui ler esse endereço. Confira se copiou o link inteiro." };
     const items = [];

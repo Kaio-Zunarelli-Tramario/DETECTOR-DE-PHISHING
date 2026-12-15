@@ -129,7 +129,8 @@
   const STOP = new Set("a o as os um uma uns umas de do da dos das no na nos nas em por para pra pro com sem e ou que se eu me meu minha voce vc ele ela isso isto esse essa este esta foi ser ter tem ja nao sim mais muito como qual quais quando onde porque por que o que e ai la aqui so tambem mas ao aos sua seu suas seus fazer faco fiz posso pode podem quero queria devo tenho consigo algum alguma coisa ta ne entao sobre ajuda ajudar".split(" "));
   const stem = w => w.length > 5 ? w.slice(0, 5) : w;
   const toks = t => E.fold(String(t)).toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 1 && !STOP.has(w)).map(stem);
-  const KB = (K.LUMI_KB || []).map(x => ({ x, set: new Set(toks(x.t + " " + x.t + " " + x.k)) }));
+  // tb (opcional): título usado só na busca, quando o título mostrado tem palavra comum demais ("pediu")
+  const KB = (K.LUMI_KB || []).map(x => ({ x, set: new Set(toks((x.tb || x.t) + " " + (x.tb || x.t) + " " + x.k)) }));
   const DF = new Map(); KB.forEach(d => d.set.forEach(w => DF.set(w, (DF.get(w) || 0) + 1)));
   const idf = w => Math.log((KB.length + 1) / ((DF.get(w) || 0) + 0.5));
   function buscar(q) {
@@ -179,6 +180,12 @@
     let brandTip = brand ? `<p>Dica: o endereço oficial de <b>${esc(brand.name)}</b> é <code>${esc(brand.site)}</code>. Digite no navegador ou use o app — não use links de e-mail.</p>` : "";
     // Gatilhos / pressa: vale mesmo com e-mail analisado (senão cai na resposta "por que deu X%")
     if ((/\bgatilhos?\b/.test(fq) || /\b(por ?que|porque|pq)\b.*\b(pressa|urgencia|segredo|sigilo)\b/.test(fq) || /\b(da|dar|mete|metem|faz|fazem|passa) pressa\b/.test(fq)) && KBI.get("gatilhos")) return kbAnswer(KBI.get("gatilhos"));
+    // Link reescrito por filtro (Safe Links, urldefense), SPF softfail / Received-SPF e conversa sequestrada têm cards curtos próprios
+    if (/\b(?:safe ?links?|urldefense|proofpoint|links? reescritos?|reescrev\w* (?:o |os )?links?)\b/.test(fq) && !/\b(?:seguro|segura|posso clicar)\b/.test(fq) && KBI.get("link_reescrito")) return kbAnswer(KBI.get("link_reescrito"));
+    if (/\bsoft ?fail\b|\breceived[- ]?spf\b/.test(fq) && KBI.get("spf_softfail")) return kbAnswer(KBI.get("spf_softfail"));
+    if ((/\bthread hijack\w*|\bsequestr\w* (?:de |da )?conversa\b|\bconversa\b.*\bsequestrad\w*|\bentrou (?:numa|na|em uma) conversa\b/.test(fq)) && KBI.get("thread_hijack")) return kbAnswer(KBI.get("thread_hijack"));
+    // Dicas para idosos (ou para os pais/avós): o card geral de como reconhecer golpe, não o de senhas
+    if (/\bidos[oa]s?\b|\bterceira idade\b|\b(?:meus|para os|pros?) (?:pais|avos)\b/.test(fq) && /\b(?:dicas?|seguranca|proteger|golpes?|cuidados?|ensinar)\b/.test(fq) && KBI.get("sinais")) return kbAnswer(KBI.get("sinais"));
     // "Melhor prática para senhas", "boa prática de segurança": card de boas práticas (o de sextorsão fala de "sua senha" e pegava essas perguntas).
     // Só quando a pergunta não tem outro assunto: golpe, boleto, Pix, phishing, e-mail, trabalho, WhatsApp, banco, "sabem minha senha",
     // ativar 2FA, SMS ou extorsão têm cartões próprios e seguem para eles.
@@ -194,10 +201,15 @@
     // "Paguei" / "fiz Pix" para golpista: o que fazer agora (boleto tem card próprio)
     // Só quando a pergunta tem cara de golpe ("golpe", "caí", "pix para"…) ou é só "o que faço se paguei?"; "paguei uma conta e agora?" segue o caminho normal
     const soPaguei = /^(?:e )?(?:o que (?:eu )?(?:faco|fazer) (?:se|que|quando|agora que) )?(?:eu )?(?:ja )?paguei(?: e agora)?$/.test(fq);
-    if (/\b(paguei|fiz (o |um )?pix|transferi|depositei)\b/.test(fq) && (soPaguei || /\b(golpe|golpes|golpista|golpistas|pix para|cai|enganad\w*|fraude|fraudador\w*|falso|falsa|socorro)\b/.test(fq)) && !/\b(boleto|errado|por engano)\b/.test(fq)) {
+    // Pagar o chantagista ou quem fingiu ser o chefe/parente também é golpe pago
+    if (/\b(paguei|fiz (o |um )?pix|transferi|depositei)\b/.test(fq) && (soPaguei || /\b(golpe|golpes|golpista|golpistas|pix para|cai|enganad\w*|fraude|fraudador\w*|falso|falsa|socorro|chantag\w*|bitcoin|extors\w*|achando q(?:ue)? era|fingiu|se passou)\b/.test(fq)) && !/\b(boleto|errado|por engano)\b/.test(fq)) {
       const id = /\bpix\b/.test(fq) ? "pix_med" : "paguei_golpe";
       if (KBI.get(id)) return kbAnswer(KBI.get(id));
     }
+    // "Liguei para o número do e-mail" ou "instalei o app que mandaram": o que fazer agora (quem passou dados vai ao card de dados)
+    if ((/\b(?:instalei|baixei)\b.*\b(?:app|aplicativo|programa|anydesk|teamviewer)\b/.test(fq) || (/\bliguei\b/.test(fq) && /\b(?:numero|telefone|0800|central)\b/.test(fq) && !/\bpassei\b/.test(fq))) && KBI.get("liguei_instalei")) return kbAnswer(KBI.get("liguei_instalei"));
+    // Golpista que diz saber/ter a sua senha e ameaça: é a chantagem por e-mail (sextorsão)
+    if (((/\b(?:golpistas?|chantagistas?|hacker|ameac\w*|chantag\w*|extors\w*|bitcoin)\b/.test(fq) && /\b(?:sabe|sabem|tem|descobri\w*)\b.*\bsenhas?\b/.test(fq)) || (/\b(?:chantag\w*|extors\w*)\b/.test(fq) && /\bsenhas?\b/.test(fq))) && KBI.get("sextorsao")) return kbAnswer(KBI.get("sextorsao"));
     // Troca de conta bancária: é o golpe do fornecedor/salário, não o do falso parente ("troquei de número")
     if (/\bconta (bancaria|do salario|de pagamento|para pagamento)\b|\bdados bancarios\b/.test(fq) && /\b(troc|troq|mud|alter|nova|novo|atualiz)/.test(fq) && KBI.get("fornecedor_conta")) {
       const eu = /\b(troquei|mudei|alterei|atualizei)\b/.test(fq);
