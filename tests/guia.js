@@ -357,7 +357,7 @@ const NOMEADOS = [
     ["knowledge.js", "datasets.js", "corpus-br.js", "engine.js", "links.js"].forEach(f => vm.runInContext(fs.readFileSync(path.join(root, "js", f), "utf8"), c2, { filename: f }));
     const L = c2.ISCA.links, E2 = c2.ISCA.engine;
     // realHref da extensão, tirado do content.js e rodado com o mesmo motor
-    const src = fs.readFileSync(path.join(root, "extensao", "content.js"), "utf8");
+    const src = fs.readFileSync(path.join(root, "extensao", "content.js"), "utf8").replace(/\r\n/g, "\n");
     const corpo = src.slice(src.indexOf("function realHref(href) {"), src.indexOf("\n  }\n", src.indexOf("function realHref(href) {")) + 4);
     const realHref = new Function("E", "location", corpo + "; return realHref;")(E2, { href: "https://mail.google.com/" });
     const w = u => "https://nam02.safelinks.protection.outlook.com/?url=" + encodeURIComponent(u) + "&data=x";
