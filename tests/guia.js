@@ -509,6 +509,12 @@ const NOMEADOS = [
     ["o que é 2FA", "o que é mfa"].forEach(q => espera(q, new RegExp(KB("mfa").t.replace(/[()/]/g, "\\$&"))));
     espera("sei sua senha", /sextors/i);
     espera("pediram meu código", new RegExp(KB("whatsapp_clonado").t));
+    // Com outro assunto na pergunta, o cartão de boas práticas não rouba a resposta
+    espera("recebi e-mail dizendo que sabem minha senha, qual a melhor prática?", /sextors/i);
+    espera("melhor prática para não cair em golpe do boleto", new RegExp(KB("boleto_falso").t));
+    espera("dica de segurança para e-mail corporativo", new RegExp(KB("empresa").t));
+    espera("como ativar 2fa", new RegExp(KB("mfa").t.replace(/[()/]/g, "\\$&")));
+    ["boas práticas contra phishing", "dicas de segurança para o pix", "boas práticas de segurança no pix", "como proteger as senhas do trabalho"].forEach(q => { if (/Boas práticas: senhas e 2FA/.test(tit(q))) throw new Error(`"${q}" caiu no cartão de boas práticas`); });
     ["o que é política de privacidade", "policy reject"].forEach(q => { if (/pol[ií]tica do DMARC/i.test(tit(q))) throw new Error(`"${q}" caiu na política do DMARC`); });
   } },
   /* ---------- Treine o olho: você decide ---------- */

@@ -1102,6 +1102,9 @@
           const primeira = soltas.some(fr => PRIMEIRA_PESSOA.test(fr) || INSTRUCAO_PAGAR.test(fr));
           if (enquadra && !primeira && !mandaPagar(f)) continue;
         }
+        // "O pagamento do SEU reembolso/salário agora deve cair na conta abaixo": o dinheiro vem PARA você (aviso de crédito),
+        // não é pedido para pagar numa conta nova. A troca da conta do salário enviada ao RH é pega pelas outras formas da regra.
+        if (rule.id === "bank_change" && /\bpagamento\b/.test(f.slice(start, end)) && /\b(?:seu|sua|teu|tua) (?:reembolso|salario|restituicao|credito|premio|bonus|ferias)\b/.test(f.slice(start, end))) continue;
         // Ingresso/cartão de embarque: "apresente o QR Code na entrada" é você MOSTRAR o código, não escanear um (quishing)
         if (rule.id === "qr") {
           const ini = Math.max(f.lastIndexOf(".", start), f.lastIndexOf("!", start), f.lastIndexOf("?", start), f.lastIndexOf("\n", start)) + 1;
@@ -1110,7 +1113,9 @@
           const MOSTRA_QR = /\b(?:apresente|mostre|exiba|apresentar|mostrar)\b[^.\n]{0,30}\bqr ?code\b[^.\n]{0,40}\b(?:na entrada|na portaria|no embarque|no check-?in|na catraca|na bilheteria)\b/;
           // a imagem colada vira só "[QR Code]" numa linha: vale o que a frase de instrução diz sobre ela
           const soImagem = /^\s*\[?\s*qr ?code\s*\]?\s*$/.test(frase);
-          if ((MOSTRA_QR.test(frase) || (soImagem && MOSTRA_QR.test(f))) && !/\b(?:escaneie|escanear|aponte a camera|leia o)\b/.test(soImagem ? f : frase)) continue;
+          // "use a câmera … para validar/liberar/atualizar" em qualquer parte do texto: aí o QR é para escanear, e vale
+          const cameraPede = /\bcamera\b[^.\n]{0,80}\b(?:liberar|validar|atualizar|confirmar|desbloquear)\b|\b(?:liberar|validar|atualizar|confirmar|desbloquear)\b[^.\n]{0,80}\bcamera\b/.test(f);
+          if ((MOSTRA_QR.test(frase) || (soImagem && MOSTRA_QR.test(f))) && !cameraPede && !/\b(?:escaneie|escanear|aponte a camera|leia o)\b/.test(soImagem ? f : frase)) continue;
         }
         // "os dados bancários são os mesmos do cadastro" / "não pedimos seus dados": tranquiliza, não pede
         if (rule.id === "personal_data") {
@@ -1309,20 +1314,28 @@
     // Números dentro de links não são telefone; SAC/Ouvidoria em e-mail do domínio oficial é obrigação legal, não golpe
     const phone = content.replace(/https?:\/\/\S+/g, " ").match(phoneRe);
     const remOficialCb = !!(senderDomain && !senderLook && !provider.free && (K.BRANDS.some(b => isOfficialFor(senderDomain, b)) || isKnownOfficial(senderDomain)));
-    const CB_PEDE = /\b(?:ligue|liguem|ligar para|retorne|retornar|chame|chamar|fale (?:com|conosco)|entre em contato|contate|responda (?:pelo|no|via) (?:whatsapp|zap)|mande (?:uma )?mensagem|call|contact us)\b/;
-    const CB_PRETEXTO = /\b(?:cobranc\w*|cobrad[ao]s?|debitad[ao]s?|bloque\w*|nao (?:reconhece|reconhecid\w*|foi voce)|suspeit\w*|clonad[ao]s?|fraude|mensage[nm] de voz|recado|caixa postal|suporte tecnico|antivirus|licenca|assinatura (?:foi )?renovad[ao]|renovad[ao] automaticamente|renovacao automatica|estorno|reembolso|protocolo|renewed|refund|unauthorized|subscription)\b/;
-    if (phone && !remOficialCb && CB_PRETEXTO.test(f)) {
+    const CB_PEDE = /\b(?:ligue|liguem|ligar para|telefone para(?! (?:contato|atendimento|duvidas|recados|informac\w*))|telefonar|telefone agora|retorne|retornar|chame|chamar|fale (?:com|conosco)|entre em contato|contate|responda (?:pelo|no|via) (?:whatsapp|zap)|mande (?:uma )?mensagem|call|contact us)\b/;
+    // "protocolo" e "suporte" sozinhos são de chamado de atendimento comum: só contam junto de outro pretexto
+    const CB_PRETEXTO = /\b(?:cobranc\w*|cobrad[ao]s?|debitad[ao]s?|bloque\w*|nao (?:reconhece|reconhecid\w*|foi voce)|suspeit\w*|clonad[ao]s?|fraude|mensage[nm] de voz|recado|caixa postal|antivirus|licenca|assinatura (?:foi )?renovad[ao]|renovad[ao] automaticamente|renovacao automatica|estorno|reembolso|renewed|refund|unauthorized|subscription)\b/;
+    // "nunca ligue para números de e-mail" é conselho, não pedido; "se precisar, ligue para o SAC" / "dúvidas? ligue" / "em caso de emergência, ligue" é cortesia
+    const cbNegado = t => /\b(?:nao|nunca|jamais|nem)\s+(?:\w+\s+)?$/.test(t);
+    const cbCortesia = t => /\b(?:se precisar|caso precise|se tiver (?:alguma )?duvida|em caso de (?:duvidas?|emergencia)|emergencias?|qualquer duvida|duvidas|para mais informacoes)\b[^.\n]{0,20}$/.test(t);
+    const waLink = f.match(/(?:https?:\/\/)?(?:wa\.me|api\.whatsapp\.com|chat\.whatsapp\.com)\/\S+/);
+    if ((phone || waLink) && !remOficialCb && CB_PRETEXTO.test(f)) {
       const fSemLink = f.replace(/https?:\/\/\S+/g, m => " ".repeat(m.length)), reTel = new RegExp(phoneRe.source, "g");
       let m, trecho = null;
-      while (!trecho && (m = reTel.exec(fSemLink))) {
-        // a frase do número, antes dele ("ligue para 0800…") ou logo depois ("0800 591 2207: ligue agora")
+      while (phone && !trecho && (m = reTel.exec(fSemLink))) {
+        // a frase do número, antes dele ("ligue para 0800…") ou logo depois, até a linha seguinte ("0800 591 2207\nLigue agora para bloquear")
         const antes = fSemLink.slice(Math.max(0, m.index - 120), m.index).split(/[.!?\n]/).pop();
-        const depois = fSemLink.slice(m.index + m[0].length, m.index + m[0].length + 40).split(/[.!?\n]/)[0];
-        const pa = antes.match(CB_PEDE);
-        // "nunca ligue para números de e-mail" é conselho, não pedido; "se precisar, ligue para o SAC" / "dúvidas? ligue" é cortesia de atendimento
-        const cortesia = t => /\b(?:se precisar|caso precise|se tiver (?:alguma )?duvida|em caso de duvidas?|qualquer duvida|duvidas|para mais informacoes)\b[^.\n]{0,20}$/.test(t);
-        if ((pa && !/\b(?:nao|nunca|jamais|nem)\s+(?:\w+\s+)?$/.test(antes.slice(0, pa.index)) && !cortesia(antes.slice(0, pa.index))) || (!pa && CB_PEDE.test(depois)))
+        const depois = fSemLink.slice(m.index + m[0].length, m.index + m[0].length + 80).split(/[.!?]/)[0].split("\n").slice(0, 2).join(" ");
+        const pa = antes.match(CB_PEDE), pd = depois.match(CB_PEDE);
+        if ((pa && !cbNegado(antes.slice(0, pa.index)) && !cbCortesia(antes.slice(0, pa.index))) || (!pa && pd && !cbNegado(depois.slice(0, pd.index)) && !cbCortesia(depois.slice(0, pd.index))))
           trecho = content.slice(m.index - (pa ? antes.length - pa.index : 0), m.index + m[0].length).replace(/\s+/g, " ").trim();
+      }
+      // Link do WhatsApp (wa.me/55…) no lugar do número, com o mesmo pedido na frase ("chame nosso atendimento: wa.me/…")
+      if (!trecho && waLink) {
+        const antes = f.slice(Math.max(0, waLink.index - 120), waLink.index).split(/[.!?\n]/).pop(), pa = antes.match(CB_PEDE);
+        if (pa && !cbNegado(antes.slice(0, pa.index)) && !cbCortesia(antes.slice(0, pa.index))) trecho = content.slice(waLink.index - (antes.length - pa.index), waLink.index + waLink[0].length).replace(/\s+/g, " ").trim();
       }
       if (trecho) addSignal({ id: "callback", label: urls.length ? "Pede para ligar ou chamar no WhatsApp num número do próprio e-mail (golpe por telefone)" : "Sem link, mas pede para ligar ou chamar no WhatsApp num número do e-mail (golpe por telefone, o callback)", pts: urls.length ? 14 : 20, sev: "high", types: ["callback", "vishing"], matches: [trecho.slice(0, 120)] });
     }
@@ -1476,12 +1489,16 @@
     // Conversa sequestrada: "RE:/ENC:/FW:" de um domínio parecido (mas diferente) com outro que aparece na própria conversa
     // Citação da conversa no próprio corpo ("Em … escreveu:", "De: … Enviado:", "-----Original Message-----") mostra quem
     // escreveu antes. Serve de prova de conversa mesmo quando só o corpo foi colado (sem assunto nem cabeçalhos).
-    const citados = new Set();
-    if (/\bescreveu:|\bwrote:|-{2,}\s*(?:original message|mensagem original)\s*-{2,}|(?:^|\n)[>\s]*(?:de|from):[^\n]*\n[>\s]*(?:enviad[ao](?: em)?|sent|data|date):/i.test(body)) {
+    // Encaminhamento ("Forwarded message", "Mensagem encaminhada", assunto "Fwd:/Enc:") não é resposta: quem encaminha mostra
+    // a conversa de outra pessoa, e o domínio de lá pode ser parecido por acaso. Fica de fora.
+    // A ordem importa: a citação de cima é a mais nova. Guardamos os domínios na ordem em que aparecem.
+    const citados = [];
+    const encaminhado = /^\s*(?:fwd?|enc|tr)\s*:/i.test(subject) || /\bforwarded message\b|\bmensagem encaminhada\b|(?:^|\n)[\s-]*encaminhada\b/i.test(body);
+    if (!encaminhado && /\bescreveu:|\bwrote:|-{2,}\s*(?:original message|mensagem original)\s*-{2,}|(?:^|\n)[>\s]*(?:de|from):[^\n]*\n[>\s]*(?:enviad[ao](?: em)?|sent|data|date):/i.test(body)) {
       (body.match(/(?:^|\n)[>\s]*(?:em\b[^\n]{0,160}?(?:\n[^\n]{0,60}?)?escreveu:|on\b[^\n]{0,160}?(?:\n[^\n]{0,60}?)?wrote:|(?:de|from):[^\n]*)/gi) || [])
-        .forEach(l => (l.toLowerCase().match(/[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+/g) || []).forEach(e => { const r = registeredDomain(e.split("@")[1]); if (r && r.includes(".")) citados.add(r); }));
+        .forEach(l => (l.toLowerCase().match(/[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+/g) || []).forEach(e => { const r = registeredDomain(e.split("@")[1]); if (r && r.includes(".")) citados.push(r); }));
     }
-    if ((/^\s*(?:re|res|enc|fw|fwd)\s*:/i.test(subject) || citados.size) && senderReg) {
+    if ((/^\s*(?:re|res|enc|fw|fwd)\s*:/i.test(subject) || citados.length) && senderReg) {
       const semHifen = d => d.split(".")[0].replace(/-/g, "");
       const parecido = (a, b) => {
         if (a === b) return false;
@@ -1509,7 +1526,10 @@
       }
       // Pela citação no corpo: o remetente de agora difere em 1 ou 2 letras de quem escreveu antes na mesma conversa
       // (transportes-rotta × transportes-rota). Mesmo nome com outra terminação (empresa.com × empresa.com.br) não conta.
-      if (!forte.has(senderReg) && !citados.has(senderReg) && !signals.some(s => s.id === "thread_hijack")) {
+      // Só com outro sinal no mesmo e-mail (pagamento, troca de conta ou link), como no caminho do corpo acima: duas instituições
+      // de nome parecido (unesp × unesc) conversando normalmente não são golpe.
+      const pedeAlgoCit = signals.some(s => ["bank_change", "bec", "financial", "pay_first"].includes(s.id)) || /https?:\/\//i.test(body);
+      if (!forte.has(senderReg) && citados.length && pedeAlgoCit && !signals.some(s => s.id === "thread_hijack")) {
         const quase = (a, b) => {
           const x = a.split(".")[0], y = b.split(".")[0];
           if (x === y || Math.min(x.length, y.length) < 5 || Math.abs(x.length - y.length) > 2) return false;
@@ -1518,8 +1538,11 @@
           for (let i = 1; i <= x.length; i++) for (let j = 1; j <= y.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (x[i - 1] === y[j - 1] ? 0 : 1));
           return d[x.length][y.length] <= 2;
         };
-        const alvo = [...citados].find(d => quase(senderReg, d));
-        if (alvo) addSignal({ id: "thread_hijack", label: `Responde a uma conversa, mas de um domínio parecido com o de quem escreveu antes (${senderReg} em vez de ${alvo})`, pts: 30, sev: "high", types: ["bec", "domain_spoofing"], ms: 7, matches: [senderReg, alvo] });
+        const iAlvo = citados.findIndex(d => quase(senderReg, d)), alvo = iAlvo >= 0 ? citados[iAlvo] : undefined;
+        // O próprio domínio do remetente na conversa só isenta se aparece MAIS ANTIGO (mais abaixo) que o parecido:
+        // uma linha "Fulano <eu@dominio-falso> escreveu:" colada acima da citação verdadeira não basta.
+        const proprioAntes = alvo && citados.slice(iAlvo + 1).includes(senderReg);
+        if (alvo && !proprioAntes) addSignal({ id: "thread_hijack", label: `Responde a uma conversa, mas de um domínio parecido com o de quem escreveu antes (${senderReg} em vez de ${alvo})`, pts: 30, sev: "high", types: ["bec", "domain_spoofing"], ms: 7, matches: [senderReg, alvo] });
       }
     }
     const toLine = (input.uiText || "").match(/(?:^|\n)\s*(?:para|to|cc)\s*:([^\n]+)/i);
@@ -1860,6 +1883,9 @@
       now.push("Nenhum sinal forte foi encontrado — mas mantenha o cuidado: confira o remetente e passe o mouse sobre links antes de clicar.");
       now.push("Lembre-se: e-mails gerados por IA podem ser perfeitos, sem erros. Se o pedido for incomum, confirme por outro canal.");
     }
+    // Troca de conta sozinha (sem link nem anexo): o primeiro passo é confirmar com quem você conhece, antes de denunciar/apagar
+    if (has("bank_change") && lv !== "low" && !(r.urls || []).length && !["risky_file", "double_ext", "fake_attachment", "macro", "attachment", "zip_password"].some(has))
+      now.unshift("Antes de qualquer pagamento, confirme por telefone com quem você já conhece, num número que você já tinha (nunca o do e-mail).");
     r.impersonated.slice(0, 2).forEach(b => now.push(`Se você tem relação com ${b.name}, abra o app oficial ou digite ${b.site} no navegador para ver se existe alguma pendência real.`));
     if (types.has("bec") || types.has("whaling")) now.push("Pedido de dinheiro/dados bancários: ligue para a pessoa num número que você já tinha (nunca o do e-mail) e siga a regra de dupla aprovação.");
     if (has("callback")) now.push("Não ligue para o telefone do e-mail. Use o número do site oficial ou do verso do cartão.");

@@ -180,10 +180,12 @@
     // Gatilhos / pressa: vale mesmo com e-mail analisado (senão cai na resposta "por que deu X%")
     if ((/\bgatilhos?\b/.test(fq) || /\b(por ?que|porque|pq)\b.*\b(pressa|urgencia|segredo|sigilo)\b/.test(fq) || /\b(da|dar|mete|metem|faz|fazem|passa) pressa\b/.test(fq)) && KBI.get("gatilhos")) return kbAnswer(KBI.get("gatilhos"));
     // "Melhor prática para senhas", "boa prática de segurança": card de boas práticas (o de sextorsão fala de "sua senha" e pegava essas perguntas).
-    // Chantagem ("sei sua senha") e código pedido por alguém ("pediram meu código") seguem para os seus cards.
-    if (/\b(?:boas?|melhor(?:es)?) praticas?\b|\bdicas? de seguranca\b|\bcomo (?:proteger|deixar segur[ao]s?) (?:as |a |os |o )?(?:minhas? |meus? )?(?:contas?|senhas?)\b/.test(fq) && !/\b(?:sei|sabe|sabem|descobri\w*|tenho|tem) (?:a )?(?:sua|minha) senha\b|\bpedi(?:ram|u)\b/.test(fq) && KBI.get("boas_praticas")) return kbAnswer(KBI.get("boas_praticas"));
-    // "O que é 2FA?" continua no card próprio (o de boas práticas também cita 2FA no título)
-    if (/^(?:o que e|o que sao|oq e|que e|explique|explica|significa|define)\b/.test(fq) && /\b(?:2fa|mfa|duas etapas|dois fatores)\b/.test(fq) && KBI.get("mfa")) return kbAnswer(KBI.get("mfa"));
+    // Só quando a pergunta não tem outro assunto: golpe, boleto, Pix, phishing, e-mail, trabalho, WhatsApp, banco, "sabem minha senha",
+    // ativar 2FA, SMS ou extorsão têm cartões próprios e seguem para eles.
+    const OUTRO_ASSUNTO = /\b(?:golpes?|golpistas?|boletos?|pix|phishing|e-?mails?|emails?|trabalho|corporativ\w*|empresa|whatsapp|zap|banco|bancari[ao]|cartao|sabe|sabem|sei|tem|tenho|descobri\w*|pedi(?:ram|u)|extors\w*|chantag\w*|bitcoin|webcam|sms|ativar|habilitar|configurar|links?|sites?|compras?)\b/;
+    if (/\b(?:boas?|melhor(?:es)?) praticas?\b|\bdicas? de seguranca\b|\bcomo (?:proteger|deixar segur[ao]s?) (?:as |a |os |o )?(?:minhas? |meus? )?(?:contas?|senhas?)\b/.test(fq) && !OUTRO_ASSUNTO.test(fq) && KBI.get("boas_praticas")) return kbAnswer(KBI.get("boas_praticas"));
+    // "O que é 2FA?" e "como ativar 2FA" continuam no card próprio (o de boas práticas também cita 2FA no título)
+    if ((/^(?:o que e|o que sao|oq e|que e|explique|explica|significa|define)\b/.test(fq) || /\b(?:ativar|ativo|habilitar|ligar|configurar)\b/.test(fq)) && /\b(?:2fa|mfa|duas etapas|dois fatores)\b/.test(fq) && KBI.get("mfa")) return kbAnswer(KBI.get("mfa"));
     // Política do DMARC (p=none/quarantine/reject) antes do card geral; "o que é dmarc" vai para o card de DMARC e alinhamento
     const fqPol = E.fold(String(q || "")).toLowerCase();
     // "quarentena" sozinha é outra coisa (antivírus, filtro de e-mail): só com "dmarc" ou na forma p=…
@@ -222,12 +224,14 @@
     // Base de conhecimento; pergunta curta de continuação ("e se...", "e como evito?") herda o assunto anterior
     // O cartão da política do DMARC só vale quando a pergunta fala de DMARC ("política de privacidade" é outra coisa)
     const falaDmarc = /\bdmarc\b/.test(fq) || /\bp\s*=\s*(none|quarantine|reject)\b/.test(fqPol);
-    let hits = buscar(fq).filter(h => h.x.id !== "dmarc_politica" || falaDmarc);
+    // O de boas práticas também só vale sem outro assunto (golpe, Pix, phishing, trabalho…), senão rouba a pergunta pelo título
+    const okKb = h => (h.x.id !== "dmarc_politica" || falaDmarc) && (h.x.id !== "boas_praticas" || !OUTRO_ASSUNTO.test(fq));
+    let hits = buscar(fq).filter(okKb);
     const forte0 = hits[0] && hits[0].raw >= 2.2 && hits[0].cov >= 0.3;
     // Perguntas sobre o e-mail analisado ficam com as respostas que usam a análise
     if (best && CONTEXTUAIS.has(best.id) && (r || ["greet", "thanks", "how_works", "pdf"].includes(best.id) || !forte0)) { memo.topico = null; return best.answer(r, fq) + brandTip; }
     const continua = memo.topico && fq.split(" ").length <= 7 && /^(e |e$|mas |entao |isso|nesse|neste|nisso|e se|e como|e o que|e quando|e onde|e agora|e depois|e no |e na )/.test(fq + " ");
-    if (continua && (!hits[0] || hits[0].cov < 0.5)) { const h2 = buscar(fq + " " + memo.topico.t + " " + memo.topico.k).filter(h => h.x.id !== "dmarc_politica" || falaDmarc); if (h2[0] && h2[0].x !== memo.topico) hits = h2; else if (h2[0]) hits = h2; }
+    if (continua && (!hits[0] || hits[0].cov < 0.5)) { const h2 = buscar(fq + " " + memo.topico.t + " " + memo.topico.k).filter(okKb); if (h2[0] && h2[0].x !== memo.topico) hits = h2; else if (h2[0]) hits = h2; }
     const forte = hits[0] && hits[0].raw >= 2.2 && hits[0].cov >= 0.3;
     if (forte && (!best || hits[0].cov >= 0.45)) return kbAnswer(hits[0].x) + brandTip;
     if (best) { memo.topico = null; return best.answer(r, fq) + brandTip; }
