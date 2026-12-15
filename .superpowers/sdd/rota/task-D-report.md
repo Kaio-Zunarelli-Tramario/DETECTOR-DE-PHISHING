@@ -31,3 +31,10 @@ Testado em localhost: percorreu os 14 casos, placar, Recomeçar, "Ver análise c
 - Mesma NF com "boleto" no assunto/corpo subia a 29% (`financial`); retirei "boleto" para ficar <25.
 - OAuth só dispara com a frase "autorize o aplicativo X a acessar sua caixa de e-mail"; só a lista de permissões ("Ler e enviar e-mails em seu nome...") não basta (32%).
 - Hijack sem a marca "(autenticação)" etc. não tem selo; a simulação exige X-Phish-Test + DMARC/alinhado, como o motor pede.
+
+## Fix round 1
+- Lumi: rota trocada por correspondência positiva (quero praticar, como (posso) treinar [o olho|para reconhecer|a identificar], treinar o olho, quiz, praticar identificar). "treinar" + e-mails/remetentes/exemplos/detector/isca/filtro/modelo vai ao cartão do treino pessoal. Removidos "pratica"/"simulado". Palavras-chave da entrada reduzidas (o título "Quero praticar" fazia "prática para senhas" cair nela; agora "Treine o olho: você decide"). 8 testes negativos novos, incluindo "simulado de phishing" > cartão de simulação.
+- t-oauth: sem menção a prazo. t-simulacao: porque/dica/oQueFazer reescritos (pistas, não prova; TI/campanha confirma); campo `aceita: ["golpe"]` conta como acerto, com a frase "Tratar como golpe e reportar também é a atitude certa" e aviso na revelação. Testado.
+- t-fornecedor-nf: pedido em aberto, NF-3310.pdf, dica com "remetente conhecido não é prova" (continua <25%). t-hijack e t-extorsao com linguagem menos categórica.
+- Duplo clique: respostas ignoradas por 300 ms após Próximo/Recomeçar. "Resposta certa" vai em aria-describedby do bloco focado. Título "Dessa vez não" quando legítimo x golpe.
+- sw.js v109. Extensão: nenhum arquivo compartilhado mudou. Testes e métricas iguais (0/0, FP 5 e 4).

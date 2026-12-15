@@ -9,6 +9,7 @@
 - **Acessível:** tudo funciona pelo teclado, com botões de verdade e `aria-pressed`; o resultado aparece em texto e não só em cor; vale para os temas escuro e claro.
 - **Lumi e passo a passo:** perguntar "quero praticar" ou "como treinar" à Lumi leva à nova aba (com um botão). O passo a passo da Concha ganhou um passo para ela. Não confundir com o **Treino** das configurações, que é o treino pessoal da IA.
 - **Casos escritos do zero**, com nomes e endereços inventados (`.example`), em `js/treino-casos.js`. Os testes conferem que cada caso tem todos os campos e que o ISCA concorda: golpes, fraudes e extorsões com 50% ou mais, legítimos abaixo de 25%, e a simulação com o selo de teste.
+- **Simulação da empresa:** de fora, ninguém distingue um teste de um golpe. Por isso, no caso da simulação, "É golpe" também conta como acerto, com a nota "tratar como golpe e reportar também é a atitude certa".
 - **Motor sem mudança:** nada no motor foi alterado. Os números dos testes continuam os mesmos.
 
 ## 14/12/2026 — Menos erros, mais confiança (site e extensão)

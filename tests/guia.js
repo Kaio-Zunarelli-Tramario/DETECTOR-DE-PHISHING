@@ -534,6 +534,10 @@ const NOMEADOS = [
       if (c.resposta !== "simulacao" && r.simulation) ruins.push(`${c.id} com selo de simulação indevido`);
     });
     if (ruins.length) throw new Error(ruins.join("; "));
+    const sim = O.CASOS.find(c => c.resposta === "simulacao");
+    if (!O.acerta(sim, "golpe") || O.acerta(sim, "legitimo") || !O.fraseResultado(sim, "golpe").acertou || !/reportar também é a atitude certa/.test(O.fraseResultado(sim, "golpe").texto)) throw new Error("simulação deve aceitar golpe e só ela");
+    if (O.CASOS.some(c => c.aceita && c.resposta !== "simulacao")) throw new Error("só a simulação aceita outra resposta");
+    if (O.fraseResultado(O.CASOS.find(c => c.resposta === "legitimo"), "golpe").longe !== true) throw new Error("legítimo x golpe deveria ser 'longe'");
   } },
   { nome: "treino-olho-render-escapa-html", fn: (analisar, E) => {
     const O = olho(), esc = E.escapeHtml, x = "<script>alert(1)</script>";
@@ -556,6 +560,11 @@ const NOMEADOS = [
   } },
   { nome: "treino-olho-lumi-aponta-para-a-secao", fn: () => {
     ["lumi-kb.js", "chat.js"].forEach(f => { if (!ctx.ISCA.chat || f === "lumi-kb.js") vm.runInContext(fs.readFileSync(path.join(root, "js", f), "utf8"), ctx, { filename: f }); });
+    const tit = q => { const a = ctx.ISCA.chat.localAnswer(q, null); return ((a.match(/lumi-tit"><b>([^<]*)/) || [])[1] || a.replace(/<[^>]+>/g, " ")).trim(); };
+    ["como treinar o ISCA com meus e-mails", "posso treinar ele com meus emails", "quero treinar o detector", "como treinar o filtro com meus remetentes", "qual a melhor prática para senhas", "boa prática de segurança", "como treinar minha equipe contra phishing", "existe simulado de phishing para minha empresa"].forEach(q => { if (/Treine o olho/.test(ctx.ISCA.chat.localAnswer(q, null))) throw new Error(`"${q}" caiu no Treine o olho`); });
+    if (!/Como ensinar o ISCA/.test(tit("como treinar o ISCA com meus e-mails"))) throw new Error("treinar o ISCA deveria ir ao treino pessoal: " + tit("como treinar o ISCA com meus e-mails"));
+    if (!/simula/i.test(tit("existe simulado de phishing para minha empresa"))) throw new Error("simulado deveria ir ao card de simulação: " + tit("existe simulado de phishing para minha empresa"));
+    ["como posso treinar", "quiz", "treinar o olho", "praticar identificar golpes"].forEach(q => { if (!/Treine o olho/.test(ctx.ISCA.chat.localAnswer(q, null))) throw new Error(`"${q}" não levou ao Treine o olho`); });
     ["como treinar", "quero praticar", "como treinar para reconhecer golpes"].forEach(q => {
       const a = ctx.ISCA.chat.localAnswer(q, null);
       if (!/Treine o olho/.test(a) || !/data-go="treino"/.test(a)) throw new Error(`"${q}" não levou ao Treine o olho: ${a.replace(/<[^>]+>/g, " ").slice(0, 80)}`);

@@ -28,15 +28,18 @@
   };
 
   /* Frase gentil sobre a escolha. Acertar é celebrado; errar é normal e ensina. */
+  /* Vale como acerto: a resposta certa ou uma "aceita" (ex.: tratar a simulação como golpe) */
+  O.acerta = (caso, escolha) => escolha === caso.resposta || (caso.aceita || []).includes(escolha);
   O.fraseResultado = (caso, escolha) => {
-    if (escolha === caso.resposta) return { acertou: true, texto: "Isso mesmo, você acertou!" };
+    if (escolha === caso.resposta) return { acertou: true, longe: false, texto: "Isso mesmo, você acertou!" };
+    if (O.acerta(caso, escolha)) return { acertou: true, longe: false, texto: "Tratar como golpe e reportar também é a atitude certa. De fora, ninguém consegue ter certeza se é um teste da empresa." };
     const certa = O.ROTULOS[caso.resposta];
     let t;
     if (caso.resposta === "legitimo") t = "Quase! Este era um e-mail de verdade. Desconfiar é um bom hábito, mas aqui nada pedia pressa, dados ou dinheiro.";
     else if (escolha === "legitimo") t = "Sem problema, este engana muita gente. Ele parece de verdade, mas tinha um detalhe que o entrega.";
     else if (PERIGOSAS.includes(escolha)) t = "Você percebeu que não era para confiar, e isso é o mais importante. Só o tipo era outro (“" + certa + "”).";
     else t = "Quase! Vamos ver o que aconteceu aqui.";
-    return { acertou: false, texto: t };
+    return { acertou: false, longe: (caso.resposta === "legitimo") !== (escolha === "legitimo"), texto: t };
   };
 
   /* Mensagem final por faixa de acertos (total = quantidade de casos) */
@@ -57,9 +60,9 @@
     </article>`;
 
   /* Botões de resposta. escolha = o que a pessoa marcou (ou null). */
-  O.botoesHtml = (esc, escolha, resposta) => `<div class="olho-botoes" role="group" aria-label="O que é este e-mail?">${Object.keys(O.ROTULOS).map(k => {
+  O.botoesHtml = (esc, escolha, resposta, aceita) => `<div class="olho-botoes" role="group" aria-label="O que é este e-mail?">${Object.keys(O.ROTULOS).map(k => {
     const marcado = escolha === k, revelado = !!escolha;
-    const cls = "olho-op" + (revelado && k === resposta ? " certa" : "") + (marcado && k !== resposta ? " errada" : "");
+    const cls = "olho-op" + (revelado && k === resposta ? " certa" : "") + (marcado && k !== resposta && !(aceita || []).includes(k) ? " errada" : "");
     const nota = revelado ? (k === resposta ? " (resposta certa)" : marcado ? " (sua resposta)" : "") : "";
     return `<button type="button" class="${cls}" data-op="${esc(k)}" aria-pressed="${marcado}"${revelado ? " disabled" : ""} aria-label="${esc(ARIA[k] + nota)}">${esc(O.ROTULOS[k])}${revelado && k === resposta ? " ✓" : ""}</button>`;
   }).join("")}</div>`;
@@ -68,10 +71,11 @@
   O.revelarHtml = (c, r, escolha, esc, opts) => {
     const o = opts || {}, f = O.fraseResultado(c, escolha), s = O.resumo(r);
     const sinais = s.sinais.length ? `<ol class="olho-sinais">${s.sinais.map(x => `<li>${esc(x)}</li>`).join("")}</ol>` : `<p class="olho-sem">Nenhum sinal forte de golpe encontrado.</p>`;
-    return `<section class="panel olho-rev ${f.acertou ? "ok" : "ops"}" id="olho-rev" tabindex="-1" aria-labelledby="olho-rev-t">
-      <h4 id="olho-rev-t">${f.acertou ? "Acertou!" : "Quase!"}</h4>
+    return `<section class="panel olho-rev ${f.acertou ? "ok" : "ops"}" id="olho-rev" tabindex="-1" aria-labelledby="olho-rev-t" aria-describedby="olho-certa">
+      <h4 id="olho-rev-t">${f.acertou ? "Acertou!" : f.longe ? "Dessa vez não" : "Quase!"}</h4>
       <p>${esc(f.texto)}</p>
-      <p class="olho-certa">Resposta certa: <b>${esc(O.ROTULOS[c.resposta] || c.resposta)}</b></p>
+      <p class="olho-certa" id="olho-certa">Resposta certa: <b>${esc(O.ROTULOS[c.resposta] || c.resposta)}</b></p>
+      ${c.resposta === "simulacao" ? `<p class="olho-sem">De fora, uma pessoa comum não consegue distinguir uma simulação de um golpe de verdade. Por isso, tratar como golpe e reportar também é a atitude certa.</p>` : ""}
       <div class="olho-expl">
         <p><b>Por quê:</b> ${esc(c.porque)}</p>
         <p><b>Olhe para isto:</b> ${esc(c.dica)}</p>
@@ -102,7 +106,7 @@
   if (typeof document === "undefined" || !document.getElementById("olho-palco")) return;
   const E = K.engine, esc = E.escapeHtml, $ = id => document.getElementById(id);
   const palco = $("olho-palco"), total = O.CASOS.length;
-  let ordem, i, acertos, escolha, fim;
+  let ordem, i, acertos, escolha, fim, bloqueio = 0;
   function iniciar() { ordem = O.embaralhar(O.CASOS); i = 0; acertos = 0; escolha = null; fim = false; desenhar(true); }
   const atual = () => ordem[i];
 
@@ -112,7 +116,7 @@
     let html = `<div class="olho-topo"><span class="olho-prog" id="olho-prog">Caso ${i + 1} de ${total}</span>
         <span class="olho-pont">Acertos: ${acertos}</span></div>
       <progress class="olho-barra" max="${total}" value="${i + (escolha ? 1 : 0)}" aria-label="Progresso do treino"></progress>
-      <h4 class="olho-q" id="olho-q" tabindex="-1">O que é este e-mail?</h4>${O.cartaoHtml(c, esc)}${O.botoesHtml(esc, escolha, c.resposta)}
+      <h4 class="olho-q" id="olho-q" tabindex="-1">O que é este e-mail?</h4>${O.cartaoHtml(c, esc)}${O.botoesHtml(esc, escolha, c.resposta, c.aceita)}
       <div id="olho-rev-box" aria-live="polite"></div>`;
     palco.innerHTML = html;
     if (escolha) mostrarRevelacao(false);
@@ -127,12 +131,13 @@
   palco.addEventListener("click", e => {
     const op = e.target.closest("[data-op]"), ac = e.target.closest("[data-ac]");
     if (op && !escolha && !fim) {
-      escolha = op.dataset.op; if (escolha === atual().resposta) acertos++;
+      if (Date.now() < bloqueio) return; // duplo clique logo após avançar
+      escolha = op.dataset.op; if (O.acerta(atual(), escolha)) acertos++;
       desenhar(false); mostrarRevelacao(true);
     } else if (ac) {
       const a = ac.dataset.ac;
-      if (a === "prox") { if (i >= total - 1) fim = true; else { i++; escolha = null; } desenhar(true); window.scrollTo({ top: 0, left: 0, behavior: "instant" }); }
-      else if (a === "reiniciar") { iniciar(); window.scrollTo({ top: 0, left: 0, behavior: "instant" }); }
+      if (a === "prox") { bloqueio = Date.now() + 300; if (i >= total - 1) fim = true; else { i++; escolha = null; } desenhar(true); window.scrollTo({ top: 0, left: 0, behavior: "instant" }); }
+      else if (a === "reiniciar") { bloqueio = Date.now() + 300; iniciar(); window.scrollTo({ top: 0, left: 0, behavior: "instant" }); }
       else if (a === "ver" && K.carregarNoFormulario) { const c = atual(); K.carregarNoFormulario({ sender: c.remetente, subject: c.assunto, body: c.corpo, headers: c.cabecalhos || "" }); }
     }
   });
