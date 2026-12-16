@@ -103,12 +103,13 @@
    inspecionar
    e decidir:   opção certa = 1; opção com "parcial" = esse valor; outra = 0.
    Módulo = média das suas atividades; total = média de todas as atividades.
-   O certificado sai com 70% ou mais (sobre o total arredondado a 1 casa).
+   O certificado sai com 70% ou mais (sobre o total arredondado a 1 casa) E com todos
+   os módulos de PLANEJADOS feitos na mesma tentativa (_completa).
 
    _codigo é só um "código de conferência" (resumo curto de nome|data|nota):
    não é assinatura nem prova de segurança; qualquer um pode recalculá-lo.
 
-   Funções puras para teste: _sortear, _pontuar, _percent, _passou, _codigo,
+   Funções puras para teste: _sortear, _pontuar, _percent, _passou, _completa, _codigo,
    _nome, _validar, _validarModulo, _rng, _html (desenho em texto, sem tela).
    ===================================================================== */
 (function () {
@@ -275,6 +276,8 @@
   /* Média das notas (0..1) em %, com 1 casa */
   A._percent = notas => { const n = (notas || []).filter(x => typeof x === "number"); return n.length ? Math.round(n.reduce((a, b) => a + b, 0) / n.length * 1000) / 10 : 0; };
   A._passou = p => typeof p === "number" && p >= A.LIMIAR;
+  /* O certificado pede a trilha inteira: todos os módulos PLANEJADOS precisam estar nesta tentativa */
+  A._completa = d => A.PLANEJADOS.every(p => ((d && d.modulos) || []).some(m => m.id === p.id));
   A._fmt = p => (Number.isInteger(p) ? String(p) : p.toFixed(1).replace(".", ","));
 
   /* Código de conferência: 8 caracteres base32 (Crockford) de um hash de "nome|data ISO|percent" */
@@ -433,18 +436,19 @@
   };
   H.resultado = (nome, s, notas, resps, e, quando) => {
     e = e || esc;
-    const d = A._dados(nome, quando || new Date(), s, notas), passou = A._passou(d.percent);
+    const d = A._dados(nome, quando || new Date(), s, notas), passou = A._passou(d.percent), libera = passou && A._completa(d);
     return `<section class="panel ac-res ${passou ? "ok" : "ops"}" aria-labelledby="ac-res-t">
       <h3 id="ac-res-t" class="ac-res-t" tabindex="-1">${e(nome)}, você fez ${A._fmt(d.percent)}%</h3>
-      ${passou
+      ${libera
         ? H.fala("tico", "Tico comemora", " Você passou! Com " + A._fmt(d.percent) + "% a trilha libera o certificado do ISCA.")
+        : passou ? H.fala("siba", "Doutor Siba avisa", " Boa nota! O certificado pede os " + A.PLANEJADOS.length + " módulos da trilha na mesma tentativa.")
         : H.fala("siba", "Doutor Siba incentiva", (d.percent >= 50 ? " Faltou pouco para os " + A.LIMIAR + "%." : " Ainda não deu os " + A.LIMIAR + "%, e tudo bem: é assim que se aprende.") + " Leia o que escapou abaixo e tente de novo: os casos mudam a cada tentativa.", false)}
       <ul class="ac-mods" role="list">${d.modulos.map(m => `<li><span>${e(m.nome)}</span><b>${A._fmt(m.percent)}%</b><progress max="100" value="${m.percent}" aria-label="${e(m.nome)}: ${A._fmt(m.percent)}%"></progress></li>`).join("")}</ul>
       <h4 class="ac-sub-t">O que vale revisar</h4>
       ${H.erros(s, notas, resps, e)}
       <div class="ac-acoes">
-        ${passou ? `<button type="button" class="btn primary" data-ac="certificado">Gerar certificado</button>` : ""}
-        <button type="button" class="btn${passou ? "" : " primary"}" data-ac="tentar">Tentar de novo (casos novos)</button>
+        ${libera ? `<button type="button" class="btn primary" data-ac="certificado">Gerar certificado</button>` : ""}
+        <button type="button" class="btn${libera ? "" : " primary"}" data-ac="tentar">Tentar de novo (casos novos)</button>
         <button type="button" class="btn ghost" data-ac="recomecar">Recomeçar</button>
       </div>
       <div id="ac-confirma"></div>
@@ -560,6 +564,7 @@
     else if (a === "tentar") comecar();
     else if (a === "certificado") {
       const d = A._dados(nome, fim || new Date(), sorteio, notas);
+      if (!A._passou(d.percent) || !A._completa(d)) return;
       const msg = A.onCertificado(d), m = $("ac-cert-msg");
       if (m && typeof msg === "string") m.textContent = msg;
     }

@@ -16,7 +16,7 @@ vm.createContext(ctx);
 const E = ctx.ISCA.engine;
 const analisar = c => E.analyze(Object.assign({ useML: true }, c));
 const falhas = [];
-const academia = () => { if (!ctx.ISCA.academia || !ctx.ISCA.academia.modulos || !ctx.ISCA.academia.modulos().length) ["academia.js", "academia-email.js"].forEach(f => vm.runInContext(fs.readFileSync(path.join(root, "js", f), "utf8"), ctx, { filename: f })); return ctx.ISCA.academia; };
+const academia = () => { if (!ctx.ISCA.academia || !ctx.ISCA.academia.modulos || !ctx.ISCA.academia.modulos().length) ["academia.js", "academia-email.js", "academia-celular.js", "academia-redes.js"].forEach(f => vm.runInContext(fs.readFileSync(path.join(root, "js", f), "utf8"), ctx, { filename: f })); return ctx.ISCA.academia; };
 const olho = () => { if (!ctx.ISCA.olho || !ctx.ISCA.olho.CASOS) ["treino-casos.js", "treino-olho.js"].forEach(f => vm.runInContext(fs.readFileSync(path.join(root, "js", f), "utf8"), ctx, { filename: f })); return ctx.ISCA.olho; };
 
 require("./casos-guia.js").forEach(c => {
@@ -669,7 +669,22 @@ const NOMEADOS = [
     const email = mods.find(m => m.id === "email");
     if (!email) throw new Error("módulo E-mail ausente");
     if (!email.posicoes[0].some(v => v.trechos.filter(t => t.suspeito).length <= 1)) throw new Error("falta grifar legítimo (0-1 suspeito) no E-mail");
-    if (email.posicoes.flat().length < 12) throw new Error("E-mail com menos de 12 variantes");
+    // a trilha inteira: os 3 módulos planejados, na ordem, cada um com ≥12 variantes e os tipos na ordem grifar/inspecionar/decidir/ordenar
+    if (mods.map(m => m.id).join() !== A.PLANEJADOS.map(p => p.id).join()) throw new Error("módulos registrados: " + mods.map(m => m.id).join());
+    mods.forEach(m => {
+      if (m.posicoes.flat().length < 12) throw new Error(m.id + " com menos de 12 variantes");
+      if (m.posicoes.map(p => p[0].tipo).join() !== A.TIPOS.join()) throw new Error(m.id + ": posições fora da ordem " + A.TIPOS.join("/"));
+      // pelo menos um caso legítimo, com o fato oficial na situação (cena.contexto), não no enunciado
+      const leg = m.posicoes.flat().filter(v => /legitimo/.test(v.id));
+      if (!leg.length) throw new Error(m.id + " sem variante legítima");
+      if (m.id !== "email" && !leg.every(v => v.cena && v.cena.contexto)) throw new Error(m.id + ": legítima sem cena.contexto");
+      if (m.id !== "email" && !m.posicoes[0].some(v => v.trechos.every(t => !t.suspeito))) throw new Error(m.id + ": falta grifar legítimo (0 suspeitos)");
+      if (m.id !== "email" && !m.posicoes[2].some(v => /legitimo/.test(v.id))) throw new Error(m.id + ": falta decidir legítimo");
+    });
+    const cel = mods.find(m => m.id === "celular"), red = mods.find(m => m.id === "redes");
+    const cenasDe = m => new Set(m.posicoes.flat().filter(v => v.cena).map(v => v.cena.tipo));
+    ["celular", "ligacao"].forEach(t => { if (!cenasDe(cel).has(t)) throw new Error("SMS e ligação sem a cena " + t); });
+    ["wifi", "permissao", "perfil"].forEach(t => { if (!cenasDe(red).has(t)) throw new Error("Redes sem a cena " + t); });
     // validação pega erros comuns
     if (!A._validar({ id: "x", tipo: "grifar", titulo: "t", enunciado: "e", porque: "p", dica: "d", cena: { tipo: "email", corpo: "sem marcador" }, trechos: [{ id: "a", texto: "a", suspeito: true, porque: "p" }] }).length) throw new Error("trecho fora da cena deveria falhar");
     if (!A._validar({ id: "x", tipo: "decidir", titulo: "t", enunciado: "e", porque: "p", dica: "d", cena: { tipo: "inexistente" }, pergunta: "q", opcoes: [{ id: "a", texto: "a", porque: "p", certa: true }, { id: "b", texto: "b", porque: "p" }, { id: "c", texto: "c", porque: "p" }] }).some(x => /não registrada/.test(x))) throw new Error("cena desconhecida deveria falhar");
@@ -688,6 +703,7 @@ const NOMEADOS = [
     for (let seed = 1; seed <= 60; seed++) {
       const a = A._sortear(mods, null, A._rng(seed)), b = A._sortear(mods, a, A._rng(seed + 1000));
       const rep = b.ids.filter(id => a.ids.includes(id)); if (rep.length) throw new Error("sorteio seguido repetiu " + rep.join(","));
+      if (A.PLANEJADOS.some(p => b.itens.filter(it => it.moduloId === p.id).length !== 4)) throw new Error("sorteio sem 4 atividades de cada módulo");
       b.itens.forEach(it => {
         if (it.at.tipo === "ordenar" && it.at.inicial.join() === it.at.passos.map(p => p.id).join()) throw new Error("ordenar começou já na ordem certa");
         if (it.at.tipo === "grifar" && it.at.trechos.some(t => typeof t.texto !== "string")) throw new Error("trecho sem texto escolhido");
@@ -701,30 +717,56 @@ const NOMEADOS = [
   } },
   { nome: "academia-sem-pistas-de-tamanho-e-chute", fn: () => {
     const A = academia(), mods = A.modulos();
+    if (mods.length !== A.PLANEJADOS.length) throw new Error("o teste precisa da trilha inteira (" + A.PLANEJADOS.length + " módulos)");
     const ops = mods.flatMap(m => m.posicoes.flat()).filter(v => v.opcoes);
-    const longas = ops.filter(v => { const c = v.opcoes.find(o => o.certa); return v.opcoes.every(o => o === c || o.texto.length < c.texto.length); });
+    const certa = v => v.opcoes.find(o => o.certa);
+    const eLonga = v => v.opcoes.every(o => o === certa(v) || o.texto.length < certa(v).texto.length);
+    const eCurta = v => v.opcoes.every(o => o === certa(v) || o.texto.length > certa(v).texto.length);
+    const longas = ops.filter(eLonga), curtas = ops.filter(eCurta), meio = ops.filter(v => !eLonga(v) && !eCurta(v));
     if (longas.length > 0.4 * ops.length) throw new Error(`a certa é a mais longa em ${longas.length} de ${ops.length}: ${longas.map(v => v.id).join(", ")}`);
-    const curtas = ops.filter(v => { const c = v.opcoes.find(o => o.certa); return v.opcoes.every(o => o === c || o.texto.length > c.texto.length); });
     if (curtas.length > 0.4 * ops.length) throw new Error(`a certa é a mais curta em ${curtas.length} de ${ops.length}: ${curtas.map(v => v.id).join(", ")}`);
-    // estratégias sem saber nada não podem passar dos 70% (≥5% das vezes) em 5000 tentativas com semente
-    const r = A._rng(2026), longa = at => at.opcoes.slice().sort((a, b) => b.texto.length - a.texto.length)[0].id;
-    const curta = at => at.opcoes.slice().sort((a, b) => a.texto.length - b.texto.length)[0].id;
-    const causa = /porque|já que|para não|só para|, aí|sempre|com certeza|sem medo/i, semCausa = at => (at.opcoes.find(o => !causa.test(o.texto)) || at.opcoes[0]).id;
-    const chave = /@|\.example|hoje|horas|link|senha|prezado|cliente|cancel|bloque|pague|pix|taxa|devolvid|recusad|confirm/i;
+    if (meio.length < 0.6 * ops.length) throw new Error(`a certa fica no meio só em ${meio.length} de ${ops.length}`);
+    mods.filter(m => m.id !== "email").forEach(m => { const o = m.posicoes.flat().filter(v => v.opcoes), k = o.filter(v => !eLonga(v) && !eCurta(v)).length; if (k < 0.6 * o.length) throw new Error(`${m.id}: a certa fica no meio só em ${k} de ${o.length}`); });
+    // nada de absolutos nas erradas (senão "fuja do absoluto" vira atalho); explicação causal dos dois lados
+    const absoluto = /\b(sempre|nunca|jamais|com certeza|sem medo|sem risco|garantid[oa]s?|100%|de jeito nenhum|todo mundo)\b/i;
+    ops.forEach(v => v.opcoes.filter(o => !o.certa).forEach(o => { if (absoluto.test(o.texto)) throw new Error(`${v.id}: opção errada com absoluto: "${o.texto}"`); }));
+    const causa = /porque|já que|para não|só para|, aí|assim|então|pois|sempre|com certeza|sem medo/i;
+    const certaCausa = ops.filter(v => causa.test(certa(v).texto)).length, erradaCausa = ops.filter(v => v.opcoes.some(o => !o.certa && causa.test(o.texto))).length;
+    if (certaCausa < 0.25 * ops.length || erradaCausa < 0.6 * ops.length) throw new Error(`explicação causal: certa em ${certaCausa}, errada em ${erradaCausa} de ${ops.length}`);
+    // grifar: as iscas inocentes também têm as palavras-chave (marcar por palavra não funciona)
+    const chave = /@|\.example|hoje|horas|link|senha|prezado|cliente|cancel|bloque|pague|pix|taxa|devolvid|recusad|confirm|código|urgent|número|app|grát|free|acesso|verific|seguidor|invest|lucro|instal|permiss|patrocinad|wi-?fi/i;
+    mods.forEach(m => m.posicoes[0].forEach(v => {
+      const tx = t => [].concat(t.texto).join(" ");
+      if (v.trechos.some(t => t.suspeito) && !v.trechos.some(t => !t.suspeito && chave.test(tx(t)))) throw new Error(v.id + ": nenhuma isca inocente com palavra-chave");
+    }));
+    // estratégias sem saber nada não podem passar dos 70% (≥3% das vezes) em 5000 trilhas completas (12 atividades)
+    const r = A._rng(2026), porTam = at => at.opcoes.slice().sort((a, b) => a.texto.length - b.texto.length);
+    const longa = at => porTam(at)[at.opcoes.length - 1].id, curta = at => porTam(at)[0].id;
+    const meio1 = at => porTam(at)[1].id, meio2 = at => porTam(at)[at.opcoes.length - 2].id, meioSorte = at => porTam(at)[1 + Math.floor(r() * (at.opcoes.length - 2))].id;
+    const semCausa = at => (at.opcoes.find(o => !causa.test(o.texto)) || at.opcoes[0]).id, comCausa = at => (at.opcoes.find(o => causa.test(o.texto)) || at.opcoes[0]).id;
+    const kw = at => at.trechos.filter(t => chave.test(t.texto)).map(t => t.id), ord = at => at.inicial;
+    const com = (g, o) => at => at.tipo === "grifar" ? g(at) : at.tipo === "ordenar" ? ord(at) : o(at);
+    const nada = () => [], tudo = at => at.trechos.map(t => t.id), A0 = at => at.opcoes[0].id;
     const E = {
-      "mais longa + palavras-chave": at => at.tipo === "grifar" ? at.trechos.filter(t => chave.test(t.texto)).map(t => t.id) : at.tipo === "ordenar" ? at.inicial : longa(at),
-      "marca tudo + A": at => at.tipo === "grifar" ? at.trechos.map(t => t.id) : at.tipo === "ordenar" ? at.inicial : at.opcoes[0].id,
-      "mais curta + nada": at => at.tipo === "grifar" ? [] : at.tipo === "ordenar" ? at.inicial : curta(at),
-      "mais curta + palavras-chave": at => at.tipo === "grifar" ? at.trechos.filter(t => chave.test(t.texto)).map(t => t.id) : at.tipo === "ordenar" ? at.inicial : curta(at),
-      "sem explicação (porque/já que) + nada": at => at.tipo === "grifar" ? [] : at.tipo === "ordenar" ? at.inicial : semCausa(at),
-      "não marca nada + A": at => at.tipo === "grifar" ? [] : at.tipo === "ordenar" ? at.inicial : at.opcoes[0].id,
-      "aleatório": at => at.tipo === "grifar" ? at.trechos.filter(() => r() < 0.5).map(t => t.id) : at.tipo === "ordenar" ? A._embaralhar(at.inicial, r) : at.opcoes[Math.floor(r() * at.opcoes.length)].id
+      "marca tudo + A": com(tudo, A0),
+      "não marca nada + A": com(nada, A0),
+      "aleatório": at => at.tipo === "grifar" ? at.trechos.filter(() => r() < 0.5).map(t => t.id) : at.tipo === "ordenar" ? A._embaralhar(at.inicial, r) : at.opcoes[Math.floor(r() * at.opcoes.length)].id,
+      "mais longa + nada": com(nada, longa), "mais longa + palavras-chave": com(kw, longa),
+      "mais curta + nada": com(nada, curta), "mais curta + palavras-chave": com(kw, curta),
+      "2ª mais curta + nada": com(nada, meio1), "2ª mais curta + palavras-chave": com(kw, meio1),
+      "2ª mais longa + nada": com(nada, meio2), "2ª mais longa + palavras-chave": com(kw, meio2),
+      "uma do meio + palavras-chave": com(kw, meioSorte),
+      "sem explicação + nada": com(nada, semCausa), "sem explicação + palavras-chave": com(kw, semCausa),
+      "com explicação + nada": com(nada, comCausa), "com explicação + palavras-chave": com(kw, comCausa)
     };
+    const taxas = {};
     Object.entries(E).forEach(([nome, f]) => {
       let passou = 0; const N = 5000;
-      for (let n = 0; n < N; n++) { const s = A._sortear(mods, null, r); if (A._passou(A._percent(s.itens.map(it => A._pontuar(it.at, f(it.at)))))) passou++; }
-      if (passou / N >= 0.05) throw new Error(`"${nome}" passou em ${(passou / N * 100).toFixed(1)}% das tentativas`);
+      for (let n = 0; n < N; n++) { const s = A._sortear(mods, null, r); if (s.itens.length !== 12) throw new Error("trilha sem 12 atividades"); if (A._passou(A._percent(s.itens.map(it => A._pontuar(it.at, f(it.at)))))) passou++; }
+      taxas[nome] = passou / N;
+      if (passou / N >= 0.03) throw new Error(`"${nome}" passou em ${(passou / N * 100).toFixed(1)}% das tentativas`);
     });
+    if (process.env.ACADEMIA_TAXAS) console.log(Object.entries(taxas).map(([k, v]) => `  ${k}: ${(v * 100).toFixed(2)}%`).join("\n"));
   } },
   { nome: "academia-pontuacao", fn: () => {
     const A = academia(), P = A._pontuar;
@@ -764,7 +806,56 @@ const NOMEADOS = [
     const htmls = [A._html.atividade(s, 0, { resp: [], revelado: false }, esc), A._html.atividade(s, 0, { resp: ["a"], revelado: true, nota: 1 }, esc),
       A._html.resultado(x, s, [0.5], [["b"]], esc), A._html.inicio(A.modulos(), x, x, esc)];
     htmls.forEach((h, i) => { if (/<script/i.test(h)) throw new Error("render " + i + " não escapou <script>"); if (!/&lt;script&gt;/.test(h)) throw new Error("render " + i + " sumiu com o texto"); });
-    if (!/aria-pressed="false"/.test(htmls[0]) || !/✓ suspeito/.test(htmls[1]) || !/Gerar certificado/.test(A._html.resultado("A", s, [1], [["a"]], esc)) || /Gerar certificado/.test(htmls[2])) throw new Error("estados do desenho");
+    if (!/aria-pressed="false"/.test(htmls[0]) || !/✓ suspeito/.test(htmls[1]) || /Gerar certificado/.test(htmls[2])) throw new Error("estados do desenho");
+    // o certificado pede os 3 módulos na mesma tentativa
+    if (/Gerar certificado/.test(A._html.resultado("A", s, [1], [["a"]], esc))) throw new Error("certificado liberado com só 1 módulo");
+    const cheio = A._sortear(A.modulos(), null, A._rng(11));
+    if (!/Gerar certificado/.test(A._html.resultado("A", cheio, cheio.itens.map(() => 1), [], esc))) throw new Error("trilha completa com 100% sem certificado");
+    if (/Gerar certificado/.test(A._html.resultado("A", cheio, cheio.itens.map(() => 0.5), [], esc))) throw new Error("certificado com 50%");
+    const tres = A._dados("A", new Date(), cheio, cheio.itens.map(() => 1));
+    if (!A._completa(tres) || A._completa({ modulos: tres.modulos.slice(0, 2) })) throw new Error("_completa");
+    // <script> nos campos das cenas novas: texto do balão, roteiro da ligação, nome da rede, app, perfil
+    const cenas = [
+      { tipo: "celular", app: x, contato: x + " {{a}}", numero: x, aviso: x, hora: x, msgs: [{ de: "ele", hora: x, dia: x, texto: x + " {{b}}" }, { de: "eu", texto: x }], extra: { titulo: x, linhas: [x] } },
+      { tipo: "ligacao", identificador: x + " {{a}}", numero: x, estado: x, duracao: x, rotulo: x, falas: [{ quem: x, texto: x + " {{b}}" }] },
+      { tipo: "wifi", rotulo: x, redes: [{ nome: x + " {{a}}", protegida: true, sinal: x }, { nome: x, protegida: false, sinal: 2 }], portal: { titulo: x, endereco: x, corpo: x + " {{b}}", campos: [x], botao: x } },
+      { tipo: "permissao", modo: "entrar", conta: x, app: x, desenvolvedor: x, info: x, descricao: x, permissoes: [x + " {{a}}", "{{b}}"], rodape: x, rotulo: x },
+      { tipo: "permissao", app: x + " {{a}}", desenvolvedor: x, permissoes: [x, "{{b}}"] },
+      { tipo: "perfil", rede: x, respostaA: { nome: x, usuario: x, texto: x }, patrocinado: x, nome: x + " {{a}}", usuario: x, verificado: x, seguidores: x, criado: x, bio: x, post: x + " {{b}}", rotulo: x }
+    ];
+    cenas.forEach(c => {
+      const g = Object.assign({}, at, { cena: Object.assign({ contexto: x }, c) });
+      const li = { id: "z", tipo: "inspecionar", titulo: x, enunciado: x, porque: x, dica: x, cena: Object.assign({ contexto: x }, c), links: [{ id: "a", texto: x, href: x }, { id: "b", texto: x, href: x }], pergunta: x, opcoes: [{ id: "a", texto: x, porque: x, certa: true }, { id: "b", texto: x, porque: x }, { id: "c", texto: x, porque: x }] };
+      [[g, { resp: [], revelado: false }], [g, { resp: ["a"], revelado: true, nota: 1 }], [li, { resp: null, revelado: false }], [li, { resp: "b", revelado: true, nota: 0 }]].forEach(([v, st]) => {
+        const h = A._html.atividade({ itens: [{ moduloId: "m", moduloNome: x, moduloIdx: 0, pos: 0, at: v }], ids: ["z"] }, 0, st, esc);
+        if (/<script/i.test(h)) throw new Error("cena " + c.tipo + " não escapou <script>");
+        if (!/&lt;script&gt;/.test(h)) throw new Error("cena " + c.tipo + " sumiu com o texto");
+      });
+    });
+  } },
+  { nome: "academia-cenas-desenham-todas-as-variantes", fn: () => {
+    const A = academia(), esc = A._esc, r = A._rng(5);
+    A.modulos().forEach(m => m.posicoes.forEach(p => p.forEach(v => {
+      const it = A._sortear([{ id: m.id, nome: m.nome, posicoes: [[v]] }], null, r).itens[0], at = it.at;
+      const resp = at.tipo === "grifar" ? [] : at.tipo === "ordenar" ? at.inicial.slice() : null;
+      let h;
+      try { h = A._html.atividade({ itens: [it], ids: [v.id] }, 0, { resp, revelado: false }, esc); A._html.atividade({ itens: [it], ids: [v.id] }, 0, { resp: at.tipo === "grifar" ? at.trechos.map(t => t.id) : at.tipo === "ordenar" ? resp : at.opcoes[0].id, revelado: true, nota: 0.5 }, esc); }
+      catch (err) { throw new Error(v.id + " não desenha: " + err.message); }
+      // todo trecho e todo link aparecem como controle (e só uma vez); a barra existe quando há links
+      (at.trechos || []).forEach(t => { const n = h.split(`data-trecho="${t.id}"`).length - 1; if (n !== 1) throw new Error(`${v.id}: trecho ${t.id} aparece ${n} vezes`); });
+      (at.links || []).forEach(l => { if (!h.includes(`data-link="${l.id}"`)) throw new Error(`${v.id}: link ${l.id} sumiu`); });
+      if (at.links && at.links.length && (h.split('id="ac-status"').length - 1) !== 1) throw new Error(v.id + ": precisa de exatamente uma barra de status");
+      // nenhum trecho ou link dentro de <button> ou <a>
+      let fundo = 0; const re = /<(\/?)(button|a)\b([^>]*)>|data-trecho=/g; let mm;
+      while ((mm = re.exec(h))) {
+        if (mm[0] === "data-trecho=") { if (fundo > 0) throw new Error(v.id + ": trecho dentro de botão/link"); continue; }
+        if (mm[1]) fundo--; else { if (fundo > 0) throw new Error(v.id + ": controle dentro de botão/link"); fundo++; }
+      }
+      // inspecionável no celular ou nas redes tem rótulo próprio da cena
+      if (at.cena && at.cena.tipo === "wifi" && at.links && !/data-rotulo="Detalhes/.test(h)) throw new Error(v.id + ": Wi-Fi sem rótulo de detalhes");
+      if (at.cena && at.cena.tipo === "permissao" && at.links && !/data-rotulo="O que este app pede"/.test(h)) throw new Error(v.id + ": permissão sem rótulo");
+      if (at.cena && at.cena.tipo === "wifi" && !/Protegida|Aberta/.test(h)) throw new Error(v.id + ": cadeado só com ícone");
+    })));
   } },
   { nome: "academia-nada-e-salvo", fn: () => {
     fs.readdirSync(path.join(root, "js")).filter(f => /^academia.*\.js$/.test(f)).forEach(f => {

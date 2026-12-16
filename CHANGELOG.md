@@ -1,5 +1,11 @@
 # Mudanças do ISCA
 
+## 16/12/2026 — Academia ISCA (parte 2): módulos SMS e ligação, e Redes, apps e Wi-Fi
+
+- **SMS e ligação:** a tela de um celular (SMS e mensageiro) e o roteiro de uma ligação, com 15 variantes: entrega taxada, falso banco com link, falso parente ("troquei de número"), código pedido por falso suporte, falsa central que pede senha ou app, QR Code de Pix com outro recebedor. Também casos legítimos: o código que você mesmo pediu, o aviso de entrega sem cobrança e a ligação esperada do banco (em que o certo continua sendo conferir pelo número do verso do cartão). Dá para inspecionar o remetente e o identificador de chamada: os dois podem ser falsificados.
+- **Redes, apps e Wi-Fi:** lista de redes Wi-Fi, pedido de permissão de app, "entrar com" e perfil ou anúncio em rede social, com 16 variantes: rede gêmea do café, portal de Wi-Fi que pede a senha do e-mail, lanterna que pede SMS e acessibilidade, falso perfil de atendimento, anúncio de investimento com famoso, vendedor que pede Pix fora da plataforma, quiz que pede acesso ao e-mail, falso sorteio. E os legítimos: a rede confirmada com a equipe, o app de digitalizar que só pede a câmera e a conta oficial que manda você ao app sem pedir dados. O cadeado do Wi-Fi e o selo de verificado aparecem como o que são: ajudam, mas não provam quem é o dono.
+- **Trilha completa:** agora são 12 atividades por tentativa, e o certificado pede os 3 módulos na mesma tentativa. O teste anti-chute roda as estratégias de adivinhar (marcar tudo, nada, a opção mais longa, a mais curta, as do meio, por palavra-chave, com ou sem "porque") em 5000 trilhas completas, e nenhuma passa dos 70% em 3% das vezes.
+
 ## 16/12/2026 — Academia ISCA (parte 1): trilha e módulo E-mail
 
 - **Academia:** aba nova no topo. Uma trilha de atividades interativas com casos inventados: grifar trechos suspeitos, inspecionar links (o destino real aparece numa barra, como no navegador), decidir o que fazer e pôr os passos de reação na ordem. Cada tentativa sorteia casos novos. Nome e nota não são salvos.
