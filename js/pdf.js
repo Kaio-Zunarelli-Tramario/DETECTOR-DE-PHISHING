@@ -413,7 +413,8 @@
       font(9.5, "bold", C.text); ensure(12); text("Gatilhos usados", M, y + 4); y += 7;
       para(on.length ? on.map(g => g.nome).join(", ") + "." : "Nenhum dos seis gatilhos de engenharia social (urgência, autoridade, medo, sigilo, rotina de trabalho, curiosidade ou recompensa) apareceu no texto.", 9, C.text);
       on.forEach(g => para("- " + g.nome + (g.frases.length ? ': "' + g.frases[0] + '"' : "") + " - " + g.explica, 8.3, C.muted, 3));
-      if (on.length >= 2) para("Golpes costumam juntar 2 ou mais gatilhos. Se sentir pressa, medo ou sigilo, pare e confira por outro canal.", 8.3, C.muted);
+      if (on.length && r.level.id === "low") para("Poucos sinais - isso é comum em e-mail legítimo. Se algo pedir pressa, sigilo ou dinheiro, confira por outro canal.", 8.3, C.muted);
+      else if (on.length >= 2) para("Golpes costumam juntar 2 ou mais gatilhos. Se sentir pressa, medo ou sigilo, pare e confira por outro canal.", 8.3, C.muted);
     }
     y += 2;
 

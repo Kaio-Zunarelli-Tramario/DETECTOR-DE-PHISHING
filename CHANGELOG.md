@@ -1,5 +1,10 @@
 # Mudanças do ISCA
 
+## 16/12/2026 — "Emergência" sozinha não é golpe e o PDF acalma quando o risco é baixo
+
+- **Apelo emocional:** a palavra "emergência" sozinha não acende mais o sinal de familiar em apuros. Ele continua acendendo em "é uma emergência", "estou numa emergência" e "emergência médica". Um aviso real de desligamento de energia ("em caso de emergência, ligue 0800…") caiu de 27% para 8%. Os golpes de falso parente continuam com o sinal aceso.
+- **PDF:** em e-mail de risco baixo, a parte "Gatilhos usados" agora diz que poucos sinais são comuns em e-mail legítimo, igual ao site. O aviso "golpes costumam juntar 2 ou mais gatilhos" fica só para risco médio ou maior.
+
 ## 14/12/2026 — Revisão final: menos alarme falso, link muito embrulhado, mais rápido e Lumi (site e extensão 1.3.2)
 
 - **Conversa citada:** o aviso de conversa sequestrada pela citação no corpo só conta um link quando ele é desconhecido. Link oficial (gov.br), site muito acessado (LinkedIn), site de quem escreveu antes na conversa e a página inicial do próprio remetente na assinatura não contam. Pedido de clique, de senha ou de dados pessoais conta. Uma resposta de `unesc` a `unesp` com link do gov.br caiu de 45% para 7%, e uma de `acmelab` a `acmelog` com o LinkedIn na assinatura de 39% para 1%. Os golpes de conversa sequestrada seguem acima de 50%.
