@@ -813,7 +813,11 @@ const NOMEADOS = [
     if (!/Gerar certificado/.test(A._html.resultado("A", cheio, cheio.itens.map(() => 1), [], esc))) throw new Error("trilha completa com 100% sem certificado");
     if (/Gerar certificado/.test(A._html.resultado("A", cheio, cheio.itens.map(() => 0.5), [], esc))) throw new Error("certificado com 50%");
     const tres = A._dados("A", new Date(), cheio, cheio.itens.map(() => 1));
-    if (!A._completa(tres) || A._completa({ modulos: tres.modulos.slice(0, 2) })) throw new Error("_completa");
+    if (!A._completa(tres) || A._completa({ modulos: tres.modulos.slice(0, 2), respondidas: true })) throw new Error("_completa");
+    // todas as atividades respondidas, com nota numérica
+    const faltou = A._dados("A", new Date(), cheio, cheio.itens.slice(1).map(() => 1)), nan = A._dados("A", new Date(), cheio, cheio.itens.map((_, i) => i ? 1 : NaN));
+    if (A._completa(faltou) || A._libera(faltou) || A._completa(nan) || A._libera(nan) || !A._libera(tres)) throw new Error("certificado sem todas as atividades respondidas");
+    if (/Gerar certificado/.test(A._html.resultado("A", cheio, cheio.itens.slice(1).map(() => 1), [], esc))) throw new Error("certificado com 11 de 12 atividades");
     // <script> nos campos das cenas novas: texto do balão, roteiro da ligação, nome da rede, app, perfil
     const cenas = [
       { tipo: "celular", app: x, contato: x + " {{a}}", numero: x, aviso: x, hora: x, msgs: [{ de: "ele", hora: x, dia: x, texto: x + " {{b}}" }, { de: "eu", texto: x }], extra: { titulo: x, linhas: [x] } },
@@ -853,7 +857,7 @@ const NOMEADOS = [
       }
       // inspecionável no celular ou nas redes tem rótulo próprio da cena
       if (at.cena && at.cena.tipo === "wifi" && at.links && !/data-rotulo="Detalhes/.test(h)) throw new Error(v.id + ": Wi-Fi sem rótulo de detalhes");
-      if (at.cena && at.cena.tipo === "permissao" && at.links && !/data-rotulo="O que este app pede"/.test(h)) throw new Error(v.id + ": permissão sem rótulo");
+      if (at.cena && at.cena.tipo === "permissao" && at.links && !/data-rotulo="O que significa o pedido"/.test(h)) throw new Error(v.id + ": permissão sem rótulo");
       if (at.cena && at.cena.tipo === "wifi" && !/Protegida|Aberta/.test(h)) throw new Error(v.id + ": cadeado só com ícone");
     })));
   } },
@@ -868,6 +872,15 @@ const NOMEADOS = [
     ["js/academia.js", "assets/academia.css"].concat(arqs.map(f => "js/" + f)).forEach(f => { if (!sw.includes('"' + f + '"')) throw new Error("sw.js sem " + f); });
     const core = sw.match(/const CORE = \[[\s\S]*?\]/)[0];
     arqs.forEach(f => { if (core.indexOf('"js/' + f + '"') < core.indexOf('"js/academia.js"')) throw new Error("sw.js: " + f + " antes de academia.js"); });
+  } },
+  { nome: "academia-telefones-ficticios", fn: () => {
+    // telefones e números curtos só nos padrões reservados: celular 90000-0xxx, 0800 000 0xxx, número curto 0000x
+    fs.readdirSync(path.join(root, "js")).filter(f => /^academia.*\.js$/.test(f)).forEach(f => {
+      const t = fs.readFileSync(path.join(root, "js", f), "utf8");
+      (t.match(/(?:\+55 ?\d{2} ?|\(\d{2}\) ?)?\b\d{4,5}-\d{4}\b/g) || []).forEach(n => { if (!/^(\+55 \d{2} |\(\d{2}\) )90000-0\d{3}$/.test(n)) throw new Error(`${f}: telefone fora do padrão fictício: ${n}`); });
+      (t.match(/\b0[358]00[ .-]?\d{3}[ .-]?\d{4}\b/g) || []).forEach(n => { if (!/^0800 000 0\d{3}$/.test(n)) throw new Error(`${f}: 0800 fora do padrão fictício: ${n}`); });
+      (t.match(/"\d{5}"|número curto \d+|\b\d{5}\b(?= é o| do banco)/g) || []).forEach(n => { if (!/0000\d/.test(n)) throw new Error(`${f}: número curto fora do padrão fictício: ${n}`); });
+    });
   } },
   { nome: "academia-lumi-rota-estreita", fn: () => {
     ["lumi-kb.js", "chat.js"].forEach(f => { if (!ctx.ISCA.chat || f === "lumi-kb.js") vm.runInContext(fs.readFileSync(path.join(root, "js", f), "utf8"), ctx, { filename: f }); });

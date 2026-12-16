@@ -109,7 +109,7 @@
    _codigo é só um "código de conferência" (resumo curto de nome|data|nota):
    não é assinatura nem prova de segurança; qualquer um pode recalculá-lo.
 
-   Funções puras para teste: _sortear, _pontuar, _percent, _passou, _completa, _codigo,
+   Funções puras para teste: _sortear, _pontuar, _percent, _passou, _completa, _libera, _codigo,
    _nome, _validar, _validarModulo, _rng, _html (desenho em texto, sem tela).
    ===================================================================== */
 (function () {
@@ -276,8 +276,11 @@
   /* Média das notas (0..1) em %, com 1 casa */
   A._percent = notas => { const n = (notas || []).filter(x => typeof x === "number"); return n.length ? Math.round(n.reduce((a, b) => a + b, 0) / n.length * 1000) / 10 : 0; };
   A._passou = p => typeof p === "number" && p >= A.LIMIAR;
-  /* O certificado pede a trilha inteira: todos os módulos PLANEJADOS precisam estar nesta tentativa */
-  A._completa = d => A.PLANEJADOS.every(p => ((d && d.modulos) || []).some(m => m.id === p.id));
+  /* O certificado pede a trilha inteira: todos os módulos PLANEJADOS nesta tentativa e
+     todas as atividades respondidas (uma nota numérica para cada uma) */
+  A._completa = d => !!d && d.respondidas === true && A.PLANEJADOS.every(p => (d.modulos || []).some(m => m.id === p.id));
+  /* Libera o certificado: trilha completa e média ≥ 70% */
+  A._libera = d => A._completa(d) && A._passou(d.percent);
   A._fmt = p => (Number.isInteger(p) ? String(p) : p.toFixed(1).replace(".", ","));
 
   /* Código de conferência: 8 caracteres base32 (Crockford) de um hash de "nome|data ISO|percent" */
@@ -309,7 +312,8 @@
       if (!m) { m = { id: it.moduloId, nome: it.moduloNome, notas: [] }; mods.push(m); }
       m.notas.push(notas[i]);
     });
-    return { nome, concluidoEm: quando, percent, modulos: mods.map(m => ({ id: m.id, nome: m.nome, percent: A._percent(m.notas) })), codigo: A._codigo(nome, quando.toISOString(), percent) };
+    const respondidas = Array.isArray(notas) && notas.length === sorteio.itens.length && notas.every(n => typeof n === "number" && isFinite(n));
+    return { nome, concluidoEm: quando, percent, respondidas, modulos: mods.map(m => ({ id: m.id, nome: m.nome, percent: A._percent(m.notas) })), codigo: A._codigo(nome, quando.toISOString(), percent) };
   };
   /* Substituído pela Task 3 (certificado em PNG). Aqui só avisa. */
   A.onCertificado = A.onCertificado || (dados => "O certificado em imagem está quase pronto. Seu código de conferência é " + dados.codigo + ".");
@@ -436,7 +440,7 @@
   };
   H.resultado = (nome, s, notas, resps, e, quando) => {
     e = e || esc;
-    const d = A._dados(nome, quando || new Date(), s, notas), passou = A._passou(d.percent), libera = passou && A._completa(d);
+    const d = A._dados(nome, quando || new Date(), s, notas), passou = A._passou(d.percent), libera = A._libera(d);
     return `<section class="panel ac-res ${passou ? "ok" : "ops"}" aria-labelledby="ac-res-t">
       <h3 id="ac-res-t" class="ac-res-t" tabindex="-1">${e(nome)}, você fez ${A._fmt(d.percent)}%</h3>
       ${libera
@@ -522,7 +526,7 @@
   function proxima() {
     if (!st.revelado) return;
     travar();
-    if (i >= sorteio.itens.length - 1) { fase = "resultado"; fim = new Date(); desenhar(true); const pc = A._percent(notas); placar(`Trilha concluída: ${A._fmt(pc)}%. ${A._passou(pc) ? "Certificado liberado." : "Abaixo de " + A.LIMIAR + "%: dá para tentar de novo."}`); }
+    if (i >= sorteio.itens.length - 1) { fase = "resultado"; fim = new Date(); desenhar(true); const d = A._dados(nome, fim, sorteio, notas), pc = d.percent; placar(`Trilha concluída: ${A._fmt(pc)}%. ${A._libera(d) ? "Certificado liberado." : !A._passou(pc) ? "Abaixo de " + A.LIMIAR + "%: dá para tentar de novo." : "O certificado pede os " + A.PLANEJADOS.length + " módulos na mesma tentativa."}`); }
     else { i++; novoEstado(); desenhar(true); }
     topo();
   }
@@ -564,7 +568,7 @@
     else if (a === "tentar") comecar();
     else if (a === "certificado") {
       const d = A._dados(nome, fim || new Date(), sorteio, notas);
-      if (!A._passou(d.percent) || !A._completa(d)) return;
+      if (fase !== "resultado" || !A._libera(d)) return;
       const msg = A.onCertificado(d), m = $("ac-cert-msg");
       if (m && typeof msg === "string") m.textContent = msg;
     }

@@ -16,7 +16,7 @@
                        seguidores?, criado?, bio?, post, rotulo? }
    Os textos das redes, do portal, das permissões e do perfil passam por ctx.texto:
    podem ter {{id}} de trecho (grifar) ou de "link" (inspecionar). Num link, o href
-   é o detalhe mostrado na barra ("Detalhes da rede", "O que este app pede").
+   é o detalhe mostrado na barra ("Detalhes da rede", "O que significa o pedido").
    ===================================================================== */
 (function () {
   const G = typeof window !== "undefined" ? window : globalThis;
@@ -66,7 +66,7 @@
       <ul class="ac-perm-lista" role="list">${(c.permissoes || []).map(p => `<li>${ctx.texto(p)}</li>`).join("")}</ul>
       ${c.rodape ? `<p class="ac-perm-rod">${ctx.texto(c.rodape)}</p>` : ""}
       <p class="ac-perm-bts" aria-hidden="true"><span>${entrar ? "Cancelar" : "Recusar"}</span><span class="pri">${entrar ? "Continuar" : "Permitir"}</span></p>
-      ${ctx.status(c.rotulo || "O que este app pede", "toque ou use Tab num pedido da lista")}
+      ${ctx.status(c.rotulo || "O que significa o pedido", "toque ou use Tab num pedido da lista")}
     </div>`;
   });
 
@@ -96,13 +96,13 @@
   const grifar = [
     { id: "redes-grifar-suporte-falso", tipo: "grifar", titulo: "Grife o que é suspeito", enunciado: GRIFAR,
       cena: { tipo: "perfil", rede: "Mural", contexto: "A conta oficial do Banco Aurora no Mural é @bancoaurora, com selo de verificado e milhões de seguidores. Você reclamou numa publicação que seu Pix não caiu.",
-        respostaA: { nome: "Marina Lima", usuario: "@marina.lima", texto: "@bancoaurora meu Pix de ontem não caiu até agora e ninguém resolve!" },
+        respostaA: { nome: "Marina Arvoredo", usuario: "@marina.arvoredo", texto: "@bancoaurora meu Pix de ontem não caiu até agora e ninguém resolve!" },
         nome: "{{s1}}", usuario: "{{s2}}", seguidores: "{{s4}}", criado: "{{s3}}",
         post: "{{s5}} {{s7}}: {{s8}}\n{{s6}}\n{{s9}}" },
       trechos: [
         { id: "s1", texto: "Banco Aurora Atendimento", suspeito: false, porque: "Nome e logo qualquer um copia. Sozinho, o nome não prova nada nem é o sinal." },
         { id: "s2", texto: ["@bancoaurora_suporte24h", "@aurora.atendimento.oficial"], suspeito: true, porque: "Não é o @bancoaurora oficial. Palavras como suporte, oficial e 24h no @ são truque comum de conta falsa." },
-        { id: "s3", texto: ["Entrou em novembro de 2026", "Entrou há 3 semanas"], suspeito: true, porque: "Conta criada há poucas semanas, enquanto o banco existe há anos." },
+        { id: "s3", texto: ["Entrou há 3 semanas", "Conta criada há 20 dias"], suspeito: true, porque: "Conta criada há poucas semanas, enquanto o banco existe há anos." },
         { id: "s4", texto: ["312 seguidores", "87 seguidores"], suspeito: true, porque: "Poucos seguidores para a conta de um banco grande." },
         { id: "s5", texto: ["Olá, Marina! Sentimos muito pelo transtorno.", "Oi, Marina! Lamentamos o ocorrido."], suspeito: false, porque: "Educação e o seu nome (que está na sua própria publicação) não dizem nada." },
         { id: "s7", texto: "Chame nosso atendente pelo link", suspeito: true, porque: "Tira você do canal oficial e leva para uma conversa controlada por quem respondeu." },
@@ -115,7 +115,7 @@
 
     { id: "redes-grifar-anuncio-investimento", tipo: "grifar", titulo: "Grife o que é suspeito", enunciado: GRIFAR,
       cena: { tipo: "perfil", rede: "Mural", contexto: "Este anúncio apareceu no meio das publicações dos seus amigos no Mural.", patrocinado: "{{i1}}",
-        nome: "Investe Fácil", usuario: "@investefacil", verificado: "{{i7}}", seguidores: "48 mil seguidores", criado: "Entrou em outubro de 2026",
+        nome: "Investe Fácil", usuario: "@investefacil", verificado: "{{i7}}", seguidores: "48 mil seguidores", criado: "Entrou há 2 meses",
         post: "{{i2}} {{i3}}. {{i4}} {{i5}}\nCadastro: investefacil-app.example\n{{i6}}" },
       trechos: [
         { id: "i1", texto: "Patrocinado", suspeito: false, porque: "Anúncio pago é normal em rede social. O problema é o que este anúncio promete." },
@@ -172,33 +172,34 @@
       ],
       pergunta: "Em qual rede você entra?",
       opcoes: [
-        { id: "a", texto: "Na Cafe_Central, que é a do cartaz; a Free só imita o nome do café", certa: true, porque: "Isso. O que confirma a rede é o café (cartaz ou equipe), não o nome parecido nem o sinal." },
+        { id: "a", texto: "Na Cafe_Central, que é a do cartaz; a Free só imita o nome do café", certa: true, porque: "Isso. O cartaz diz qual nome usar; o nome parecido e o sinal forte não dizem nada. Só lembre que uma gêmea pode copiar até o nome exato: para coisas sensíveis, use https, o app oficial ou os dados do celular." },
         { id: "b", texto: "Na Cafe Central Free: tem o sinal mais forte aqui dentro", porque: "Sinal forte só mostra que o aparelho está perto, e pode ser o de alguém sentado ao seu lado. O nome não é o do cartaz." },
-        { id: "c", texto: "Na Cafe_Central, porque o cadeado mostra que a rede é mesmo do café", parcial: 0.5, porque: "A rede é a certa, mas pelo motivo errado: o cadeado só quer dizer que a conexão até o roteador é cifrada. Qualquer um cria uma rede com senha e nome igual. O que confirma é o cartaz." },
+        { id: "c", texto: "Na Cafe_Central, porque o cadeado mostra que a rede é mesmo do café", parcial: 0.5, porque: "A rede é a certa, mas pelo motivo errado: o cadeado só quer dizer que a conexão até o roteador é cifrada. Qualquer um cria uma rede com senha e nome igual. Quem diz qual nome usar é o cartaz." },
         { id: "d", texto: "Em qualquer uma das duas: as duas levam o nome do café na rede", porque: "Nome de rede qualquer um escolhe. Por isso existe a rede \"gêmea\": um nome parecido para você entrar na rede de outra pessoa." }
       ],
       revelar: "Cafe Central Free: aberta, com um nome que não está no cartaz e sinal fortíssimo. É o jeito de uma rede \"gêmea\" criada por alguém perto, para ver por onde você navega ou mostrar páginas falsas.",
-      porque: "A rede certa é a que o café informa (cartaz ou equipe). Qualquer pessoa pode criar uma rede com nome parecido, e sinal forte só mostra que o aparelho está perto. O cadeado não prova o dono: só diz que a conexão até o roteador é cifrada.",
+      porque: "Use o nome que o café informa (cartaz ou equipe). Qualquer pessoa pode criar uma rede com nome parecido, ou até igual, e sinal forte só mostra que o aparelho está perto. O cadeado não prova o dono: só diz que a conexão até o roteador é cifrada. Por isso, mesmo na rede certa, coisas sensíveis vão por https, pelo app oficial ou pelos dados do celular.",
       dica: "Em lugar público, confirme o nome exato da rede com a equipe ou no cartaz. Na dúvida, use os dados do celular. E prefira sites e apps com https, que protegem o conteúdo mesmo numa rede ruim." },
 
     { id: "redes-inspecionar-portal", tipo: "inspecionar", titulo: "Inspecione a rede e a página",
-      enunciado: "Toque (ou use Tab) na rede e no endereço da página para ver os detalhes na barra de baixo e responda.",
-      cena: { tipo: "wifi", rotulo: "Detalhes", contexto: "No aeroporto, você conectou na rede aberta Aeroporto_WiFi_Gratis e esta página abriu sozinha.",
+      enunciado: "Leia a barra de endereço da página. Toque (ou use Tab) na rede e nos links da página para ver os detalhes na barra de baixo e responda.",
+      cena: { tipo: "wifi", rotulo: "Detalhes", contexto: "No aeroporto, você conectou na rede aberta Aeroporto_WiFi_Gratis e esta página abriu sozinha. O site oficial do aeroporto é aeroportocentral.example.",
         redes: [{ nome: "{{c1}}", protegida: false, sinal: 3, conectada: true }, { nome: "Lounge_Clientes", protegida: true, sinal: 2 }],
-        portal: { titulo: "Wi-Fi grátis do aeroporto", endereco: "{{c2}}", corpo: "Para navegar grátis por 2 horas, entre com a sua conta de e-mail.", campos: ["E-mail", "Senha do e-mail"], botao: "Entrar e navegar" } },
+        portal: { titulo: "Wi-Fi grátis do Aeroporto Central", endereco: "http://login.conectar-gratis.example/entrar", corpo: "Para navegar grátis por 2 horas, {{c2}} e aceite os {{c3}}.", campos: ["E-mail", "Senha do e-mail"], botao: "Entrar e navegar" } },
       links: [
         { id: "c1", texto: "Aeroporto_WiFi_Gratis", href: "aberta, sem senha · qualquer pessoa por perto pode criar uma rede com este nome" },
-        { id: "c2", texto: "wifi-aeroporto.example/login", href: "http://login.conectar-gratis.example/entrar?rede=aeroporto" }
+        { id: "c2", texto: "entre com a sua conta de e-mail", href: "http://login.conectar-gratis.example/entrar/email" },
+        { id: "c3", texto: "termos de uso do aeroporto", href: "https://www.aeroportocentral.example/termos-wifi" }
       ],
       pergunta: "O que você faz com esta página?",
       opcoes: [
-        { id: "a", texto: "Não digito, porque Wi-Fi não precisa da senha do meu e-mail", certa: true, porque: "Isso. E o endereço real é de outro dono (conectar-gratis.example)." },
+        { id: "a", texto: "Não digito, porque Wi-Fi não precisa da senha do meu e-mail", certa: true, porque: "Isso. E a barra de endereço mostra outro dono (conectar-gratis.example), sem https." },
         { id: "b", texto: "Entro, porque a página abriu sozinha ao conectar, como nos portais de verdade", porque: "Abrir sozinha é normal em portal de Wi-Fi, de verdade ou falso. O que entrega é pedir a senha do e-mail." },
-        { id: "c", texto: "Entro, já que o endereço mostra wifi-aeroporto e a rede leva o nome do aeroporto", porque: "O texto do endereço era só o que aparecia: o destino real é conectar-gratis.example. E nome de rede qualquer um escolhe." },
+        { id: "c", texto: "Entro, já que o link dos termos leva ao site oficial do aeroporto", porque: "Golpes misturam um link verdadeiro para passar confiança. A página em si, e o botão de entrar, são de conectar-gratis.example. E nome de rede qualquer um escolhe." },
         { id: "d", texto: "Digito uma senha antiga que não uso mais, para liberar sem arriscar a atual", porque: "Senha antiga ajuda o golpista a adivinhar a nova e pode ainda abrir outras contas. E dá a ele seu e-mail confirmado." }
       ],
-      revelar: "Endereço real: http://login.conectar-gratis.example/entrar → domínio de verdade: conectar-gratis.example, e sem https. \"wifi-aeroporto\" era só o texto que aparecia.",
-      porque: "Portais de Wi-Fi existem e abrem sozinhos, mas pedem aceite de termos, número do voo ou um código, e não a senha do seu e-mail. O endereço real é de outro dono. E rede aberta com nome de lugar qualquer um cria.",
+      revelar: "Barra de endereço: http://login.conectar-gratis.example/entrar → domínio de verdade: conectar-gratis.example, sem https; o oficial é aeroportocentral.example. Só o link dos termos ia para o site do aeroporto.",
+      porque: "Portais de Wi-Fi existem e abrem sozinhos, mas pedem aceite de termos, número do voo ou um código, e não a senha do seu e-mail. A página é de outro dono (conectar-gratis.example), mesmo com um link verdadeiro dos termos no meio. E rede aberta com nome de lugar qualquer um cria.",
       dica: "Página de Wi-Fi pedindo senha de e-mail, banco ou rede social: feche e esqueça a rede. Se digitou, troque a senha usando os dados do celular." },
 
     { id: "redes-inspecionar-entrar-com", tipo: "inspecionar", titulo: "Inspecione o pedido",
@@ -224,7 +225,7 @@
 
     { id: "redes-inspecionar-legitimo-cafe", tipo: "inspecionar", titulo: "Inspecione as redes", enunciado: REDES,
       cena: { tipo: "wifi", contexto: "No Café Aroma, você perguntou no balcão e a atendente disse: a rede dos clientes é CafeAroma_Clientes, e a senha está no recibo.",
-        redes: [{ nome: "{{n1}}", protegida: true, sinal: 3 }, { nome: "{{n2}}", protegida: true, sinal: 3 }, { nome: "Galaxy-7781", protegida: true, sinal: 1 }] },
+        redes: [{ nome: "{{n1}}", protegida: true, sinal: 3 }, { nome: "{{n2}}", protegida: true, sinal: 3 }, { nome: "Celular-de-Ana-7781", protegida: true, sinal: 1 }] },
       links: [
         { id: "n1", texto: "CafeAroma_Clientes", href: "protegida (WPA2), pede senha · o mesmo nome que a atendente disse" },
         { id: "n2", texto: "CafeAroma_Equipe", href: "protegida, pede senha · rede interna da equipe, que a atendente não indicou" }
@@ -237,7 +238,7 @@
         { id: "d", texto: "Em nenhuma: rede de café é perigosa, uso os dados do celular", parcial: 0.5, porque: "Usar os dados é uma escolha segura. Mas a rede confirmada pela equipe também serve, com o cuidado de usar sites e apps com https." }
       ],
       revelar: "CafeAroma_Clientes: protegida, com o mesmo nome que a equipe confirmou. Cadeado = conexão cifrada entre o celular e o roteador; não diz quem é o dono da rede.",
-      porque: "A rede é a que a equipe confirmou: pode usar. O cadeado quer dizer que a conexão entre o celular e o roteador é cifrada; ele não diz quem é o dono da rede nem protege o que acontece depois do roteador. Por isso, siga usando sites e apps com https.",
+      porque: "A rede tem o nome que a equipe confirmou: pode usar para navegar (uma gêmea poderia copiar até esse nome, então o cuidado com coisas sensíveis continua). O cadeado quer dizer que a conexão entre o celular e o roteador é cifrada; ele não diz quem é o dono da rede nem protege o que acontece depois do roteador. Por isso, siga usando sites e apps com https.",
       dica: "Rede confirmada com a equipe é uma boa escolha. Para coisas sensíveis, como o banco, os dados do celular continuam sendo a opção mais tranquila." }
   ];
 
@@ -250,7 +251,7 @@
           { de: "ele", hora: "15:02", texto: "Oi! O celular ainda está disponível sim 😊" },
           { de: "eu", hora: "15:05", texto: "Ótimo, vou comprar pelo site." },
           { de: "ele", hora: "15:09", texto: "Pelo site demora e tem taxa. Faz um Pix direto pra mim que te dou 15% de desconto e envio hoje." },
-          { de: "ele", hora: "15:09", texto: "Chave: lucas.vendas@caixa-livre.example" }
+          { de: "ele", hora: "15:09", texto: "Chave: lucas.vendas@emailzinho.example" }
         ] },
       pergunta: "O que você faz agora?",
       opcoes: [
@@ -265,7 +266,7 @@
     { id: "redes-decidir-legitimo-suporte", tipo: "decidir", titulo: "O que você faz agora?",
       enunciado: "Você reclamou no Mural que seu Pix não caiu. Esta resposta chegou.",
       cena: { tipo: "perfil", rede: "Mural", contexto: "O site do Banco Aurora (bancoaurora.example) indica que a conta oficial dele no Mural é @bancoaurora.",
-        respostaA: { nome: "Marina Lima", usuario: "@marina.lima", texto: "@bancoaurora meu Pix de ontem não caiu até agora!" },
+        respostaA: { nome: "Marina Arvoredo", usuario: "@marina.arvoredo", texto: "@bancoaurora meu Pix de ontem não caiu até agora!" },
         nome: "Banco Aurora", usuario: "@bancoaurora", verificado: true, seguidores: "2,1 milhões de seguidores", criado: "Entrou em março de 2011",
         post: "Oi, Marina! Sentimos muito. Não mande dados por aqui nem por mensagem privada. Abra o app do Banco Aurora e vá em Ajuda > Pix, ou acesse bancoaurora.example/ajuda. Se preferir, ligue para o número do verso do seu cartão." },
       pergunta: "O que você faz agora?",
@@ -356,12 +357,11 @@
       enunciado: "Você fez um Pix direto para um vendedor do Mercado Praça, fora do site, e o produto não chegou. Coloque os passos na ordem em que fazer.",
       passos: [
         { id: "a", texto: "Avisar seu banco agora, pelo app ou número do verso do cartão, e pedir a devolução do Pix por golpe (MED)", porque: "Quanto antes o banco souber, maior a chance de bloquear o dinheiro na conta do golpista." },
-        { id: "b", texto: "Denunciar o anúncio e o vendedor no Mercado Praça", porque: "Tira o anúncio do ar e protege outros compradores." },
-        { id: "c", texto: "Registrar boletim de ocorrência com prints da conversa e o comprovante", porque: "Registra o golpe e ajuda no pedido de devolução." },
+        { id: "b", texto: "Registrar boletim de ocorrência com prints e o comprovante, e denunciar o anúncio no Mercado Praça", porque: "Registra o golpe para o pedido de devolução e tira o anúncio do ar, protegendo outros compradores." },
         { id: "d", texto: "Acompanhar o pedido de devolução com o protocolo do banco", porque: "O banco responde pelo protocolo; guarde o número." },
         { id: "e", texto: "Desconfiar de quem aparecer prometendo recuperar o dinheiro em troca de uma taxa", porque: "É o \"golpe da recuperação\": cobra de quem já perdeu." }
       ],
-      porque: "Dinheiro primeiro: o pedido de devolução do Pix (MED) funciona melhor nas primeiras horas. Depois denunciar, registrar, acompanhar e não cair no segundo golpe.",
+      porque: "Dinheiro primeiro: o pedido de devolução do Pix (MED) funciona melhor nas primeiras horas. Depois registrar e denunciar, acompanhar o pedido e não cair no segundo golpe.",
       dica: "Pagou fora da plataforma? Não tenha vergonha de avisar o banco na hora. E da próxima vez: pagamento só dentro do site." }
   ];
 

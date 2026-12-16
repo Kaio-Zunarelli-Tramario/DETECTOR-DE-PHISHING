@@ -79,7 +79,7 @@
           { de: "ele", hora: "10:22", texto: "{{e7}}" }
         ] },
       trechos: [
-        { id: "e0", texto: "+55 11 94821-0773", suspeito: true, porque: "Aviso de empresa costuma chegar por número curto ou pelo app dela. Este é um celular comum, que qualquer pessoa tem. Mas atenção: remetente também se falsifica, então número curto sozinho não provaria nada." },
+        { id: "e0", texto: "+55 11 90000-0773", suspeito: true, porque: "Aviso de empresa costuma chegar por número curto ou pelo app dela. Este é um celular comum, que qualquer pessoa tem. Mas atenção: remetente também se falsifica, então número curto sozinho não provaria nada." },
         { id: "e1", texto: "Correio Veloz", suspeito: false, porque: "O nome da empresa no começo do SMS é normal, e qualquer um pode escrever. Não pesa para nenhum lado." },
         { id: "e2", texto: ["CV-48213", "CV-77104"], suspeito: false, porque: "Número de pedido é detalhe comum em aviso de entrega." },
         { id: "e3", texto: "lojavitrine.example", suspeito: false, porque: "É mesmo a loja onde você comprou. Golpistas mandam o mesmo SMS para muita gente e às vezes acertam a loja: citar a compra não é o sinal." },
@@ -109,7 +109,7 @@
       dica: "Recebeu alerta de compra? Não use o link do SMS. Abra o app do banco você mesmo ou ligue para o número do verso do cartão: se a compra existir, ela está lá." },
 
     { id: "celular-grifar-parente", tipo: "grifar", titulo: "Grife o que é suspeito", enunciado: GRIFAR,
-      cena: { tipo: "celular", app: "papo", contexto: "Sua filha Júlia está viajando a trabalho. O número dela está salvo nos seus contatos.", contato: "+55 21 98714-3302", aviso: "Número fora dos seus contatos", hora: "09:13",
+      cena: { tipo: "celular", app: "papo", contexto: "Sua filha Júlia está viajando a trabalho. O número dela está salvo nos seus contatos.", contato: "+55 21 90000-0302", aviso: "Número fora dos seus contatos", hora: "09:13",
         msgs: [
           { de: "ele", hora: "09:02", texto: "{{f0}} {{f1}}" },
           { de: "ele", hora: "09:02", texto: "{{f2}} {{f8}}" },
@@ -125,7 +125,7 @@
         { id: "f8", texto: "Saudade de você! ❤️", suspeito: false, porque: "Carinho é comum entre família. Sozinho, não pesa para nenhum lado." },
         { id: "f3", texto: ["Preciso de um favor urgente", "Me ajuda agora, é urgente"], suspeito: true, porque: "Pressa logo depois da troca de número: é para você não parar para conferir." },
         { id: "f4", texto: ["paga um boleto de R$ 1.350 pra mim? Amanhã te devolvo", "faz um Pix de R$ 980 pra mim? Amanhã devolvo"], suspeito: true, porque: "Pedido de dinheiro pelo número novo é o objetivo do golpe." },
-        { id: "f5", texto: ["Chave Pix: 31.442.118/0001-07", "Chave Pix: pagamentos.rm@caixa-livre.example"], suspeito: true, porque: "A chave não é da Júlia: o nome que aparecer na hora de pagar vai ser de outra pessoa ou empresa." },
+        { id: "f5", texto: ["Chave Pix: 00.000.000/0001-91", "Chave Pix: pagamentos.rm@emailzinho.example"], suspeito: true, porque: "A chave não é da Júlia: o nome que aparecer na hora de pagar vai ser de outra pessoa ou empresa." },
         { id: "f6", texto: ["(é a conta de um amigo, a minha tá bloqueada)", "(é de uma colega, o app do meu banco travou)"], suspeito: true, porque: "Conta no nome de outra pessoa, com desculpa pronta: sinal forte de golpe." },
         { id: "f7", texto: ["Não dá pra ligar agora, o microfone tá ruim", "Agora não consigo atender ligação, tô numa reunião"], suspeito: true, porque: "Fugir de ligação de voz é para você não perceber que não é ela." }
       ],
@@ -133,10 +133,10 @@
       dica: "Antes de qualquer Pix, ligue para o número antigo que está nos seus contatos, ou faça uma pergunta que só a pessoa saberia. Vale combinar uma palavra-senha com a família." },
 
     { id: "celular-grifar-legitimo-codigo", tipo: "grifar", titulo: "Grife o que é suspeito", enunciado: GRIFAR,
-      cena: { tipo: "celular", app: "sms", contexto: "Agora mesmo você pediu para entrar no app do Banco Aurora num celular novo. O site oficial do banco diz que os códigos chegam pelo número curto 29043.", contato: "{{g0}}", hora: "14:02",
+      cena: { tipo: "celular", app: "sms", contexto: "Agora mesmo você pediu para entrar no app do Banco Aurora num celular novo. O site oficial do banco diz que os códigos chegam pelo número curto 00001.", contato: "{{g0}}", hora: "14:02",
         msgs: [{ de: "ele", hora: "14:02", texto: "{{g1}}: {{g2}} é o seu código para {{g3}}. {{g4}}\n{{g5}}" }] },
       trechos: [
-        { id: "g0", texto: "29043", suspeito: false, porque: "É o número curto que o banco informa no site oficial. Remetente pode ser imitado, então o que tranquiliza de verdade é você ter acabado de pedir este código." },
+        { id: "g0", texto: "00001", suspeito: false, porque: "É o número curto que o banco informa no site oficial. Remetente pode ser imitado, então o que tranquiliza de verdade é você ter acabado de pedir este código." },
         { id: "g1", texto: "Banco Aurora", suspeito: false, porque: "O nome do banco no começo é normal. Sozinho, não prova nada." },
         { id: "g2", texto: ["482913", "730518"], suspeito: false, porque: "É o código que você pediu. Ele serve para digitar no app que VOCÊ abriu, e só nele." },
         { id: "g3", texto: ["entrar no app em um novo aparelho", "liberar o app no celular novo"], suspeito: false, porque: "Bate com o que você acabou de fazer." },
@@ -170,25 +170,25 @@
 
     { id: "celular-inspecionar-remetente", tipo: "inspecionar", titulo: "Inspecione o remetente",
       enunciado: "Toque (ou use Tab) no remetente e no telefone da mensagem para ver os detalhes na barra de baixo.",
-      cena: { tipo: "celular", app: "sms", rotulo: "Detalhes", contexto: "O site oficial do Banco Aurora diz que os SMS dele chegam pelo número curto 29043. O número do verso do seu cartão é 0800 555 0101.", contato: "{{q1}}", hora: "11:48",
+      cena: { tipo: "celular", app: "sms", rotulo: "Detalhes", contexto: "O site oficial do Banco Aurora diz que os SMS dele chegam pelo número curto 00001. O número do verso do seu cartão é 0800 000 0101.", contato: "{{q1}}", hora: "11:48",
         msgs: [{ de: "ele", hora: "11:47", texto: "BANCO AURORA: seu Pix de R$ 1.200,00 foi retido por suspeita de fraude. Para liberar, ligue já para a central: {{q2}}" }] },
       links: [
-        { id: "q1", texto: "+55 11 97320-4418", href: "remetente com número de celular comum, não o 29043 do banco. E lembre: nome ou número de quem manda SMS também pode ser falsificado." },
-        { id: "q2", texto: "0800 555 0199", href: "telefone que veio dentro da mensagem. Não é o 0800 555 0101 do verso do seu cartão." }
+        { id: "q1", texto: "+55 11 90000-0418", href: "remetente com número de celular comum, não o 00001 do banco. E lembre: nome ou número de quem manda SMS também pode ser falsificado." },
+        { id: "q2", texto: "0800 000 0199", href: "telefone que veio dentro da mensagem. Não é o 0800 000 0101 do verso do seu cartão." }
       ],
       pergunta: "O que a inspeção mostra?",
       opcoes: [
-        { id: "a", texto: "Que veio de um celular comum, com um telefone que não é o do cartão", certa: true, porque: "Isso. E mesmo que aparecesse 29043, isso também se imita. O número para falar com o banco é o do verso do cartão." },
+        { id: "a", texto: "Que veio de um celular comum, com um telefone que não é o do cartão", certa: true, porque: "Isso. E mesmo que aparecesse 00001, isso também se imita. O número para falar com o banco é o do verso do cartão." },
         { id: "b", texto: "Que é do banco: a mensagem começa com BANCO AURORA e cita meu Pix", porque: "Qualquer um escreve o nome do banco. E o Pix \"retido\" é só a isca para você ligar." },
         { id: "c", texto: "Que dá para ligar, já que 0800 é uma linha gratuita de empresa", porque: "Golpistas também contratam 0800. O que vale é o número do verso do cartão, e este não é." },
-        { id: "d", texto: "Que é golpe por vir de celular; se viesse do 29043, eu ligaria para esse 0800", porque: "O remetente 29043 também pode ser falsificado. Telefone que vem dentro da mensagem não serve para confirmar nada, venha de onde vier." }
+        { id: "d", texto: "Que é golpe por vir de celular; se viesse do 00001, eu ligaria para esse 0800", porque: "O remetente 00001 também pode ser falsificado. Telefone que vem dentro da mensagem não serve para confirmar nada, venha de onde vier." }
       ],
-      revelar: "Remetente: +55 11 97320-4418 (celular comum, não o 29043). Telefone do SMS: 0800 555 0199. Número do verso do cartão: 0800 555 0101.",
-      porque: "O SMS veio de um celular comum e manda ligar para um número que não é o do cartão. Mas o ponto principal: mesmo se aparecesse 29043 ou \"Banco Aurora\", isso também se falsifica. Telefone que vem dentro da mensagem não serve para confirmar nada.",
+      revelar: "Remetente: +55 11 90000-0418 (celular comum, não o 00001). Telefone do SMS: 0800 000 0199. Número do verso do cartão: 0800 000 0101.",
+      porque: "O SMS veio de um celular comum e manda ligar para um número que não é o do cartão. Mas o ponto principal: mesmo se aparecesse 00001 ou \"Banco Aurora\", isso também se falsifica. Telefone que vem dentro da mensagem não serve para confirmar nada.",
       dica: "Para falar com o banco, use só o número do verso do cartão ou o app. Remetente de SMS e número de quem liga podem ser imitados." },
 
     { id: "celular-inspecionar-legitimo-entrega", tipo: "inspecionar", titulo: "Inspecione o link", enunciado: TOQUE,
-      cena: { tipo: "celular", app: "sms", contexto: "Você comprou na Loja Vitrine. O app da loja diz que a entrega é da Correio Veloz, e o site oficial dela é correioveloz.example.", contato: "28150", hora: "08:06",
+      cena: { tipo: "celular", app: "sms", contexto: "Você comprou na Loja Vitrine. O app da loja diz que a entrega é da Correio Veloz, e o site oficial dela é correioveloz.example.", contato: "00002", hora: "08:06",
         msgs: [{ de: "ele", hora: "08:05", texto: "Correio Veloz: o pedido CV-55120 da Loja Vitrine saiu para entrega e chega hoje até 18h. Não há nada a pagar. Acompanhe: {{h1}}" }] },
       links: [{ id: "h1", texto: "rastreio.correioveloz.example/CV55120", href: "https://rastreio.correioveloz.example/CV55120" }],
       pergunta: "O que a inspeção mostra?",
@@ -204,7 +204,7 @@
 
     { id: "celular-inspecionar-identificador", tipo: "inspecionar", titulo: "Inspecione quem liga",
       enunciado: "Leia a ligação. Toque (ou use Tab) no nome de quem liga para ver o detalhe na barra de baixo e responda.",
-      cena: { tipo: "ligacao", rotulo: "Identificador de chamada", contexto: "O número do verso do seu cartão do Banco Aurora é 0800 555 0101.", identificador: "{{c1}}", numero: "0800 555 0101", duracao: "01:32",
+      cena: { tipo: "ligacao", rotulo: "Identificador de chamada", contexto: "O número do verso do seu cartão do Banco Aurora é 0800 000 0101.", identificador: "{{c1}}", numero: "0800 000 0101", duracao: "01:32",
         falas: [
           { quem: "Atendente", texto: "Boa tarde! Aqui é da central de segurança do Banco Aurora. Falo com a senhora Marina?" },
           { quem: "Você", texto: "Sim, sou eu." },
@@ -229,7 +229,7 @@
   const decidir = [
     { id: "celular-decidir-codigo", tipo: "decidir", titulo: "O que você faz agora?",
       enunciado: "Você usa o mensageiro Papo. Chegou um SMS com código e, logo depois, esta mensagem.",
-      cena: { tipo: "celular", app: "papo", contexto: "Às 16:19 chegou um SMS: “Papo: seu código de confirmação é 381-204. Não compartilhe.”", contato: "Suporte Papo", numero: "+55 11 95120-8836", aviso: "Número fora dos seus contatos", hora: "16:21",
+      cena: { tipo: "celular", app: "papo", contexto: "Às 16:19 chegou um SMS: “Papo: seu código de confirmação é 381-204. Não compartilhe.”", contato: "Suporte Papo", numero: "+55 11 90000-0836", aviso: "Número fora dos seus contatos", hora: "16:21",
         msgs: [
           { de: "ele", hora: "16:20", texto: "Olá! Aqui é do suporte do Papo. 👋 Por um erro no sistema, enviamos para o seu número um código de 6 dígitos." },
           { de: "ele", hora: "16:20", texto: "Para não desativarmos sua conta, repasse o código aqui, por favor." }
@@ -246,7 +246,7 @@
 
     { id: "celular-decidir-central-app", tipo: "decidir", titulo: "O que você faz agora?",
       enunciado: "Você atendeu esta ligação no meio da noite.",
-      cena: { tipo: "ligacao", contexto: "O número do verso do seu cartão do Banco Aurora é 0800 555 0101.", identificador: "Banco Aurora", numero: "0800 555 0101", duracao: "02:05",
+      cena: { tipo: "ligacao", contexto: "O número do verso do seu cartão do Banco Aurora é 0800 000 0101.", identificador: "Banco Aurora", numero: "0800 000 0101", duracao: "02:05",
         falas: [
           { quem: "Atendente", texto: "Boa noite, aqui é da central de segurança do Banco Aurora. Seu cartão teve três compras bloqueadas agora há pouco." },
           { quem: "Você", texto: "Nossa, não fiz compra nenhuma." },
@@ -264,7 +264,7 @@
 
     { id: "celular-decidir-legitimo-ligacao", tipo: "decidir", titulo: "O que você faz agora?",
       enunciado: "Você atendeu esta ligação.",
-      cena: { tipo: "ligacao", contexto: "Ontem você contestou uma compra no app do Banco Aurora. O app avisou que a equipe ia ligar para falar da troca do cartão.", identificador: "Banco Aurora", numero: "0800 555 0101", duracao: "00:58",
+      cena: { tipo: "ligacao", contexto: "Ontem você contestou uma compra no app do Banco Aurora. O app avisou que a equipe ia ligar para falar da troca do cartão.", identificador: "Banco Aurora", numero: "0800 000 0101", duracao: "00:58",
         falas: [
           { quem: "Atendente", texto: "Boa tarde, Marina. Aqui é a Camila, do Banco Aurora. É sobre a contestação que você abriu ontem no app." },
           { quem: "Você", texto: "Ah, sim." },
@@ -282,7 +282,7 @@
 
     { id: "celular-decidir-qr-pix", tipo: "decidir", titulo: "O que você faz agora?",
       enunciado: "Chegou esta mensagem. Você leu o QR Code no app do banco e apareceu a tela de confirmação do Pix.",
-      cena: { tipo: "celular", app: "papo", contexto: "Seu filho estuda na Escola Pequeno Saber. A mensalidade, de R$ 640,00, chega todo mês pelo app da escola.", contato: "Escola Pequeno Saber", numero: "+55 31 99208-1145", aviso: "Número fora dos seus contatos", hora: "07:34",
+      cena: { tipo: "celular", app: "papo", contexto: "Seu filho estuda na Escola Pequeno Saber. A mensalidade, de R$ 640,00, chega todo mês pelo app da escola.", contato: "Escola Pequeno Saber", numero: "+55 31 90000-0145", aviso: "Número fora dos seus contatos", hora: "07:34",
         msgs: [
           { de: "ele", hora: "07:30", texto: "Bom dia! Mensalidade de dezembro com 10% de desconto até hoje. Pague pelo QR Code abaixo 👇" },
           { de: "ele", hora: "07:30", texto: "[imagem: QR Code Pix]" }
@@ -330,11 +330,10 @@
       passos: [
         { id: "a", texto: "Bloquear o cartão no app do banco ou pelo número do verso", porque: "Os dados do cartão estão com o golpista: ele pode fazer novas compras a qualquer momento." },
         { id: "b", texto: "Pedir ao banco um cartão novo e contestar a cobrança da taxa", porque: "Com o cartão bloqueado, você contesta o que pagou e recebe um número novo." },
-        { id: "c", texto: "Conferir no app ou site da loja o andamento real do pedido", porque: "Mostra se havia mesmo algo pendente (quase nunca há)." },
-        { id: "d", texto: "Denunciar o SMS como spam no celular e apagar a mensagem", porque: "Ajuda a barrar o mesmo golpe para outras pessoas." },
+        { id: "c", texto: "Conferir no app da loja o andamento real do pedido e denunciar o SMS como spam", porque: "Mostra se havia mesmo algo pendente (quase nunca há) e ajuda a barrar o golpe para outras pessoas." },
         { id: "e", texto: "Ficar de olho: depois do pagamento costumam vir novas \"taxas\" e ligações falsas do banco", porque: "Quem pagou uma vez vira alvo de novas tentativas." }
       ],
-      porque: "Dinheiro primeiro: bloquear o cartão e contestar. Depois, com calma, conferir o pedido de verdade, denunciar e vigiar as próximas tentativas.",
+      porque: "Dinheiro primeiro: bloquear o cartão e contestar. Depois, com calma, conferir o pedido de verdade e denunciar o SMS, e vigiar as próximas tentativas.",
       dica: "Para compras pela internet, use cartão virtual (o app do banco gera) e apague depois. Se o número vazar, o prejuízo é menor." }
   ];
 
