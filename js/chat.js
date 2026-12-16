@@ -215,8 +215,10 @@
       const eu = /\b(troquei|mudei|alterei|atualizei)\b/.test(fq);
       return (eu ? "<p>Se foi <b>você</b> quem trocou de conta, avise quem te paga por um canal que essa pessoa já conhece (telefone, pessoalmente) e peça que ela confirme com você antes de pagar na conta nova. Golpistas mandam esse mesmo aviso fingindo ser você. Se você <b>recebeu</b> um pedido de troca de conta, veja abaixo:</p>" : "") + kbAnswer(KBI.get("fornecedor_conta"));
     }
-    // Academia ISCA (trilha com certificado): "academia", ou certificado/curso/trilha sem cara de certificado de site (SSL, cadeado)
-    const querAcademia = /\bacademia\b/.test(fq) || (/\b(certificado|curso|cursos|trilha)\b/.test(fq) && !/\b(ssl|tls|https?|cadeado|digital|site|sites|pagina|navegador|dominio|e-?cpf|e-?cnpj|valido|invalido|expirado|vencido)\b/.test(fq));
+    // Academia ISCA (trilha com certificado): só com o ISCA no assunto ("academia isca", "certificado do isca",
+    // "fazer a trilha do isca"). "Certificado do banco", "minha academia", "fiz um curso" não são a Academia.
+    const querAcademia = /\bacademia (do |da )?isca\b|\bisca academia\b/.test(fq)
+      || (/\bisca\b/.test(fq) && /\b(certificado|curso|trilha)\b/.test(fq) && !/\b(ssl|tls|https?|cadeado|digital)\b/.test(fq));
     if (querAcademia && KBI.get("academia")) return kbAnswer(KBI.get("academia"));
     // Quero praticar / como treinar o olho: leva à aba "Treine o olho" (o treino pessoal da IA é outro assunto e tem a sua resposta)
     const querOlho = /\bquero praticar\b|\btreinar o olho\b|\bquiz\b|\bpraticar (a )?identificar\b|\bcomo (posso )?treinar( o olho| para reconhecer( golpes)?| a identificar( golpes)?| a reconhecer( golpes)?)?$/.test(fq);
@@ -240,7 +242,8 @@
     // O cartão da política do DMARC só vale quando a pergunta fala de DMARC ("política de privacidade" é outra coisa)
     const falaDmarc = /\bdmarc\b/.test(fq) || /\bp\s*=\s*(none|quarantine|reject)\b/.test(fqPol);
     // O de boas práticas também só vale sem outro assunto (golpe, Pix, phishing, trabalho…), senão rouba a pergunta pelo título
-    const okKb = h => (h.x.id !== "dmarc_politica" || falaDmarc) && (h.x.id !== "boas_praticas" || !OUTRO_ASSUNTO.test(fq));
+    // O cartão da Academia só sai pela regra própria (querAcademia), nunca pela busca por palavras
+    const okKb = h => h.x.id !== "academia" && (h.x.id !== "dmarc_politica" || falaDmarc) && (h.x.id !== "boas_praticas" || !OUTRO_ASSUNTO.test(fq));
     let hits = buscar(fq).filter(okKb);
     const forte0 = hits[0] && hits[0].raw >= 2.2 && hits[0].cov >= 0.3;
     // Perguntas sobre o e-mail analisado ficam com as respostas que usam a análise

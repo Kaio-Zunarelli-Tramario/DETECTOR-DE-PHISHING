@@ -11,7 +11,7 @@
      ISCA.academia.registrarModulo({
        id: "email",            // um dos PLANEJADOS (abaixo) ou um id novo
        nome: "E-mail",         // nome curto que aparece na tela e no certificado
-       icone: "mail",          // nome de um ícone do Lucide que existe em vendor/lucide.min.js
+       icone: "mail",          // ícone do Lucide; precisa estar em ICONES (abaixo), que o teste confere no vendor
        resumo: "…",            // opcional: uma frase para a tela de início
        posicoes: [             // EXATAMENTE 4 posições (= 4 atividades por tentativa)
          [variante, variante, variante],   // ≥3 variantes por posição, todas do MESMO tipo
@@ -23,6 +23,23 @@
    lista de Wi-Fi…), registra o desenho dele:
 
      ISCA.academia.registrarCena("email", (cena, ctx) => "<html…>");
+
+   registrarCena ANTES de registrarModulo: a validação recusa cena.tipo desconhecido.
+   O desenho recebe a cena (dados da variante) e um ctx:
+     ctx.texto(str)   escapa str, troca "\n" por <br> e {{id}} pelo trecho (grifar,
+                      <span role="button" aria-pressed>) ou pelo link (inspecionar, <button>).
+                      Use em todo texto em que possa haver {{id}}. Não ponha o resultado
+                      dentro de <button> ou <a> (trecho e link já são controles).
+     ctx.plano(str)   o mesmo texto SEM controles: {{id}} vira o texto sorteado, escapado
+                      à parte (use e(ctx.plano(x))). Serve para cabeçalho, listas, títulos.
+     ctx.status(rotulo?, ajuda?)  a barra onde aparece o destino de um link (ou o
+                      detalhe do item inspecionado). Rótulo padrão "Destino real".
+                      Sem links na variante, devolve "" (pode chamar sempre).
+                      Se a variante tem links e a cena não chamar status(), o motor põe
+                      a barra no fim da cena sozinho. Ela tem id="ac-status" (uma por tela).
+     ctx.esc(str)     escape de HTML. TODO texto vindo da variante passa por ele ou por texto().
+     ctx.at           a variante já sorteada (trechos com o texto escolhido, opções embaralhadas).
+     ctx.revelado     true depois de "Conferir" (trechos mostram ✓/✗; links continuam inspecionáveis).
 
    ----------------------------------------------------------------------
    ESQUEMA DE UMA VARIANTE (todos os textos em português simples, fictícios,
@@ -47,13 +64,20 @@
        porque: por que o trecho é suspeito (ou por que é inocente)
        Cada trecho precisa aparecer como {{id}} em algum texto da cena.
        Um e-mail legítimo pode ter 0 trechos suspeitos: aí acerta quem não marca nada.
+       Use o MESMO enunciado em todas as variantes de grifar (para não entregar a legítima)
+       e inclua trechos inocentes com "iscas" (domínio oficial, "hoje" numa data, a palavra
+       senha num conselho), para que marcar por palavra-chave não funcione.
      resposta esperada do motor: array com os ids marcados
 
    inspecionar — passar o mouse / focar / tocar no link e responder o que viu
      links:  [{ id, texto, href }]  (href = destino real; aparece na barra de status)
        Cada link precisa aparecer como {{id}} na cena.
      pergunta: string
-     opcoes: [{ id, texto, certa?: true, parcial?: 0..1, porque }]  (≥3; pelo menos 1 certa)
+     opcoes: [{ id, texto, certa?: true, parcial?: número entre 0 e 1 (exclusive), porque }]
+       ≥3 opções, pelo menos 1 certa (o retorno mostra a PRIMEIRA certa como "melhor resposta").
+       texto e porque são texto puro (sem HTML). Escreva as erradas tão completas e
+       plausíveis quanto a certa: o teste recusa módulo em que a certa é quase sempre a
+       mais longa, e simula "chutar a mais longa" para garantir que não passa.
      revelar: opcional, texto extra no retorno (ex.: o link "desembrulhado")
      resposta: id da opção escolhida
 
@@ -78,6 +102,9 @@
    Módulo = média das suas atividades; total = média de todas as atividades.
    O certificado sai com 70% ou mais (sobre o total arredondado a 1 casa).
 
+   _codigo é só um "código de conferência" (resumo curto de nome|data|nota):
+   não é assinatura nem prova de segurança; qualquer um pode recalculá-lo.
+
    Funções puras para teste: _sortear, _pontuar, _percent, _passou, _codigo,
    _nome, _validar, _validarModulo, _rng, _html (desenho em texto, sem tela).
    ===================================================================== */
@@ -94,6 +121,8 @@
     { id: "celular", nome: "SMS e ligação", icone: "smartphone" },
     { id: "redes", nome: "Redes, apps e Wi-Fi", icone: "wifi" }
   ];
+  /* Ícones aceitos para módulos (todos existem em vendor/lucide.min.js; o teste confere) */
+  A.ICONES = ["mail", "smartphone", "message-square", "phone", "wifi", "share-2", "users", "app-window", "globe", "shield-check", "school"];
   const registrados = [], cenas = {};
 
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -113,6 +142,7 @@
       if (!o || !str(o.id) || !str(o.texto) || !str(o.porque)) e.push(`opcao ${i} sem id/texto/porque`);
       else if (ids.has(o.id)) e.push("opcao repetida " + o.id); else ids.add(o.id);
       if (o && o.parcial != null && !(typeof o.parcial === "number" && o.parcial > 0 && o.parcial < 1)) e.push("parcial fora de (0,1) em " + o.id);
+      if (o && o.certa && o.parcial != null) e.push("opção certa não tem parcial: " + o.id);
     });
     if (!v.opcoes.some(o => o && o.certa === true)) e.push("nenhuma opcao certa");
   }
@@ -123,6 +153,7 @@
     ["id", "titulo", "enunciado", "porque", "dica"].forEach(k => { if (!str(v[k])) e.push("falta " + k); });
     if (!A.TIPOS.includes(v.tipo)) { e.push("tipo inválido: " + v.tipo); return e; }
     if (v.cena != null && (typeof v.cena !== "object" || !str(v.cena.tipo))) e.push("cena sem tipo");
+    else if (v.cena && !cenas[v.cena.tipo]) e.push(`cena "${v.cena.tipo}" não registrada (chame registrarCena antes)`);
     if ((v.tipo === "grifar" || v.tipo === "inspecionar") && !v.cena) e.push("falta cena");
     const ph = v.cena ? marcadores(v.cena) : new Set();
     if (v.tipo === "grifar") {
@@ -153,6 +184,7 @@
   A._validarModulo = m => {
     const e = [];
     if (!m || !str(m.id) || !str(m.nome) || !str(m.icone)) return ["módulo sem id/nome/icone"];
+    if (!A.ICONES.includes(m.icone)) e.push("ícone fora da lista A.ICONES: " + m.icone);
     if (!Array.isArray(m.posicoes) || m.posicoes.length !== 4) return ["módulo precisa de exatamente 4 posições"];
     const ids = new Set();
     m.posicoes.forEach((p, i) => {
@@ -302,13 +334,17 @@
       if (m && links[m[1]]) return link(links[m[1]]);
       return e(p).replace(/\n/g, "<br>");
     }).join("");
-    const status = () => at.links && at.links.length ? `<div class="ac-status" id="ac-status" aria-live="polite"><span class="ac-status-rot">Destino real:</span> <span class="ac-status-url">passe o mouse, toque ou use Tab num link</span></div>` : "";
-    return { esc: e, texto, status, at, revelado: !!st.revelado };
+    const plano = s => String(s == null ? "" : s).replace(/\{\{([A-Za-z0-9_-]+)\}\}/g, (x, id) => trechos[id] ? trechos[id].texto : links[id] ? links[id].texto : x);
+    let temStatus = false;
+    const status = (rotulo, ajuda) => { if (temStatus || !(at.links && at.links.length)) return ""; temStatus = true; const r = rotulo || "Destino real"; return `<div class="ac-status" id="ac-status" aria-live="polite" data-rotulo="${e(r)}"><span class="ac-status-rot">${e(r)}:</span> <span class="ac-status-url">${e(ajuda || "passe o mouse, toque ou use Tab num link")}</span></div>`; };
+    return { esc: e, texto, plano, status, at, revelado: !!st.revelado, _temStatus: () => temStatus };
   }
   H.cena = (at, st, e) => {
     if (!at.cena) return "";
-    const fn = cenas[at.cena.tipo] || cenas.texto;
-    return fn(at.cena, ctxCena(at, st, e || esc));
+    const fn = cenas[at.cena.tipo];
+    if (!fn) throw new Error("Academia: cena não registrada: " + at.cena.tipo);
+    const ctx = ctxCena(at, st, e || esc), html = fn(at.cena, ctx);
+    return html + (at.links && at.links.length && !ctx._temStatus() ? ctx.status() : "");
   };
   H.opcoes = (at, st, e) => `<fieldset class="ac-ops"><legend class="ac-perg">${e(at.pergunta)}</legend>${at.opcoes.map((o, i) => {
     const marc = st.resp === o.id, rev = st.revelado;
@@ -319,7 +355,7 @@
   H.passos = (at, st, e) => {
     const por = {}; at.passos.forEach((p, i) => { por[p.id] = Object.assign({ certo: i }, p); });
     const ordem = Array.isArray(st.resp) ? st.resp : at.inicial;
-    return `<ol class="ac-passos" aria-label="Passos na ordem que você escolheu">${ordem.map((id, i) => {
+    return `<ol class="ac-passos" role="list" aria-label="Passos na ordem que você escolheu">${ordem.map((id, i) => {
       const p = por[id], ult = i === ordem.length - 1;
       if (st.revelado) {
         const ok = p.certo === i;
@@ -354,7 +390,7 @@
       ${H.fala("tico", "Tico reage", " " + e(frases[(idx || 0) % frases.length]), k === "zero")}
       ${H.detalhe(at, st, e)}
       ${H.fala("siba", "Doutor Siba explica", " " + e(at.porque))}
-      <p class="ac-dica"><b>Na vida real:</b> ${e(at.dica)}</p>
+      ${H.fala("lumi", "Lumi: na vida real", " " + e(at.dica))}
       <div class="ac-acoes"><button type="button" class="btn primary" data-ac="proxima">${ultimo ? "Ver meu resultado" : "Próxima atividade"}</button></div>
     </section>`;
   };
@@ -370,12 +406,12 @@
       </div>
       <progress class="ac-barra" max="${total}" value="${i + (st.revelado ? 1 : 0)}" aria-label="Progresso na trilha: atividade ${i + 1} de ${total}"></progress>
       <div id="ac-confirma"></div>
-      <h3 class="ac-q" id="ac-q" tabindex="-1">${e(at.titulo)}</h3>
+      <h3 class="ac-q" id="ac-q" tabindex="-1" aria-describedby="ac-prog">${e(at.titulo)}</h3>
       <p class="ac-enun">${e(at.enunciado)}</p>
       ${at.tipo === "grifar" && !st.revelado ? `<p class="ac-ajuda">Clique (ou use Tab e Enter) nos trechos sublinhados que você acha suspeitos. Clique de novo para desmarcar. Se nada for suspeito, não marque nada.</p>` : ""}
       ${H.cena(at, st, e)}
       ${corpo}
-      ${st.revelado ? "" : `<p class="ac-aviso" id="ac-aviso">${e(st.aviso || "")}</p><div class="ac-acoes"><button type="button" class="btn primary" data-ac="conferir">Conferir</button></div>`}
+      ${st.revelado ? "" : `<p class="ac-aviso" id="ac-aviso" role="alert">${e(st.aviso || "")}</p><div class="ac-acoes"><button type="button" class="btn primary" data-ac="conferir">Conferir</button></div>`}
       <div id="ac-fb-box">${st.revelado ? H.feedback(item, st, st.nota, e, i === total - 1, i) : ""}</div></div>`;
   };
   H.confirma = () => `<div class="ac-confirma" role="group" aria-labelledby="ac-conf-t"><p id="ac-conf-t">Recomeçar apaga as respostas desta tentativa. Tem certeza?</p><div class="ac-acoes"><button type="button" class="btn" data-ac="recomecar-nao">Não, continuar</button><button type="button" class="btn primary" data-ac="recomecar-sim">Sim, recomeçar</button></div></div>`;
@@ -400,7 +436,7 @@
       ${passou
         ? H.fala("tico", "Tico comemora", " Você passou! Com " + A._fmt(d.percent) + "% a trilha libera o certificado do ISCA.")
         : H.fala("siba", "Doutor Siba incentiva", (d.percent >= 50 ? " Faltou pouco para os " + A.LIMIAR + "%." : " Ainda não deu os " + A.LIMIAR + "%, e tudo bem: é assim que se aprende.") + " Leia o que escapou abaixo e tente de novo: os casos mudam a cada tentativa.", false)}
-      <ul class="ac-mods">${d.modulos.map(m => `<li><span>${e(m.nome)}</span><b>${A._fmt(m.percent)}%</b><progress max="100" value="${m.percent}" aria-label="${e(m.nome)}: ${A._fmt(m.percent)}%"></progress></li>`).join("")}</ul>
+      <ul class="ac-mods" role="list">${d.modulos.map(m => `<li><span>${e(m.nome)}</span><b>${A._fmt(m.percent)}%</b><progress max="100" value="${m.percent}" aria-label="${e(m.nome)}: ${A._fmt(m.percent)}%"></progress></li>`).join("")}</ul>
       <h4 class="ac-sub-t">O que vale revisar</h4>
       ${H.erros(s, notas, resps, e)}
       <div class="ac-acoes">
@@ -429,20 +465,24 @@
         <form class="ac-form" id="ac-form" novalidate>
           <label for="ac-nome">Seu nome (só para o certificado)</label>
           <div class="ac-form-linha">
-            <input class="input" id="ac-nome" name="ac-nome" type="text" maxlength="80" autocomplete="off" spellcheck="false" value="${e(nome || "")}" aria-describedby="ac-nome-erro" aria-invalid="${erro ? "true" : "false"}" required />
+            <input class="input" id="ac-nome" name="ac-nome" type="text" maxlength="60" autocomplete="off" spellcheck="false" value="${e(nome || "")}" aria-describedby="ac-nome-erro" aria-invalid="${erro ? "true" : "false"}" required />
             <button type="submit" class="btn primary">Começar trilha</button>
           </div>
           <p class="ac-erro" id="ac-nome-erro" role="alert">${e(erro || "")}</p>
         </form>
       </div>
-      <ol class="ac-modlista" aria-label="Módulos da trilha">${todos.map((m, i) => `<li class="ac-mod ${m.pronto ? "pronto" : "breve"}"><i data-lucide="${e(m.icone)}" class="i" aria-hidden="true"></i><span><b>Módulo ${i + 1} · ${e(m.nome)}</b><small>${m.pronto ? e(m.resumo || "4 atividades") : "em breve"}</small></span><span class="ac-tag">${m.pronto ? "pronto" : "em breve"}</span></li>`).join("")}</ol>
+      <ol class="ac-modlista" role="list" aria-label="Módulos da trilha">${todos.map((m, i) => `<li class="ac-mod ${m.pronto ? "pronto" : "breve"}"><i data-lucide="${e(m.icone)}" class="i" aria-hidden="true"></i><span><b>Módulo ${i + 1} · ${e(m.nome)}</b><small>${m.pronto ? e(m.resumo || "4 atividades") : "em breve"}</small></span><span class="ac-tag">${m.pronto ? "pronto" : "em breve"}</span></li>`).join("")}</ol>
     </div>`;
   };
 
   /* ----------------------------- Tela (só no navegador) ----------------------------- */
   if (typeof document === "undefined") return;
   const $ = id => document.getElementById(id);
-  let fim = null, fase = "inicio", nome = "", erroNome = "", sorteio = null, ultimo = null, i = 0, st = null, notas = [], resps = [], bloqueio = 0;
+  let fim = null, fase = "inicio", nome = "", erroNome = "", sorteio = null, ultimo = null, i = 0, st = null, notas = [], resps = [], bloqueio = { ate: 0, x: -99, y: -99 }, clique = { x: -99, y: -99 };
+  /* Clique duplo: logo depois de trocar de tela, um 2º clique de mouse no MESMO lugar (≤250 ms) é ignorado.
+     Teclado e cliques em outro ponto passam. */
+  const travar = () => { bloqueio = { ate: Date.now() + 250, x: clique.x, y: clique.y }; };
+  const travado = e => e.detail > 0 && Date.now() < bloqueio.ate && Math.abs(e.clientX - bloqueio.x) < 40 && Math.abs(e.clientY - bloqueio.y) < 40;
   const icones = () => { if (G.lucide) G.lucide.createIcons(); };
   const palco = () => $("academia-palco");
   const placar = t => { const p = $("ac-placar"); if (p) { p.textContent = ""; setTimeout(() => { p.textContent = t; }, 30); } };
@@ -459,7 +499,7 @@
   function comecar() {
     if (!A.modulos().length) return;
     sorteio = A._sortear(A.modulos(), ultimo, Math.random); ultimo = sorteio;
-    i = 0; notas = []; resps = []; novoEstado(); fase = "atividade"; bloqueio = Date.now() + 350;
+    i = 0; notas = []; resps = []; novoEstado(); fase = "atividade"; travar();
     desenhar(true); topo();
   }
   function novoEstado() { const at = sorteio.itens[i].at; st = { resp: at.tipo === "grifar" ? [] : at.tipo === "ordenar" ? at.inicial.slice() : null, revelado: false, nota: 0, aviso: "" }; }
@@ -468,23 +508,24 @@
     const at = sorteio.itens[i].at;
     if ((at.tipo === "decidir" || at.tipo === "inspecionar") && !st.resp) { st.aviso = "Escolha uma opção antes de conferir."; const a = $("ac-aviso"); if (a) a.textContent = st.aviso; return; }
     st.nota = A._pontuar(at, st.resp); st.revelado = true; notas[i] = st.nota; resps[i] = Array.isArray(st.resp) ? st.resp.slice() : st.resp;
-    bloqueio = Date.now() + 350;
+    travar();
     desenhar("fb");
     placar(`${H.titulo(st.nota)} Nota desta atividade: ${A._fmt(Math.round(st.nota * 1000) / 10)}%. Média até agora: ${A._fmt(A._percent(notas))}%.`);
   }
   function proxima() {
     if (!st.revelado) return;
-    bloqueio = Date.now() + 350;
+    travar();
     if (i >= sorteio.itens.length - 1) { fase = "resultado"; fim = new Date(); desenhar(true); const pc = A._percent(notas); placar(`Trilha concluída: ${A._fmt(pc)}%. ${A._passou(pc) ? "Certificado liberado." : "Abaixo de " + A.LIMIAR + "%: dá para tentar de novo."}`); }
     else { i++; novoEstado(); desenhar(true); }
     topo();
   }
   function aoClicar(e) {
+    clique = e.detail > 0 ? { x: e.clientX, y: e.clientY } : { x: -99, y: -99 };
     const t = e.target.closest("[data-trecho],[data-op],[data-mover],[data-ac],[data-link],[data-alterna]");
     if (!t || !palco().contains(t)) return;
     if (t.dataset.link != null) { mostrarLink(t); return; }
     if (t.dataset.alterna != null) { const alvo = $(t.dataset.alterna); if (alvo) { const abre = alvo.hidden; alvo.hidden = !abre; t.setAttribute("aria-expanded", String(abre)); t.textContent = abre ? "Esconder cabeçalho" : "Ver cabeçalho"; } return; }
-    if (Date.now() < bloqueio) return; // clique duplo logo depois de trocar de tela
+    if (travado(e)) return; // clique duplo logo depois de trocar de tela
     if (t.dataset.trecho != null && st && !st.revelado) {
       const id = t.dataset.trecho, k = st.resp.indexOf(id);
       if (k >= 0) st.resp.splice(k, 1); else st.resp.push(id);
@@ -510,7 +551,7 @@
     else if (a === "proxima") proxima();
     else if (a === "recomecar") { const c = $("ac-confirma"); if (c) { c.innerHTML = H.confirma(); c.querySelector('[data-ac="recomecar-nao"]').focus(); } }
     else if (a === "recomecar-nao") { const c = $("ac-confirma"); if (c) c.innerHTML = ""; const h = $("ac-q") || $("ac-res-t"); if (h) h.focus(); }
-    else if (a === "recomecar-sim") { fase = "inicio"; sorteio = null; st = null; erroNome = ""; bloqueio = Date.now() + 350; desenhar("nome"); topo(); }
+    else if (a === "recomecar-sim") { fase = "inicio"; sorteio = null; st = null; erroNome = ""; travar(); desenhar("nome"); topo(); }
     else if (a === "tentar") comecar();
     else if (a === "certificado") {
       const d = A._dados(nome, fim || new Date(), sorteio, notas);
@@ -521,12 +562,11 @@
   function mostrarLink(b) {
     const s = $("ac-status"); if (!s) return;
     s.classList.add("ativo");
-    s.innerHTML = `<span class="ac-status-rot">Destino real de “${esc(b.textContent)}”:</span> <span class="ac-status-url">${esc(b.dataset.href)}</span>`;
+    s.innerHTML = `<span class="ac-status-rot">${esc(s.dataset.rotulo || "Destino real")} de “${esc(b.textContent)}”:</span> <span class="ac-status-url">${esc(b.dataset.href)}</span>`;
   }
   function aoEnviar(e) {
     if (e.target.id !== "ac-form") return;
     e.preventDefault();
-    if (Date.now() < bloqueio) return;
     const r = A._nome($("ac-nome").value);
     if (!r.ok) { nome = $("ac-nome").value; erroNome = r.erro; desenhar("nome"); return; }
     nome = r.nome; erroNome = ""; comecar();
