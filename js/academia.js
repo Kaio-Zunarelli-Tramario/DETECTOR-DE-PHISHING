@@ -304,7 +304,7 @@
     return { ok: true, nome, erro: "" };
   };
 
-  /* Dados que vão para o certificado (Task 3 desenha o PNG a partir deles) */
+  /* Dados que vão para o certificado (js/academia-certificado.js desenha o PNG a partir deles) */
   A._dados = (nome, quando, sorteio, notas) => {
     const percent = A._percent(notas), mods = [];
     sorteio.itens.forEach((it, i) => {
@@ -315,8 +315,7 @@
     const respondidas = Array.isArray(notas) && notas.length === sorteio.itens.length && notas.every(n => typeof n === "number" && isFinite(n));
     return { nome, concluidoEm: quando, percent, respondidas, modulos: mods.map(m => ({ id: m.id, nome: m.nome, percent: A._percent(m.notas) })), codigo: A._codigo(nome, quando.toISOString(), percent) };
   };
-  /* Substituído pela Task 3 (certificado em PNG). Aqui só avisa. */
-  A.onCertificado = A.onCertificado || (dados => "O certificado em imagem está quase pronto. Seu código de conferência é " + dados.codigo + ".");
+  /* A.onCertificado(dados, el) vem de js/academia-certificado.js: desenha o PNG dentro do bloco #ac-cert */
 
   /* ----------------------------- Desenho (texto HTML, sem tela) ----------------------------- */
   const H = A._html = {};
@@ -438,25 +437,36 @@
       return `<li><b>${e(it.moduloNome)} · ${e(at.titulo)}</b> <span class="ac-tag">nota ${A._fmt(Math.round(n * 1000) / 10)}%</span><br>${certo}${at.tipo === "ordenar" ? "" : "<br>"}<span class="ac-porque">${e(at.porque)}</span></li>`;
     }).join("")}</ol>`;
   };
+  /* Bloco do certificado (prévia + baixar + texto para o LinkedIn). O PNG e o texto entram depois, por onCertificado */
+  H.cert = () => `<section class="ac-cert" id="ac-cert" aria-labelledby="ac-cert-t">
+      <h4 class="ac-sub-t" id="ac-cert-t">Seu certificado do ISCA</h4>
+      <div class="ac-cert-prev" id="ac-cert-prev"><p class="ac-cert-esp">Preparando a imagem do certificado…</p></div>
+      <div class="ac-acoes">
+        <button type="button" class="btn primary" data-cert="baixar">Baixar certificado (PNG)</button>
+        <button type="button" class="btn" data-cert="copiar" aria-describedby="ac-linkedin-rot">Copiar texto para o LinkedIn</button>
+      </div>
+      <label class="ac-cert-rot" for="ac-linkedin" id="ac-linkedin-rot">Sugestão de post para o LinkedIn (dá para editar antes de copiar)</label>
+      <textarea class="textarea ac-linkedin" id="ac-linkedin" rows="9" spellcheck="false"></textarea>
+      <p class="ac-cert-msg" id="ac-cert-msg" role="status"></p>
+    </section>`;
   H.resultado = (nome, s, notas, resps, e, quando) => {
     e = e || esc;
     const d = A._dados(nome, quando || new Date(), s, notas), passou = A._passou(d.percent), libera = A._libera(d);
     return `<section class="panel ac-res ${passou ? "ok" : "ops"}" aria-labelledby="ac-res-t">
       <h3 id="ac-res-t" class="ac-res-t" tabindex="-1">${e(nome)}, você fez ${A._fmt(d.percent)}%</h3>
       ${libera
-        ? H.fala("tico", "Tico comemora", " Você passou! Com " + A._fmt(d.percent) + "% a trilha libera o certificado do ISCA.")
+        ? H.fala("tico", "Tico comemora", " Você passou! Com " + A._fmt(d.percent) + "% você ganhou o certificado do ISCA: ele está logo abaixo, pronto para baixar.")
         : passou ? H.fala("siba", "Doutor Siba avisa", " Boa nota! O certificado pede os " + A.PLANEJADOS.length + " módulos da trilha na mesma tentativa.")
         : H.fala("siba", "Doutor Siba incentiva", (d.percent >= 50 ? " Faltou pouco para os " + A.LIMIAR + "%." : " Ainda não deu os " + A.LIMIAR + "%, e tudo bem: é assim que se aprende.") + " Leia o que escapou abaixo e tente de novo: os casos mudam a cada tentativa.", false)}
       <ul class="ac-mods" role="list">${d.modulos.map(m => `<li><span>${e(m.nome)}</span><b>${A._fmt(m.percent)}%</b><progress max="100" value="${m.percent}" aria-label="${e(m.nome)}: ${A._fmt(m.percent)}%"></progress></li>`).join("")}</ul>
+      ${libera ? H.cert() : ""}
       <h4 class="ac-sub-t">O que vale revisar</h4>
       ${H.erros(s, notas, resps, e)}
       <div class="ac-acoes">
-        ${libera ? `<button type="button" class="btn primary" data-ac="certificado">Gerar certificado</button>` : ""}
         <button type="button" class="btn${libera ? "" : " primary"}" data-ac="tentar">Tentar de novo (casos novos)</button>
         <button type="button" class="btn ghost" data-ac="recomecar">Recomeçar</button>
       </div>
       <div id="ac-confirma"></div>
-      <p class="ac-cert-msg" id="ac-cert-msg" role="status"></p>
       <p class="ac-nada">Nada disso é salvo. Ao fechar a página, nome e nota somem.</p>
     </section>`;
   };
@@ -502,7 +512,12 @@
   function desenhar(foco) {
     const p = palco(); if (!p) return;
     if (fase === "inicio") { p.innerHTML = H.inicio(A.modulos(), nome, erroNome, esc); icones(); if (foco) (foco === "nome" ? $("ac-nome") : $("ac-inicio-t")).focus(); return; }
-    if (fase === "resultado") { p.innerHTML = H.resultado(nome, sorteio, notas, resps, esc, fim); icones(); if (foco) $("ac-res-t").focus(); return; }
+    if (fase === "resultado") {
+      p.innerHTML = H.resultado(nome, sorteio, notas, resps, esc, fim); icones(); if (foco) $("ac-res-t").focus();
+      const d = A._dados(nome, fim, sorteio, notas);
+      if ($("ac-cert") && A._libera(d) && typeof A.onCertificado === "function") A.onCertificado(d, $("ac-cert"));
+      return;
+    }
     p.innerHTML = H.atividade(sorteio, i, st, esc); icones();
     if (foco === "fb") { const h = $("ac-fb-t"); if (h) h.focus(); }
     else if (foco) $("ac-q").focus();
@@ -566,12 +581,6 @@
     else if (a === "recomecar-nao") { const c = $("ac-confirma"); if (c) c.innerHTML = ""; const h = $("ac-q") || $("ac-res-t"); if (h) h.focus(); }
     else if (a === "recomecar-sim") { fase = "inicio"; sorteio = null; st = null; erroNome = ""; travar(); desenhar("nome"); topo(); }
     else if (a === "tentar") comecar();
-    else if (a === "certificado") {
-      const d = A._dados(nome, fim || new Date(), sorteio, notas);
-      if (fase !== "resultado" || !A._libera(d)) return;
-      const msg = A.onCertificado(d), m = $("ac-cert-msg");
-      if (m && typeof msg === "string") m.textContent = msg;
-    }
   }
   function mostrarLink(b) {
     const s = $("ac-status"); if (!s) return;

@@ -37,9 +37,17 @@ Tudo (bibliotecas, fontes e o modelo de OCR) vem dentro do projeto, na pasta `ve
 - **Resultado enxuto:** aparecem direto o veredito, os sinais e o plano de ação; remetente, links, tipo de ataque, golpes parecidos, checklist Microsoft, motor de decisão e texto ficam no bloco "Análise técnica detalhada", fechado por padrão.
 - **Treino pessoal:** quando o ISCA errar, clique em “Era golpe” ou “Era legítimo”. *Era legítimo* põe o remetente na lista de confiança (e-mails dele sem sinal crítico ficam em Baixo). *Era golpe* bloqueia o remetente e os sites dos links (nunca sites oficiais). A IA também aprende com o texto (e-mails, telefones, CPF e números são mascarados). Aparece a % antes e depois, com Desfazer. Tudo fica em ⚙ → Treino → **Meu treino**. O arquivo exportado serve no site e na extensão.
 - **Biblioteca de golpes:** 32 tipos de ataque, com busca e filtros por canal (e-mail, sites, SMS e ligação, redes e Wi-Fi). Ao clicar em um, abre uma janela com a foto do fundo do mar (luz da superfície no topo, corais embaixo) e um exemplo fictício (e-mail, SMS, site, ligação…), os trechos suspeitos destacados, o personagem que mais combina com o golpe explicando o que aconteceu (Siba nos disfarces, Tico nos golpes do dia a dia, Concha nos que caçam dados e códigos, Lumi nos de conversa e IA), os sinais e como se proteger.
-- **Academia ISCA:** aba com uma trilha de atividades (grifar, inspecionar links, decidir, ordenar) sobre casos inventados. Três módulos (E-mail; SMS e ligação; Redes, apps e Wi-Fi), 12 atividades por tentativa. A regra do certificado do ISCA (em imagem, em breve) é média geral de 70% ou mais, com os 3 módulos feitos na mesma tentativa. Nada é salvo.
+- **Academia ISCA:** trilha prática com certificado em imagem (veja a seção [Academia ISCA](#academia-isca)).
 - **Treine o olho: você decide:** aba dentro da Biblioteca de golpes para praticar. Você classifica 14 e-mails inventados (golpe, legítimo, simulação da empresa, extorsão ou fraude de pagamento), vê a resposta, o porquê e a análise do ISCA para o mesmo e-mail, e no fim recebe a pontuação. A pontuação não é salva: só existe enquanto a página está aberta.
 - **Laudo PDF** estilo “threat report”, com a turma explicando cada seção em balões, e **Lumi**, a assistente de chat local: responde sobre cerca de 80 assuntos de golpes e segurança digital (`js/lumi-kb.js`, busca TF-IDF), confere um link colado sem abrir e analisa o texto de um e-mail colado.
+
+## Academia ISCA
+
+Uma trilha prática para aprender a reconhecer golpes digitais, para quem quer aprender e não só conferir um e-mail. Para chegar: clique em **Academia**, no topo do site (ou pergunte à Lumi "Academia ISCA"), digite seu nome e comece.
+- **3 módulos com 4 atividades cada:** E-mail; SMS e ligação; Redes, apps e Wi-Fi. Você grifa trechos suspeitos, inspeciona links, decide o que fazer e põe os passos de reação na ordem, sempre em casos inventados.
+- **Cada tentativa sorteia casos diferentes**, então não dá para decorar as respostas.
+- **Com 70% ou mais**, fazendo os 3 módulos na mesma tentativa, você baixa o **certificado do ISCA em PNG** (nome, nota de cada módulo, data e código de conferência) e pode copiar uma sugestão de post para o LinkedIn. Ele comprova a conclusão da trilha; não é certificação profissional de nenhuma empresa ou instituição.
+- **Nada é salvo:** nome e nota só existem enquanto a página está aberta.
 
 ## Detector de links
 
@@ -136,7 +144,7 @@ Se você tiver o [Ollama](https://ollama.com) instalado com algum modelo (ex.: `
 - `js/cabecalho.js` — quadro "Lendo o cabeçalho" na Análise técnica
 - `js/chat.js` — assistente Lumi · `js/lumi-kb.js` — base de conhecimento dela
 - `js/pdf.js` — laudo PDF
-- `js/academia.js` — motor da Academia ISCA (esquema das atividades no topo) · `js/academia-email.js` — módulo E-mail · `js/academia-celular.js` — módulo SMS e ligação · `js/academia-redes.js` — módulo Redes, apps e Wi-Fi
+- `js/academia.js` — motor da Academia ISCA (esquema das atividades no topo) · `js/academia-email.js` — módulo E-mail · `js/academia-celular.js` — módulo SMS e ligação · `js/academia-redes.js` — módulo Redes, apps e Wi-Fi · `js/academia-certificado.js` — certificado em PNG
 - `js/app.js` / `assets/styles.css` — interface (abre no tema escuro)
 - `.github/ISSUE_TEMPLATE/` — formulários de sugestão e erro
 

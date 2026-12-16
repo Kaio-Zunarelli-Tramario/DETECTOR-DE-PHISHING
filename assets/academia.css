@@ -150,6 +150,16 @@
 .ac-cert-msg { margin: 10px 0 0; font-weight: 600; color: var(--text-strong); }
 .ac-cert-msg:empty { margin: 0; }
 .ac-nada { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+/* Certificado (prévia em imagem, baixar e texto para o LinkedIn) */
+.ac-cert { margin: 14px 0 4px; padding: 14px; border-radius: 14px; border: 1px solid var(--border-strong); background: var(--surface-2); }
+.ac-cert .ac-sub-t { margin-top: 0; }
+.ac-cert-prev { border-radius: 12px; overflow: hidden; background: #052a73; aspect-ratio: 2000 / 1414; display: flex; align-items: center; justify-content: center; box-shadow: 0 14px 32px -14px rgba(0, 12, 40, .55); }
+.ac-cert-img { display: block; width: 100%; height: auto; }
+.ac-cert-esp { margin: 0; padding: 12px; color: #d7eeff; font-weight: 600; text-align: center; }
+.ac-cert-rot { display: block; margin: 14px 0 6px; font-weight: 700; color: var(--text-strong); }
+.ac-linkedin { width: 100%; min-height: 0; font-size: 14px; }
+.ac-cert button:disabled { opacity: .6; cursor: progress; }
+.ac-cert button:focus-visible, .ac-linkedin:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 3px; }
 
 /* Celular */
 @media (max-width: 680px) {

@@ -16,7 +16,7 @@ vm.createContext(ctx);
 const E = ctx.ISCA.engine;
 const analisar = c => E.analyze(Object.assign({ useML: true }, c));
 const falhas = [];
-const academia = () => { if (!ctx.ISCA.academia || !ctx.ISCA.academia.modulos || !ctx.ISCA.academia.modulos().length) ["academia.js", "academia-email.js", "academia-celular.js", "academia-redes.js"].forEach(f => vm.runInContext(fs.readFileSync(path.join(root, "js", f), "utf8"), ctx, { filename: f })); return ctx.ISCA.academia; };
+const academia = () => { if (!ctx.ISCA.academia || !ctx.ISCA.academia.modulos || !ctx.ISCA.academia.modulos().length) ["academia.js", "academia-email.js", "academia-celular.js", "academia-redes.js", "academia-certificado.js"].forEach(f => vm.runInContext(fs.readFileSync(path.join(root, "js", f), "utf8"), ctx, { filename: f })); return ctx.ISCA.academia; };
 const olho = () => { if (!ctx.ISCA.olho || !ctx.ISCA.olho.CASOS) ["treino-casos.js", "treino-olho.js"].forEach(f => vm.runInContext(fs.readFileSync(path.join(root, "js", f), "utf8"), ctx, { filename: f })); return ctx.ISCA.olho; };
 
 require("./casos-guia.js").forEach(c => {
@@ -806,18 +806,18 @@ const NOMEADOS = [
     const htmls = [A._html.atividade(s, 0, { resp: [], revelado: false }, esc), A._html.atividade(s, 0, { resp: ["a"], revelado: true, nota: 1 }, esc),
       A._html.resultado(x, s, [0.5], [["b"]], esc), A._html.inicio(A.modulos(), x, x, esc)];
     htmls.forEach((h, i) => { if (/<script/i.test(h)) throw new Error("render " + i + " não escapou <script>"); if (!/&lt;script&gt;/.test(h)) throw new Error("render " + i + " sumiu com o texto"); });
-    if (!/aria-pressed="false"/.test(htmls[0]) || !/✓ suspeito/.test(htmls[1]) || /Gerar certificado/.test(htmls[2])) throw new Error("estados do desenho");
+    if (!/aria-pressed="false"/.test(htmls[0]) || !/✓ suspeito/.test(htmls[1]) || /Baixar certificado \(PNG\)/.test(htmls[2])) throw new Error("estados do desenho");
     // o certificado pede os 3 módulos na mesma tentativa
-    if (/Gerar certificado/.test(A._html.resultado("A", s, [1], [["a"]], esc))) throw new Error("certificado liberado com só 1 módulo");
+    if (/Baixar certificado \(PNG\)/.test(A._html.resultado("A", s, [1], [["a"]], esc))) throw new Error("certificado liberado com só 1 módulo");
     const cheio = A._sortear(A.modulos(), null, A._rng(11));
-    if (!/Gerar certificado/.test(A._html.resultado("A", cheio, cheio.itens.map(() => 1), [], esc))) throw new Error("trilha completa com 100% sem certificado");
-    if (/Gerar certificado/.test(A._html.resultado("A", cheio, cheio.itens.map(() => 0.5), [], esc))) throw new Error("certificado com 50%");
+    if (!/Baixar certificado \(PNG\)/.test(A._html.resultado("A", cheio, cheio.itens.map(() => 1), [], esc))) throw new Error("trilha completa com 100% sem certificado");
+    if (/Baixar certificado \(PNG\)/.test(A._html.resultado("A", cheio, cheio.itens.map(() => 0.5), [], esc))) throw new Error("certificado com 50%");
     const tres = A._dados("A", new Date(), cheio, cheio.itens.map(() => 1));
     if (!A._completa(tres) || A._completa({ modulos: tres.modulos.slice(0, 2), respondidas: true })) throw new Error("_completa");
     // todas as atividades respondidas, com nota numérica
     const faltou = A._dados("A", new Date(), cheio, cheio.itens.slice(1).map(() => 1)), nan = A._dados("A", new Date(), cheio, cheio.itens.map((_, i) => i ? 1 : NaN));
     if (A._completa(faltou) || A._libera(faltou) || A._completa(nan) || A._libera(nan) || !A._libera(tres)) throw new Error("certificado sem todas as atividades respondidas");
-    if (/Gerar certificado/.test(A._html.resultado("A", cheio, cheio.itens.slice(1).map(() => 1), [], esc))) throw new Error("certificado com 11 de 12 atividades");
+    if (/Baixar certificado \(PNG\)/.test(A._html.resultado("A", cheio, cheio.itens.slice(1).map(() => 1), [], esc))) throw new Error("certificado com 11 de 12 atividades");
     // <script> nos campos das cenas novas: texto do balão, roteiro da ligação, nome da rede, app, perfil
     const cenas = [
       { tipo: "celular", app: x, contato: x + " {{a}}", numero: x, aviso: x, hora: x, msgs: [{ de: "ele", hora: x, dia: x, texto: x + " {{b}}" }, { de: "eu", texto: x }], extra: { titulo: x, linhas: [x] } },
@@ -860,6 +860,54 @@ const NOMEADOS = [
       if (at.cena && at.cena.tipo === "permissao" && at.links && !/data-rotulo="O que significa o pedido"/.test(h)) throw new Error(v.id + ": permissão sem rótulo");
       if (at.cena && at.cena.tipo === "wifi" && !/Protegida|Aberta/.test(h)) throw new Error(v.id + ": cadeado só com ícone");
     })));
+  } },
+  { nome: "academia-certificado-nome-cabe", fn: () => {
+    const C = academia().certificado, medir = (t, px) => t.length * px * 0.56; // fonte "larga" de mentira
+    const longo = "Marina Aparecida D'Ávila Conceição Albuquerque de Souza Lima", curto = "Ana Lima";
+    if (longo.length !== 60 || !academia()._nome(longo).ok) throw new Error("nome de teste não tem 60 caracteres");
+    [longo, "Joaquim José da Silva Xavier Tiradentes de Oliveira Gonçalve", "A".repeat(60), "José D'Ávila", curto].forEach(n => {
+      const q = C._quebrarNome(n, 1560, medir);
+      if (q.linhas.length < 1 || q.linhas.length > 2) throw new Error(n + ": " + q.linhas.length + " linhas");
+      if (q.linhas.some(l => medir(l, q.tamanho) > 1560)) throw new Error(n + ": linha passa da largura");
+      if (q.linhas.join(" ").replace(/\s+/g, "") !== n.replace(/\s+/g, "")) throw new Error(n + ": perdeu letras");
+    });
+    if (C._quebrarNome(curto, 1560, medir).linhas.length !== 1 || C._quebrarNome("José D'Ávila", 1560, medir).linhas.length !== 1) throw new Error("nome curto quebrou em 2 linhas");
+    if (C._quebrarNome(longo, 1560, medir).linhas.length !== 2) throw new Error("nome de 60 não usou 2 linhas");
+    if (C._quebrarNome(curto, 1560, medir).tamanho <= C._quebrarNome(longo, 1560, medir).tamanho) throw new Error("nome longo não encolheu");
+  } },
+  { nome: "academia-certificado-data-arquivo-codigo", fn: () => {
+    const C = academia().certificado;
+    if (C._dataBR(new Date(2026, 11, 16, 14, 32)) !== "16 de dezembro de 2026, às 14:32") throw new Error("data: " + C._dataBR(new Date(2026, 11, 16, 14, 32)));
+    if (C._dataBR(new Date(2027, 0, 5, 9, 7)) !== "5 de janeiro de 2027, às 09:07") throw new Error("data com 1 dígito: " + C._dataBR(new Date(2027, 0, 5, 9, 7)));
+    if (C._dataBR(new Date(2026, 2, 1, 0, 0)) !== "1 de março de 2026, às 00:00") throw new Error("meia-noite / março");
+    const d = new Date(2026, 11, 6, 23, 59);
+    if (C._nomeArquivo("Maria D'Ávila", d) !== "certificado-academia-isca-maria-d-avila-2026-12-06.png") throw new Error("arquivo: " + C._nomeArquivo("Maria D'Ávila", d));
+    if (C._slug("João Conceição Ñandú") !== "joao-conceicao-nandu") throw new Error("acentos no slug: " + C._slug("João Conceição Ñandú"));
+    const feio = C._slug('<script>../..\\x:*?"|/ Ana');
+    if (!/^[a-z0-9-]+$/.test(feio) || /^-|-$|--/.test(feio)) throw new Error("slug com caracteres inseguros: " + feio);
+    if (C._slug("x".repeat(60)).length > 40 || C._slug("a ".repeat(30)).length > 40 || /-$/.test(C._slug("abc ".repeat(15)))) throw new Error("slug sem limite de tamanho");
+    if (C._slug("!!!") !== "participante" || C._slug("") !== "participante") throw new Error("slug vazio");
+    if (C._codigoFmt("ABCD1234") !== "ABCD-1234") throw new Error("código formatado");
+  } },
+  { nome: "academia-certificado-textos", fn: () => {
+    const A = academia(), C = A.certificado, cheio = A._sortear(A.modulos(), null, A._rng(3));
+    const notas = cheio.itens.map((_, i) => i % 4 === 3 ? 0.5 : 1);
+    const d = A._dados("<img src=x onerror=alert(1)> D'Ávila", new Date(2026, 11, 16, 14, 32), cheio, notas);
+    const t = C._textoLinkedIn(d), alt = C._textoAlt(d);
+    if (!t.includes(A._fmt(d.percent) + "%")) throw new Error("LinkedIn sem a nota total");
+    d.modulos.forEach(m => { if (!t.includes(m.nome) || !t.includes(A._fmt(m.percent) + "%")) throw new Error("LinkedIn sem o módulo " + m.nome); });
+    if (!/não é certificação profissional/i.test(t)) throw new Error("LinkedIn sem o aviso");
+    if (/certifica[çc][aã]o (oficial|reconhecida)|certificado oficial|credenciad|verifi(que|car|cável)/i.test(t)) throw new Error("LinkedIn promete o que não é");
+    if (/[<>]/.test(t) || t.includes("D'Ávila") || t.includes("onerror")) throw new Error("LinkedIn levou o nome ou HTML");
+    if (!t.includes(C.SITE)) throw new Error("LinkedIn sem o endereço");
+    [d.nome, "Certificado de conclusão", "Academia ISCA", C.TRILHA, A._fmt(d.percent) + "%", "16 de dezembro de 2026, às 14:32", C._codigoFmt(d.codigo), C.AVISO, C.SITE, "100% local · nada é salvo"].concat(d.modulos.map(m => m.nome))
+      .forEach(x => { if (!alt.includes(x)) throw new Error("alt sem: " + x); });
+    if (C.AVISO !== "Certificado do ISCA: comprova a conclusão da trilha Academia ISCA. Não é certificação profissional de nenhuma empresa ou instituição.") throw new Error("aviso obrigatório mudou");
+    if (/verific/i.test(fs.readFileSync(path.join(root, "js", "academia-certificado.js"), "utf8").replace(/\/\*[\s\S]*?\*\//g, ""))) throw new Error("certificado fala em verificação");
+    // o bloco do certificado só aparece quando libera, e o nome não vai para o bloco
+    const html = A._html.resultado(d.nome, cheio, cheio.itens.map(() => 1), [], A._esc);
+    const bloco = html.slice(html.indexOf('id="ac-cert"'), html.indexOf("</section>", html.indexOf('id="ac-cert"')));
+    if (!/Copiar texto para o LinkedIn/.test(bloco) || /onerror|D&#39;Ávila/.test(bloco)) throw new Error("bloco do certificado");
   } },
   { nome: "academia-nada-e-salvo", fn: () => {
     fs.readdirSync(path.join(root, "js")).filter(f => /^academia.*\.js$/.test(f)).forEach(f => {
