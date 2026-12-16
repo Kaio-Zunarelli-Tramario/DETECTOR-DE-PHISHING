@@ -76,7 +76,7 @@
       dica: "Recebeu aviso do banco? Feche o e-mail e abra o aplicativo do banco ou digite o endereço que você já conhece. Se houver algo, vai estar lá." },
 
     { id: "email-grifar-entrega", tipo: "grifar", titulo: "Grife o que é suspeito", enunciado: GRIFAR,
-      cena: { tipo: "email", de: "Correio Veloz <{{t1}}>", assunto: "{{t2}} aguardando pagamento", data: "hoje, 10:22",
+      cena: { tipo: "email", contexto: "Você comprou na Loja Vitrine (lojavitrine.example) e espera a entrega esta semana.", de: "Correio Veloz <{{t1}}>", assunto: "{{t2}} aguardando pagamento", data: "hoje, 10:22",
         corpo: "Olá, {{t3}}!\n\nSeu pedido {{t9}} está retido por falta de pagamento da {{t4}}.\n\n{{t5}}.\n\nPrevisão de entrega: {{t6}}\nSite oficial: {{t8}}\n\n{{t7}}",
         cabecalho: cab("Correio Veloz <rastreio@correioveloz.entregas-br.example>", "voce@caixa.example", "{{t2}} aguardando pagamento", "entregas-br.example") },
       trechos: [
@@ -138,10 +138,10 @@
       ],
       pergunta: "Para onde o botão “Ver meu pedido” leva de verdade?",
       opcoes: [
-        { id: "a", texto: "Para pedido-7781.example, um site que não é da loja", certa: true, porque: "Isso. O dono do endereço é o que vem logo antes do fim: pedido-7781.example." },
+        { id: "a", texto: "Para pedido-7781.example, já que o dono é o que vem no fim do endereço", certa: true, porque: "Isso. O dono do endereço é o que vem logo antes do fim: pedido-7781.example." },
         { id: "b", texto: "Para o site da Loja Vitrine, já que o endereço começa com www.lojavitrine.example", porque: "O começo não manda nada. Lido da direita para a esquerda, o domínio é pedido-7781.example; \"lojavitrine.example\" ali é só um pedaço do nome." },
-        { id: "c", texto: "Para a loja: o cabeçalho mostra SPF, DKIM e DMARC passando, então o link é dela", porque: "Passar na autenticação só prova que o e-mail saiu de lojavitrine-pedidos.example, um domínio que qualquer um pode registrar. Não diz nada sobre o link." },
-        { id: "d", texto: "Para a loja, porque o outro link do e-mail (Central de ajuda) vai para o site certo", porque: "Golpes misturam um link verdadeiro para passar confiança. Cada link precisa ser olhado sozinho." }
+        { id: "c", texto: "Para a loja: o cabeçalho mostra SPF, DKIM e DMARC passando", porque: "Passar na autenticação só prova que o e-mail saiu de lojavitrine-pedidos.example, um domínio que qualquer um pode registrar. Não diz nada sobre o link." },
+        { id: "d", texto: "Para a loja, porque o outro link do e-mail (Central de ajuda) vai para o site dela", porque: "Golpes misturam um link verdadeiro para passar confiança. Cada link precisa ser olhado sozinho." }
       ],
       revelar: "Destino real: https://www.lojavitrine.example.pedido-7781.example/cartao → domínio de verdade: pedido-7781.example. O da loja seria lojavitrine.example.",
       porque: "O link do botão termina em pedido-7781.example: é outro site. O remetente também não é o da loja (lojavitrine-pedidos.example). A autenticação passando e a Central de ajuda verdadeira são distrações.",
@@ -155,10 +155,10 @@
       links: [{ id: "p1", texto: "Portal do colaborador", href: "https://protecao-links.correio.example/?url=https%3A%2F%2Fportal-colaborador.acesso-rh.example%2Flogin&data=05%7C02%7Cvoce" }],
       pergunta: "O endereço começa com protecao-links.correio.example, o serviço que protege os links da empresa. O que isso quer dizer?",
       opcoes: [
-        { id: "a", texto: "Que o destino real vem depois de url= e termina em acesso-rh.example, fora da empresa", certa: true, porque: "Isso. O embrulho é só a proteção. O destino de verdade está depois de url= e termina em acesso-rh.example." },
-        { id: "b", texto: "Que a proteção da empresa já conferiu esse link e liberou, então pode abrir sem medo", porque: "A proteção reescreve todos os links e confere na hora do clique, mas não garante nada: site novo de golpe passa. Leia o destino de dentro." },
-        { id: "c", texto: "Que é golpe com certeza, porque link reescrito desse jeito só aparece em e-mail falso", porque: "Na empresa, todo link chega embrulhado, inclusive os bons. O embrulho não diz nada; o destino de dentro diz." },
-        { id: "d", texto: "Que não dá para saber pela inspeção; o melhor é perguntar ao RH pelo chat interno", parcial: 0.5, porque: "Perguntar pelo chat da empresa é boa atitude! Mas a inspeção já mostrava: o destino de dentro, acesso-rh.example, não é da empresa." }
+        { id: "a", texto: "Que o destino real, depois de url=, é acesso-rh.example", certa: true, porque: "Isso. O embrulho é só a proteção. O destino de verdade está depois de url= e termina em acesso-rh.example." },
+        { id: "b", texto: "Que o link já foi conferido pela proteção da empresa e está liberado", porque: "A proteção reescreve todos os links e confere na hora do clique, mas não garante nada: site novo de golpe passa. Leia o destino de dentro." },
+        { id: "c", texto: "Que é golpe, porque link reescrito desse jeito costuma aparecer em e-mail falso", porque: "Na empresa, todo link chega embrulhado, inclusive os bons. O embrulho não diz nada; o destino de dentro diz." },
+        { id: "d", texto: "Que a inspeção não resolve, então o melhor é perguntar ao RH pelo chat interno", parcial: 0.5, porque: "Perguntar pelo chat da empresa é boa atitude! Mas a inspeção já mostrava: o destino de dentro, acesso-rh.example, não é da empresa." }
       ],
       revelar: "Desembrulhado: https://portal-colaborador.acesso-rh.example/login → domínio de verdade: acesso-rh.example. O da empresa é suaempresa.example.",
       porque: "Links reescritos pela proteção de links têm o destino verdadeiro escondido depois de url=. Aqui ele termina em acesso-rh.example, que não é o domínio da empresa. O remetente também é de fora (suaempresa-rh.example).",
@@ -172,10 +172,10 @@
       links: [{ id: "r1", texto: "Acompanhar entrega", href: "https://rastreio.correioveloz.example/CV-55120" }],
       pergunta: "O que a inspeção mostra?",
       opcoes: [
-        { id: "a", texto: "Vai para rastreio.correioveloz.example, dentro do domínio oficial que você conhece", certa: true, porque: "Isso. Lido da direita para a esquerda: example, correioveloz (o domínio oficial que você já conhece), e \"rastreio\" é só uma parte do mesmo site." },
-        { id: "b", texto: "É golpe: tem uma palavra antes do nome da empresa, e isso é truque de site falso", porque: "O que vem à esquerda é subdomínio do mesmo dono. Perigoso é quando o nome da empresa está à esquerda e outro domínio no fim." },
-        { id: "c", texto: "É seguro porque o e-mail tem o nome, o jeito e a assinatura da transportadora", porque: "Nome e aparência qualquer um copia. O que mostrou que o link é bom foi o domínio real bater com o oficial que você já conhecia." },
-        { id: "d", texto: "Não dá para saber sem clicar; só abrindo a página para ver se ela parece certa", porque: "Não precisa clicar: o destino real aparece ao passar o mouse, focar ou tocar no link." }
+        { id: "a", texto: "Para correioveloz.example, porque é o fim do endereço que manda", certa: true, porque: "Isso. Lido da direita para a esquerda: example, correioveloz (o domínio oficial que você já conhece), e \"rastreio\" é só uma parte do mesmo site." },
+        { id: "b", texto: "É golpe: há uma palavra antes do nome da empresa no endereço", porque: "O que vem à esquerda é subdomínio do mesmo dono. Perigoso é quando o nome da empresa está à esquerda e outro domínio no fim." },
+        { id: "c", texto: "É seguro: o e-mail tem o nome e a assinatura da transportadora", porque: "Nome e aparência qualquer um copia. O que mostrou que o link é bom foi o domínio real bater com o oficial que você já conhecia." },
+        { id: "d", texto: "Não dá para saber, porque só clicando se vê a página", porque: "Não precisa clicar: o destino real aparece ao passar o mouse, focar ou tocar no link." }
       ],
       revelar: "Destino real: https://rastreio.correioveloz.example/CV-55120 → domínio de verdade: correioveloz.example, igual ao domínio oficial que você já conhece.",
       porque: "O link termina no domínio oficial que você já conhecia, correioveloz.example, e o e-mail não pede pagamento, senha nem pressa. É um aviso legítimo. Comparar com o remetente não bastaria (remetente também se imita); a referência é o endereço oficial que você conhece por fora do e-mail.",
@@ -192,9 +192,9 @@
       pergunta: "O que você faz agora?",
       opcoes: [
         { id: "a", texto: "Ligo para o telefone do fornecedor que já está no meu cadastro antes de pagar", certa: true, porque: "Isso. Confirmar por um canal que você já tinha, fora do e-mail, é o que barra a fraude. Só mude a conta depois dessa confirmação." },
-        { id: "b", texto: "Pago na conta nova, já que o e-mail vem do domínio certo e passou no DMARC", porque: "A conta de e-mail do fornecedor pode ter sido invadida. Aí o golpe sai do domínio certo e passa no DMARC. Troca de conta sempre se confirma por fora." },
-        { id: "c", texto: "Respondo este e-mail pedindo que confirmem a troca da conta antes de eu pagar", porque: "Se a conta foi invadida, quem responde é o golpista, e ele vai confirmar." },
-        { id: "d", texto: "Ligo para o novo número que veio na assinatura deste e-mail e confirmo a troca", porque: "O \"novo telefone\" veio no mesmo e-mail e pode ser do golpista. Use o telefone que você já tinha no cadastro." }
+        { id: "b", texto: "Pago na conta nova, já que o e-mail passou no DMARC", porque: "A conta de e-mail do fornecedor pode ter sido invadida. Aí o golpe sai do domínio certo e passa no DMARC. Troca de conta sempre se confirma por fora." },
+        { id: "c", texto: "Respondo este e-mail pedindo que confirmem a troca antes de pagar", porque: "Se a conta foi invadida, quem responde é o golpista, e ele vai confirmar." },
+        { id: "d", texto: "Ligo para o novo número da assinatura deste e-mail e confirmo a troca", porque: "O \"novo telefone\" veio no mesmo e-mail e pode ser do golpista. Use o telefone que você já tinha no cadastro." }
       ],
       porque: "É a fraude de pagamento (BEC): troca de conta, pressa e um \"novo telefone\" no próprio e-mail. Pode vir de um remetente conhecido de verdade, cuja conta foi invadida. Por isso o e-mail estar certo não basta.",
       dica: "Regra de ouro: mudança de conta bancária se confirma por telefone ou pessoalmente, com contato que você já tinha. Nunca pelo link, telefone ou resposta do mesmo e-mail." },
@@ -207,10 +207,10 @@
         cabecalho: cab("Nuvem Clara Cobrança <cobranca@nuvemclara-faturas.example>", "voce@caixa.example", "Fatura em atraso: evite o bloqueio dos seus arquivos", "nuvemclara-faturas.example") },
       pergunta: "O que você faz agora?",
       opcoes: [
-        { id: "a", texto: "Não abro o anexo e confiro a fatura entrando na minha conta pelo app", certa: true, porque: "Isso. Se a cobrança for real, ela aparece na sua conta. E você não abre um arquivo que não esperava." },
-        { id: "b", texto: "Abro o anexo só para ver o valor; se pedir senha, aí eu fecho e apago o e-mail", porque: "O nome termina em .html: é uma página, não um PDF. Ela pode abrir uma tela falsa de login igualzinha à verdadeira, e aí já é tarde para perceber." },
+        { id: "a", texto: "Não abro o anexo e vejo minha conta pelo caminho de sempre", certa: true, porque: "Isso. Se a cobrança for real, ela aparece na sua conta. E você não abre um arquivo que não esperava." },
+        { id: "b", texto: "Abro o anexo só para ver o valor; se pedir senha, fecho e apago o e-mail", porque: "O nome termina em .html: é uma página, não um PDF. Ela pode abrir uma tela falsa de login igualzinha à verdadeira, e aí já é tarde para perceber." },
         { id: "c", texto: "Encaminho para amigos que usam a Nuvem Clara, perguntando se receberam também", porque: "Encaminhar espalha o anexo perigoso. Melhor reportar como phishing e apagar." },
-        { id: "d", texto: "Respondo pedindo a fatura em outro formato, para não ter que abrir o anexo", porque: "Responder confirma que seu e-mail está ativo e abre conversa com o golpista." }
+        { id: "d", texto: "Respondo pedindo a fatura em outro formato, assim não preciso abrir o anexo nem clicar", porque: "Responder confirma que seu e-mail está ativo e abre conversa com o golpista." }
       ],
       porque: "Remetente de outro domínio (nuvemclara-faturas.example), ameaça de apagar seus arquivos em 48 horas e um anexo \".pdf.html\", que é uma página disfarçada de PDF. Mas atenção: um PDF ou arquivo do Office de verdade também pode trazer link, QR Code ou macro. O sinal que conta é se você esperava esse anexo e se ele combina com uma conversa real.",
       dica: "Anexo que você não esperava, com pressa, não se abre. Olhe também o fim do nome (.html, .htm, .exe, .js, .zip, .iso), mas lembre que PDF e Office também carregam links e macros. Cobrança se confere dentro da sua conta, aberta por você." },
@@ -223,8 +223,8 @@
         cabecalho: cab("Nuvem Clara <compartilhamento@nuvemclara.example>", "voce@caixa.example", "R. Lopes compartilhou \"Bônus 2027 — lista final\" com você", "nuvemclara.example") },
       pergunta: "O que você faz agora?",
       opcoes: [
-        { id: "a", texto: "Cancelo, não dou a permissão e aviso a TI", certa: true, porque: "Isso. Uma planilha não precisa ler, enviar e apagar seus e-mails. Negar e avisar é o certo. Se já tivesse permitido, o passo seria remover o app em \"apps com acesso à conta\"." },
-        { id: "b", texto: "Clico em Permitir, porque a tela é do site verdadeiro da Nuvem Clara e não pede senha", porque: "A tela é verdadeira, mas quem pede é um app de terceiro, de editor não verificado. Permitir dá a ele a chave da sua conta sem precisar da senha." },
+        { id: "a", texto: "Cancelo e não autorizo, já que uma planilha não precisa disso; aviso a TI", certa: true, porque: "Isso. Uma planilha não precisa ler, enviar e apagar seus e-mails. Negar e avisar é o certo. Se já tivesse permitido, o passo seria remover o app em \"apps com acesso à conta\"." },
+        { id: "b", texto: "Clico em Permitir, já que a tela é do site verdadeiro e não pede senha", porque: "A tela é verdadeira, mas quem pede é um app de terceiro, de editor não verificado. Permitir dá a ele a chave da sua conta sem precisar da senha." },
         { id: "c", texto: "Permito só desta vez para ver a planilha e depois troco a minha senha por garantia", porque: "Trocar a senha nem sempre corta o acesso de um app que você autorizou. O acesso fica até você remover o app." },
         { id: "d", texto: "Peço por e-mail para o R. Lopes confirmar que o app é seguro antes de permitir", porque: "Quem responde é quem mandou. Se for golpe, vai dizer que é seguro. E esse endereço nem é da sua empresa." }
       ],
@@ -239,9 +239,9 @@
         cabecalho: cab("Financeiro Papelaria Central <financeiro@papelariacentral.example>", "compras@minhaloja.example", "Nota fiscal do pedido 3310", "papelariacentral.example") },
       pergunta: "O que você faz agora?",
       opcoes: [
-        { id: "a", texto: "Confiro valor e número com o pedido e pago pela conta do cadastro", certa: true, porque: "Isso. É um e-mail esperado, do endereço que já está no seu cadastro, com o valor do seu pedido, um PDF que combina com a compra e sem mudança de conta. O processo de sempre basta." },
-        { id: "b", texto: "Apago sem abrir, porque e-mail com anexo de fornecedor é sempre golpe hoje em dia", porque: "Não é. Nota fiscal de um pedido que você fez, esperada e com o valor certo, é o anexo mais normal do mundo. Desconfiar de tudo também atrapalha." },
-        { id: "c", texto: "Antes de pagar, ligo para o telefone do rodapé deste e-mail para confirmar a nota", porque: "Telefone que vem no próprio e-mail não serve para confirmar nada: se o e-mail fosse falso, o número também seria. Se um dia precisar confirmar, use o telefone do seu cadastro. Aqui nada mudou, então não precisa." },
+        { id: "a", texto: "Pago pela conta do cadastro, porque valor e número batem com o meu pedido", certa: true, porque: "Isso. É um e-mail esperado, do endereço que já está no seu cadastro, com o valor do seu pedido, um PDF que combina com a compra e sem mudança de conta. O processo de sempre basta." },
+        { id: "b", texto: "Apago sem abrir: anexo de fornecedor anda muito usado em golpe", porque: "Não é. Nota fiscal de um pedido que você fez, esperada e com o valor certo, é o anexo mais normal do mundo. Desconfiar de tudo também atrapalha." },
+        { id: "c", texto: "Antes de pagar, ligo para o telefone do rodapé deste e-mail e confirmo a nota", porque: "Telefone que vem no próprio e-mail não serve para confirmar nada: se o e-mail fosse falso, o número também seria. Se um dia precisar confirmar, use o telefone do seu cadastro. Aqui nada mudou, então não precisa." },
         { id: "d", texto: "Peço por e-mail que mandem os dados bancários de novo, só para garantir o pagamento", porque: "Não precisa: a conta é a mesma do cadastro. E pedir dados bancários por e-mail cria o costume que o golpe da troca de conta usa." }
       ],
       porque: "Pedido que você fez, valor que você conhece, endereço que já está no seu cadastro e nada de troca de conta ou pressa: é legítimo. Remetente conhecido pode ser invadido, então o que muda tudo é se o e-mail pede algo diferente do normal. Este não pede.",
@@ -253,13 +253,13 @@
     { id: "email-ordenar-conta-email", tipo: "ordenar", titulo: "Ponha os passos na ordem",
       enunciado: "Você clicou num e-mail falso da Nuvem Clara e digitou a senha do seu e-mail pessoal. Coloque os passos na ordem em que fazer.",
       passos: [
-        { id: "a", texto: "Trocar a senha do e-mail agora, pelo app ou digitando o endereço de sempre (nunca pelo link do e-mail)", porque: "Primeiro, tirar a chave da mão do golpista." },
+        { id: "a", texto: "Trocar a senha do e-mail agora pelo app ou endereço de sempre e conferir o e-mail e o telefone de recuperação", porque: "Primeiro, tirar a chave da mão do golpista. A recuperação vai junto: se ele trocou, consegue pedir uma senha nova quando quiser." },
         { id: "b", texto: "Encerrar as sessões abertas em outros aparelhos e ativar a verificação em duas etapas", porque: "Derruba quem já entrou e dificulta a próxima tentativa." },
-        { id: "c", texto: "Conferir regras de encaminhamento, respostas automáticas e e-mail de recuperação que você não criou", porque: "Golpistas deixam \"portas dos fundos\" para continuar lendo seus e-mails." },
-        { id: "d", texto: "Trocar a mesma senha nos outros sites onde você a repetia", porque: "Eles testam a senha roubada em outros serviços." },
+        { id: "c", texto: "Trocar a mesma senha nos outros sites onde você a repetia", porque: "Robôs testam a senha roubada em outros serviços em minutos: essas contas estão em risco agora." },
+        { id: "d", texto: "Conferir regras de encaminhamento e respostas automáticas que você não criou", porque: "Golpistas deixam \"portas dos fundos\" para continuar lendo seus e-mails. Com a senha trocada e as sessões derrubadas, elas só vazam e-mails novos, então dá para conferir logo depois." },
         { id: "e", texto: "Reportar o e-mail, avisar seus contatos e ficar de olho em avisos de login nos próximos dias", porque: "Ajuda a barrar o golpe para outras pessoas, e um aviso de login estranho mostra se algo escapou." }
       ],
-      porque: "A ordem segue a urgência: primeiro tirar o acesso do golpista (senha e sessões), depois fechar as portas que ele pode ter deixado, depois proteger as outras contas e, por fim, avisar e vigiar.",
+      porque: "A ordem segue a urgência: primeiro tirar o acesso do golpista (senha e sessões), depois proteger as outras contas onde a mesma senha abre a porta (eles testam rápido), em seguida fechar as portas dos fundos que podem ter ficado no e-mail e, por fim, avisar e vigiar.",
       dica: "Caiu? Respire e aja rápido, mas sem vergonha: quem age nos primeiros minutos evita quase todo o estrago. Use sempre o app ou o endereço oficial, nunca o link do e-mail." },
 
     { id: "email-ordenar-banco", tipo: "ordenar", titulo: "Ponha os passos na ordem",

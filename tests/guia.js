@@ -704,12 +704,19 @@ const NOMEADOS = [
     const ops = mods.flatMap(m => m.posicoes.flat()).filter(v => v.opcoes);
     const longas = ops.filter(v => { const c = v.opcoes.find(o => o.certa); return v.opcoes.every(o => o === c || o.texto.length < c.texto.length); });
     if (longas.length > 0.4 * ops.length) throw new Error(`a certa é a mais longa em ${longas.length} de ${ops.length}: ${longas.map(v => v.id).join(", ")}`);
+    const curtas = ops.filter(v => { const c = v.opcoes.find(o => o.certa); return v.opcoes.every(o => o === c || o.texto.length > c.texto.length); });
+    if (curtas.length > 0.4 * ops.length) throw new Error(`a certa é a mais curta em ${curtas.length} de ${ops.length}: ${curtas.map(v => v.id).join(", ")}`);
     // estratégias sem saber nada não podem passar dos 70% (≥5% das vezes) em 5000 tentativas com semente
     const r = A._rng(2026), longa = at => at.opcoes.slice().sort((a, b) => b.texto.length - a.texto.length)[0].id;
+    const curta = at => at.opcoes.slice().sort((a, b) => a.texto.length - b.texto.length)[0].id;
+    const causa = /porque|já que|para não|só para|, aí|sempre|com certeza|sem medo/i, semCausa = at => (at.opcoes.find(o => !causa.test(o.texto)) || at.opcoes[0]).id;
     const chave = /@|\.example|hoje|horas|link|senha|prezado|cliente|cancel|bloque|pague|pix|taxa|devolvid|recusad|confirm/i;
     const E = {
       "mais longa + palavras-chave": at => at.tipo === "grifar" ? at.trechos.filter(t => chave.test(t.texto)).map(t => t.id) : at.tipo === "ordenar" ? at.inicial : longa(at),
       "marca tudo + A": at => at.tipo === "grifar" ? at.trechos.map(t => t.id) : at.tipo === "ordenar" ? at.inicial : at.opcoes[0].id,
+      "mais curta + nada": at => at.tipo === "grifar" ? [] : at.tipo === "ordenar" ? at.inicial : curta(at),
+      "mais curta + palavras-chave": at => at.tipo === "grifar" ? at.trechos.filter(t => chave.test(t.texto)).map(t => t.id) : at.tipo === "ordenar" ? at.inicial : curta(at),
+      "sem explicação (porque/já que) + nada": at => at.tipo === "grifar" ? [] : at.tipo === "ordenar" ? at.inicial : semCausa(at),
       "não marca nada + A": at => at.tipo === "grifar" ? [] : at.tipo === "ordenar" ? at.inicial : at.opcoes[0].id,
       "aleatório": at => at.tipo === "grifar" ? at.trechos.filter(() => r() < 0.5).map(t => t.id) : at.tipo === "ordenar" ? A._embaralhar(at.inicial, r) : at.opcoes[Math.floor(r() * at.opcoes.length)].id
     };

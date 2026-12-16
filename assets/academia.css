@@ -33,6 +33,7 @@
 .ac-topo { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 .ac-prog { margin: 0; font-weight: 800; color: var(--text-strong); }
 .ac-barra { width: 100%; height: 8px; margin: 6px 0 14px; accent-color: var(--accent); }
+.ac-contexto { margin: 8px 0 0; padding: 8px 12px; border-radius: 8px; background: var(--accent-soft); color: var(--text); font-size: 14.5px; }
 .ac-enun { margin: 0 0 6px; color: var(--text); line-height: 1.55; }
 .ac-ajuda { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
 .ac-aviso { min-height: 1.2em; margin: 8px 0 0; color: var(--high); font-weight: 600; }

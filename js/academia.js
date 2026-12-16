@@ -57,6 +57,9 @@
                Nos textos da cena, {{id}} marca onde entra um trecho (grifar) ou um link
                (inspecionar). O motor troca {{id}} pelo botão certo e escapa todo o resto.
                "\n" vira quebra de linha. A cena "texto" { tipo: "texto", corpo } já existe.
+               cena.contexto (opcional, qualquer cena): uma linha de situação que o motor mostra
+               acima do simulacro ("Você comprou na Loja Vitrine e espera a entrega").
+               Use para dar o fato que torna um trecho justo, sem mexer no enunciado.
 
    grifar — clicar nos trechos suspeitos
      trechos: [{ id, texto, suspeito: true|false, porque }]
@@ -344,7 +347,7 @@
     const fn = cenas[at.cena.tipo];
     if (!fn) throw new Error("Academia: cena não registrada: " + at.cena.tipo);
     const ctx = ctxCena(at, st, e || esc), html = fn(at.cena, ctx);
-    return html + (at.links && at.links.length && !ctx._temStatus() ? ctx.status() : "");
+    return (at.cena.contexto ? `<p class="ac-contexto"><b>Situação:</b> ${ctx.esc(at.cena.contexto)}</p>` : "") + html + (at.links && at.links.length && !ctx._temStatus() ? ctx.status() : "");
   };
   H.opcoes = (at, st, e) => `<fieldset class="ac-ops"><legend class="ac-perg">${e(at.pergunta)}</legend>${at.opcoes.map((o, i) => {
     const marc = st.resp === o.id, rev = st.revelado;
@@ -539,7 +542,9 @@
       const [dir, n] = t.dataset.mover.split(":"), k = +n, alvo = dir === "sobe" ? k - 1 : k + 1;
       if (!(k >= 0) || alvo < 0 || alvo >= st.resp.length) return;
       [st.resp[k], st.resp[alvo]] = [st.resp[alvo], st.resp[k]];
+      const conf = $("ac-confirma") ? $("ac-confirma").innerHTML : ""; // não fecha um "Recomeçar?" aberto
       desenhar(false);
+      if (conf && $("ac-confirma")) $("ac-confirma").innerHTML = conf;
       let b = palco().querySelector(`[data-mover="${dir}:${alvo}"]`);
       if (!b || b.disabled) b = palco().querySelector(`[data-mover="${dir === "sobe" ? "desce" : "sobe"}:${alvo}"]`);
       if (b) b.focus();
