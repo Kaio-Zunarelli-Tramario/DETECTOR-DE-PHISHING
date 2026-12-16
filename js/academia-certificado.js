@@ -24,12 +24,11 @@
   C.AVISO = "Certificado do ISCA: comprova a conclusão da trilha Academia ISCA. Não é certificação profissional de nenhuma empresa ou instituição.";
   C.TRILHA = "concluiu a trilha prática de reconhecimento de golpes digitais";
 
-  const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
   const pad = n => String(n).padStart(2, "0");
   const fmt = p => (typeof A._fmt === "function" ? A._fmt(p) : String(p).replace(".", ","));
 
   /* "16 de dezembro de 2026, às 14:32" no horário local */
-  C._dataBR = d => `${d.getDate()} de ${MESES[d.getMonth()]} de ${d.getFullYear()}, às ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  C._dataBR = d => A._dataBR(d); // a mesma do código de conferência (js/academia.js)
   /* AAAA-MM-DD no horário local (para o nome do arquivo) */
   C._dataISO = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   /* Slug do nome: sem acentos, só a-z, 0-9 e hífen, até 40 caracteres */
@@ -60,9 +59,10 @@
       return best;
     };
     for (let s = o.max2; s >= o.min2; s -= o.passo) { const b = duas(s); if (b && b.w <= larguraMax) return { linhas: b.linhas, tamanho: s }; }
+    const cps = Array.from(t); // por "code point": nunca corta um emoji ao meio
     for (let s = o.min2; s >= 12; s -= o.passo) {
-      let i = t.length; while (i > 1 && medir(t.slice(0, i), s) > larguraMax) i--;
-      const a = t.slice(0, i).trim(), b = t.slice(i).trim();
+      let i = cps.length; while (i > 1 && medir(cps.slice(0, i).join(""), s) > larguraMax) i--;
+      const a = cps.slice(0, i).join("").trim(), b = cps.slice(i).join("").trim();
       if (medir(b, s) <= larguraMax) return { linhas: b ? [a, b] : [a], tamanho: s };
     }
     return { linhas: [t], tamanho: 12 };
@@ -247,6 +247,8 @@
     } catch (e) { falha(e); }
   });
   let atual = null; // { url, blob } da última imagem (só na memória desta página)
+  /* Solta a imagem anterior (recomeçar, nova tentativa) */
+  A.limparCertificado = () => { if (atual && atual.blob) URL.revokeObjectURL(atual.url); atual = null; };
 
   async function gerar(d) {
     await fontes();
@@ -277,8 +279,7 @@
     if (ta) ta.value = C._textoLinkedIn(d);
     if (bc) bc.onclick = () => copiar(el);
     if (bt) { bt.disabled = true; bt.onclick = () => baixar(el, d); }
-    if (atual && atual.blob) URL.revokeObjectURL(atual.url);
-    atual = null;
+    A.limparCertificado();
     gerar(d).then(r => {
       if (!el.isConnected) { if (r.blob) URL.revokeObjectURL(r.url); return; }
       atual = r;

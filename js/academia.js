@@ -106,8 +106,9 @@
    O certificado sai com 70% ou mais (sobre o total arredondado a 1 casa) E com todos
    os módulos de PLANEJADOS feitos na mesma tentativa (_completa).
 
-   _codigo é só um "código de conferência" (resumo curto de nome|data|nota):
-   não é assinatura nem prova de segurança; qualquer um pode recalculá-lo.
+   _codigo é só um "código de conferência": resumo curto dos campos IMPRESSOS no
+   certificado (nome|data e hora como aparecem, até o minuto|nota como aparece, "91,7"),
+   para qualquer um recalculá-lo a partir da imagem. Não é assinatura nem prova de segurança.
 
    Funções puras para teste: _sortear, _pontuar, _percent, _passou, _completa, _libera, _codigo,
    _nome, _validar, _validarModulo, _rng, _html (desenho em texto, sem tela).
@@ -285,8 +286,13 @@
 
   /* Código de conferência: 8 caracteres base32 (Crockford) de um hash de "nome|data ISO|percent" */
   const B32 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
-  A._codigo = (nome, iso, percent) => {
-    const s = String(nome) + "|" + String(iso) + "|" + String(percent);
+  /* "16 de dezembro de 2026, às 14:32" (horário local): a data como sai no certificado */
+  const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+  const p2 = n => String(n).padStart(2, "0");
+  A._dataBR = d => `${d.getDate()} de ${MESES[d.getMonth()]} de ${d.getFullYear()}, às ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+  /* nome, data e nota como estão impressos (A._codigo(nome, A._dataBR(d), A._fmt(p))) */
+  A._codigo = (nome, data, nota) => {
+    const s = String(nome) + "|" + String(data) + "|" + String(nota);
     let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
     for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
     h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
@@ -313,7 +319,7 @@
       m.notas.push(notas[i]);
     });
     const respondidas = Array.isArray(notas) && notas.length === sorteio.itens.length && notas.every(n => typeof n === "number" && isFinite(n));
-    return { nome, concluidoEm: quando, percent, respondidas, modulos: mods.map(m => ({ id: m.id, nome: m.nome, percent: A._percent(m.notas) })), codigo: A._codigo(nome, quando.toISOString(), percent) };
+    return { nome, concluidoEm: quando, percent, respondidas, modulos: mods.map(m => ({ id: m.id, nome: m.nome, percent: A._percent(m.notas) })), codigo: A._codigo(nome, A._dataBR(quando), A._fmt(percent)) };
   };
   /* A.onCertificado(dados, el) vem de js/academia-certificado.js: desenha o PNG dentro do bloco #ac-cert */
 
@@ -524,6 +530,7 @@
   }
   function comecar() {
     if (!A.modulos().length) return;
+    if (typeof A.limparCertificado === "function") A.limparCertificado();
     sorteio = A._sortear(A.modulos(), ultimo, Math.random); ultimo = sorteio;
     i = 0; notas = []; resps = []; novoEstado(); fase = "atividade"; travar();
     desenhar(true); topo();
@@ -579,7 +586,7 @@
     else if (a === "proxima") proxima();
     else if (a === "recomecar") { const c = $("ac-confirma"); if (c) { c.innerHTML = H.confirma(); c.querySelector('[data-ac="recomecar-nao"]').focus(); } }
     else if (a === "recomecar-nao") { const c = $("ac-confirma"); if (c) c.innerHTML = ""; const h = $("ac-q") || $("ac-res-t"); if (h) h.focus(); }
-    else if (a === "recomecar-sim") { fase = "inicio"; sorteio = null; st = null; erroNome = ""; travar(); desenhar("nome"); topo(); }
+    else if (a === "recomecar-sim") { if (typeof A.limparCertificado === "function") A.limparCertificado(); fase = "inicio"; sorteio = null; st = null; erroNome = ""; travar(); desenhar("nome"); topo(); }
     else if (a === "tentar") comecar();
   }
   function mostrarLink(b) {

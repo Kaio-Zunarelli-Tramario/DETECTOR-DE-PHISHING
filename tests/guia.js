@@ -796,7 +796,7 @@ const NOMEADOS = [
     if (A._nome(" a ").ok || A._nome("x".repeat(61)).ok || !A._nome("  Ana   Lima ").ok || A._nome("  Ana   Lima ").nome !== "Ana Lima") throw new Error("validação do nome");
     const mods = A.modulos(), s = A._sortear(mods, null, A._rng(7)), notas = s.itens.map(() => 1);
     const d = A._dados("Ana", new Date("2026-12-16T12:00:00Z"), s, notas);
-    if (d.percent !== 100 || d.modulos.length !== mods.length || d.modulos[0].percent !== 100 || d.codigo !== A._codigo("Ana", "2026-12-16T12:00:00.000Z", 100) || !(d.concluidoEm instanceof Date)) throw new Error("dados do certificado");
+    if (d.percent !== 100 || d.modulos.length !== mods.length || d.modulos[0].percent !== 100 || d.codigo !== A._codigo("Ana", A._dataBR(d.concluidoEm), "100") || !(d.concluidoEm instanceof Date)) throw new Error("dados do certificado");
   } },
   { nome: "academia-render-escapa-html", fn: () => {
     const A = academia(), x = "<script>alert(1)</script>", esc = A._esc;
@@ -888,6 +888,15 @@ const NOMEADOS = [
     if (C._slug("x".repeat(60)).length > 40 || C._slug("a ".repeat(30)).length > 40 || /-$/.test(C._slug("abc ".repeat(15)))) throw new Error("slug sem limite de tamanho");
     if (C._slug("!!!") !== "participante" || C._slug("") !== "participante") throw new Error("slug vazio");
     if (C._codigoFmt("ABCD1234") !== "ABCD-1234") throw new Error("código formatado");
+    // o código sai dos campos impressos: nome | data como aparece (até o minuto) | nota como aparece
+    const A = academia(), cheio = A._sortear(A.modulos(), null, A._rng(9)), notas = cheio.itens.map((_, i) => i % 3 ? 1 : 0.75);
+    const q = new Date(2026, 11, 16, 14, 32, 5), dd = A._dados("Ana D'Ávila", q, cheio, notas);
+    if (dd.codigo !== A._codigo("Ana D'Ávila", "16 de dezembro de 2026, às 14:32", A._fmt(dd.percent)) || !/^[0-9A-HJKMNP-TV-Z]{8}$/.test(dd.codigo)) throw new Error("código não sai do que está impresso");
+    if (A._dados("Ana D'Ávila", new Date(2026, 11, 16, 14, 32, 50), cheio, notas).codigo !== dd.codigo) throw new Error("segundos mudaram o código");
+    if (C._dataBR(q) !== A._dataBR(q)) throw new Error("data do certificado diferente da do código");
+    // nome só de emojis: o corte de reserva não parte um emoji ao meio
+    const emo = "😀🎉🐟🦈🐠🌊".repeat(10), qe = C._quebrarNome(emo, 1000, (t, px) => Array.from(t).length * px);
+    if (qe.linhas.length > 2 || qe.linhas.join("") !== emo || qe.linhas.some(l => /[\uD800-\uDBFF]$|^[\uDC00-\uDFFF]/.test(l))) throw new Error("emoji cortado ao meio");
   } },
   { nome: "academia-certificado-textos", fn: () => {
     const A = academia(), C = A.certificado, cheio = A._sortear(A.modulos(), null, A._rng(3));
@@ -933,11 +942,12 @@ const NOMEADOS = [
   { nome: "academia-lumi-rota-estreita", fn: () => {
     ["lumi-kb.js", "chat.js"].forEach(f => { if (!ctx.ISCA.chat || f === "lumi-kb.js") vm.runInContext(fs.readFileSync(path.join(root, "js", f), "utf8"), ctx, { filename: f }); });
     const resp = q => ctx.ISCA.chat.localAnswer(q, null);
-    ["Academia ISCA", "academia do isca", "quero fazer a trilha do isca", "como ganho o certificado do isca", "o isca tem curso?", "gerar o certificado do isca"].forEach(q => { if (!/data-go="academia"/.test(resp(q))) throw new Error(`"${q}" não levou à Academia`); });
+    ["Academia ISCA", "academia do isca", "quero fazer a trilha do isca", "como ganho o certificado do isca", "o isca tem curso?", "gerar o certificado do isca", "como baixar o certificado da academia", "trilha da academia"].forEach(q => { if (!/data-go="academia"/.test(resp(q))) throw new Error(`"${q}" não levou à Academia`); });
     ["como treinar o ISCA com meus e-mails", "existe simulado de phishing para minha empresa", "simulação de phishing", "treinar o olho", "quiz", "o site tem certificado ssl, é seguro?", "cadeado e certificado digital garantem que é seguro?", "como funciona o isca",
       "certificado do banco", "meu banco mandou um certificado", "recebi um certificado de conclusão por email", "tenho um certificado de seguro viagem suspeito", "certificado de investimento",
       "fiz um curso e recebi um email suspeito", "cursos online grátis é golpe?", "minha academia mandou um email", "o que é academia", "trilha", "quero um certificado", "curso de golpes"].forEach(q => { if (/data-go="academia"/.test(resp(q))) throw new Error(`"${q}" caiu na Academia`); });
     if (!/Treine o olho/.test(resp("treinar o olho"))) throw new Error("Treine o olho perdeu a rota");
+    if (!/Cadeado \/ HTTPS/.test(resp("certificado do banco"))) throw new Error("certificado do banco saiu do cartão do HTTPS");
   } },
 ];
 NOMEADOS.forEach(t => {
