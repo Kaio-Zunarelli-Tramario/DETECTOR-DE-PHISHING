@@ -16,6 +16,7 @@ vm.createContext(ctx);
 const E = ctx.ISCA.engine;
 const analisar = c => E.analyze(Object.assign({ useML: true }, c));
 const falhas = [];
+const academia = () => { if (!ctx.ISCA.academia || !ctx.ISCA.academia.modulos || !ctx.ISCA.academia.modulos().length) ["academia.js", "academia-email.js", "academia-celular.js", "academia-redes.js", "academia-certificado.js"].forEach(f => vm.runInContext(fs.readFileSync(path.join(root, "js", f), "utf8"), ctx, { filename: f })); return ctx.ISCA.academia; };
 const olho = () => { if (!ctx.ISCA.olho || !ctx.ISCA.olho.CASOS) ["treino-casos.js", "treino-olho.js"].forEach(f => vm.runInContext(fs.readFileSync(path.join(root, "js", f), "utf8"), ctx, { filename: f })); return ctx.ISCA.olho; };
 
 require("./casos-guia.js").forEach(c => {
@@ -648,6 +649,305 @@ const NOMEADOS = [
       const a = ctx.ISCA.chat.localAnswer(q, null);
       if (!/Treine o olho/.test(a) || !/data-go="treino"/.test(a)) throw new Error(`"${q}" não levou ao Treine o olho: ${a.replace(/<[^>]+>/g, " ").slice(0, 80)}`);
     });
+  } },
+  /* ---------- Academia ISCA: motor da trilha e módulos ---------- */
+  { nome: "academia-modulos-validos", fn: () => {
+    const A = academia(), mods = A.modulos();
+    if (!mods.length) throw new Error("nenhum módulo registrado");
+    mods.forEach(m => {
+      const e = A._validarModulo(m); if (e.length) throw new Error(m.id + ": " + e.slice(0, 3).join("; "));
+      if (m.posicoes.length !== 4) throw new Error(m.id + " sem 4 posições");
+      m.posicoes.forEach((p, i) => { if (p.length < 3) throw new Error(`${m.id} posição ${i + 1} com ${p.length} variantes`); });
+      m.posicoes.flat().forEach(v => {
+        if (A._validar(v).length) throw new Error(v.id + " não valida: " + A._validar(v).join("; "));
+        if (v.tipo === "grifar") { const ids = v.trechos.map(t => t.id); if (new Set(ids).size !== ids.length) throw new Error(v.id + " com trecho repetido"); }
+        if (v.tipo === "ordenar" && v.passos.length < 4) throw new Error(v.id + " com menos de 4 passos");
+        // conteúdo fictício: todo domínio citado termina em .example
+        JSON.stringify(v).replace(/\b[a-z0-9.-]+\.(?:com|net|org|br|io|app|top|online)\b(?![.\w-])/gi, d => { throw new Error(v.id + " cita domínio real: " + d); });
+      });
+    });
+    const email = mods.find(m => m.id === "email");
+    if (!email) throw new Error("módulo E-mail ausente");
+    if (!email.posicoes[0].some(v => v.trechos.filter(t => t.suspeito).length <= 1)) throw new Error("falta grifar legítimo (0-1 suspeito) no E-mail");
+    // a trilha inteira: os 3 módulos planejados, na ordem, cada um com ≥12 variantes e os tipos na ordem grifar/inspecionar/decidir/ordenar
+    if (mods.map(m => m.id).join() !== A.PLANEJADOS.map(p => p.id).join()) throw new Error("módulos registrados: " + mods.map(m => m.id).join());
+    mods.forEach(m => {
+      if (m.posicoes.flat().length < 12) throw new Error(m.id + " com menos de 12 variantes");
+      if (m.posicoes.map(p => p[0].tipo).join() !== A.TIPOS.join()) throw new Error(m.id + ": posições fora da ordem " + A.TIPOS.join("/"));
+      // pelo menos um caso legítimo, com o fato oficial na situação (cena.contexto), não no enunciado
+      const leg = m.posicoes.flat().filter(v => /legitimo/.test(v.id));
+      if (!leg.length) throw new Error(m.id + " sem variante legítima");
+      if (m.id !== "email" && !leg.every(v => v.cena && v.cena.contexto)) throw new Error(m.id + ": legítima sem cena.contexto");
+      if (m.id !== "email" && !m.posicoes[0].some(v => v.trechos.every(t => !t.suspeito))) throw new Error(m.id + ": falta grifar legítimo (0 suspeitos)");
+      if (m.id !== "email" && !m.posicoes[2].some(v => /legitimo/.test(v.id))) throw new Error(m.id + ": falta decidir legítimo");
+    });
+    const cel = mods.find(m => m.id === "celular"), red = mods.find(m => m.id === "redes");
+    const cenasDe = m => new Set(m.posicoes.flat().filter(v => v.cena).map(v => v.cena.tipo));
+    ["celular", "ligacao"].forEach(t => { if (!cenasDe(cel).has(t)) throw new Error("SMS e ligação sem a cena " + t); });
+    ["wifi", "permissao", "perfil"].forEach(t => { if (!cenasDe(red).has(t)) throw new Error("Redes sem a cena " + t); });
+    // validação pega erros comuns
+    if (!A._validar({ id: "x", tipo: "grifar", titulo: "t", enunciado: "e", porque: "p", dica: "d", cena: { tipo: "email", corpo: "sem marcador" }, trechos: [{ id: "a", texto: "a", suspeito: true, porque: "p" }] }).length) throw new Error("trecho fora da cena deveria falhar");
+    if (!A._validar({ id: "x", tipo: "decidir", titulo: "t", enunciado: "e", porque: "p", dica: "d", cena: { tipo: "inexistente" }, pergunta: "q", opcoes: [{ id: "a", texto: "a", porque: "p", certa: true }, { id: "b", texto: "b", porque: "p" }, { id: "c", texto: "c", porque: "p" }] }).some(x => /não registrada/.test(x))) throw new Error("cena desconhecida deveria falhar");
+    if (!A._validarModulo(Object.assign({}, mods[0], { icone: "icone-que-nao-existe" })).some(x => /ícone/.test(x))) throw new Error("ícone fora da lista deveria falhar");
+    const lucide = fs.readFileSync(path.join(root, "vendor", "lucide.min.js"), "utf8");
+    A.ICONES.forEach(n => { const pascal = n.split("-").map(w => w[0].toUpperCase() + w.slice(1)).join(""); if (!new RegExp("[,{]" + pascal + ":").test(lucide)) throw new Error("ícone " + n + " não existe no Lucide do vendor"); });
+    // o mesmo enunciado em todo grifar (o legítimo não pode ser entregue pelo pedido)
+    mods.forEach(m => m.posicoes.forEach(p => { if (p[0].tipo === "grifar" && new Set(p.map(v => v.enunciado)).size !== 1) throw new Error(m.id + ": enunciados de grifar diferentes"); }));
+    if (!A._validar({ id: "x", tipo: "decidir", titulo: "t", enunciado: "e", porque: "p", dica: "d", pergunta: "q", opcoes: [{ id: "a", texto: "a", porque: "p" }, { id: "b", texto: "b", porque: "p" }, { id: "c", texto: "c", porque: "p" }] }).length) throw new Error("decidir sem opção certa deveria falhar");
+  } },
+  { nome: "academia-sorteio", fn: () => {
+    const A = academia(), mods = A.modulos();
+    const s1 = A._sortear(mods, null, A._rng(42)), s2 = A._sortear(mods, null, A._rng(42));
+    if (JSON.stringify(s1) !== JSON.stringify(s2)) throw new Error("mesma semente deu sorteios diferentes");
+    if (s1.itens.length !== mods.length * 4) throw new Error("sorteio sem 4 atividades por módulo");
+    for (let seed = 1; seed <= 60; seed++) {
+      const a = A._sortear(mods, null, A._rng(seed)), b = A._sortear(mods, a, A._rng(seed + 1000));
+      const rep = b.ids.filter(id => a.ids.includes(id)); if (rep.length) throw new Error("sorteio seguido repetiu " + rep.join(","));
+      if (A.PLANEJADOS.some(p => b.itens.filter(it => it.moduloId === p.id).length !== 4)) throw new Error("sorteio sem 4 atividades de cada módulo");
+      b.itens.forEach(it => {
+        if (it.at.tipo === "ordenar" && it.at.inicial.join() === it.at.passos.map(p => p.id).join()) throw new Error("ordenar começou já na ordem certa");
+        if (it.at.tipo === "grifar" && it.at.trechos.some(t => typeof t.texto !== "string")) throw new Error("trecho sem texto escolhido");
+      });
+    }
+    // sem alternativa (1 variante), repete sem quebrar; o sorteio não mexe no módulo original
+    const um = [{ id: "u", nome: "U", icone: "mail", posicoes: mods[0].posicoes.map(p => [p[0]]) }];
+    const x = A._sortear(um, null, A._rng(3)), y = A._sortear(um, x, A._rng(4));
+    if (x.ids.join() !== y.ids.join()) throw new Error("sem alternativa deveria repetir");
+    if (typeof mods[0].posicoes[0].find(v => v.trechos.some(t => Array.isArray(t.texto))).trechos.find(t => Array.isArray(t.texto)).texto === "string") throw new Error("sorteio alterou o módulo");
+  } },
+  { nome: "academia-sem-pistas-de-tamanho-e-chute", fn: () => {
+    const A = academia(), mods = A.modulos();
+    if (mods.length !== A.PLANEJADOS.length) throw new Error("o teste precisa da trilha inteira (" + A.PLANEJADOS.length + " módulos)");
+    const ops = mods.flatMap(m => m.posicoes.flat()).filter(v => v.opcoes);
+    const certa = v => v.opcoes.find(o => o.certa);
+    const eLonga = v => v.opcoes.every(o => o === certa(v) || o.texto.length < certa(v).texto.length);
+    const eCurta = v => v.opcoes.every(o => o === certa(v) || o.texto.length > certa(v).texto.length);
+    const longas = ops.filter(eLonga), curtas = ops.filter(eCurta), meio = ops.filter(v => !eLonga(v) && !eCurta(v));
+    if (longas.length > 0.4 * ops.length) throw new Error(`a certa é a mais longa em ${longas.length} de ${ops.length}: ${longas.map(v => v.id).join(", ")}`);
+    if (curtas.length > 0.4 * ops.length) throw new Error(`a certa é a mais curta em ${curtas.length} de ${ops.length}: ${curtas.map(v => v.id).join(", ")}`);
+    if (meio.length < 0.6 * ops.length) throw new Error(`a certa fica no meio só em ${meio.length} de ${ops.length}`);
+    mods.filter(m => m.id !== "email").forEach(m => { const o = m.posicoes.flat().filter(v => v.opcoes), k = o.filter(v => !eLonga(v) && !eCurta(v)).length; if (k < 0.6 * o.length) throw new Error(`${m.id}: a certa fica no meio só em ${k} de ${o.length}`); });
+    // nada de absolutos nas erradas (senão "fuja do absoluto" vira atalho); explicação causal dos dois lados
+    const absoluto = /\b(sempre|nunca|jamais|com certeza|sem medo|sem risco|garantid[oa]s?|100%|de jeito nenhum|todo mundo)\b/i;
+    ops.forEach(v => v.opcoes.filter(o => !o.certa).forEach(o => { if (absoluto.test(o.texto)) throw new Error(`${v.id}: opção errada com absoluto: "${o.texto}"`); }));
+    const causa = /porque|já que|para não|só para|, aí|assim|então|pois|sempre|com certeza|sem medo/i;
+    const certaCausa = ops.filter(v => causa.test(certa(v).texto)).length, erradaCausa = ops.filter(v => v.opcoes.some(o => !o.certa && causa.test(o.texto))).length;
+    if (certaCausa < 0.25 * ops.length || erradaCausa < 0.6 * ops.length) throw new Error(`explicação causal: certa em ${certaCausa}, errada em ${erradaCausa} de ${ops.length}`);
+    // grifar: as iscas inocentes também têm as palavras-chave (marcar por palavra não funciona)
+    const chave = /@|\.example|hoje|horas|link|senha|prezado|cliente|cancel|bloque|pague|pix|taxa|devolvid|recusad|confirm|código|urgent|número|app|grát|free|acesso|verific|seguidor|invest|lucro|instal|permiss|patrocinad|wi-?fi/i;
+    mods.forEach(m => m.posicoes[0].forEach(v => {
+      const tx = t => [].concat(t.texto).join(" ");
+      if (v.trechos.some(t => t.suspeito) && !v.trechos.some(t => !t.suspeito && chave.test(tx(t)))) throw new Error(v.id + ": nenhuma isca inocente com palavra-chave");
+    }));
+    // estratégias sem saber nada não podem passar dos 70% (≥3% das vezes) em 5000 trilhas completas (12 atividades)
+    const r = A._rng(2026), porTam = at => at.opcoes.slice().sort((a, b) => a.texto.length - b.texto.length);
+    const longa = at => porTam(at)[at.opcoes.length - 1].id, curta = at => porTam(at)[0].id;
+    const meio1 = at => porTam(at)[1].id, meio2 = at => porTam(at)[at.opcoes.length - 2].id, meioSorte = at => porTam(at)[1 + Math.floor(r() * (at.opcoes.length - 2))].id;
+    const semCausa = at => (at.opcoes.find(o => !causa.test(o.texto)) || at.opcoes[0]).id, comCausa = at => (at.opcoes.find(o => causa.test(o.texto)) || at.opcoes[0]).id;
+    const kw = at => at.trechos.filter(t => chave.test(t.texto)).map(t => t.id), ord = at => at.inicial;
+    const com = (g, o) => at => at.tipo === "grifar" ? g(at) : at.tipo === "ordenar" ? ord(at) : o(at);
+    const nada = () => [], tudo = at => at.trechos.map(t => t.id), A0 = at => at.opcoes[0].id;
+    const E = {
+      "marca tudo + A": com(tudo, A0),
+      "não marca nada + A": com(nada, A0),
+      "aleatório": at => at.tipo === "grifar" ? at.trechos.filter(() => r() < 0.5).map(t => t.id) : at.tipo === "ordenar" ? A._embaralhar(at.inicial, r) : at.opcoes[Math.floor(r() * at.opcoes.length)].id,
+      "mais longa + nada": com(nada, longa), "mais longa + palavras-chave": com(kw, longa),
+      "mais curta + nada": com(nada, curta), "mais curta + palavras-chave": com(kw, curta),
+      "2ª mais curta + nada": com(nada, meio1), "2ª mais curta + palavras-chave": com(kw, meio1),
+      "2ª mais longa + nada": com(nada, meio2), "2ª mais longa + palavras-chave": com(kw, meio2),
+      "uma do meio + palavras-chave": com(kw, meioSorte),
+      "sem explicação + nada": com(nada, semCausa), "sem explicação + palavras-chave": com(kw, semCausa),
+      "com explicação + nada": com(nada, comCausa), "com explicação + palavras-chave": com(kw, comCausa)
+    };
+    const taxas = {};
+    Object.entries(E).forEach(([nome, f]) => {
+      let passou = 0; const N = 5000;
+      for (let n = 0; n < N; n++) { const s = A._sortear(mods, null, r); if (s.itens.length !== 12) throw new Error("trilha sem 12 atividades"); if (A._passou(A._percent(s.itens.map(it => A._pontuar(it.at, f(it.at)))))) passou++; }
+      taxas[nome] = passou / N;
+      if (passou / N >= 0.03) throw new Error(`"${nome}" passou em ${(passou / N * 100).toFixed(1)}% das tentativas`);
+    });
+    if (process.env.ACADEMIA_TAXAS) console.log(Object.entries(taxas).map(([k, v]) => `  ${k}: ${(v * 100).toFixed(2)}%`).join("\n"));
+  } },
+  { nome: "academia-pontuacao", fn: () => {
+    const A = academia(), P = A._pontuar;
+    const tr = (n, sus) => Array.from({ length: n }, (_, i) => ({ id: "t" + i, texto: "x", suspeito: i < sus, porque: "p" }));
+    const g = { tipo: "grifar", trechos: tr(7, 3) };
+    if (P(g, ["t0", "t1", "t2"]) !== 1) throw new Error("grifar perfeito ≠ 1");
+    const tudo = P(g, g.trechos.map(t => t.id)); if (!(tudo < 1 && tudo >= 0)) throw new Error("marcar tudo deu " + tudo);
+    if (P(g, ["t0"]) <= 0 || P(g, ["t0"]) >= 1) throw new Error("grifar parcial fora de (0,1)");
+    const leg = { tipo: "grifar", trechos: tr(5, 0) };
+    if (P(leg, []) !== 1) throw new Error("legítimo sem marcas ≠ 1");
+    if (P(leg, ["t1"]) >= 1) throw new Error("legítimo com marca deveria perder");
+    const o = { tipo: "ordenar", passos: ["a", "b", "c", "d", "e"].map(id => ({ id, texto: id })) };
+    if (P(o, ["a", "b", "c", "d", "e"]) !== 1) throw new Error("ordenar perfeito ≠ 1");
+    if (!(P(o, ["e", "d", "c", "b", "a"]) < 0.5)) throw new Error("ordenar invertido ≥ 0,5");
+    if (Math.abs(P(o, ["b", "a", "c", "d", "e"]) - 0.9) > 1e-9) throw new Error("troca vizinha ≠ 0,9");
+    const d = { tipo: "decidir", opcoes: [{ id: "a", certa: true }, { id: "b" }, { id: "c", parcial: 0.5 }] };
+    if (P(d, "a") !== 1 || P(d, "b") !== 0 || P(d, "c") !== 0.5 || P(d, null) !== 0) throw new Error("decidir errado");
+    if (P({ tipo: "inspecionar", opcoes: d.opcoes }, "a") !== 1) throw new Error("inspecionar certo ≠ 1");
+    if (A._passou(69.9) || !A._passou(70)) throw new Error("limiar de 70%");
+    if (A._percent([1, 0.5, 0.25, 1]) !== 68.8) throw new Error("média: " + A._percent([1, 0.5, 0.25, 1]));
+  } },
+  { nome: "academia-codigo-e-nome", fn: () => {
+    const A = academia(), c = A._codigo("Ana Lima", "2026-12-16T12:00:00.000Z", 85);
+    if (c !== A._codigo("Ana Lima", "2026-12-16T12:00:00.000Z", 85)) throw new Error("código não é determinístico");
+    if (!/^[0-9A-HJKMNP-TV-Z]{8}$/.test(c)) throw new Error("código fora do formato: " + c);
+    if (c === A._codigo("Ana Lima", "2026-12-16T12:00:00.000Z", 86) || c === A._codigo("Ana Lim", "2026-12-16T12:00:00.000Z", 85)) throw new Error("código não muda com os dados");
+    if (A._nome(" a ").ok || A._nome("x".repeat(61)).ok || !A._nome("  Ana   Lima ").ok || A._nome("  Ana   Lima ").nome !== "Ana Lima") throw new Error("validação do nome");
+    const mods = A.modulos(), s = A._sortear(mods, null, A._rng(7)), notas = s.itens.map(() => 1);
+    const d = A._dados("Ana", new Date("2026-12-16T12:00:00Z"), s, notas);
+    if (d.percent !== 100 || d.modulos.length !== mods.length || d.modulos[0].percent !== 100 || d.codigo !== A._codigo("Ana", A._dataBR(d.concluidoEm), "100") || !(d.concluidoEm instanceof Date)) throw new Error("dados do certificado");
+  } },
+  { nome: "academia-render-escapa-html", fn: () => {
+    const A = academia(), x = "<script>alert(1)</script>", esc = A._esc;
+    const at = { id: "z", tipo: "grifar", titulo: x, enunciado: x, porque: x, dica: x, cena: { tipo: "email", de: x + " <{{a}}>", assunto: x, corpo: x + " {{a}} {{b}}", cabecalho: x, anexo: { nome: x } },
+      trechos: [{ id: "a", texto: x, suspeito: true, porque: x }, { id: "b", texto: x, suspeito: false, porque: x }] };
+    const s = { itens: [{ moduloId: "m", moduloNome: x, moduloIdx: 0, pos: 0, at }], ids: ["z"] };
+    const htmls = [A._html.atividade(s, 0, { resp: [], revelado: false }, esc), A._html.atividade(s, 0, { resp: ["a"], revelado: true, nota: 1 }, esc),
+      A._html.resultado(x, s, [0.5], [["b"]], esc), A._html.inicio(A.modulos(), x, x, esc)];
+    htmls.forEach((h, i) => { if (/<script/i.test(h)) throw new Error("render " + i + " não escapou <script>"); if (!/&lt;script&gt;/.test(h)) throw new Error("render " + i + " sumiu com o texto"); });
+    if (!/aria-pressed="false"/.test(htmls[0]) || !/✓ suspeito/.test(htmls[1]) || /Baixar certificado \(PNG\)/.test(htmls[2])) throw new Error("estados do desenho");
+    // o certificado pede os 3 módulos na mesma tentativa
+    if (/Baixar certificado \(PNG\)/.test(A._html.resultado("A", s, [1], [["a"]], esc))) throw new Error("certificado liberado com só 1 módulo");
+    const cheio = A._sortear(A.modulos(), null, A._rng(11));
+    if (!/Baixar certificado \(PNG\)/.test(A._html.resultado("A", cheio, cheio.itens.map(() => 1), [], esc))) throw new Error("trilha completa com 100% sem certificado");
+    if (/Baixar certificado \(PNG\)/.test(A._html.resultado("A", cheio, cheio.itens.map(() => 0.5), [], esc))) throw new Error("certificado com 50%");
+    const tres = A._dados("A", new Date(), cheio, cheio.itens.map(() => 1));
+    if (!A._completa(tres) || A._completa({ modulos: tres.modulos.slice(0, 2), respondidas: true })) throw new Error("_completa");
+    // todas as atividades respondidas, com nota numérica
+    const faltou = A._dados("A", new Date(), cheio, cheio.itens.slice(1).map(() => 1)), nan = A._dados("A", new Date(), cheio, cheio.itens.map((_, i) => i ? 1 : NaN));
+    if (A._completa(faltou) || A._libera(faltou) || A._completa(nan) || A._libera(nan) || !A._libera(tres)) throw new Error("certificado sem todas as atividades respondidas");
+    if (/Baixar certificado \(PNG\)/.test(A._html.resultado("A", cheio, cheio.itens.slice(1).map(() => 1), [], esc))) throw new Error("certificado com 11 de 12 atividades");
+    // <script> nos campos das cenas novas: texto do balão, roteiro da ligação, nome da rede, app, perfil
+    const cenas = [
+      { tipo: "celular", app: x, contato: x + " {{a}}", numero: x, aviso: x, hora: x, msgs: [{ de: "ele", hora: x, dia: x, texto: x + " {{b}}" }, { de: "eu", texto: x }], extra: { titulo: x, linhas: [x] } },
+      { tipo: "ligacao", identificador: x + " {{a}}", numero: x, estado: x, duracao: x, rotulo: x, falas: [{ quem: x, texto: x + " {{b}}" }] },
+      { tipo: "wifi", rotulo: x, redes: [{ nome: x + " {{a}}", protegida: true, sinal: x }, { nome: x, protegida: false, sinal: 2 }], portal: { titulo: x, endereco: x, corpo: x + " {{b}}", campos: [x], botao: x } },
+      { tipo: "permissao", modo: "entrar", conta: x, app: x, desenvolvedor: x, info: x, descricao: x, permissoes: [x + " {{a}}", "{{b}}"], rodape: x, rotulo: x },
+      { tipo: "permissao", app: x + " {{a}}", desenvolvedor: x, permissoes: [x, "{{b}}"] },
+      { tipo: "perfil", rede: x, respostaA: { nome: x, usuario: x, texto: x }, patrocinado: x, nome: x + " {{a}}", usuario: x, verificado: x, seguidores: x, criado: x, bio: x, post: x + " {{b}}", rotulo: x }
+    ];
+    cenas.forEach(c => {
+      const g = Object.assign({}, at, { cena: Object.assign({ contexto: x }, c) });
+      const li = { id: "z", tipo: "inspecionar", titulo: x, enunciado: x, porque: x, dica: x, cena: Object.assign({ contexto: x }, c), links: [{ id: "a", texto: x, href: x }, { id: "b", texto: x, href: x }], pergunta: x, opcoes: [{ id: "a", texto: x, porque: x, certa: true }, { id: "b", texto: x, porque: x }, { id: "c", texto: x, porque: x }] };
+      [[g, { resp: [], revelado: false }], [g, { resp: ["a"], revelado: true, nota: 1 }], [li, { resp: null, revelado: false }], [li, { resp: "b", revelado: true, nota: 0 }]].forEach(([v, st]) => {
+        const h = A._html.atividade({ itens: [{ moduloId: "m", moduloNome: x, moduloIdx: 0, pos: 0, at: v }], ids: ["z"] }, 0, st, esc);
+        if (/<script/i.test(h)) throw new Error("cena " + c.tipo + " não escapou <script>");
+        if (!/&lt;script&gt;/.test(h)) throw new Error("cena " + c.tipo + " sumiu com o texto");
+      });
+    });
+  } },
+  { nome: "academia-cenas-desenham-todas-as-variantes", fn: () => {
+    const A = academia(), esc = A._esc, r = A._rng(5);
+    A.modulos().forEach(m => m.posicoes.forEach(p => p.forEach(v => {
+      const it = A._sortear([{ id: m.id, nome: m.nome, posicoes: [[v]] }], null, r).itens[0], at = it.at;
+      const resp = at.tipo === "grifar" ? [] : at.tipo === "ordenar" ? at.inicial.slice() : null;
+      let h;
+      try { h = A._html.atividade({ itens: [it], ids: [v.id] }, 0, { resp, revelado: false }, esc); A._html.atividade({ itens: [it], ids: [v.id] }, 0, { resp: at.tipo === "grifar" ? at.trechos.map(t => t.id) : at.tipo === "ordenar" ? resp : at.opcoes[0].id, revelado: true, nota: 0.5 }, esc); }
+      catch (err) { throw new Error(v.id + " não desenha: " + err.message); }
+      // todo trecho e todo link aparecem como controle (e só uma vez); a barra existe quando há links
+      (at.trechos || []).forEach(t => { const n = h.split(`data-trecho="${t.id}"`).length - 1; if (n !== 1) throw new Error(`${v.id}: trecho ${t.id} aparece ${n} vezes`); });
+      (at.links || []).forEach(l => { if (!h.includes(`data-link="${l.id}"`)) throw new Error(`${v.id}: link ${l.id} sumiu`); });
+      if (at.links && at.links.length && (h.split('id="ac-status"').length - 1) !== 1) throw new Error(v.id + ": precisa de exatamente uma barra de status");
+      // nenhum trecho ou link dentro de <button> ou <a>
+      let fundo = 0; const re = /<(\/?)(button|a)\b([^>]*)>|data-trecho=/g; let mm;
+      while ((mm = re.exec(h))) {
+        if (mm[0] === "data-trecho=") { if (fundo > 0) throw new Error(v.id + ": trecho dentro de botão/link"); continue; }
+        if (mm[1]) fundo--; else { if (fundo > 0) throw new Error(v.id + ": controle dentro de botão/link"); fundo++; }
+      }
+      // inspecionável no celular ou nas redes tem rótulo próprio da cena
+      if (at.cena && at.cena.tipo === "wifi" && at.links && !/data-rotulo="Detalhes/.test(h)) throw new Error(v.id + ": Wi-Fi sem rótulo de detalhes");
+      if (at.cena && at.cena.tipo === "permissao" && at.links && !/data-rotulo="O que significa o pedido"/.test(h)) throw new Error(v.id + ": permissão sem rótulo");
+      if (at.cena && at.cena.tipo === "wifi" && !/Protegida|Aberta/.test(h)) throw new Error(v.id + ": cadeado só com ícone");
+    })));
+  } },
+  { nome: "academia-certificado-nome-cabe", fn: () => {
+    const C = academia().certificado, medir = (t, px) => t.length * px * 0.56; // fonte "larga" de mentira
+    const longo = "Marina Aparecida D'Ávila Conceição Albuquerque de Souza Lima", curto = "Ana Lima";
+    if (longo.length !== 60 || !academia()._nome(longo).ok) throw new Error("nome de teste não tem 60 caracteres");
+    [longo, "Joaquim José da Silva Xavier Tiradentes de Oliveira Gonçalve", "A".repeat(60), "José D'Ávila", curto].forEach(n => {
+      const q = C._quebrarNome(n, 1560, medir);
+      if (q.linhas.length < 1 || q.linhas.length > 2) throw new Error(n + ": " + q.linhas.length + " linhas");
+      if (q.linhas.some(l => medir(l, q.tamanho) > 1560)) throw new Error(n + ": linha passa da largura");
+      if (q.linhas.join(" ").replace(/\s+/g, "") !== n.replace(/\s+/g, "")) throw new Error(n + ": perdeu letras");
+    });
+    if (C._quebrarNome(curto, 1560, medir).linhas.length !== 1 || C._quebrarNome("José D'Ávila", 1560, medir).linhas.length !== 1) throw new Error("nome curto quebrou em 2 linhas");
+    if (C._quebrarNome(longo, 1560, medir).linhas.length !== 2) throw new Error("nome de 60 não usou 2 linhas");
+    if (C._quebrarNome(curto, 1560, medir).tamanho <= C._quebrarNome(longo, 1560, medir).tamanho) throw new Error("nome longo não encolheu");
+  } },
+  { nome: "academia-certificado-data-arquivo-codigo", fn: () => {
+    const C = academia().certificado;
+    if (C._dataBR(new Date(2026, 11, 16, 14, 32)) !== "16 de dezembro de 2026, às 14:32") throw new Error("data: " + C._dataBR(new Date(2026, 11, 16, 14, 32)));
+    if (C._dataBR(new Date(2027, 0, 5, 9, 7)) !== "5 de janeiro de 2027, às 09:07") throw new Error("data com 1 dígito: " + C._dataBR(new Date(2027, 0, 5, 9, 7)));
+    if (C._dataBR(new Date(2026, 2, 1, 0, 0)) !== "1 de março de 2026, às 00:00") throw new Error("meia-noite / março");
+    const d = new Date(2026, 11, 6, 23, 59);
+    if (C._nomeArquivo("Maria D'Ávila", d) !== "certificado-academia-isca-maria-d-avila-2026-12-06.png") throw new Error("arquivo: " + C._nomeArquivo("Maria D'Ávila", d));
+    if (C._slug("João Conceição Ñandú") !== "joao-conceicao-nandu") throw new Error("acentos no slug: " + C._slug("João Conceição Ñandú"));
+    const feio = C._slug('<script>../..\\x:*?"|/ Ana');
+    if (!/^[a-z0-9-]+$/.test(feio) || /^-|-$|--/.test(feio)) throw new Error("slug com caracteres inseguros: " + feio);
+    if (C._slug("x".repeat(60)).length > 40 || C._slug("a ".repeat(30)).length > 40 || /-$/.test(C._slug("abc ".repeat(15)))) throw new Error("slug sem limite de tamanho");
+    if (C._slug("!!!") !== "participante" || C._slug("") !== "participante") throw new Error("slug vazio");
+    if (C._codigoFmt("ABCD1234") !== "ABCD-1234") throw new Error("código formatado");
+    // o código sai dos campos impressos: nome | data como aparece (até o minuto) | nota como aparece
+    const A = academia(), cheio = A._sortear(A.modulos(), null, A._rng(9)), notas = cheio.itens.map((_, i) => i % 3 ? 1 : 0.75);
+    const q = new Date(2026, 11, 16, 14, 32, 5), dd = A._dados("Ana D'Ávila", q, cheio, notas);
+    if (dd.codigo !== A._codigo("Ana D'Ávila", "16 de dezembro de 2026, às 14:32", A._fmt(dd.percent)) || !/^[0-9A-HJKMNP-TV-Z]{8}$/.test(dd.codigo)) throw new Error("código não sai do que está impresso");
+    if (A._dados("Ana D'Ávila", new Date(2026, 11, 16, 14, 32, 50), cheio, notas).codigo !== dd.codigo) throw new Error("segundos mudaram o código");
+    if (C._dataBR(q) !== A._dataBR(q)) throw new Error("data do certificado diferente da do código");
+    // nome só de emojis: o corte de reserva não parte um emoji ao meio
+    const emo = "😀🎉🐟🦈🐠🌊".repeat(10), qe = C._quebrarNome(emo, 1000, (t, px) => Array.from(t).length * px);
+    if (qe.linhas.length > 2 || qe.linhas.join("") !== emo || qe.linhas.some(l => /[\uD800-\uDBFF]$|^[\uDC00-\uDFFF]/.test(l))) throw new Error("emoji cortado ao meio");
+  } },
+  { nome: "academia-certificado-textos", fn: () => {
+    const A = academia(), C = A.certificado, cheio = A._sortear(A.modulos(), null, A._rng(3));
+    const notas = cheio.itens.map((_, i) => i % 4 === 3 ? 0.5 : 1);
+    const d = A._dados("<img src=x onerror=alert(1)> D'Ávila", new Date(2026, 11, 16, 14, 32), cheio, notas);
+    const t = C._textoLinkedIn(d), alt = C._textoAlt(d);
+    if (!t.includes(A._fmt(d.percent) + "%")) throw new Error("LinkedIn sem a nota total");
+    d.modulos.forEach(m => { if (!t.includes(m.nome) || !t.includes(A._fmt(m.percent) + "%")) throw new Error("LinkedIn sem o módulo " + m.nome); });
+    if (!/não é certificação profissional/i.test(t)) throw new Error("LinkedIn sem o aviso");
+    if (/certifica[çc][aã]o (oficial|reconhecida)|certificado oficial|credenciad|verifi(que|car|cável)/i.test(t)) throw new Error("LinkedIn promete o que não é");
+    if (/[<>]/.test(t) || t.includes("D'Ávila") || t.includes("onerror")) throw new Error("LinkedIn levou o nome ou HTML");
+    if (!t.includes(C.SITE)) throw new Error("LinkedIn sem o endereço");
+    [d.nome, "Certificado de conclusão", "Academia ISCA", C.TRILHA, A._fmt(d.percent) + "%", "16 de dezembro de 2026, às 14:32", C._codigoFmt(d.codigo), C.AVISO, C.SITE, "100% local · nada é salvo"].concat(d.modulos.map(m => m.nome))
+      .forEach(x => { if (!alt.includes(x)) throw new Error("alt sem: " + x); });
+    if (C.AVISO !== "Certificado do ISCA: comprova a conclusão da trilha Academia ISCA. Não é certificação profissional de nenhuma empresa ou instituição.") throw new Error("aviso obrigatório mudou");
+    if (/verific/i.test(fs.readFileSync(path.join(root, "js", "academia-certificado.js"), "utf8").replace(/\/\*[\s\S]*?\*\//g, ""))) throw new Error("certificado fala em verificação");
+    // o bloco do certificado só aparece quando libera, e o nome não vai para o bloco
+    const html = A._html.resultado(d.nome, cheio, cheio.itens.map(() => 1), [], A._esc);
+    const bloco = html.slice(html.indexOf('id="ac-cert"'), html.indexOf("</section>", html.indexOf('id="ac-cert"')));
+    if (!/Copiar texto para o LinkedIn/.test(bloco) || /onerror|D&#39;Ávila/.test(bloco)) throw new Error("bloco do certificado");
+  } },
+  { nome: "academia-nada-e-salvo", fn: () => {
+    fs.readdirSync(path.join(root, "js")).filter(f => /^academia.*\.js$/.test(f)).forEach(f => {
+      if (/localStorage|sessionStorage|indexedDB|document\.cookie|fetch\(|XMLHttpRequest/.test(fs.readFileSync(path.join(root, "js", f), "utf8"))) throw new Error(f + " guarda ou envia dados");
+    });
+    const html = fs.readFileSync(path.join(root, "index.html"), "utf8"), sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
+    const arqs = fs.readdirSync(path.join(root, "js")).filter(f => /^academia-.+\.js$/.test(f)), iA = html.indexOf('src="js/academia.js"');
+    if (iA < 0) throw new Error("index.html sem js/academia.js");
+    arqs.forEach(f => { const k = html.indexOf('src="js/' + f + '"'); if (k < iA) throw new Error(f + " ausente ou antes de academia.js no index.html"); });
+    ["js/academia.js", "assets/academia.css"].concat(arqs.map(f => "js/" + f)).forEach(f => { if (!sw.includes('"' + f + '"')) throw new Error("sw.js sem " + f); });
+    const core = sw.match(/const CORE = \[[\s\S]*?\]/)[0];
+    arqs.forEach(f => { if (core.indexOf('"js/' + f + '"') < core.indexOf('"js/academia.js"')) throw new Error("sw.js: " + f + " antes de academia.js"); });
+  } },
+  { nome: "academia-telefones-ficticios", fn: () => {
+    // telefones e números curtos só nos padrões reservados: celular 90000-0xxx, 0800 000 0xxx, número curto 0000x
+    fs.readdirSync(path.join(root, "js")).filter(f => /^academia.*\.js$/.test(f)).forEach(f => {
+      const t = fs.readFileSync(path.join(root, "js", f), "utf8");
+      (t.match(/(?:\+55 ?\d{2} ?|\(\d{2}\) ?)?\b\d{4,5}-\d{4}\b/g) || []).forEach(n => { if (!/^(\+55 \d{2} |\(\d{2}\) )90000-0\d{3}$/.test(n)) throw new Error(`${f}: telefone fora do padrão fictício: ${n}`); });
+      (t.match(/\b0[358]00[ .-]?\d{3}[ .-]?\d{4}\b/g) || []).forEach(n => { if (!/^0800 000 0\d{3}$/.test(n)) throw new Error(`${f}: 0800 fora do padrão fictício: ${n}`); });
+      (t.match(/"\d{5}"|número curto \d+|\b\d{5}\b(?= é o| do banco)/g) || []).forEach(n => { if (!/0000\d/.test(n)) throw new Error(`${f}: número curto fora do padrão fictício: ${n}`); });
+    });
+  } },
+  { nome: "academia-lumi-rota-estreita", fn: () => {
+    ["lumi-kb.js", "chat.js"].forEach(f => { if (!ctx.ISCA.chat || f === "lumi-kb.js") vm.runInContext(fs.readFileSync(path.join(root, "js", f), "utf8"), ctx, { filename: f }); });
+    const resp = q => ctx.ISCA.chat.localAnswer(q, null);
+    ["Academia ISCA", "academia do isca", "quero fazer a trilha do isca", "como ganho o certificado do isca", "o isca tem curso?", "gerar o certificado do isca", "como baixar o certificado da academia", "trilha da academia"].forEach(q => { if (!/data-go="academia"/.test(resp(q))) throw new Error(`"${q}" não levou à Academia`); });
+    ["como treinar o ISCA com meus e-mails", "existe simulado de phishing para minha empresa", "simulação de phishing", "treinar o olho", "quiz", "o site tem certificado ssl, é seguro?", "cadeado e certificado digital garantem que é seguro?", "como funciona o isca",
+      "certificado do banco", "meu banco mandou um certificado", "recebi um certificado de conclusão por email", "tenho um certificado de seguro viagem suspeito", "certificado de investimento",
+      "fiz um curso e recebi um email suspeito", "cursos online grátis é golpe?", "minha academia mandou um email", "o que é academia", "trilha", "quero um certificado", "curso de golpes"].forEach(q => { if (/data-go="academia"/.test(resp(q))) throw new Error(`"${q}" caiu na Academia`); });
+    if (!/Treine o olho/.test(resp("treinar o olho"))) throw new Error("Treine o olho perdeu a rota");
+    if (!/Cadeado \/ HTTPS/.test(resp("certificado do banco"))) throw new Error("certificado do banco saiu do cartão do HTTPS");
   } },
 ];
 NOMEADOS.forEach(t => {
