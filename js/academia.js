@@ -1,0 +1,551 @@
+/* =====================================================================
+   ISCA — Academia ISCA: motor da trilha
+   Uma trilha interativa (estilo laboratório): módulos com 4 atividades cada.
+   A pessoa digita o nome, faz as atividades e, com 70% ou mais, gera o
+   certificado do ISCA. NADA é salvo: nome, respostas e nota só existem na
+   memória desta página: nenhum armazenamento do navegador, nada vai para a rede.
+
+   O conteúdo fica em arquivos separados, um por módulo (js/academia-email.js,
+   js/academia-celular.js, js/academia-redes.js). Cada arquivo chama:
+
+     ISCA.academia.registrarModulo({
+       id: "email",            // um dos PLANEJADOS (abaixo) ou um id novo
+       nome: "E-mail",         // nome curto que aparece na tela e no certificado
+       icone: "mail",          // nome de um ícone do Lucide que existe em vendor/lucide.min.js
+       resumo: "…",            // opcional: uma frase para a tela de início
+       posicoes: [             // EXATAMENTE 4 posições (= 4 atividades por tentativa)
+         [variante, variante, variante],   // ≥3 variantes por posição, todas do MESMO tipo
+         …
+       ]
+     });
+
+   e, se o módulo precisa de um "simulacro" próprio (caixa de entrada, celular,
+   lista de Wi-Fi…), registra o desenho dele:
+
+     ISCA.academia.registrarCena("email", (cena, ctx) => "<html…>");
+
+   ----------------------------------------------------------------------
+   ESQUEMA DE UMA VARIANTE (todos os textos em português simples, fictícios,
+   domínios .example, marcas genéricas como "Banco Aurora")
+   ----------------------------------------------------------------------
+   Campos comuns a todos os tipos:
+     id        string única no módulo (ex.: "email-grifar-banco")
+     tipo      "grifar" | "inspecionar" | "decidir" | "ordenar"
+     titulo    título curto da atividade (ex.: "Grife o que é suspeito")
+     enunciado o que a pessoa deve fazer, em uma ou duas frases
+     porque    explicação da resposta certa (o Doutor Siba fala isto)
+     dica      a dica para a vida real (aparece como "Na vida real:")
+     cena      o simulacro: { tipo: "<nome registrado em registrarCena>", …campos da cena }
+               Opcional em "decidir" e "ordenar"; obrigatório em "grifar" e "inspecionar".
+               Nos textos da cena, {{id}} marca onde entra um trecho (grifar) ou um link
+               (inspecionar). O motor troca {{id}} pelo botão certo e escapa todo o resto.
+               "\n" vira quebra de linha. A cena "texto" { tipo: "texto", corpo } já existe.
+
+   grifar — clicar nos trechos suspeitos
+     trechos: [{ id, texto, suspeito: true|false, porque }]
+       texto: string, ou array de strings (o sorteio escolhe uma por tentativa)
+       porque: por que o trecho é suspeito (ou por que é inocente)
+       Cada trecho precisa aparecer como {{id}} em algum texto da cena.
+       Um e-mail legítimo pode ter 0 trechos suspeitos: aí acerta quem não marca nada.
+     resposta esperada do motor: array com os ids marcados
+
+   inspecionar — passar o mouse / focar / tocar no link e responder o que viu
+     links:  [{ id, texto, href }]  (href = destino real; aparece na barra de status)
+       Cada link precisa aparecer como {{id}} na cena.
+     pergunta: string
+     opcoes: [{ id, texto, certa?: true, parcial?: 0..1, porque }]  (≥3; pelo menos 1 certa)
+     revelar: opcional, texto extra no retorno (ex.: o link "desembrulhado")
+     resposta: id da opção escolhida
+
+   decidir — escolher a melhor ação no cenário
+     pergunta, opcoes (igual a inspecionar), revelar opcional
+     resposta: id da opção escolhida
+
+   ordenar — pôr os passos na ordem certa (botões subir/descer, sem arrastar)
+     passos: [{ id, texto, porque? }]  NA ORDEM CERTA, ≥4. O sorteio embaralha.
+     resposta: array de ids na ordem que a pessoa deixou
+
+   ----------------------------------------------------------------------
+   NOTA (cada atividade vale de 0 a 1)
+   ----------------------------------------------------------------------
+   grifar:      (suspeitos marcados − inocentes marcados) / total de suspeitos, entre 0 e 1.
+                Sem nenhum suspeito (e-mail legítimo): 1 se não marcou nada;
+                cada trecho inocente marcado tira 0,5.
+   ordenar:     pares na ordem certa / total de pares (Kendall). Ordem certa = 1,
+                ordem inversa = 0, trocar dois vizinhos de 5 passos = 0,9.
+   inspecionar
+   e decidir:   opção certa = 1; opção com "parcial" = esse valor; outra = 0.
+   Módulo = média das suas atividades; total = média de todas as atividades.
+   O certificado sai com 70% ou mais (sobre o total arredondado a 1 casa).
+
+   Funções puras para teste: _sortear, _pontuar, _percent, _passou, _codigo,
+   _nome, _validar, _validarModulo, _rng, _html (desenho em texto, sem tela).
+   ===================================================================== */
+(function () {
+  const G = typeof window !== "undefined" ? window : globalThis;
+  const K = G.ISCA = G.ISCA || {};
+  const A = K.academia = K.academia || {};
+
+  A.LIMIAR = 70;
+  A.TIPOS = ["grifar", "inspecionar", "decidir", "ordenar"];
+  /* A trilha completa. Módulo ainda não registrado aparece como "em breve". */
+  A.PLANEJADOS = [
+    { id: "email", nome: "E-mail", icone: "mail" },
+    { id: "celular", nome: "SMS e ligação", icone: "smartphone" },
+    { id: "redes", nome: "Redes, apps e Wi-Fi", icone: "wifi" }
+  ];
+  const registrados = [], cenas = {};
+
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  A._esc = esc;
+  const clone = o => JSON.parse(JSON.stringify(o));
+  const str = s => typeof s === "string" && s.trim().length > 0;
+
+  /* ----------------------------- Validação do esquema ----------------------------- */
+  const PH = /\{\{([A-Za-z0-9_-]+)\}\}/g;
+  const textosDe = (o, out) => { if (typeof o === "string") out.push(o); else if (o && typeof o === "object") Object.values(o).forEach(v => textosDe(v, out)); return out; };
+  const marcadores = cena => { const ids = new Set(); textosDe(cena, []).forEach(t => { let m; PH.lastIndex = 0; while ((m = PH.exec(t))) ids.add(m[1]); }); return ids; };
+  function validarOpcoes(v, e) {
+    if (!str(v.pergunta)) e.push("falta pergunta");
+    if (!Array.isArray(v.opcoes) || v.opcoes.length < 3) { e.push("precisa de ≥3 opcoes"); return; }
+    const ids = new Set();
+    v.opcoes.forEach((o, i) => {
+      if (!o || !str(o.id) || !str(o.texto) || !str(o.porque)) e.push(`opcao ${i} sem id/texto/porque`);
+      else if (ids.has(o.id)) e.push("opcao repetida " + o.id); else ids.add(o.id);
+      if (o && o.parcial != null && !(typeof o.parcial === "number" && o.parcial > 0 && o.parcial < 1)) e.push("parcial fora de (0,1) em " + o.id);
+    });
+    if (!v.opcoes.some(o => o && o.certa === true)) e.push("nenhuma opcao certa");
+  }
+  /* Devolve a lista de problemas da variante ([] = está tudo certo) */
+  A._validar = v => {
+    const e = [];
+    if (!v || typeof v !== "object") return ["variante vazia"];
+    ["id", "titulo", "enunciado", "porque", "dica"].forEach(k => { if (!str(v[k])) e.push("falta " + k); });
+    if (!A.TIPOS.includes(v.tipo)) { e.push("tipo inválido: " + v.tipo); return e; }
+    if (v.cena != null && (typeof v.cena !== "object" || !str(v.cena.tipo))) e.push("cena sem tipo");
+    if ((v.tipo === "grifar" || v.tipo === "inspecionar") && !v.cena) e.push("falta cena");
+    const ph = v.cena ? marcadores(v.cena) : new Set();
+    if (v.tipo === "grifar") {
+      if (!Array.isArray(v.trechos) || !v.trechos.length) e.push("falta trechos");
+      else {
+        const ids = new Set();
+        v.trechos.forEach((t, i) => {
+          const tx = Array.isArray(t && t.texto) ? t.texto : [t && t.texto];
+          if (!t || !str(t.id) || !tx.length || !tx.every(str) || typeof t.suspeito !== "boolean" || !str(t.porque)) e.push(`trecho ${i} incompleto`);
+          else if (ids.has(t.id)) e.push("trecho repetido " + t.id);
+          else { ids.add(t.id); if (!ph.has(t.id)) e.push(`trecho ${t.id} não aparece na cena como {{${t.id}}}`); }
+        });
+      }
+    } else if (v.tipo === "inspecionar") {
+      if (!Array.isArray(v.links) || !v.links.length) e.push("falta links");
+      else v.links.forEach((l, i) => {
+        if (!l || !str(l.id) || !str(l.texto) || !str(l.href)) e.push(`link ${i} incompleto`);
+        else if (!ph.has(l.id)) e.push(`link ${l.id} não aparece na cena`);
+      });
+      validarOpcoes(v, e);
+    } else if (v.tipo === "decidir") validarOpcoes(v, e);
+    else if (v.tipo === "ordenar") {
+      if (!Array.isArray(v.passos) || v.passos.length < 4) e.push("precisa de ≥4 passos");
+      else { const ids = new Set(); v.passos.forEach((p, i) => { if (!p || !str(p.id) || !str(p.texto)) e.push(`passo ${i} incompleto`); else if (ids.has(p.id)) e.push("passo repetido " + p.id); else ids.add(p.id); }); }
+    }
+    return e;
+  };
+  A._validarModulo = m => {
+    const e = [];
+    if (!m || !str(m.id) || !str(m.nome) || !str(m.icone)) return ["módulo sem id/nome/icone"];
+    if (!Array.isArray(m.posicoes) || m.posicoes.length !== 4) return ["módulo precisa de exatamente 4 posições"];
+    const ids = new Set();
+    m.posicoes.forEach((p, i) => {
+      if (!Array.isArray(p) || p.length < 3) { e.push(`posição ${i + 1} precisa de ≥3 variantes`); return; }
+      const tipos = new Set(p.map(v => v && v.tipo));
+      if (tipos.size !== 1) e.push(`posição ${i + 1} mistura tipos`);
+      p.forEach(v => {
+        A._validar(v).forEach(x => e.push(`${(v && v.id) || "?"}: ${x}`));
+        if (v && v.id) { if (ids.has(v.id)) e.push("variante repetida " + v.id); ids.add(v.id); }
+      });
+    });
+    return e;
+  };
+
+  /* ----------------------------- Registro ----------------------------- */
+  const ordemPlan = id => { const i = A.PLANEJADOS.findIndex(p => p.id === id); return i < 0 ? 99 : i; };
+  A.registrarModulo = m => {
+    const e = A._validarModulo(m);
+    if (e.length) throw new Error("Academia: módulo " + (m && m.id) + " inválido — " + e.slice(0, 5).join("; "));
+    const i = registrados.findIndex(x => x.id === m.id);
+    if (i >= 0) registrados[i] = m; else registrados.push(m);
+    registrados.sort((a, b) => ordemPlan(a.id) - ordemPlan(b.id));
+    if (typeof A._aoRegistrar === "function") A._aoRegistrar();
+    return m;
+  };
+  A.modulos = () => registrados.slice();
+  A.registrarCena = (tipo, fn) => { cenas[tipo] = fn; };
+  /* Cena genérica: só um texto (serve de reserva para qualquer módulo) */
+  A.registrarCena("texto", (c, ctx) => `<div class="ac-cena-texto">${c.titulo ? `<p class="ac-cena-tit">${ctx.esc(c.titulo)}</p>` : ""}<p>${ctx.texto(c.corpo || "")}</p>${ctx.status()}</div>`);
+
+  /* ----------------------------- Sorteio ----------------------------- */
+  /* RNG com semente (mulberry32), para testes determinísticos */
+  A._rng = seed => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+  const embaralhar = (lista, r) => { const a = lista.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  A._embaralhar = embaralhar;
+  /* Prepara uma variante para esta tentativa: escolhe o texto dos trechos, embaralha opções e passos */
+  function preparar(v, r) {
+    const at = clone(v);
+    if (at.tipo === "grifar") at.trechos.forEach(t => { if (Array.isArray(t.texto)) t.texto = t.texto[Math.floor(r() * t.texto.length)]; });
+    if (at.opcoes) at.opcoes = embaralhar(at.opcoes, r);
+    if (at.tipo === "ordenar") {
+      const certa = at.passos.map(p => p.id);
+      let ini = embaralhar(certa, r);
+      if (ini.join("|") === certa.join("|")) ini = ini.slice(1).concat(ini[0]); // nunca começa já na ordem certa
+      at.inicial = ini;
+    }
+    return at;
+  }
+  /* modulos: lista de módulos; anterior: sorteio anterior (ou array de ids de variantes); rng: () => [0,1).
+     Devolve { itens: [{ moduloId, moduloNome, moduloIdx, pos, at }], ids: [...] } sem mexer nos módulos. */
+  A._sortear = (modulos, anterior, rng) => {
+    const r = rng || Math.random;
+    const usados = new Set(Array.isArray(anterior) ? anterior : anterior && anterior.ids ? anterior.ids : []);
+    const itens = [];
+    (modulos || []).forEach((m, mi) => m.posicoes.forEach((vars, pi) => {
+      const novas = vars.filter(v => !usados.has(v.id)), base = novas.length ? novas : vars;
+      const v = base[Math.floor(r() * base.length)];
+      itens.push({ moduloId: m.id, moduloNome: m.nome, moduloIdx: mi, pos: pi, at: preparar(v, r) });
+    }));
+    return { itens, ids: itens.map(x => x.at.id) };
+  };
+
+  /* ----------------------------- Nota ----------------------------- */
+  const limita = x => Math.max(0, Math.min(1, x));
+  A._pontuar = (at, resposta) => {
+    if (!at) return 0;
+    if (at.tipo === "grifar") {
+      const marc = new Set(Array.isArray(resposta) ? resposta : []), sus = at.trechos.filter(t => t.suspeito);
+      const certos = sus.filter(t => marc.has(t.id)).length, errados = at.trechos.filter(t => !t.suspeito && marc.has(t.id)).length;
+      if (!sus.length) return limita(1 - 0.5 * errados);
+      return limita((certos - errados) / sus.length);
+    }
+    if (at.tipo === "ordenar") {
+      const pos = {}; (Array.isArray(resposta) ? resposta : []).forEach((id, i) => { pos[id] = i; });
+      const ids = at.passos.map(p => p.id);
+      if (!ids.every(id => id in pos)) return 0;
+      let bons = 0, total = 0;
+      for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) { total++; if (pos[ids[i]] < pos[ids[j]]) bons++; }
+      return total ? bons / total : 0;
+    }
+    const o = (at.opcoes || []).find(x => x.id === resposta);
+    if (!o) return 0;
+    return o.certa ? 1 : typeof o.parcial === "number" ? limita(o.parcial) : 0;
+  };
+  /* Média das notas (0..1) em %, com 1 casa */
+  A._percent = notas => { const n = (notas || []).filter(x => typeof x === "number"); return n.length ? Math.round(n.reduce((a, b) => a + b, 0) / n.length * 1000) / 10 : 0; };
+  A._passou = p => typeof p === "number" && p >= A.LIMIAR;
+  A._fmt = p => (Number.isInteger(p) ? String(p) : p.toFixed(1).replace(".", ","));
+
+  /* Código de conferência: 8 caracteres base32 (Crockford) de um hash de "nome|data ISO|percent" */
+  const B32 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+  A._codigo = (nome, iso, percent) => {
+    const s = String(nome) + "|" + String(iso) + "|" + String(percent);
+    let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+    for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    let n = (h1 >>> 0) * 256 + ((h2 >>> 0) & 255), out = "";
+    for (let i = 0; i < 8; i++) { out = B32[n % 32] + out; n = Math.floor(n / 32); }
+    return out;
+  };
+
+  /* Nome: obrigatório, 2 a 60 caracteres depois de tirar espaços das pontas (espaços repetidos viram um) */
+  A._nome = s => {
+    const nome = String(s == null ? "" : s).replace(/\s+/g, " ").trim();
+    if (nome.length < 2) return { ok: false, nome, erro: "Digite seu nome (pelo menos 2 letras). Ele só aparece no certificado." };
+    if (nome.length > 60) return { ok: false, nome, erro: "O nome pode ter até 60 caracteres." };
+    return { ok: true, nome, erro: "" };
+  };
+
+  /* Dados que vão para o certificado (Task 3 desenha o PNG a partir deles) */
+  A._dados = (nome, quando, sorteio, notas) => {
+    const percent = A._percent(notas), mods = [];
+    sorteio.itens.forEach((it, i) => {
+      let m = mods.find(x => x.id === it.moduloId);
+      if (!m) { m = { id: it.moduloId, nome: it.moduloNome, notas: [] }; mods.push(m); }
+      m.notas.push(notas[i]);
+    });
+    return { nome, concluidoEm: quando, percent, modulos: mods.map(m => ({ id: m.id, nome: m.nome, percent: A._percent(m.notas) })), codigo: A._codigo(nome, quando.toISOString(), percent) };
+  };
+  /* Substituído pela Task 3 (certificado em PNG). Aqui só avisa. */
+  A.onCertificado = A.onCertificado || (dados => "O certificado em imagem está quase pronto. Seu código de conferência é " + dados.codigo + ".");
+
+  /* ----------------------------- Desenho (texto HTML, sem tela) ----------------------------- */
+  const H = A._html = {};
+  const IMG = { tico: ["tico-feliz", "tico-alerta"], siba: ["siba-feliz", "siba-alerta"], lumi: ["lumi-feliz", "lumi-alerta"], concha: ["concha-feliz", "concha-alerta"] };
+  const NOMES = { tico: "Tico", siba: "Doutor Siba", lumi: "Lumi", concha: "Concha" };
+  H.fala = (quem, rotulo, html, alerta) => `<div class="ac-fala ac-fala-${quem}"><span class="ac-fala-img" aria-hidden="true"><img src="assets/personagens/${IMG[quem][alerta ? 1 : 0]}.webp" alt="" /></span><p><small>${esc(rotulo || NOMES[quem])}</small>${html}</p></div>`;
+
+  /* Contexto que a cena recebe: texto() troca {{id}} por trecho/link e escapa o resto */
+  function ctxCena(at, st, e) {
+    const trechos = {}, links = {};
+    (at.trechos || []).forEach(t => { trechos[t.id] = t; });
+    (at.links || []).forEach(l => { links[l.id] = l; });
+    const marc = new Set(Array.isArray(st.resp) ? st.resp : []);
+    const trecho = t => {
+      const m = marc.has(t.id);
+      if (!st.revelado) return `<span role="button" tabindex="0" class="ac-trecho" data-trecho="${e(t.id)}" aria-pressed="${m}">${e(t.texto)}</span>`;
+      const cls = t.suspeito ? (m ? "acerto" : "faltou") : (m ? "erro" : "ok");
+      const tag = { acerto: "✓ suspeito", faltou: "! suspeito (não marcado)", erro: "✗ era ok", ok: "ok" }[cls];
+      return `<span class="ac-trecho rev ${cls}">${e(t.texto)} <span class="ac-tag">${tag}</span></span>`;
+    };
+    const link = l => `<button type="button" class="ac-link" data-link="${e(l.id)}" data-href="${e(l.href)}" aria-describedby="ac-status">${e(l.texto)}</button>`;
+    const texto = s => String(s == null ? "" : s).split(/(\{\{[A-Za-z0-9_-]+\}\})/).map(p => {
+      const m = p.match(/^\{\{([A-Za-z0-9_-]+)\}\}$/);
+      if (m && trechos[m[1]]) return trecho(trechos[m[1]]);
+      if (m && links[m[1]]) return link(links[m[1]]);
+      return e(p).replace(/\n/g, "<br>");
+    }).join("");
+    const status = () => at.links && at.links.length ? `<div class="ac-status" id="ac-status" aria-live="polite"><span class="ac-status-rot">Destino real:</span> <span class="ac-status-url">passe o mouse, toque ou use Tab num link</span></div>` : "";
+    return { esc: e, texto, status, at, revelado: !!st.revelado };
+  }
+  H.cena = (at, st, e) => {
+    if (!at.cena) return "";
+    const fn = cenas[at.cena.tipo] || cenas.texto;
+    return fn(at.cena, ctxCena(at, st, e || esc));
+  };
+  H.opcoes = (at, st, e) => `<fieldset class="ac-ops"><legend class="ac-perg">${e(at.pergunta)}</legend>${at.opcoes.map((o, i) => {
+    const marc = st.resp === o.id, rev = st.revelado;
+    const cls = "ac-op" + (rev && o.certa ? " certa" : "") + (rev && marc && !o.certa ? (o.parcial ? " quase" : " errada") : "");
+    const nota = rev ? (o.certa ? '<span class="ac-tag">✓ melhor resposta</span>' : marc ? `<span class="ac-tag">${o.parcial ? "~ quase" : "✗ sua resposta"}</span>` : "") : "";
+    return `<button type="button" class="${cls}" data-op="${i}" aria-pressed="${marc}"${rev ? " disabled" : ""}><span class="ac-op-letra" aria-hidden="true">${"ABCDEFGH"[i]}</span><span class="ac-op-tx">${e(o.texto)}</span>${nota}</button>`;
+  }).join("")}</fieldset>`;
+  H.passos = (at, st, e) => {
+    const por = {}; at.passos.forEach((p, i) => { por[p.id] = Object.assign({ certo: i }, p); });
+    const ordem = Array.isArray(st.resp) ? st.resp : at.inicial;
+    return `<ol class="ac-passos" aria-label="Passos na ordem que você escolheu">${ordem.map((id, i) => {
+      const p = por[id], ult = i === ordem.length - 1;
+      if (st.revelado) {
+        const ok = p.certo === i;
+        return `<li class="ac-passo rev ${ok ? "ok" : "fora"}"><span class="ac-passo-n">${i + 1}</span><span class="ac-passo-tx">${e(p.texto)}</span><span class="ac-tag">${ok ? "✓ no lugar" : "posição certa: " + (p.certo + 1)}</span></li>`;
+      }
+      return `<li class="ac-passo"><span class="ac-passo-n" aria-hidden="true">${i + 1}</span><span class="ac-passo-tx">${e(p.texto)}</span><span class="ac-passo-bts">
+        <button type="button" class="btn sm" data-mover="sobe:${i}" aria-label="Subir: ${e(p.texto)}"${i === 0 ? " disabled" : ""}>↑ Subir</button>
+        <button type="button" class="btn sm" data-mover="desce:${i}" aria-label="Descer: ${e(p.texto)}"${ult ? " disabled" : ""}>↓ Descer</button></span></li>`;
+    }).join("")}</ol>`;
+  };
+  const TICO = {
+    cheio: ["Boa! Você pegou essa.", "Mandou bem! O golpista ia ficar no prejuízo.", "Isso aí! Olho de lince.", "Perfeito, nem piscou."],
+    meio: ["Quase lá! Faltou um detalhe.", "Foi por pouco, viu? Olha o que escapou.", "Bom caminho! Vamos ver o que faltou."],
+    zero: ["Eita, essa enganou! Acontece: golpe é feito para isso.", "Opa, dessa vez passou. Bora entender o truque?", "Tudo bem errar aqui. É melhor errar no treino do que no e-mail de verdade."]
+  };
+  H.titulo = n => n >= 1 ? "Acertou!" : n >= 0.5 ? "Quase!" : "Dessa vez não";
+  H.detalhe = (at, st, e) => {
+    if (at.tipo === "grifar") {
+      const marc = new Set(st.resp || []), sus = at.trechos.filter(t => t.suspeito), ruins = at.trechos.filter(t => !t.suspeito && marc.has(t.id));
+      const li = t => `<li><b>${e(t.texto)}</b> <span class="ac-tag">${t.suspeito ? (marc.has(t.id) ? "✓ suspeito, você marcou" : "! suspeito, não marcado") : "✗ era ok, você marcou"}</span><br>${e(t.porque)}</li>`;
+      const lista = sus.length ? `<p class="ac-sub">Os trechos suspeitos:</p><ul class="ac-lista-rev">${sus.map(li).join("")}</ul>` : `<p class="ac-sub">Neste e-mail não havia nada suspeito. ${marc.size ? "" : "Você não marcou nada: certinho."}</p>`;
+      return lista + (ruins.length ? `<p class="ac-sub">Marcados, mas eram normais:</p><ul class="ac-lista-rev">${ruins.map(li).join("")}</ul>` : "");
+    }
+    if (at.tipo === "ordenar") return `<p class="ac-sub">A ordem certa:</p><ol class="ac-lista-rev">${at.passos.map(p => `<li><b>${e(p.texto)}</b>${p.porque ? "<br>" + e(p.porque) : ""}</li>`).join("")}</ol>`;
+    const certa = at.opcoes.find(o => o.certa), minha = at.opcoes.find(o => o.id === st.resp);
+    return `<p class="ac-sub">Melhor resposta: <b>${e(certa.texto)}</b></p>` + (minha && !minha.certa ? `<p class="ac-sub">Sobre a sua escolha: ${e(minha.porque)}</p>` : `<p class="ac-sub">${e(certa.porque)}</p>`) + (at.revelar ? `<p class="ac-revelar">${e(at.revelar)}</p>` : "");
+  };
+  H.feedback = (item, st, nota, e, ultimo, idx) => {
+    const at = item.at, k = nota >= 1 ? "cheio" : nota >= 0.5 ? "meio" : "zero", frases = TICO[k];
+    return `<section class="ac-fb ${k}" aria-labelledby="ac-fb-t">
+      <h3 id="ac-fb-t" class="ac-fb-t" tabindex="-1">${H.titulo(nota)} <span class="ac-fb-nota">Nota: ${A._fmt(Math.round(nota * 1000) / 10)}%</span></h3>
+      ${H.fala("tico", "Tico reage", " " + e(frases[(idx || 0) % frases.length]), k === "zero")}
+      ${H.detalhe(at, st, e)}
+      ${H.fala("siba", "Doutor Siba explica", " " + e(at.porque))}
+      <p class="ac-dica"><b>Na vida real:</b> ${e(at.dica)}</p>
+      <div class="ac-acoes"><button type="button" class="btn primary" data-ac="proxima">${ultimo ? "Ver meu resultado" : "Próxima atividade"}</button></div>
+    </section>`;
+  };
+  /* Uma atividade inteira. st = { resp, revelado, nota, aviso } */
+  H.atividade = (s, i, st, e) => {
+    e = e || esc;
+    const item = s.itens[i], at = item.at, total = s.itens.length;
+    const noMod = s.itens.filter(x => x.moduloId === item.moduloId), j = noMod.indexOf(item);
+    const corpo = at.tipo === "ordenar" ? H.passos(at, st, e) : at.tipo === "grifar" ? "" : H.opcoes(at, st, e);
+    return `<div class="panel ac-ativ"><div class="ac-topo">
+        <p class="ac-prog" id="ac-prog">Módulo ${item.moduloIdx + 1} · ${e(item.moduloNome)} · Atividade ${j + 1} de ${noMod.length}</p>
+        <button type="button" class="btn ghost sm" data-ac="recomecar">Recomeçar</button>
+      </div>
+      <progress class="ac-barra" max="${total}" value="${i + (st.revelado ? 1 : 0)}" aria-label="Progresso na trilha: atividade ${i + 1} de ${total}"></progress>
+      <div id="ac-confirma"></div>
+      <h3 class="ac-q" id="ac-q" tabindex="-1">${e(at.titulo)}</h3>
+      <p class="ac-enun">${e(at.enunciado)}</p>
+      ${at.tipo === "grifar" && !st.revelado ? `<p class="ac-ajuda">Clique (ou use Tab e Enter) nos trechos sublinhados que você acha suspeitos. Clique de novo para desmarcar. Se nada for suspeito, não marque nada.</p>` : ""}
+      ${H.cena(at, st, e)}
+      ${corpo}
+      ${st.revelado ? "" : `<p class="ac-aviso" id="ac-aviso">${e(st.aviso || "")}</p><div class="ac-acoes"><button type="button" class="btn primary" data-ac="conferir">Conferir</button></div>`}
+      <div id="ac-fb-box">${st.revelado ? H.feedback(item, st, st.nota, e, i === total - 1, i) : ""}</div></div>`;
+  };
+  H.confirma = () => `<div class="ac-confirma" role="group" aria-labelledby="ac-conf-t"><p id="ac-conf-t">Recomeçar apaga as respostas desta tentativa. Tem certeza?</p><div class="ac-acoes"><button type="button" class="btn" data-ac="recomecar-nao">Não, continuar</button><button type="button" class="btn primary" data-ac="recomecar-sim">Sim, recomeçar</button></div></div>`;
+  /* Lista do que errou: atividade, módulo, o certo e o porquê */
+  H.erros = (s, notas, resps, e) => {
+    const lst = s.itens.map((it, i) => ({ it, n: notas[i], r: resps[i] })).filter(x => x.n < 1);
+    if (!lst.length) return `<p class="ac-sub">Nenhum erro. Você acertou tudo!</p>`;
+    return `<ol class="ac-erros">${lst.map(({ it, n, r }) => {
+      const at = it.at;
+      let certo = "";
+      if (at.tipo === "grifar") { const sus = at.trechos.filter(t => t.suspeito); certo = e(sus.length ? "Suspeitos: " + sus.map(t => "“" + t.texto + "”").join(", ") : "Nada era suspeito: o certo era não marcar nada."); }
+      else if (at.tipo === "ordenar") certo = "Ordem certa:" + `<ol class="ac-lista-rev">${at.passos.map(p => `<li>${e(p.texto)}</li>`).join("")}</ol>`;
+      else certo = e("Melhor resposta: " + at.opcoes.find(o => o.certa).texto);
+      return `<li><b>${e(it.moduloNome)} · ${e(at.titulo)}</b> <span class="ac-tag">nota ${A._fmt(Math.round(n * 1000) / 10)}%</span><br>${certo}${at.tipo === "ordenar" ? "" : "<br>"}<span class="ac-porque">${e(at.porque)}</span></li>`;
+    }).join("")}</ol>`;
+  };
+  H.resultado = (nome, s, notas, resps, e, quando) => {
+    e = e || esc;
+    const d = A._dados(nome, quando || new Date(), s, notas), passou = A._passou(d.percent);
+    return `<section class="panel ac-res ${passou ? "ok" : "ops"}" aria-labelledby="ac-res-t">
+      <h3 id="ac-res-t" class="ac-res-t" tabindex="-1">${e(nome)}, você fez ${A._fmt(d.percent)}%</h3>
+      ${passou
+        ? H.fala("tico", "Tico comemora", " Você passou! Com " + A._fmt(d.percent) + "% a trilha libera o certificado do ISCA.")
+        : H.fala("siba", "Doutor Siba incentiva", (d.percent >= 50 ? " Faltou pouco para os " + A.LIMIAR + "%." : " Ainda não deu os " + A.LIMIAR + "%, e tudo bem: é assim que se aprende.") + " Leia o que escapou abaixo e tente de novo: os casos mudam a cada tentativa.", false)}
+      <ul class="ac-mods">${d.modulos.map(m => `<li><span>${e(m.nome)}</span><b>${A._fmt(m.percent)}%</b><progress max="100" value="${m.percent}" aria-label="${e(m.nome)}: ${A._fmt(m.percent)}%"></progress></li>`).join("")}</ul>
+      <h4 class="ac-sub-t">O que vale revisar</h4>
+      ${H.erros(s, notas, resps, e)}
+      <div class="ac-acoes">
+        ${passou ? `<button type="button" class="btn primary" data-ac="certificado">Gerar certificado</button>` : ""}
+        <button type="button" class="btn${passou ? "" : " primary"}" data-ac="tentar">Tentar de novo (casos novos)</button>
+        <button type="button" class="btn ghost" data-ac="recomecar">Recomeçar</button>
+      </div>
+      <div id="ac-confirma"></div>
+      <p class="ac-cert-msg" id="ac-cert-msg" role="status"></p>
+      <p class="ac-nada">Nada disso é salvo. Ao fechar a página, nome e nota somem.</p>
+    </section>`;
+  };
+  H.inicio = (mods, nome, erro, e) => {
+    e = e || esc;
+    const prontos = A.PLANEJADOS.filter(p => mods.some(m => m.id === p.id)).length + mods.filter(m => ordemPlan(m.id) === 99).length;
+    const todos = A.PLANEJADOS.map(p => mods.find(m => m.id === p.id) ? Object.assign({ pronto: true }, mods.find(m => m.id === p.id)) : p).concat(mods.filter(m => ordemPlan(m.id) === 99).map(m => Object.assign({ pronto: true }, m)));
+    return `<div class="ac-inicio" id="ac-inicio">
+      <div class="panel ac-como">
+        <h3 class="ac-q" id="ac-inicio-t" tabindex="-1">Como funciona</h3>
+        <ul class="ac-regras">
+          <li>A trilha tem <b>${A.PLANEJADOS.length} módulos com 4 atividades cada</b>: grifar trechos suspeitos, inspecionar links, decidir o que fazer e pôr os passos na ordem.${prontos < A.PLANEJADOS.length ? ` Por enquanto, ${prontos === 1 ? "1 módulo está pronto" : prontos + " módulos estão prontos"}; os outros chegam em breve.` : ""}</li>
+          <li>Com <b>70% ou mais</b> você libera o <b>certificado do ISCA</b>.</li>
+          <li>Cada tentativa sorteia casos diferentes. Depois de conferir, não dá para voltar e mudar a resposta.</li>
+          <li><b>Nada é salvo.</b> Seu nome só aparece no certificado e some quando você fecha a página.</li>
+        </ul>
+        <form class="ac-form" id="ac-form" novalidate>
+          <label for="ac-nome">Seu nome (só para o certificado)</label>
+          <div class="ac-form-linha">
+            <input class="input" id="ac-nome" name="ac-nome" type="text" maxlength="80" autocomplete="off" spellcheck="false" value="${e(nome || "")}" aria-describedby="ac-nome-erro" aria-invalid="${erro ? "true" : "false"}" required />
+            <button type="submit" class="btn primary">Começar trilha</button>
+          </div>
+          <p class="ac-erro" id="ac-nome-erro" role="alert">${e(erro || "")}</p>
+        </form>
+      </div>
+      <ol class="ac-modlista" aria-label="Módulos da trilha">${todos.map((m, i) => `<li class="ac-mod ${m.pronto ? "pronto" : "breve"}"><i data-lucide="${e(m.icone)}" class="i" aria-hidden="true"></i><span><b>Módulo ${i + 1} · ${e(m.nome)}</b><small>${m.pronto ? e(m.resumo || "4 atividades") : "em breve"}</small></span><span class="ac-tag">${m.pronto ? "pronto" : "em breve"}</span></li>`).join("")}</ol>
+    </div>`;
+  };
+
+  /* ----------------------------- Tela (só no navegador) ----------------------------- */
+  if (typeof document === "undefined") return;
+  const $ = id => document.getElementById(id);
+  let fim = null, fase = "inicio", nome = "", erroNome = "", sorteio = null, ultimo = null, i = 0, st = null, notas = [], resps = [], bloqueio = 0;
+  const icones = () => { if (G.lucide) G.lucide.createIcons(); };
+  const palco = () => $("academia-palco");
+  const placar = t => { const p = $("ac-placar"); if (p) { p.textContent = ""; setTimeout(() => { p.textContent = t; }, 30); } };
+  const topo = () => { const v = $("view-academia"); if (v && v.getBoundingClientRect().top < 0) G.scrollTo({ top: 0, left: 0, behavior: "instant" }); };
+
+  function desenhar(foco) {
+    const p = palco(); if (!p) return;
+    if (fase === "inicio") { p.innerHTML = H.inicio(A.modulos(), nome, erroNome, esc); icones(); if (foco) (foco === "nome" ? $("ac-nome") : $("ac-inicio-t")).focus(); return; }
+    if (fase === "resultado") { p.innerHTML = H.resultado(nome, sorteio, notas, resps, esc, fim); icones(); if (foco) $("ac-res-t").focus(); return; }
+    p.innerHTML = H.atividade(sorteio, i, st, esc); icones();
+    if (foco === "fb") { const h = $("ac-fb-t"); if (h) h.focus(); }
+    else if (foco) $("ac-q").focus();
+  }
+  function comecar() {
+    if (!A.modulos().length) return;
+    sorteio = A._sortear(A.modulos(), ultimo, Math.random); ultimo = sorteio;
+    i = 0; notas = []; resps = []; novoEstado(); fase = "atividade"; bloqueio = Date.now() + 350;
+    desenhar(true); topo();
+  }
+  function novoEstado() { const at = sorteio.itens[i].at; st = { resp: at.tipo === "grifar" ? [] : at.tipo === "ordenar" ? at.inicial.slice() : null, revelado: false, nota: 0, aviso: "" }; }
+  function conferir() {
+    if (st.revelado) return;
+    const at = sorteio.itens[i].at;
+    if ((at.tipo === "decidir" || at.tipo === "inspecionar") && !st.resp) { st.aviso = "Escolha uma opção antes de conferir."; const a = $("ac-aviso"); if (a) a.textContent = st.aviso; return; }
+    st.nota = A._pontuar(at, st.resp); st.revelado = true; notas[i] = st.nota; resps[i] = Array.isArray(st.resp) ? st.resp.slice() : st.resp;
+    bloqueio = Date.now() + 350;
+    desenhar("fb");
+    placar(`${H.titulo(st.nota)} Nota desta atividade: ${A._fmt(Math.round(st.nota * 1000) / 10)}%. Média até agora: ${A._fmt(A._percent(notas))}%.`);
+  }
+  function proxima() {
+    if (!st.revelado) return;
+    bloqueio = Date.now() + 350;
+    if (i >= sorteio.itens.length - 1) { fase = "resultado"; fim = new Date(); desenhar(true); const pc = A._percent(notas); placar(`Trilha concluída: ${A._fmt(pc)}%. ${A._passou(pc) ? "Certificado liberado." : "Abaixo de " + A.LIMIAR + "%: dá para tentar de novo."}`); }
+    else { i++; novoEstado(); desenhar(true); }
+    topo();
+  }
+  function aoClicar(e) {
+    const t = e.target.closest("[data-trecho],[data-op],[data-mover],[data-ac],[data-link],[data-alterna]");
+    if (!t || !palco().contains(t)) return;
+    if (t.dataset.link != null) { mostrarLink(t); return; }
+    if (t.dataset.alterna != null) { const alvo = $(t.dataset.alterna); if (alvo) { const abre = alvo.hidden; alvo.hidden = !abre; t.setAttribute("aria-expanded", String(abre)); t.textContent = abre ? "Esconder cabeçalho" : "Ver cabeçalho"; } return; }
+    if (Date.now() < bloqueio) return; // clique duplo logo depois de trocar de tela
+    if (t.dataset.trecho != null && st && !st.revelado) {
+      const id = t.dataset.trecho, k = st.resp.indexOf(id);
+      if (k >= 0) st.resp.splice(k, 1); else st.resp.push(id);
+      t.setAttribute("aria-pressed", String(k < 0));
+    } else if (t.dataset.op != null && st && !st.revelado) {
+      const o = sorteio.itens[i].at.opcoes[+t.dataset.op]; if (!o) return;
+      st.resp = o.id; st.aviso = "";
+      palco().querySelectorAll("[data-op]").forEach(b => b.setAttribute("aria-pressed", String(b === t)));
+      const a = $("ac-aviso"); if (a) a.textContent = "";
+    } else if (t.dataset.mover != null && st && !st.revelado) {
+      const [dir, n] = t.dataset.mover.split(":"), k = +n, alvo = dir === "sobe" ? k - 1 : k + 1;
+      if (!(k >= 0) || alvo < 0 || alvo >= st.resp.length) return;
+      [st.resp[k], st.resp[alvo]] = [st.resp[alvo], st.resp[k]];
+      desenhar(false);
+      let b = palco().querySelector(`[data-mover="${dir}:${alvo}"]`);
+      if (!b || b.disabled) b = palco().querySelector(`[data-mover="${dir === "sobe" ? "desce" : "sobe"}:${alvo}"]`);
+      if (b) b.focus();
+      placar(`Passo movido para a posição ${alvo + 1} de ${st.resp.length}.`);
+    } else if (t.dataset.ac) acao(t.dataset.ac);
+  }
+  function acao(a) {
+    if (a === "conferir") conferir();
+    else if (a === "proxima") proxima();
+    else if (a === "recomecar") { const c = $("ac-confirma"); if (c) { c.innerHTML = H.confirma(); c.querySelector('[data-ac="recomecar-nao"]').focus(); } }
+    else if (a === "recomecar-nao") { const c = $("ac-confirma"); if (c) c.innerHTML = ""; const h = $("ac-q") || $("ac-res-t"); if (h) h.focus(); }
+    else if (a === "recomecar-sim") { fase = "inicio"; sorteio = null; st = null; erroNome = ""; bloqueio = Date.now() + 350; desenhar("nome"); topo(); }
+    else if (a === "tentar") comecar();
+    else if (a === "certificado") {
+      const d = A._dados(nome, fim || new Date(), sorteio, notas);
+      const msg = A.onCertificado(d), m = $("ac-cert-msg");
+      if (m && typeof msg === "string") m.textContent = msg;
+    }
+  }
+  function mostrarLink(b) {
+    const s = $("ac-status"); if (!s) return;
+    s.classList.add("ativo");
+    s.innerHTML = `<span class="ac-status-rot">Destino real de “${esc(b.textContent)}”:</span> <span class="ac-status-url">${esc(b.dataset.href)}</span>`;
+  }
+  function aoEnviar(e) {
+    if (e.target.id !== "ac-form") return;
+    e.preventDefault();
+    if (Date.now() < bloqueio) return;
+    const r = A._nome($("ac-nome").value);
+    if (!r.ok) { nome = $("ac-nome").value; erroNome = r.erro; desenhar("nome"); return; }
+    nome = r.nome; erroNome = ""; comecar();
+  }
+  function montar() {
+    const p = palco(); if (!p || p.dataset.pronto) return;
+    p.dataset.pronto = "1";
+    p.addEventListener("click", aoClicar);
+    p.addEventListener("submit", aoEnviar);
+    // trechos são <span role="button"> (para quebrar a linha como texto): Enter e Espaço também marcam
+    p.addEventListener("keydown", e => { const t = e.target.closest && e.target.closest("span[data-trecho]"); if (t && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); t.click(); } });
+    ["mouseover", "focusin"].forEach(ev => p.addEventListener(ev, e => { const l = e.target.closest && e.target.closest("[data-link]"); if (l) mostrarLink(l); }));
+    desenhar(false);
+  }
+  A._aoRegistrar = () => { if (fase === "inicio" && palco() && palco().dataset.pronto) { const v = $("ac-nome"); if (v) nome = v.value; desenhar(false); } };
+  /* Abre a aba (usado pela Lumi e pelo passo a passo) */
+  K.abrirAcademia = () => {
+    const b = document.querySelector('#nav [data-view="academia"]'); if (b && !b.classList.contains("active")) b.click();
+    const h = $("academia-titulo"); if (h) { h.setAttribute("tabindex", "-1"); h.focus(); }
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", montar); else montar();
+})();

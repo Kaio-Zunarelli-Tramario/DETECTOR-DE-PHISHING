@@ -1,5 +1,10 @@
 # Mudanças do ISCA
 
+## 16/12/2026 — Academia ISCA (parte 1): trilha e módulo E-mail
+
+- **Academia:** aba nova no topo. Uma trilha de atividades interativas com casos inventados: grifar trechos suspeitos, inspecionar links (o destino real aparece numa barra, como no navegador), decidir o que fazer e pôr os passos de reação na ordem. Cada tentativa sorteia casos novos. Nome e nota não são salvos.
+- **Módulo E-mail:** uma caixa de entrada fictícia com 14 variantes, incluindo e-mails legítimos (nem tudo é golpe). SMS e ligação, Redes e o certificado em imagem chegam nas próximas partes.
+
 ## 16/12/2026 — "Emergência" sozinha não é golpe e o PDF acalma quando o risco é baixo
 
 - **Apelo emocional:** a palavra "emergência" sozinha não acende mais o sinal de familiar em apuros. Ele continua acendendo em "é uma emergência", "estou numa emergência" e "emergência médica". Um aviso real de desligamento de energia ("em caso de emergência, ligue 0800…") caiu de 27% para 8%. Os golpes de falso parente continuam com o sinal aceso.

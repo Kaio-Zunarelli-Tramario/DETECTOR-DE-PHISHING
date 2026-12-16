@@ -16,6 +16,7 @@ vm.createContext(ctx);
 const E = ctx.ISCA.engine;
 const analisar = c => E.analyze(Object.assign({ useML: true }, c));
 const falhas = [];
+const academia = () => { if (!ctx.ISCA.academia || !ctx.ISCA.academia.modulos || !ctx.ISCA.academia.modulos().length) ["academia.js", "academia-email.js"].forEach(f => vm.runInContext(fs.readFileSync(path.join(root, "js", f), "utf8"), ctx, { filename: f })); return ctx.ISCA.academia; };
 const olho = () => { if (!ctx.ISCA.olho || !ctx.ISCA.olho.CASOS) ["treino-casos.js", "treino-olho.js"].forEach(f => vm.runInContext(fs.readFileSync(path.join(root, "js", f), "utf8"), ctx, { filename: f })); return ctx.ISCA.olho; };
 
 require("./casos-guia.js").forEach(c => {
@@ -648,6 +649,105 @@ const NOMEADOS = [
       const a = ctx.ISCA.chat.localAnswer(q, null);
       if (!/Treine o olho/.test(a) || !/data-go="treino"/.test(a)) throw new Error(`"${q}" não levou ao Treine o olho: ${a.replace(/<[^>]+>/g, " ").slice(0, 80)}`);
     });
+  } },
+  /* ---------- Academia ISCA: motor da trilha e módulos ---------- */
+  { nome: "academia-modulos-validos", fn: () => {
+    const A = academia(), mods = A.modulos();
+    if (!mods.length) throw new Error("nenhum módulo registrado");
+    mods.forEach(m => {
+      const e = A._validarModulo(m); if (e.length) throw new Error(m.id + ": " + e.slice(0, 3).join("; "));
+      if (m.posicoes.length !== 4) throw new Error(m.id + " sem 4 posições");
+      m.posicoes.forEach((p, i) => { if (p.length < 3) throw new Error(`${m.id} posição ${i + 1} com ${p.length} variantes`); });
+      m.posicoes.flat().forEach(v => {
+        if (A._validar(v).length) throw new Error(v.id + " não valida: " + A._validar(v).join("; "));
+        if (v.tipo === "grifar") { const ids = v.trechos.map(t => t.id); if (new Set(ids).size !== ids.length) throw new Error(v.id + " com trecho repetido"); }
+        if (v.tipo === "ordenar" && v.passos.length < 4) throw new Error(v.id + " com menos de 4 passos");
+        // conteúdo fictício: todo domínio citado termina em .example
+        JSON.stringify(v).replace(/\b[a-z0-9.-]+\.(?:com|net|org|br|io|app|top|online)\b(?![.\w-])/gi, d => { throw new Error(v.id + " cita domínio real: " + d); });
+      });
+    });
+    const email = mods.find(m => m.id === "email");
+    if (!email) throw new Error("módulo E-mail ausente");
+    if (!email.posicoes[0].some(v => v.trechos.filter(t => t.suspeito).length <= 1)) throw new Error("falta grifar legítimo (0-1 suspeito) no E-mail");
+    if (email.posicoes.flat().length < 12) throw new Error("E-mail com menos de 12 variantes");
+    // validação pega erros comuns
+    if (!A._validar({ id: "x", tipo: "grifar", titulo: "t", enunciado: "e", porque: "p", dica: "d", cena: { tipo: "email", corpo: "sem marcador" }, trechos: [{ id: "a", texto: "a", suspeito: true, porque: "p" }] }).length) throw new Error("trecho fora da cena deveria falhar");
+    if (!A._validar({ id: "x", tipo: "decidir", titulo: "t", enunciado: "e", porque: "p", dica: "d", pergunta: "q", opcoes: [{ id: "a", texto: "a", porque: "p" }, { id: "b", texto: "b", porque: "p" }, { id: "c", texto: "c", porque: "p" }] }).length) throw new Error("decidir sem opção certa deveria falhar");
+  } },
+  { nome: "academia-sorteio", fn: () => {
+    const A = academia(), mods = A.modulos();
+    const s1 = A._sortear(mods, null, A._rng(42)), s2 = A._sortear(mods, null, A._rng(42));
+    if (JSON.stringify(s1) !== JSON.stringify(s2)) throw new Error("mesma semente deu sorteios diferentes");
+    if (s1.itens.length !== mods.length * 4) throw new Error("sorteio sem 4 atividades por módulo");
+    for (let seed = 1; seed <= 60; seed++) {
+      const a = A._sortear(mods, null, A._rng(seed)), b = A._sortear(mods, a, A._rng(seed + 1000));
+      const rep = b.ids.filter(id => a.ids.includes(id)); if (rep.length) throw new Error("sorteio seguido repetiu " + rep.join(","));
+      b.itens.forEach(it => {
+        if (it.at.tipo === "ordenar" && it.at.inicial.join() === it.at.passos.map(p => p.id).join()) throw new Error("ordenar começou já na ordem certa");
+        if (it.at.tipo === "grifar" && it.at.trechos.some(t => typeof t.texto !== "string")) throw new Error("trecho sem texto escolhido");
+      });
+    }
+    // sem alternativa (1 variante), repete sem quebrar; o sorteio não mexe no módulo original
+    const um = [{ id: "u", nome: "U", icone: "mail", posicoes: mods[0].posicoes.map(p => [p[0]]) }];
+    const x = A._sortear(um, null, A._rng(3)), y = A._sortear(um, x, A._rng(4));
+    if (x.ids.join() !== y.ids.join()) throw new Error("sem alternativa deveria repetir");
+    if (typeof mods[0].posicoes[0].find(v => v.trechos.some(t => Array.isArray(t.texto))).trechos.find(t => Array.isArray(t.texto)).texto === "string") throw new Error("sorteio alterou o módulo");
+  } },
+  { nome: "academia-pontuacao", fn: () => {
+    const A = academia(), P = A._pontuar;
+    const tr = (n, sus) => Array.from({ length: n }, (_, i) => ({ id: "t" + i, texto: "x", suspeito: i < sus, porque: "p" }));
+    const g = { tipo: "grifar", trechos: tr(7, 3) };
+    if (P(g, ["t0", "t1", "t2"]) !== 1) throw new Error("grifar perfeito ≠ 1");
+    const tudo = P(g, g.trechos.map(t => t.id)); if (!(tudo < 1 && tudo >= 0)) throw new Error("marcar tudo deu " + tudo);
+    if (P(g, ["t0"]) <= 0 || P(g, ["t0"]) >= 1) throw new Error("grifar parcial fora de (0,1)");
+    const leg = { tipo: "grifar", trechos: tr(5, 0) };
+    if (P(leg, []) !== 1) throw new Error("legítimo sem marcas ≠ 1");
+    if (P(leg, ["t1"]) >= 1) throw new Error("legítimo com marca deveria perder");
+    const o = { tipo: "ordenar", passos: ["a", "b", "c", "d", "e"].map(id => ({ id, texto: id })) };
+    if (P(o, ["a", "b", "c", "d", "e"]) !== 1) throw new Error("ordenar perfeito ≠ 1");
+    if (!(P(o, ["e", "d", "c", "b", "a"]) < 0.5)) throw new Error("ordenar invertido ≥ 0,5");
+    if (Math.abs(P(o, ["b", "a", "c", "d", "e"]) - 0.9) > 1e-9) throw new Error("troca vizinha ≠ 0,9");
+    const d = { tipo: "decidir", opcoes: [{ id: "a", certa: true }, { id: "b" }, { id: "c", parcial: 0.5 }] };
+    if (P(d, "a") !== 1 || P(d, "b") !== 0 || P(d, "c") !== 0.5 || P(d, null) !== 0) throw new Error("decidir errado");
+    if (P({ tipo: "inspecionar", opcoes: d.opcoes }, "a") !== 1) throw new Error("inspecionar certo ≠ 1");
+    if (A._passou(69.9) || !A._passou(70)) throw new Error("limiar de 70%");
+    if (A._percent([1, 0.5, 0.25, 1]) !== 68.8) throw new Error("média: " + A._percent([1, 0.5, 0.25, 1]));
+  } },
+  { nome: "academia-codigo-e-nome", fn: () => {
+    const A = academia(), c = A._codigo("Ana Lima", "2026-12-16T12:00:00.000Z", 85);
+    if (c !== A._codigo("Ana Lima", "2026-12-16T12:00:00.000Z", 85)) throw new Error("código não é determinístico");
+    if (!/^[0-9A-HJKMNP-TV-Z]{8}$/.test(c)) throw new Error("código fora do formato: " + c);
+    if (c === A._codigo("Ana Lima", "2026-12-16T12:00:00.000Z", 86) || c === A._codigo("Ana Lim", "2026-12-16T12:00:00.000Z", 85)) throw new Error("código não muda com os dados");
+    if (A._nome(" a ").ok || A._nome("x".repeat(61)).ok || !A._nome("  Ana   Lima ").ok || A._nome("  Ana   Lima ").nome !== "Ana Lima") throw new Error("validação do nome");
+    const mods = A.modulos(), s = A._sortear(mods, null, A._rng(7)), notas = s.itens.map(() => 1);
+    const d = A._dados("Ana", new Date("2026-12-16T12:00:00Z"), s, notas);
+    if (d.percent !== 100 || d.modulos.length !== mods.length || d.modulos[0].percent !== 100 || d.codigo !== A._codigo("Ana", "2026-12-16T12:00:00.000Z", 100) || !(d.concluidoEm instanceof Date)) throw new Error("dados do certificado");
+  } },
+  { nome: "academia-render-escapa-html", fn: () => {
+    const A = academia(), x = "<script>alert(1)</script>", esc = A._esc;
+    const at = { id: "z", tipo: "grifar", titulo: x, enunciado: x, porque: x, dica: x, cena: { tipo: "email", de: x + " <{{a}}>", assunto: x, corpo: x + " {{a}} {{b}}", cabecalho: x, anexo: { nome: x } },
+      trechos: [{ id: "a", texto: x, suspeito: true, porque: x }, { id: "b", texto: x, suspeito: false, porque: x }] };
+    const s = { itens: [{ moduloId: "m", moduloNome: x, moduloIdx: 0, pos: 0, at }], ids: ["z"] };
+    const htmls = [A._html.atividade(s, 0, { resp: [], revelado: false }, esc), A._html.atividade(s, 0, { resp: ["a"], revelado: true, nota: 1 }, esc),
+      A._html.resultado(x, s, [0.5], [["b"]], esc), A._html.inicio(A.modulos(), x, x, esc)];
+    htmls.forEach((h, i) => { if (/<script/i.test(h)) throw new Error("render " + i + " não escapou <script>"); if (!/&lt;script&gt;/.test(h)) throw new Error("render " + i + " sumiu com o texto"); });
+    if (!/aria-pressed="false"/.test(htmls[0]) || !/✓ suspeito/.test(htmls[1]) || !/Gerar certificado/.test(A._html.resultado("A", s, [1], [["a"]], esc)) || /Gerar certificado/.test(htmls[2])) throw new Error("estados do desenho");
+  } },
+  { nome: "academia-nada-e-salvo", fn: () => {
+    fs.readdirSync(path.join(root, "js")).filter(f => /^academia.*\.js$/.test(f)).forEach(f => {
+      if (/localStorage|sessionStorage|indexedDB|document\.cookie|fetch\(|XMLHttpRequest/.test(fs.readFileSync(path.join(root, "js", f), "utf8"))) throw new Error(f + " guarda ou envia dados");
+    });
+    const html = fs.readFileSync(path.join(root, "index.html"), "utf8"), sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
+    const iA = html.indexOf('src="js/academia.js"'), iE = html.indexOf('src="js/academia-email.js"');
+    if (iA < 0 || iE < iA) throw new Error("scripts da Academia fora de ordem no index.html");
+    ["js/academia.js", "js/academia-email.js", "assets/academia.css"].forEach(f => { if (!sw.includes('"' + f + '"')) throw new Error("sw.js sem " + f); });
+  } },
+  { nome: "academia-lumi-rota-estreita", fn: () => {
+    ["lumi-kb.js", "chat.js"].forEach(f => { if (!ctx.ISCA.chat || f === "lumi-kb.js") vm.runInContext(fs.readFileSync(path.join(root, "js", f), "utf8"), ctx, { filename: f }); });
+    const resp = q => ctx.ISCA.chat.localAnswer(q, null);
+    ["Academia ISCA", "quero fazer o curso", "como ganho o certificado", "tem uma trilha para aprender?", "academia"].forEach(q => { if (!/data-go="academia"/.test(resp(q))) throw new Error(`"${q}" não levou à Academia`); });
+    ["como treinar o ISCA com meus e-mails", "existe simulado de phishing para minha empresa", "simulação de phishing", "treinar o olho", "quiz", "o site tem certificado ssl, é seguro?", "cadeado e certificado digital garantem que é seguro?", "como funciona o isca"].forEach(q => { if (/data-go="academia"/.test(resp(q))) throw new Error(`"${q}" caiu na Academia`); });
+    if (!/Treine o olho/.test(resp("treinar o olho"))) throw new Error("Treine o olho perdeu a rota");
   } },
 ];
 NOMEADOS.forEach(t => {

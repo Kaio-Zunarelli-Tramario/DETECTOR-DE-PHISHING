@@ -215,6 +215,9 @@
       const eu = /\b(troquei|mudei|alterei|atualizei)\b/.test(fq);
       return (eu ? "<p>Se foi <b>você</b> quem trocou de conta, avise quem te paga por um canal que essa pessoa já conhece (telefone, pessoalmente) e peça que ela confirme com você antes de pagar na conta nova. Golpistas mandam esse mesmo aviso fingindo ser você. Se você <b>recebeu</b> um pedido de troca de conta, veja abaixo:</p>" : "") + kbAnswer(KBI.get("fornecedor_conta"));
     }
+    // Academia ISCA (trilha com certificado): "academia", ou certificado/curso/trilha sem cara de certificado de site (SSL, cadeado)
+    const querAcademia = /\bacademia\b/.test(fq) || (/\b(certificado|curso|cursos|trilha)\b/.test(fq) && !/\b(ssl|tls|https?|cadeado|digital|site|sites|pagina|navegador|dominio|e-?cpf|e-?cnpj|valido|invalido|expirado|vencido)\b/.test(fq));
+    if (querAcademia && KBI.get("academia")) return kbAnswer(KBI.get("academia"));
     // Quero praticar / como treinar o olho: leva à aba "Treine o olho" (o treino pessoal da IA é outro assunto e tem a sua resposta)
     const querOlho = /\bquero praticar\b|\btreinar o olho\b|\bquiz\b|\bpraticar (a )?identificar\b|\bcomo (posso )?treinar( o olho| para reconhecer( golpes)?| a identificar( golpes)?| a reconhecer( golpes)?)?$/.test(fq);
     if (querOlho && KBI.get("treine_olho")) return kbAnswer(KBI.get("treine_olho"));

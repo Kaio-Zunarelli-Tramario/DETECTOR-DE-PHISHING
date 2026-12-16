@@ -37,6 +37,7 @@ Tudo (bibliotecas, fontes e o modelo de OCR) vem dentro do projeto, na pasta `ve
 - **Resultado enxuto:** aparecem direto o veredito, os sinais e o plano de ação; remetente, links, tipo de ataque, golpes parecidos, checklist Microsoft, motor de decisão e texto ficam no bloco "Análise técnica detalhada", fechado por padrão.
 - **Treino pessoal:** quando o ISCA errar, clique em “Era golpe” ou “Era legítimo”. *Era legítimo* põe o remetente na lista de confiança (e-mails dele sem sinal crítico ficam em Baixo). *Era golpe* bloqueia o remetente e os sites dos links (nunca sites oficiais). A IA também aprende com o texto (e-mails, telefones, CPF e números são mascarados). Aparece a % antes e depois, com Desfazer. Tudo fica em ⚙ → Treino → **Meu treino**. O arquivo exportado serve no site e na extensão.
 - **Biblioteca de golpes:** 32 tipos de ataque, com busca e filtros por canal (e-mail, sites, SMS e ligação, redes e Wi-Fi). Ao clicar em um, abre uma janela com a foto do fundo do mar (luz da superfície no topo, corais embaixo) e um exemplo fictício (e-mail, SMS, site, ligação…), os trechos suspeitos destacados, o personagem que mais combina com o golpe explicando o que aconteceu (Siba nos disfarces, Tico nos golpes do dia a dia, Concha nos que caçam dados e códigos, Lumi nos de conversa e IA), os sinais e como se proteger.
+- **Academia ISCA:** aba com uma trilha de atividades (grifar, inspecionar links, decidir, ordenar) sobre casos inventados. Com 70% ou mais, libera o certificado do ISCA. Nada é salvo. Por enquanto só o módulo E-mail está pronto.
 - **Treine o olho: você decide:** aba dentro da Biblioteca de golpes para praticar. Você classifica 14 e-mails inventados (golpe, legítimo, simulação da empresa, extorsão ou fraude de pagamento), vê a resposta, o porquê e a análise do ISCA para o mesmo e-mail, e no fim recebe a pontuação. A pontuação não é salva: só existe enquanto a página está aberta.
 - **Laudo PDF** estilo “threat report”, com a turma explicando cada seção em balões, e **Lumi**, a assistente de chat local: responde sobre cerca de 80 assuntos de golpes e segurança digital (`js/lumi-kb.js`, busca TF-IDF), confere um link colado sem abrir e analisa o texto de um e-mail colado.
 
@@ -135,6 +136,7 @@ Se você tiver o [Ollama](https://ollama.com) instalado com algum modelo (ex.: `
 - `js/cabecalho.js` — quadro "Lendo o cabeçalho" na Análise técnica
 - `js/chat.js` — assistente Lumi · `js/lumi-kb.js` — base de conhecimento dela
 - `js/pdf.js` — laudo PDF
+- `js/academia.js` — motor da Academia ISCA (esquema das atividades no topo) · `js/academia-email.js` — módulo E-mail
 - `js/app.js` / `assets/styles.css` — interface (abre no tema escuro)
 - `.github/ISSUE_TEMPLATE/` — formulários de sugestão e erro
 

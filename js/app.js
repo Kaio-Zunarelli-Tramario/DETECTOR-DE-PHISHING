@@ -690,7 +690,7 @@
   $("chat-sugs").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) ask(b.textContent); });
   $("chat-body").addEventListener("click", e => { const b = e.target.closest("[data-q]"); if (b) ask(b.dataset.q); });
   // Botão dentro da resposta da Lumi que leva a outra parte do site (ex.: "Treine o olho")
-  $("chat-body").addEventListener("click", e => { const g = e.target.closest("[data-go]"); if (g && g.dataset.go === "treino" && K.abrirTreinoOlho) { K.abrirTreinoOlho(); $("chat-panel").classList.add("hidden"); $("chat-fab").classList.remove("hidden"); } });
+  $("chat-body").addEventListener("click", e => { const g = e.target.closest("[data-go]"); if (!g) return; const abrir = g.dataset.go === "treino" ? K.abrirTreinoOlho : g.dataset.go === "academia" ? K.abrirAcademia : null; if (abrir) { abrir(); $("chat-panel").classList.add("hidden"); $("chat-fab").classList.remove("hidden"); } });
   let chatOpened = false;
   function openChat() {
     $("chat-panel").classList.remove("hidden"); $("chat-fab").classList.add("hidden");

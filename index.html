@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="assets/oceano.css" />
   <link rel="stylesheet" href="assets/personagens.css?v=56" />
   <link rel="stylesheet" href="assets/intro.css?v=7" />
+  <link rel="stylesheet" href="assets/academia.css?v=1" />
   <script src="vendor/lucide.min.js"></script>
   <script src="vendor/tesseract/tesseract.min.js"></script>
   <script src="vendor/jsQR.min.js"></script>
@@ -61,6 +62,7 @@
         <button data-view="analyze" class="active"><i data-lucide="search" class="i"></i>Análise</button>
         <button data-view="links"><i data-lucide="link-2" class="i"></i>Detector de links</button>
         <button data-view="library"><i data-lucide="book-open-text" class="i"></i>Biblioteca de golpes</button>
+        <button data-view="academia"><i data-lucide="school" class="i"></i>Academia</button>
         <button data-view="protect"><i data-lucide="shield-check" class="i"></i>Sobre</button>
         <button id="btn-tour" class="nav-tour" type="button" title="A Concha mostra como usar cada tela"><i data-lucide="footprints" class="i"></i>Passo a passo</button>
       </nav>
@@ -494,6 +496,22 @@
       </div>
     </section>
 
+    <!-- ============================ ACADEMIA ============================ -->
+    <section id="view-academia" class="view hidden">
+      <div class="lib-head card-oceano">
+        <span class="mascot mascot-siba lib-mascot" aria-hidden="true"><img src="assets/personagens/siba-feliz.webp" alt="" /></span>
+        <div>
+          <span class="mascot-tag">Doutor Siba dá a aula</span>
+          <h2 id="academia-titulo">Academia ISCA</h2>
+          <p>Uma trilha para aprender fazendo: investigue e-mails, inspecione links e decida o que fazer. Com 70% ou mais, você ganha o certificado do ISCA.</p>
+        </div>
+      </div>
+      <div class="academia" id="academia">
+        <p class="ac-sr" id="ac-placar" aria-live="polite"></p>
+        <div id="academia-palco"></div>
+      </div>
+    </section>
+
     <!-- ============================ PROTEÇÃO ============================ -->
     <section id="view-protect" class="view hidden">
       <div class="lib-head card-oceano">
@@ -622,6 +640,8 @@
   <script src="js/biblioteca.js"></script>
   <script src="js/treino-casos.js"></script>
   <script src="js/treino-olho.js"></script>
+  <script src="js/academia.js"></script>
+  <script src="js/academia-email.js"></script>
   <script src="js/tour.js"></script>
   <script src="js/pwa.js"></script>
 </body>
