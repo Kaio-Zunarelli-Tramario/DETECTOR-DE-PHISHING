@@ -476,29 +476,66 @@
       <p class="ac-nada">Nada disso é salvo. Ao fechar a página, nome e nota somem.</p>
     </section>`;
   };
+  /* O que cada módulo cobre (texto da tela inicial) */
+  const TEMAS = {
+    email: "Remetente parecido com o verdadeiro, link que leva a outro lugar, anexo disfarçado, troca de conta bancária, pedido de permissão de app e o que fazer se você já digitou a senha.",
+    celular: "SMS de entrega e de banco falsos, falso parente no WhatsApp, pedido de código de verificação, ligação de falsa central e Pix por QR Code.",
+    redes: "Wi-Fi gêmea e portal que pede senha, app que pede permissão demais, perfil falso de suporte, anúncio de investimento milagroso e vendedor que quer pagamento por fora."
+  };
   H.inicio = (mods, nome, erro, e) => {
     e = e || esc;
     const prontos = A.PLANEJADOS.filter(p => mods.some(m => m.id === p.id)).length + mods.filter(m => ordemPlan(m.id) === 99).length;
     const todos = A.PLANEJADOS.map(p => mods.find(m => m.id === p.id) ? Object.assign({ pronto: true }, mods.find(m => m.id === p.id)) : p).concat(mods.filter(m => ordemPlan(m.id) === 99).map(m => Object.assign({ pronto: true }, m)));
+    const nAt = todos.length * 4, nVar = mods.reduce((t, m) => t + (m.posicoes || []).reduce((u, p) => u + p.length, 0), 0);
     return `<div class="ac-inicio" id="ac-inicio">
-      <div class="panel ac-como">
-        <h3 class="ac-q" id="ac-inicio-t" tabindex="-1">Como funciona</h3>
-        <ul class="ac-regras">
-          <li>A trilha tem <b>${A.PLANEJADOS.length} módulos com 4 atividades cada</b>: grifar trechos suspeitos, inspecionar links, decidir o que fazer e pôr os passos na ordem.${prontos < A.PLANEJADOS.length ? ` Por enquanto, ${prontos === 1 ? "1 módulo está pronto" : prontos + " módulos estão prontos"}; os outros chegam em breve.` : ""}</li>
-          <li>Com <b>70% ou mais</b> você libera o <b>certificado do ISCA</b>.</li>
-          <li>Cada tentativa sorteia casos diferentes. Depois de conferir, não dá para voltar e mudar a resposta.</li>
-          <li><b>Nada é salvo.</b> Seu nome só aparece no certificado e some quando você fecha a página.</li>
-        </ul>
-        <form class="ac-form" id="ac-form" novalidate>
-          <label for="ac-nome">Seu nome (só para o certificado)</label>
-          <div class="ac-form-linha">
-            <input class="input" id="ac-nome" name="ac-nome" type="text" maxlength="60" autocomplete="off" spellcheck="false" value="${e(nome || "")}" aria-describedby="ac-nome-erro" aria-invalid="${erro ? "true" : "false"}" required />
-            <button type="submit" class="btn primary">Começar trilha</button>
+      <div class="ac-inicio-topo">
+        <div class="panel ac-como">
+          <h3 class="ac-q" id="ac-inicio-t" tabindex="-1">Como funciona a trilha</h3>
+          <p class="ac-intro">Você vira o investigador: recebe e-mails, mensagens, ligações, redes Wi-Fi e pedidos de apps na tela, examina cada um como num laboratório e decide o que fazer. Depois de cada resposta, a turma explica o que estava certo, por quê, e a dica para levar para a vida real.${prontos < A.PLANEJADOS.length ? ` Por enquanto, ${prontos === 1 ? "1 módulo está pronto" : prontos + " módulos estão prontos"}; os outros chegam em breve.` : ""}</p>
+          <div class="ac-numeros" role="list" aria-label="A trilha em números">
+            <div role="listitem"><b>${todos.length}</b><span>módulos</span></div>
+            <div role="listitem"><b>${nAt}</b><span>atividades</span></div>
+            <div role="listitem"><b>${nVar}</b><span>casos sorteados</span></div>
+            <div role="listitem"><b>70%</b><span>para o certificado</span></div>
           </div>
-          <p class="ac-erro" id="ac-nome-erro" role="alert">${e(erro || "")}</p>
-        </form>
+          <h4 class="ac-sub">Os 4 tipos de atividade</h4>
+          <ul class="ac-tipos" role="list">
+            <li><i data-lucide="highlighter" class="i" aria-hidden="true"></i><span><b>Grifar</b>Clique nos trechos que fazem você desconfiar. Marcar o que é inocente tira pontos.</span></li>
+            <li><i data-lucide="scan-search" class="i" aria-hidden="true"></i><span><b>Inspecionar</b>Passe o mouse (ou toque) no link, na rede ou no pedido do app e veja o que ele esconde.</span></li>
+            <li><i data-lucide="split" class="i" aria-hidden="true"></i><span><b>Decidir</b>Escolha o que você faria agora, dentro da situação.</span></li>
+            <li><i data-lucide="list-ordered" class="i" aria-hidden="true"></i><span><b>Ordenar</b>Coloque os passos de reação na ordem certa, para quando alguém já caiu.</span></li>
+          </ul>
+          <h4 class="ac-sub">Regras</h4>
+          <ul class="ac-regras">
+            <li>A nota final é a média das ${nAt} atividades. Com <b>70% ou mais</b>, fazendo os ${todos.length} módulos na mesma tentativa, você libera o <b>certificado do ISCA</b> em imagem (PNG).</li>
+            <li>Nem todo caso é golpe: alguns são legítimos, e o certo é perceber isso.</li>
+            <li>Cada tentativa sorteia casos diferentes e embaralha as opções. Depois de conferir, não dá para voltar e mudar a resposta.</li>
+            <li>Se ficar abaixo de 70%, você vê o que errou e pode tentar de novo com casos novos.</li>
+          </ul>
+        </div>
+        <div class="panel ac-comece">
+          <h3 class="ac-q">Comece aqui</h3>
+          <form class="ac-form" id="ac-form" novalidate>
+            <label for="ac-nome">Seu nome</label>
+            <p class="ac-form-ajuda" id="ac-nome-ajuda">Ele aparece só no certificado, do jeito que você escrever.</p>
+            <input class="input" id="ac-nome" name="ac-nome" type="text" maxlength="60" autocomplete="off" spellcheck="false" value="${e(nome || "")}" aria-describedby="ac-nome-ajuda ac-nome-erro" aria-invalid="${erro ? "true" : "false"}" required />
+            <p class="ac-erro" id="ac-nome-erro" role="alert">${e(erro || "")}</p>
+            <button type="submit" class="btn primary ac-comecar"><i data-lucide="play" class="i" aria-hidden="true"></i>Começar trilha</button>
+          </form>
+          <div class="ac-cert-info">
+            <h4 class="ac-sub">O certificado traz</h4>
+            <ul role="list">
+              <li>Seu nome, a data e a hora em que você concluiu</li>
+              <li>A nota final e a nota de cada módulo</li>
+              <li>Um código de conferência</li>
+            </ul>
+            <p class="ac-cert-aviso">É um certificado do ISCA: comprova que você concluiu a trilha. Não é certificação profissional de nenhuma empresa ou instituição.</p>
+          </div>
+          <p class="ac-nada-mini"><i data-lucide="shield-check" class="i" aria-hidden="true"></i><span><b>Nada é salvo.</b> Nome e nota ficam só nesta página e somem quando você a fecha.</span></p>
+        </div>
       </div>
-      <ol class="ac-modlista" role="list" aria-label="Módulos da trilha">${todos.map((m, i) => `<li class="ac-mod ${m.pronto ? "pronto" : "breve"}"><i data-lucide="${e(m.icone)}" class="i" aria-hidden="true"></i><span><b>Módulo ${i + 1} · ${e(m.nome)}</b><small>${m.pronto ? e(m.resumo || "4 atividades") : "em breve"}</small></span><span class="ac-tag">${m.pronto ? "pronto" : "em breve"}</span></li>`).join("")}</ol>
+      <h3 class="ac-sub ac-mods-tit">Os módulos</h3>
+      <ol class="ac-modlista" role="list" aria-label="Módulos da trilha">${todos.map((m, i) => `<li class="ac-mod ${m.pronto ? "pronto" : "breve"}"><div class="ac-mod-cab"><i data-lucide="${e(m.icone)}" class="i" aria-hidden="true"></i><span><b>Módulo ${i + 1} · ${e(m.nome)}</b><small>${m.pronto ? e(m.resumo || "4 atividades") : "em breve"}</small></span><span class="ac-tag">${m.pronto ? "pronto" : "em breve"}</span></div>${TEMAS[m.id] ? `<p class="ac-mod-temas">${e(TEMAS[m.id])}</p>` : ""}</li>`).join("")}</ol>
     </div>`;
   };
 

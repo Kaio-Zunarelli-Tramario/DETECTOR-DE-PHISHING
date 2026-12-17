@@ -47,6 +47,8 @@
     document.querySelectorAll(".view").forEach(v => v.classList.toggle("hidden", v.id !== "view-" + b.dataset.view));
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
   });
+  // Logo do ISCA: volta para a tela principal (Análise) sem recarregar a página
+  $("brand-home").addEventListener("click", e => { e.preventDefault(); document.querySelector('#nav [data-view="analyze"]').click(); });
   $("btn-privacy").addEventListener("click", () => $("privacy-modal").classList.remove("hidden"));
   // Extensão: baixa o .zip do próprio site e abre o passo a passo certo para o navegador da pessoa
   {

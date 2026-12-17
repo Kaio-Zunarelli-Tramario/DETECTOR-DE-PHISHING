@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="assets/oceano.css" />
   <link rel="stylesheet" href="assets/personagens.css?v=56" />
   <link rel="stylesheet" href="assets/intro.css?v=7" />
-  <link rel="stylesheet" href="assets/academia.css?v=5" />
+  <link rel="stylesheet" href="assets/academia.css?v=6" />
   <script src="vendor/lucide.min.js"></script>
   <script src="vendor/tesseract/tesseract.min.js"></script>
   <script src="vendor/jsQR.min.js"></script>
@@ -48,15 +48,15 @@
 
   <header class="topbar">
     <div class="topbar-inner">
-      <div class="brand">
-        <div class="brand-mark">
+      <a class="brand" id="brand-home" href="./" aria-label="ISCA: voltar para a Análise" title="Voltar para a Análise">
+        <span class="brand-mark">
           <img src="assets/personagens/logo.webp" alt="" />
-        </div>
-        <div>
-          <div class="brand-name">ISCA</div>
-          <div class="brand-sub">Detector local de phishing</div>
-        </div>
-      </div>
+        </span>
+        <span>
+          <span class="brand-name">ISCA</span>
+          <span class="brand-sub">Detector local de phishing</span>
+        </span>
+      </a>
 
       <nav class="nav" id="nav">
         <button data-view="analyze" class="active"><i data-lucide="search" class="i"></i>Análise</button>

@@ -1,5 +1,12 @@
 # Mudanças do ISCA
 
+## 16/12/2026 — Topo em uma linha, logo leva à Análise e Academia mais clara
+
+- **Topo:** os itens do menu ("Detector de links", "Biblioteca de golpes", "Passo a passo") e o selo "100% Local · Nada é salvo" ficam cada um em uma linha só. Em telas a partir de 1200 px, o topo inteiro cabe numa faixa; em telas menores, o menu rola de lado como antes.
+- **Logo do ISCA:** clicar na marca (ou Tab + Enter) volta para a tela de Análise.
+- **Tela inicial da Academia:** explica melhor a trilha: os números (módulos, atividades, casos sorteados e a nota mínima), os 4 tipos de atividade, as regras e o que cada módulo cobre. O nome agora fica num quadro à parte, "Comece aqui", com o que o certificado traz e o aviso de que nada é salvo.
+- **Academia mais larga:** as atividades usam a mesma largura do cabeçalho da Academia, em vez de uma coluna estreita no meio.
+
 ## 16/12/2026 — Academia ISCA: trilha prática com certificado em imagem
 
 - **Academia:** aba nova no topo, separada da Análise e da Biblioteca (o "Treine o olho" continua igual). Uma trilha tipo laboratório, com casos inventados (domínios `.example`, marcas genéricas, telefones só em padrões reservados), que termina com o certificado do ISCA. Você digita o nome ao começar; nome, respostas e nota **não são salvos** e somem ao fechar a página.

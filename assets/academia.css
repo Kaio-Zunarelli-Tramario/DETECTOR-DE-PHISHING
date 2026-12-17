@@ -3,7 +3,7 @@
    Usa os mesmos tokens dos dois temas (styles.css). Nada depende só de cor:
    todo estado tem texto ("suspeito", "ok", "✓", "✗").
    ===================================================================== */
-.academia { max-width: 980px; margin: 0 auto; }
+.academia { max-width: none; margin: 0 auto; }
 .ac-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .academia .ac-tag { display: inline-block; font-size: 11.5px; font-weight: 800; letter-spacing: .02em; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--border-strong); color: var(--text-strong); background: var(--surface-3); white-space: nowrap; vertical-align: 1px; }
 .ac-q, .ac-res-t, .ac-fb-t { margin: 0 0 6px; color: var(--text-strong); }
@@ -13,21 +13,51 @@
 .ac-acoes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
 
 /* Início */
-.ac-como { margin-bottom: 14px; }
-.ac-regras { margin: 4px 0 14px; padding-left: 20px; line-height: 1.6; color: var(--text); }
-.ac-form label { display: block; font-weight: 700; color: var(--text-strong); margin-bottom: 6px; }
-.ac-form-linha { display: flex; gap: 10px; flex-wrap: wrap; }
-.ac-form-linha .input { flex: 1 1 240px; max-width: 420px; }
+.ac-inicio-topo { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr); gap: 14px; align-items: start; margin-bottom: 18px; }
+.ac-intro { margin: 2px 0 14px; line-height: 1.65; color: var(--text); }
+.ac-sub { margin: 16px 0 8px; font-size: 15px; color: var(--text-strong); }
+.ac-numeros { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.ac-numeros > div { display: flex; flex-direction: column; gap: 2px; padding: 12px; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--surface); }
+.ac-numeros b { font-size: 24px; line-height: 1.1; color: var(--accent-2); }
+.ac-numeros span { font-size: 13px; color: var(--muted); }
+.ac-tipos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.ac-tipos li { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); line-height: 1.5; color: var(--text); font-size: 14px; }
+.ac-tipos li b { display: block; color: var(--text-strong); font-size: 15px; }
+.ac-tipos svg.i { width: 22px; height: 22px; color: var(--accent-2); flex: none; margin-top: 2px; }
+.ac-regras { margin: 4px 0 4px; padding-left: 20px; line-height: 1.6; color: var(--text); }
+.ac-comece { position: sticky; top: 96px; }
+.ac-form label { display: block; font-weight: 700; color: var(--text-strong); margin-bottom: 2px; }
+.ac-form-ajuda { margin: 0 0 8px; font-size: 13.5px; color: var(--muted); }
+.ac-form .input { width: 100%; }
+.ac-comecar { width: 100%; justify-content: center; margin-top: 10px; }
+.ac-comecar svg.i { width: 18px; height: 18px; }
 .ac-erro { min-height: 1.2em; margin: 6px 0 0; color: var(--extreme); font-weight: 600; font-size: 14px; }
 .ac-erro:empty { min-height: 0; margin: 0; }
-.ac-modlista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
-.ac-mod { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--surface); }
-.ac-mod > span:nth-child(2) { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.ac-cert-info { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); }
+.ac-cert-info .ac-sub { margin-top: 0; }
+.ac-cert-info ul { margin: 0; padding-left: 20px; line-height: 1.6; color: var(--text); font-size: 14px; }
+.ac-cert-aviso { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+.ac-nada-mini { display: flex; gap: 8px; align-items: flex-start; margin: 14px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); font-size: 13px; color: var(--text); line-height: 1.5; }
+.ac-nada-mini svg.i { width: 18px; height: 18px; color: var(--accent-2); flex: none; margin-top: 1px; }
+.ac-mods-tit { margin-top: 0; font-size: 17px; }
+.ac-modlista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.ac-mod { display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--surface); }
+.ac-mod-cab { display: flex; align-items: center; gap: 12px; }
+.ac-mod-cab > span:nth-child(2) { flex: 1; display: flex; flex-direction: column; gap: 2px; }
 .ac-mod b { color: var(--text-strong); }
 .ac-mod small { color: var(--muted); }
 .ac-mod svg.i { width: 26px; height: 26px; color: var(--accent-2); flex: none; }
+.ac-mod-temas { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--text); }
 .ac-mod.breve { opacity: .72; border-style: dashed; }
 .ac-mod.breve svg.i { color: var(--muted); }
+@media (max-width: 960px) {
+  .ac-inicio-topo { grid-template-columns: 1fr; }
+  .ac-comece { position: static; }
+}
+@media (max-width: 560px) {
+  .ac-numeros { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ac-tipos { grid-template-columns: 1fr; }
+}
 
 /* Topo da atividade */
 .ac-topo { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
