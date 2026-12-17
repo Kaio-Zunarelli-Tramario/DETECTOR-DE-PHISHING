@@ -220,12 +220,18 @@
   /* O texto lido de uma imagem parece uma mensagem (e-mail, SMS, chat, anúncio, ligação)?
      Uma imagem qualquer (um print do próprio ISCA, um meme, uma tela de app) não vira análise:
      só dá porcentagem o que parece mensagem. Devolve { ok, motivo, pistas }. */
-  function pareceMensagem(raw) {
+  function pareceMensagem(raw, conf) {
     const t = String(raw || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
     const linhas = t.split(/\n+/).map(l => l.trim()).filter(Boolean);
     const palavras = (t.match(/[a-z0-9]{2,}/g) || []).length;
-    if (/\bisca\b/.test(t) && (/detector local de phishing|nada e salvo|biblioteca de golpes|escanear e-?mail|treine|academia isca|passo a passo/.test(t)))
-      return { ok: false, motivo: "isca", pistas: 0 };
+    // Telas do próprio ISCA (análise, biblioteca, academia, laudo). Marcas fortes só existem na interface do ISCA;
+    // as fracas ("passo a passo", "como se proteger") aparecem também em avisos reais, então só contam junto de uma forte.
+    const FORTES = [/detector local de phishing/, /nada e salvo/, /biblioteca de golpes/, /escanear e-?mail/, /academia isca/, /exemplo ficticio/,
+      /inventados para estudo/, /guardia da privacidade/, /doutor siba/, /testar com exemplos/, /cole ou arraste um e-?mail/, /cabecalhos tecnicos/,
+      /conferir um certificado/, /gatilhos usados/, /\bisca\b/, /\blumi\b/, /\btico\b/];
+    const FRACAS = [/passo a passo/, /como se proteger/, /o que aconteceu aqui/, /proximo golpe/, /certificado de conclusao/, /onde voce recebeu/, /\bconcha\b/, /\bsinais\b/];
+    const nf = FORTES.filter(r => r.test(t)).length, nfr = FRACAS.filter(r => r.test(t)).length;
+    if (nf >= 2 || (nf >= 1 && nfr >= 1)) return { ok: false, motivo: "isca", pistas: 0 };
     const PISTAS = [
       /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/,                                                     // e-mail
       /\bhttps?:\/\/|\bwww\.|\b[a-z0-9-]+\.(com|net|org|br|io|me|ly|info|top|xyz|site|online|app|example)(\.br)?\b/, // link ou domínio
@@ -241,7 +247,11 @@
     const pistas = PISTAS.filter(r => r.test(t)).length;
     const prosa = linhas.filter(l => (l.match(/[a-z]{2,}/g) || []).length >= 4).length;
     const fala = /\b(voce|voces|vc|seu|sua|seus|suas|te|teu|tua|lhe|you|your)\b/.test(t); // fala com quem lê
-    const ok = palavras >= 4 && (pistas >= 3 || (pistas >= 2 && prosa >= 1) || (pistas >= 1 && prosa >= 1 && fala));
+    // Leitura ruim (foto, desenho, textura) gera letras soltas que imitam pistas: com confiança baixa, pede mais
+    const fraco = typeof conf === "number" && conf < 55;
+    const ok = palavras >= 4 && (fraco
+      ? pistas >= 3 && prosa >= 2
+      : (pistas >= 3 || (pistas >= 2 && prosa >= 1) || (pistas >= 1 && prosa >= 1 && fala)));
     return { ok, motivo: ok ? "" : "nao-mensagem", pistas };
   }
 

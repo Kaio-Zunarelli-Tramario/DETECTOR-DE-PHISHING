@@ -47,8 +47,15 @@ const NOMEADOS = [
     if (isca.ok || isca.motivo !== "isca") throw new Error("print do próprio ISCA virou análise");
     ["Quando o código compila de primeira\nEU:", "Configurações\nWi-Fi\nBluetooth\nBateria\nTela\nSom", "Bolo de cenoura\n3 cenouras médias\n4 ovos\nModo de preparo: bata tudo e asse por 40 minutos", "Mês Receita Despesa\nJaneiro 1200 800", ""]
       .forEach(t => { if (P.pareceMensagem(t).ok) throw new Error("imagem qualquer virou análise: " + t); });
+    // A janela de um golpe da Biblioteca (tem um e-mail de exemplo dentro, mas é tela do ISCA)
+    const modal = P.pareceMensagem("E-MAIL\nSpear phishing (direcionado)\nE-MAIL EXEMPLO FICTÍCIO\nDE Marina Costa <marina.costa.rh@gmail.com>\nASSUNTO Avaliação do projeto Delta\nOi, Rafael! Tudo bem? Acesse com seu login da empresa\nCONCHA - GUARDIÃ DA PRIVACIDADE\nO que aconteceu aqui?\nSINAIS\nCOMO SE PROTEGER\n2 de 32 · marcas, nomes e endereços inventados para estudo\nAnterior Próximo golpe");
+    if (modal.ok || modal.motivo !== "isca") throw new Error("print da janela da Biblioteca virou análise");
+    if (!P.pareceMensagem("Banco Exemplo: veja o passo a passo de como se proteger de golpes. Nunca pedimos sua senha por SMS. Acesse bancoexemplo.example/seguranca").ok) throw new Error("aviso real com 'passo a passo' virou tela do ISCA");
+    // Leitura ruim de uma foto: letras soltas com algumas "pistas" não bastam
+    if (P.pareceMensagem("hoje 12345 online\nvoce sua codigo mensagem\nlll ii", 30).ok) throw new Error("lixo de OCR com confiança baixa virou análise");
+    if (!P.pareceMensagem("Correios: sua encomenda está retida por falta de pagamento.\nPague hoje a taxa em correios-taxa.example/pagar para liberar a entrega.", 40).ok) throw new Error("SMS de golpe com leitura fraca deixou de ser analisado");
     const app = fs.readFileSync(path.join(root, "js", "app.js"), "utf8");
-    if (!/P\.pareceMensagem\(raw\)/.test(app) || !/naoMensagem\(/.test(app)) throw new Error("o OCR não passa pelo filtro de mensagem");
+    if (!/P\.pareceMensagem\(raw, state\.ocrConfidence\)/.test(app) || !/naoMensagem\(/.test(app)) throw new Error("o OCR não passa pelo filtro de mensagem");
   } },
   { nome: "simulacao-so-por-cabecalho", fn: (analisar) => {
     const base = { sender: "Suporte TI <suporte@portal-colaborador.example>", subject: "Sua senha expira hoje", body: "Prezado colaborador, sua senha expira hoje. Clique aqui para manter a mesma senha: https://portal-colaborador.example/renovar e informe seu login e senha para evitar o bloqueio da conta." };

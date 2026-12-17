@@ -130,12 +130,8 @@
     alerta: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 2.8 19.5h18.4L12 3.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 10v4.2M12 16.9v.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
     escudo: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 4.5 5.6v5.6c0 4.6 3.1 8.4 7.5 10 4.4-1.6 7.5-5.4 7.5-10V5.6L12 2.8Z" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m8.8 12 2.2 2.2 4.2-4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`
   };
-  // corais em tons suaves para os cantos de baixo (o da direita é o mesmo espelhado)
-  // cenário do fundo do mar (decorativo): luz da superfície, bolhas subindo, areia e corais
-  const MAR = `<div class="lm-mar" aria-hidden="true"><span class="lm-raios"></span>
-    <span class="lm-bolhas">${"<i></i>".repeat(10)}</span>
-    <svg class="lm-chao" viewBox="0 0 1000 120" preserveAspectRatio="none"><path class="areia" d="M0 98C140 84 260 108 420 96S720 80 860 94 1000 92 1000 92V120H0Z" /></svg>
-    <img class="lm-corais esq" src="assets/oceano/coral-esq.webp" alt="" /><img class="lm-corais dir" src="assets/oceano/coral-dir.webp" alt="" /></div>`;
+  // O fundo do mar (luz, algas, bolhas e corais) vem da própria imagem de fundo da janela, em CSS
+  const MAR = "";
 
   let root, list = [], idx = 0, prevFocus = null;
   function render() {
@@ -152,7 +148,7 @@
         <section class="lm-box lm-lista lm-sinais"><h3>Sinais</h3><ul>${t.indicators.map(i => `<li>${ICO.alerta}<span>${esc(i)}</span></li>`).join("")}</ul></section>
         <section class="lm-box lm-lista lm-protege"><h3>Como se proteger</h3><ul>${t.prevention.map(i => `<li>${ICO.escudo}<span>${esc(i)}</span></li>`).join("")}</ul></section>
       </div>
-      <footer class="lm-foot"><span>${idx + 1} de ${list.length} · marcas, nomes e endereços inventados para estudo</span>
+      <footer class="lm-foot"><div class="lm-prog"><span><b>${idx + 1} de ${list.length}</b> · marcas, nomes e endereços inventados para estudo</span><i aria-hidden="true"><s style="width:${((idx + 1) / list.length * 100).toFixed(1)}%"></s></i></div>
         <button class="lm-btn" type="button" data-lm="prev"${idx ? "" : " disabled"}>Anterior</button>
         <button class="lm-btn primario" type="button" data-lm="next"${idx < list.length - 1 ? "" : " disabled"}>Próximo golpe</button></footer>`;
     root.querySelector(".lm-scroll").scrollTop = 0;

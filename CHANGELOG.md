@@ -1,5 +1,11 @@
 # Mudanças do ISCA
 
+## 16/12/2026 (noite) — Janela da Biblioteca no fundo do mar, certificado mais nítido e filtro de prints mais firme
+
+- **Janela de cada golpe na Biblioteca:** agora segue a arte de referência. O fundo é o mar claro com luz, algas e corais, as caixas são de vidro com borda clara e o rodapé tem uma barra de progresso. Só muda o personagem que explica cada golpe.
+- **Certificado mais nítido:** a arte de fundo é guardada no tamanho final (2304 × 1728), com contorno reforçado e cores um pouco mais vivas. Os peixes e os corais não ficam mais apagados.
+- **Filtro de prints mais firme:** um print de qualquer tela do ISCA (inclusive a janela de um golpe da Biblioteca, que tem um e-mail de exemplo dentro) é reconhecido e não vira análise. Quando a leitura da imagem sai fraca, o ISCA pede mais sinais de mensagem antes de dar porcentagem, porque letras soltas de uma foto podem parecer pistas.
+
 ## 16/12/2026 — Certificado igual à arte, Biblioteca mais limpa e prints que não são mensagem
 
 - **Certificado da Academia:** agora é a própria arte do certificado (`assets/academia/certificado-base.webp`), do jeito que foi desenhada. Só entram por cima o nome, a nota final no selo, a nota e a barra de cada módulo, a data e o código, nas mesmas posições, cores e tamanhos. A imagem sai em 2304 × 1728. Nomes longos encolhem ou quebram em 2 linhas.

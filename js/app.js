@@ -490,7 +490,7 @@
       state.ocrConfidence = result && result.data ? Math.round(result.data.confidence) : null;
       if (!raw && !state.qrUrls.length) { dzError("Não encontrei texto legível. Tente um print mais nítido ou cole o texto."); $("ocr-status").textContent = "Nenhum texto encontrado"; return; }
       // Só vira análise o que parece mensagem (e-mail, SMS, chat, ligação, anúncio). Uma imagem qualquer não ganha porcentagem.
-      const pm = P.pareceMensagem(raw);
+      const pm = P.pareceMensagem(raw, state.ocrConfidence);
       if (!state.qrUrls.length && !pm.ok) { naoMensagem(raw, prep, pm.motivo); return; }
       aplicarOcr(raw, prep);
     } catch (err) {
