@@ -349,3 +349,17 @@
   .ac-lig-av { width: 48px; height: 48px; font-size: 20px; margin: 4px 0; }
   .ac-perm > p, .ac-perm-topo, .ac-perm-lista { margin-left: 12px; margin-right: 12px; }
 }
+
+/* Dica da Lumi (aparece depois de 2 minutos numa atividade) */
+.ac-dica { display: flex; gap: 12px; align-items: flex-start; margin: 10px 0 14px; padding: 12px 14px; border-radius: 16px; border: 1.5px solid color-mix(in srgb, #b993ff 55%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, #b993ff 16%, transparent), color-mix(in srgb, #6fd8ff 8%, transparent)); animation: ac-dica-in .35s ease; }
+.ac-dica img { flex: none; width: 54px; height: 54px; object-fit: contain; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .3)); }
+.ac-dica p { margin: 0; line-height: 1.5; }
+.ac-dica small { display: block; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #c9a8ff; margin-bottom: 2px; }
+.ac-dica .ac-acoes { margin-top: 8px; }
+.ac-dica:focus { outline: 2px solid #b993ff; outline-offset: 3px; }
+@keyframes ac-dica-in { from { opacity: 0; transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .ac-dica { animation: none; } }
+.ac-dica-res { margin: 6px 0 10px; font-size: 14px; color: var(--muted); }
+.ac-conferir-chk { display: flex !important; flex-direction: row !important; align-items: center; gap: 8px; grid-column: 1 / -1; font-size: 14px; }
+.ac-conferir-chk input { width: 18px; height: 18px; accent-color: var(--accent, #2f9bff); }

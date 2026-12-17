@@ -291,8 +291,8 @@
   const p2 = n => String(n).padStart(2, "0");
   A._dataBR = d => `${d.getDate()} de ${MESES[d.getMonth()]} de ${d.getFullYear()}, às ${p2(d.getHours())}:${p2(d.getMinutes())}`;
   /* nome, data e nota como estão impressos (A._codigo(nome, A._dataBR(d), A._fmt(p))) */
-  A._codigo = (nome, data, nota) => {
-    const s = String(nome) + "|" + String(data) + "|" + String(nota);
+  A._codigo = (nome, data, nota, ajuda) => {
+    const s = String(nome) + "|" + String(data) + "|" + String(nota) + (ajuda ? "|IA" : "");
     let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
     for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
     h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
@@ -317,7 +317,7 @@
     if (cod.length !== 8) return { ok: false, erro: "O código tem 8 letras e números, como ABCD-1234." };
     const d = new Date(+md[1], +md[2] - 1, +md[3], +mh[1], +mh[2]);
     const nota = A._fmt(Math.round(num * 10) / 10);
-    return { ok: A._codigo(nome, A._dataBR(d), nota) === cod, erro: "" };
+    return { ok: A._codigo(nome, A._dataBR(d), nota, !!o.ajuda) === cod, erro: "" };
   };
 
   /* Nome: obrigatório, 2 a 60 caracteres depois de tirar espaços das pontas (espaços repetidos viram um) */
@@ -329,7 +329,8 @@
   };
 
   /* Dados que vão para o certificado (js/academia-certificado.js desenha o PNG a partir deles) */
-  A._dados = (nome, quando, sorteio, notas) => {
+  A._dados = (nome, quando, sorteio, notas, ajudas) => {
+    const ajudaIA = Array.isArray(ajudas) && ajudas.some(Boolean);
     const percent = A._percent(notas), mods = [];
     sorteio.itens.forEach((it, i) => {
       let m = mods.find(x => x.id === it.moduloId);
@@ -337,9 +338,26 @@
       m.notas.push(notas[i]);
     });
     const respondidas = Array.isArray(notas) && notas.length === sorteio.itens.length && notas.every(n => typeof n === "number" && isFinite(n));
-    return { nome, concluidoEm: quando, percent, respondidas, modulos: mods.map(m => ({ id: m.id, nome: m.nome, percent: A._percent(m.notas) })), codigo: A._codigo(nome, A._dataBR(quando), A._fmt(percent)) };
+    return { nome, concluidoEm: quando, percent, respondidas, modulos: mods.map(m => ({ id: m.id, nome: m.nome, percent: A._percent(m.notas) })), ajudaIA, dicas: ajudaIA ? ajudas.filter(Boolean).length : 0, codigo: A._codigo(nome, A._dataBR(quando), A._fmt(percent), ajudaIA) };
   };
   /* A.onCertificado(dados, el) vem de js/academia-certificado.js: desenha o PNG dentro do bloco #ac-cert */
+
+  /* Dica da Lumi: aparece depois de A.DICA_MS numa atividade sem resposta. Mostra o caminho, sem entregar tudo. */
+  A.DICA_MS = 120000;
+  A._dica = at => {
+    if (!at) return "";
+    const erradas = (at.opcoes || []).filter(o => !o.certa && o.parcial == null);
+    const descarta = erradas.length ? ` Uma opção você já pode descartar: <b>“${esc(erradas[0].texto)}”</b>.` : "";
+    if (at.tipo === "grifar") {
+      const sus = (at.trechos || []).filter(t => t.suspeito);
+      if (!sus.length) return "Leia com calma: nem toda mensagem é golpe. Confira quem enviou, o endereço dos links e se o pedido combina com o que você esperava antes de marcar qualquer coisa.";
+      return `Aqui há <b>${sus.length} trecho${sus.length > 1 ? "s" : ""} suspeito${sus.length > 1 ? "s" : ""}</b>. Para começar, procure algo assim: ${esc(sus[0].porque)}`;
+    }
+    if (at.tipo === "inspecionar") return "Passe o mouse (ou toque) no link e leia o endereço que aparece na barra de destino. Compare com o nome da empresa: o que vale é o que vem logo antes do .com ou do .com.br." + descarta;
+    if (at.tipo === "decidir") return "Pense em quem está pedindo o quê e por qual canal. O caminho seguro quase sempre é confirmar por um canal que você já conhece, sem usar o link ou o telefone da mensagem." + descarta;
+    if (at.tipo === "ordenar") return `Comece pelo que <b>corta o prejuízo</b> agora. O primeiro passo é: <b>“${esc((at.passos[0] || {}).texto || "")}”</b>.`;
+    return "";
+  };
 
   /* ----------------------------- Desenho (texto HTML, sem tela) ----------------------------- */
   const H = A._html = {};
@@ -439,6 +457,7 @@
       </div>
       <progress class="ac-barra" max="${total}" value="${i + (st.revelado ? 1 : 0)}" aria-label="Progresso na trilha: atividade ${i + 1} de ${total}"></progress>
       <div id="ac-confirma"></div>
+      <div id="ac-dica" aria-live="polite">${H.dica(st, at)}</div>
       <h3 class="ac-q" id="ac-q" tabindex="-1" aria-describedby="ac-prog">${e(at.titulo)}</h3>
       <p class="ac-enun">${e(at.enunciado)}</p>
       ${at.tipo === "grifar" && !st.revelado ? `<p class="ac-ajuda">Clique (ou use Tab e Enter) nos trechos sublinhados que você acha suspeitos. Clique de novo para desmarcar. Se nada for suspeito, não marque nada.</p>` : ""}
@@ -446,6 +465,11 @@
       ${corpo}
       ${st.revelado ? "" : `<p class="ac-aviso" id="ac-aviso" role="alert">${e(st.aviso || "")}</p><div class="ac-acoes"><button type="button" class="btn primary" data-ac="conferir">Conferir</button></div>`}
       <div id="ac-fb-box">${st.revelado ? H.feedback(item, st, st.nota, e, i === total - 1, i) : ""}</div></div>`;
+  };
+  H.dica = (st, at) => {
+    if (!st || st.revelado || !st.dica || st.dica === "recusada") return "";
+    if (st.dica === "oferta") return `<div class="ac-dica oferta" role="group" aria-labelledby="ac-dica-t"><img src="assets/personagens/lumi-feliz.webp" alt="" aria-hidden="true" /><div><p id="ac-dica-t"><b>Está difícil? A Lumi tem uma dica.</b> Ela mostra o caminho, sem dar a resposta. Se você aceitar, o certificado diz que você usou dica da Lumi.</p><div class="ac-acoes"><button type="button" class="btn primary sm" data-ac="dica-sim">Ver a dica</button><button type="button" class="btn ghost sm" data-ac="dica-nao">Não, obrigado</button></div></div></div>`;
+    return `<div class="ac-dica aceita"><img src="assets/personagens/lumi-feliz.webp" alt="" aria-hidden="true" /><p><small>Dica da Lumi</small>${A._dica(at)}</p></div>`;
   };
   H.confirma = () => `<div class="ac-confirma" role="group" aria-labelledby="ac-conf-t"><p id="ac-conf-t">Recomeçar apaga as respostas desta tentativa. Tem certeza?</p><div class="ac-acoes"><button type="button" class="btn" data-ac="recomecar-nao">Não, continuar</button><button type="button" class="btn primary" data-ac="recomecar-sim">Sim, recomeçar</button></div></div>`;
   /* Lista do que errou: atividade, módulo, o certo e o porquê */
@@ -475,13 +499,14 @@
     </section>`;
   H.resultado = (nome, s, notas, resps, e, quando) => {
     e = e || esc;
-    const d = A._dados(nome, quando || new Date(), s, notas), passou = A._passou(d.percent), libera = A._libera(d);
+    const d = A._dados(nome, quando || new Date(), s, notas, H._ajudas), passou = A._passou(d.percent), libera = A._libera(d);
     return `<section class="panel ac-res ${passou ? "ok" : "ops"}" aria-labelledby="ac-res-t">
       <h3 id="ac-res-t" class="ac-res-t" tabindex="-1">${e(nome)}, você fez ${A._fmt(d.percent)}%</h3>
       ${libera
         ? H.fala("tico", "Tico comemora", " Você passou! Com " + A._fmt(d.percent) + "% você ganhou o certificado do ISCA: ele está logo abaixo, pronto para baixar.")
         : passou ? H.fala("siba", "Doutor Siba avisa", " Boa nota! O certificado pede os " + A.PLANEJADOS.length + " módulos da trilha na mesma tentativa.")
         : H.fala("siba", "Doutor Siba incentiva", (d.percent >= 50 ? " Faltou pouco para os " + A.LIMIAR + "%." : " Ainda não deu os " + A.LIMIAR + "%, e tudo bem: é assim que se aprende.") + " Leia o que escapou abaixo e tente de novo: os casos mudam a cada tentativa.", false)}
+      ${d.ajudaIA ? `<p class="ac-dica-res">Você usou a dica da Lumi em ${d.dicas} atividade${d.dicas > 1 ? "s" : ""}.${libera ? " O certificado mostra isso ao lado do código." : ""}</p>` : ""}
       <ul class="ac-mods" role="list">${d.modulos.map(m => `<li><span>${e(m.nome)}</span><b>${A._fmt(m.percent)}%</b><progress max="100" value="${m.percent}" aria-label="${e(m.nome)}: ${A._fmt(m.percent)}%"></progress></li>`).join("")}</ul>
       ${libera ? H.cert() : ""}
       <h4 class="ac-sub-t">O que vale revisar</h4>
@@ -562,6 +587,7 @@
           <label>Hora<input class="input" name="hora" type="time" /></label>
           <label>Nota final<input class="input" name="nota" type="text" inputmode="decimal" placeholder="77,6" autocomplete="off" /></label>
           <label>Código de conferência<input class="input mono" name="codigo" type="text" maxlength="12" placeholder="ABCD-1234" autocomplete="off" spellcheck="false" /></label>
+          <label class="ac-conferir-chk"><input type="checkbox" name="ajuda" /> O certificado diz “com dica da Lumi”</label>
           <button type="submit" class="btn">Conferir</button>
         </form>
         <p class="ac-conferir-res" id="ac-conferir-res" role="status"></p>
@@ -573,6 +599,7 @@
   /* ----------------------------- Tela (só no navegador) ----------------------------- */
   if (typeof document === "undefined") return;
   const $ = id => document.getElementById(id);
+  let ajudas = [], timerDica = null;
   let fim = null, fase = "inicio", nome = "", erroNome = "", sorteio = null, ultimo = null, i = 0, st = null, notas = [], resps = [], bloqueio = { ate: 0, x: -99, y: -99 }, clique = { x: -99, y: -99 };
   /* Clique duplo: logo depois de trocar de tela, um 2º clique de mouse no MESMO lugar (≤250 ms) é ignorado.
      Teclado e cliques em outro ponto passam. */
@@ -587,8 +614,8 @@
     const p = palco(); if (!p) return;
     if (fase === "inicio") { p.innerHTML = H.inicio(A.modulos(), nome, erroNome, esc); icones(); if (foco) (foco === "nome" ? $("ac-nome") : $("ac-inicio-t")).focus(); return; }
     if (fase === "resultado") {
-      p.innerHTML = H.resultado(nome, sorteio, notas, resps, esc, fim); icones(); if (foco) $("ac-res-t").focus();
-      const d = A._dados(nome, fim, sorteio, notas);
+      H._ajudas = ajudas; p.innerHTML = H.resultado(nome, sorteio, notas, resps, esc, fim); icones(); if (foco) $("ac-res-t").focus();
+      const d = A._dados(nome, fim, sorteio, notas, ajudas);
       if ($("ac-cert") && A._libera(d) && typeof A.onCertificado === "function") A.onCertificado(d, $("ac-cert"));
       return;
     }
@@ -600,14 +627,26 @@
     if (!A.modulos().length) return;
     if (typeof A.limparCertificado === "function") A.limparCertificado();
     sorteio = A._sortear(A.modulos(), ultimo, Math.random); ultimo = sorteio;
-    i = 0; notas = []; resps = []; novoEstado(); fase = "atividade"; travar();
+    i = 0; notas = []; resps = []; ajudas = []; novoEstado(); fase = "atividade"; travar();
     desenhar(true); topo();
   }
-  function novoEstado() { const at = sorteio.itens[i].at; st = { resp: at.tipo === "grifar" ? [] : at.tipo === "ordenar" ? at.inicial.slice() : null, revelado: false, nota: 0, aviso: "" }; }
+  function novoEstado() { const at = sorteio.itens[i].at; st = { resp: at.tipo === "grifar" ? [] : at.tipo === "ordenar" ? at.inicial.slice() : null, revelado: false, nota: 0, aviso: "", dica: null }; agendarDica(); }
+  // Depois de A.DICA_MS sem conferir, a Lumi oferece uma dica (só uma vez por atividade)
+  function agendarDica() {
+    clearTimeout(timerDica);
+    const alvo = i, este = st;
+    timerDica = setTimeout(() => {
+      if (fase !== "atividade" || st !== este || i !== alvo || st.revelado || st.dica) return;
+      st.dica = "oferta"; pintarDica();
+      placar("A Lumi tem uma dica para esta atividade. Use o botão Ver a dica, se quiser.");
+    }, A.DICA_MS);
+  }
+  function pintarDica() { const b = $("ac-dica"); if (b && st) b.innerHTML = H.dica(st, sorteio.itens[i].at); }
   function conferir() {
     if (st.revelado) return;
     const at = sorteio.itens[i].at;
     if ((at.tipo === "decidir" || at.tipo === "inspecionar") && !st.resp) { st.aviso = "Escolha uma opção antes de conferir."; const a = $("ac-aviso"); if (a) a.textContent = st.aviso; return; }
+    clearTimeout(timerDica);
     st.nota = A._pontuar(at, st.resp); st.revelado = true; notas[i] = st.nota; resps[i] = Array.isArray(st.resp) ? st.resp.slice() : st.resp;
     travar();
     desenhar("fb");
@@ -616,7 +655,7 @@
   function proxima() {
     if (!st.revelado) return;
     travar();
-    if (i >= sorteio.itens.length - 1) { fase = "resultado"; fim = new Date(); desenhar(true); const d = A._dados(nome, fim, sorteio, notas), pc = d.percent; placar(`Trilha concluída: ${A._fmt(pc)}%. ${A._libera(d) ? "Certificado liberado." : !A._passou(pc) ? "Abaixo de " + A.LIMIAR + "%: dá para tentar de novo." : "O certificado pede os " + A.PLANEJADOS.length + " módulos na mesma tentativa."}`); }
+    if (i >= sorteio.itens.length - 1) { fase = "resultado"; fim = new Date(); desenhar(true); const d = A._dados(nome, fim, sorteio, notas, ajudas), pc = d.percent; placar(`Trilha concluída: ${A._fmt(pc)}%. ${A._libera(d) ? "Certificado liberado." : !A._passou(pc) ? "Abaixo de " + A.LIMIAR + "%: dá para tentar de novo." : "O certificado pede os " + A.PLANEJADOS.length + " módulos na mesma tentativa."}`); }
     else { i++; novoEstado(); desenhar(true); }
     topo();
   }
@@ -654,8 +693,10 @@
     else if (a === "proxima") proxima();
     else if (a === "recomecar") { const c = $("ac-confirma"); if (c) { c.innerHTML = H.confirma(); c.querySelector('[data-ac="recomecar-nao"]').focus(); } }
     else if (a === "recomecar-nao") { const c = $("ac-confirma"); if (c) c.innerHTML = ""; const h = $("ac-q") || $("ac-res-t"); if (h) h.focus(); }
-    else if (a === "recomecar-sim") { if (typeof A.limparCertificado === "function") A.limparCertificado(); fase = "inicio"; sorteio = null; st = null; erroNome = ""; travar(); desenhar("nome"); topo(); }
+    else if (a === "recomecar-sim") { clearTimeout(timerDica); if (typeof A.limparCertificado === "function") A.limparCertificado(); fase = "inicio"; sorteio = null; st = null; erroNome = ""; travar(); desenhar("nome"); topo(); }
     else if (a === "tentar") comecar();
+    else if (a === "dica-sim" && st && !st.revelado) { st.dica = "aceita"; ajudas[i] = true; pintarDica(); const b = $("ac-dica"); if (b) { b.setAttribute("tabindex", "-1"); b.focus(); } }
+    else if (a === "dica-nao" && st) { st.dica = "recusada"; pintarDica(); const h = $("ac-q"); if (h) h.focus(); }
   }
   function mostrarLink(b) {
     const s = $("ac-status"); if (!s) return;
@@ -665,7 +706,7 @@
   function aoEnviar(e) {
     if (e.target.id === "ac-conferir") {
       e.preventDefault();
-      const f = e.target, v = k => f.elements[k].value, r = A._conferir({ nome: v("nome"), data: v("data"), hora: v("hora"), nota: v("nota"), codigo: v("codigo") }), out = $("ac-conferir-res");
+      const f = e.target, v = k => f.elements[k].value, r = A._conferir({ nome: v("nome"), data: v("data"), hora: v("hora"), nota: v("nota"), codigo: v("codigo"), ajuda: f.elements.ajuda.checked }), out = $("ac-conferir-res");
       out.className = "ac-conferir-res " + (r.erro ? "erro" : r.ok ? "ok" : "nao");
       out.textContent = r.erro || (r.ok ? "✓ Confere: o código bate com este nome, esta data e esta nota." : "✗ Não confere: o código não bate com estes dados. Confira se digitou tudo como está na imagem (nome com acentos, hora e nota). Se estiver tudo certo, a imagem pode ter sido alterada.");
       return;

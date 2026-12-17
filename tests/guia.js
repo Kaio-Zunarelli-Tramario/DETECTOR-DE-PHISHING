@@ -34,6 +34,47 @@ require("./casos-guia.js").forEach(c => {
 /* Testes nomeados extras: { nome, fn(analisar, E) } — fn lança Error se falhar. */
 const parsers = () => { if (!ctx.ISCA.parsers) vm.runInContext(fs.readFileSync(path.join(root, "js", "parsers.js"), "utf8"), ctx, { filename: "parsers.js" }); return ctx.ISCA.parsers; };
 const NOMEADOS = [
+  { nome: "academia-dica-da-lumi-e-marca-no-certificado", fn: () => {
+    const A = academia(), q = new Date(2026, 11, 17, 10, 5);
+    if (A.DICA_MS !== 120000) throw new Error("a dica deve aparecer depois de 2 minutos");
+    // uma dica para cada tipo de atividade, sem erro, e que não entrega a opção certa
+    A.modulos().forEach(m => m.posicoes.forEach(pos => pos.forEach(v => {
+      const d = A._dica(v);
+      if (!d || d.length < 40) throw new Error("sem dica: " + v.id);
+      (v.opcoes || []).filter(o => o.certa).forEach(o => { if (d.includes(o.texto)) throw new Error("dica entrega a resposta: " + v.id); });
+    })));
+    const s = A._sortear(A.modulos(), null, A._rng(7)), notas = s.itens.map(() => 1);
+    const sem = A._dados("Ana Lima", q, s, notas), com = A._dados("Ana Lima", q, s, notas, [false, true]);
+    if (sem.ajudaIA || !com.ajudaIA || com.dicas !== 1) throw new Error("ajuda da Lumi não registrada");
+    if (sem.codigo !== A._codigo("Ana Lima", A._dataBR(q), A._fmt(sem.percent))) throw new Error("certificado sem dica mudou de código");
+    if (sem.codigo === com.codigo) throw new Error("tirar a marca da dica não pode manter o mesmo código");
+    const base = { nome: "Ana Lima", data: "2026-12-17", hora: "10:05", nota: A._fmt(com.percent), codigo: com.codigo };
+    if (!A._conferir(Object.assign({ ajuda: true }, base)).ok || A._conferir(base).ok) throw new Error("conferência não considera a dica");
+    const C = A.certificado; if (!/com dica da Lumi/.test(C._textoAlt(com)) || /dica/.test(C._textoAlt(sem))) throw new Error("texto do certificado sem a marca");
+  } },
+  { nome: "lumi-conversa-do-dia-a-dia", fn: () => {
+    if (!ctx.ISCA.chat) ["lumi-kb.js", "chat.js"].forEach(f => vm.runInContext(fs.readFileSync(path.join(root, "js", f), "utf8"), ctx, { filename: f }));
+    const C = ctx.ISCA.chat, txt = q => C.localAnswer(q, null).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    C._agora = () => new Date(2026, 11, 17, 22, 15);
+    if (!/22h15/.test(txt("que horas são?"))) throw new Error("hora errada");
+    if (!/quinta-feira, 17 de dezembro de 2026/.test(txt("que dia é hoje?"))) throw new Error("data errada");
+    if (!/boa noite/i.test(txt("bom dia"))) throw new Error("bom dia às 22h não corrigiu para boa noite");
+    if (!/Tudo ótimo/.test(txt("oi lumi, tudo bem?"))) throw new Error("tudo bem sem resposta");
+    if (!/Até mais/.test(txt("tchau"))) throw new Error("tchau sem resposta");
+    if (!/BEC/.test(txt("bom dia, o que é BEC?"))) throw new Error("cumprimento engoliu a pergunta");
+    C._agora = () => new Date(2026, 11, 17, 9, 0);
+    if (!/^ ?Bom dia/.test(txt("oi"))) { /* "oi" sozinho mantém a apresentação */ }
+    if (!/Bom dia/.test(txt("olá"))) throw new Error("saudação sem o período certo");
+    C._agora = null;
+  } },
+  { nome: "conjunto-novo-de-dezembro-mensagens-e-links", fn: () => {
+    const N = require("./casos-novos.js");
+    const perd = N.filter(c => c.y && analisar(c).percent < 50).length, fals = N.filter(c => !c.y && analisar(c).percent >= 25).length;
+    if (perd || fals > 1) throw new Error(`mensagens: ${perd} golpes perdidos, ${fals} legítimos ≥25%`);
+    if (!ctx.ISCA.links) { ctx.document = { readyState: "loading", addEventListener() {}, getElementById: () => null }; vm.runInContext(fs.readFileSync(path.join(root, "js", "links.js"), "utf8"), ctx, { filename: "links.js" }); }
+    const L = ctx.ISCA.links, ruins = N.links.filter(c => { const sc = L.analyzeLink(c.url).score; return c.y ? sc < 50 : sc >= 25; });
+    if (ruins.length) throw new Error("links errados: " + ruins.map(c => c.url).join(" "));
+  } },
   { nome: "imagem-que-nao-e-mensagem-nao-vira-analise", fn: () => {
     const P = parsers();
     // Prints de mensagens (remetente + assunto + corpo) dos conjuntos de teste: todos parecem mensagem

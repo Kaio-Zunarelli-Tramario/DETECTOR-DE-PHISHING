@@ -1,5 +1,19 @@
 # Mudanças do ISCA
 
+## 17/12/2026 — Análise e links mais fortes, Lumi conversa, dica na Academia e um segredo no fundo do mar
+
+- **Análise e Detector de links:** um conjunto novo de testes com 70 mensagens e 50 links, escrito do zero e fora da base da IA, achou 7 erros. Hoje não há nenhum.
+  - Regras novas: golpe do falso advogado, vaga que cobra kit ou cadastro, pacote com dólares e “taxa de alfândega”, “vou te mandar um código, me passe”.
+  - Links: imitação com “l” no lugar do “i” dentro de nomes com hífen (`ltau-acesso.com`), e IPTU, IPVA, valores a receber, Pé-de-Meia, Desenrola e precatório fora do gov.br.
+  - SMS e WhatsApp vindos de número de telefone pesam menos: o remetente sem e-mail é normal nesses canais.
+  - 40 exemplos novos na base da IA (golpes de dezembro e mensagens comuns do dia a dia).
+  - Cego 1: de 1 golpe perdido para nenhum. Cego 2: sem mudança. Nenhum caso cego foi aberto.
+- **Lumi:** responde bom dia, boa tarde e boa noite conforme a hora do computador, diz a hora e a data, “tudo bem?”, “tchau”, conta uma piada de peixe e não perde a pergunta que vem depois do cumprimento (“bom dia, o que é BEC?”). Ganhou cartões sobre o golpe do falso advogado e os “valores a receber”.
+- **Academia, dica da Lumi:** depois de 2 minutos numa atividade, a Lumi oferece uma dica que mostra o caminho sem dar a resposta. Quem aceita vê “com dica da Lumi” ao lado do código no certificado. A marca entra no código de conferência, então apagá-la da imagem faz o código deixar de bater. A tela “Conferir um certificado” ganhou a opção correspondente.
+- **Certificado nítido:** a arte agora vem do arquivo de 2000 × 1500 enviado, com os dados variáveis apagados, e o certificado sai nesse tamanho.
+- **Janela da Biblioteca sem borrado:** o fundo vem da arte do oceano do próprio site, nítida, com as cores da referência. As partes borradas sumiram.
+- **Segredo no fundo do mar:** role a página Sobre até o fim e procure na areia.
+
 ## 16/12/2026 (noite) — Janela da Biblioteca no fundo do mar, certificado mais nítido e filtro de prints mais firme
 
 - **Janela de cada golpe na Biblioteca:** agora segue a arte de referência. O fundo é o mar claro com luz, algas e corais, as caixas são de vidro com borda clara e o rodapé tem uma barra de progresso. Só muda o personagem que explica cada golpe.

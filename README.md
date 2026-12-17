@@ -47,9 +47,10 @@ Uma trilha prática para aprender a reconhecer golpes digitais, para quem quer a
 - **3 módulos com 4 atividades cada:** E-mail; SMS e ligação; Redes, apps e Wi-Fi. Você grifa trechos suspeitos, inspeciona links, decide o que fazer e põe os passos de reação na ordem, sempre em casos inventados.
 - **Cada tentativa sorteia casos diferentes**, então não dá para decorar as respostas.
 - **Com 70% ou mais**, fazendo os 3 módulos na mesma tentativa, você baixa o **certificado do ISCA em PNG** (nome, nota de cada módulo, data e código de conferência) e pode copiar uma sugestão de post para o LinkedIn. Ele comprova a conclusão da trilha; não é certificação profissional de nenhuma empresa ou instituição.
+- **Dica da Lumi:** se você passar 2 minutos numa atividade sem conferir, a Lumi oferece uma dica que mostra o caminho sem dar a resposta. Aceitar é opcional; quem aceita tem “com dica da Lumi” escrito no certificado, ao lado do código.
 - **Nada é salvo:** nome e nota só existem enquanto a página está aberta.
 
-**Conferir um certificado:** na tela inicial da Academia, em "Conferir um certificado", digite o nome, a data, a hora, a nota e o código como estão na imagem. Se baterem, a imagem não foi editada depois de gerada. É uma conferência local, não uma certificação oficial.
+**Conferir um certificado:** na tela inicial da Academia, em "Conferir um certificado", digite o nome, a data, a hora, a nota e o código como estão na imagem. Se a imagem diz “com dica da Lumi”, marque essa opção também. Se baterem, a imagem não foi editada depois de gerada. É uma conferência local, não uma certificação oficial.
 
 ## Detector de links
 
@@ -127,6 +128,8 @@ Depois das correções, todos os 12 ficam abaixo de 50%. Num segundo lote de 12 
 Em troca, alguns e-mails legítimos dos casos de treino passaram de Baixo para Médio (2 de 40 no teste, 5 de 12 nos difíceis). O cego 2 já foi medido três vezes e seus erros foram vistos depois da ampliação da base, então vale escrever um cego 3 antes do próximo ajuste.
 
 \* As regras foram ajustadas olhando esses casos, então esse número é otimista. O conjunto cego é o mais honesto. Todos os casos foram escritos à mão com base em golpes reais; isso não substitui um teste com e-mails reais da sua caixa.
+
+**17/12/2026 — conjunto novo de dezembro (`tests/casos-novos.js`, `node tests/novos.js --erros`):** 70 mensagens (40 golpes, 30 legítimas) e 50 links (25 golpes, 25 legítimos), escritos do zero e fora da base da IA, com golpes que circulam agora: tarefas pagas, falso advogado, valores a receber, Pé-de-Meia, IPTU com desconto, pacote com dólares, vaga que cobra kit. Antes dos ajustes: 3 golpes perdidos, 2 legítimas em Médio e 2 links de golpe perdidos (`ltau-acesso.com`, com “l” no lugar do “i”, e `iptu-desconto2027.com`). Depois: nenhum erro nos dois. O que mudou: regras novas (falso advogado, vaga que cobra para começar, pacote com valores e taxa, “me passe o código”), imitação de marca com “l” no lugar do “i” dentro de nomes com hífen, nomes de serviços públicos (IPTU, IPVA, valores a receber, Pé-de-Meia, Desenrola, precatório) fora do gov.br, remetente que é número de telefone pesando menos (SMS é assim mesmo) e 40 exemplos novos na base da IA, com textos diferentes dos do teste. Nos conjuntos cegos, medidos sem olhar os casos: cego 1 foi de 1 para 0 golpe perdido; cego 2 não mudou (1 alarme falso, 1 golpe perdido).
 
 **Limites conhecidos:** mensagens curtíssimas sem link (“Está disponível?”), conta legítima invadida mandando texto normal e golpes totalmente novos podem passar como Médio ou Baixo.
 

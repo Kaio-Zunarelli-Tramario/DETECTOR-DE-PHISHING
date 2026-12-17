@@ -167,8 +167,56 @@
   }
   const CONTEXTUAIS = new Set(["why", "can_click", "sender", "verify_link", "is_phish", "pdf", "auth", "how_works", "greet", "thanks"]);
 
+  /* --------------------------- Conversa do dia a dia --------------------------- */
+  // A Lumi responde cumprimentos, hora, data e despedidas pelo relógio do próprio computador (nada vai para a internet)
+  const DIAS = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
+  const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+  const agora = () => (K.chat && K.chat._agora ? K.chat._agora() : new Date());
+  const periodo = d => { const h = d.getHours(); return h >= 5 && h < 12 ? "Bom dia" : h >= 12 && h < 18 ? "Boa tarde" : "Boa noite"; };
+  const horaTxt = d => `${d.getHours()}h${String(d.getMinutes()).padStart(2, "0")}`;
+  const dataTxt = d => `${DIAS[d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()]} de ${d.getFullYear()}`;
+  const SAUDA = /^(?:oi+|ola|ole|opa|eai|e ai|ei|hey|salve|bom dia|boa tarde|boa noite|boa madrugada|hello|hi|alo)(?:\s+(?:lumi|isca|tudo bem|td bem|tudo bom|como vai))*\b/;
+  function cumprimento(fq) {
+    const d = agora(), certo = periodo(d), m = fq.match(/^(bom dia|boa tarde|boa noite)/);
+    if (m && E.fold(m[1]) !== E.fold(certo).toLowerCase()) return `<p>${m[1][0].toUpperCase() + m[1].slice(1)}! Aqui no seu computador já são <b>${horaTxt(d)}</b>, então: ${certo.toLowerCase()}! 😊</p>`;
+    return `<p>${certo}! 😊</p>`;
+  }
+  function conversa(fq) {
+    const d = agora();
+    if (/\b(que horas? (?:sao|e|e agora)|qual (?:e )?a hora|hora (?:atual|certa|agora)|horario agora|que horario e)\b/.test(fq))
+      return `<p>Agora são <b>${horaTxt(d)}</b> (pelo relógio do seu computador).</p><p class="faint">Dica: golpistas adoram mensagens de madrugada ou no fim do expediente, quando a gente confere menos.</p>`;
+    if (/\b(que dia (?:e|eh) hoje|qual (?:e )?a data|data de hoje|hoje e que dia|que dia da semana|dia da semana)\b/.test(fq))
+      return `<p>Hoje é <b>${dataTxt(d)}</b>.</p><p class="faint">Datas como Black Friday, Natal e Imposto de Renda trazem golpes da época: desconfie de prêmio e desconto que você não pediu.</p>`;
+    if (/^(?:tudo (?:bem|bom|certo|joia|tranquilo)|td bem|como (?:voce )?(?:esta|vai)|como vc (?:esta|ta)|beleza|blz|suave)\b/.test(fq))
+      return "<p>Tudo ótimo por aqui, de olho nos golpes! 🐟 E com você? Se recebeu alguma mensagem estranha, cola aqui que eu confiro.</p>";
+    if (/^(?:tchau|ate mais|ate logo|ate amanha|falou|flw|bye|adeus|vou nessa|boa noite e obrigad\w*)\b/.test(fq))
+      return "<p>Até mais! Lembre: na dúvida, não clique, e confira pelo app ou site oficial. 👋</p>";
+    if (/\b(quem (?:te )?(?:criou|fez|desenvolveu|programou)|quem e (?:seu|o seu) (?:criador|dono))\b/.test(fq))
+      return "<p>Fui feita para o <b>ISCA</b>, um projeto de detector de phishing que roda 100% no seu computador. Não uso internet nem guardo o que você escreve.</p>";
+    if (/\b(conta uma piada|me conta uma piada|piada)\b/.test(fq))
+      return "<p>Por que o peixe não cai em golpe? Porque ele sempre desconfia de <b>isca</b>! 🎣</p><p class=\"faint\">Desculpa. Mas a lição vale: oferta boa demais costuma ter anzol.</p>";
+    if (/\b(te amo|voce e (?:legal|incrivel|demais|top|otima)|gostei de voce|muito bom)\b/.test(fq) && fq.split(" ").length <= 6)
+      return "<p>Que bom! 💙 Fico feliz em ajudar. Se quiser treinar, a <b>Academia ISCA</b> tem atividades com certificado.</p>";
+    return null;
+  }
+
   function localAnswer(q, r) {
     const qTrim = String(q || "").trim();
+    // Conversa do dia a dia (hora, data, tudo bem, tchau); um cumprimento no começo vira saudação + resposta ao resto
+    {
+      const fq0 = E.fold(qTrim).toLowerCase().replace(/[?!.,;]/g, " ").replace(/\s+/g, " ").trim();
+      const papo = conversa(fq0);
+      if (papo) return papo;
+      const m = fq0.match(SAUDA);
+      if (m && q !== "oi") {
+        const resto = qTrim.slice(Math.min(qTrim.length, m[0].length)).replace(/^[\s,!.?-]+/, "");
+        const restoF = fq0.slice(m[0].length).trim();
+        if (restoF.split(" ").filter(Boolean).length >= 2) return cumprimento(fq0) + localAnswer(resto, r);
+        if (!restoF && /\b(tudo bem|td bem|tudo bom|como vai)\b/.test(m[0])) return cumprimento(fq0) + conversa("tudo bem");
+        if (!restoF) return cumprimento(fq0) + INTENTS.find(i => i.id === "greet").answer(r).replace(/^<p>Olá! /, "<p>");
+        const p2 = conversa(restoF); if (p2) return cumprimento(fq0) + p2;
+      }
+    }
     // 1) Link colado
     const mUrl = qTrim.match(/\b(?:https?:\/\/|www\.)[^\s<>"']+/i) || (qTrim.split(/\s+/).length <= 8 && qTrim.match(/\b(?:[a-z0-9-]+\.)+(?:com|net|org|br|xyz|top|info|online|site|app|io|me|ly|co|shop|store|live|click|link|cc|ru|cn|tk)(?:\.[a-z]{2})?(?:\/[^\s]*)?/i));
     if (mUrl && !/^(o que e|o que sao)\b/i.test(E.fold(qTrim))) return respLink(mUrl[0]);
@@ -322,5 +370,5 @@
       .replace(/\n{2,}/g, "</p><p>").replace(/\n/g, "<br>");
   }
 
-  K.chat = { localAnswer, probeOllama, ollamaAnswer, mdLite };
+  K.chat = { localAnswer, probeOllama, ollamaAnswer, mdLite, _agora: null };
 })();

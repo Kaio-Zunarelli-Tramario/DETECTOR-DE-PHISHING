@@ -1,7 +1,7 @@
 /* =====================================================================
    ISCA — Academia ISCA: certificado em imagem PNG
    A arte do certificado (assets/academia/certificado-base.webp) já traz tudo o que
-   é fixo; o <canvas> (2304 × 1728, 4:3) só escreve por cima o nome, as notas, as
+   é fixo; o <canvas> (2000 × 1500, 4:3) só escreve por cima o nome, as notas, as
    barras, a data e o código. Sem a arte, cai para um desenho em vetor.
 
    O nome NUNCA é salvo, registrado ou posto em URL: ele é desenhado como texto
@@ -18,7 +18,7 @@
   const A = K.academia = K.academia || {};
   const C = A.certificado = {};
 
-  C.W = 2304; C.H = 1728; // 2× a arte base (1152 × 864)
+  C.W = 2000; C.H = 1500; // tamanho da arte base; as posições abaixo estão em 1152 × 864 e escalam
   C.SITE = "https://kaio-zunarelli-tramario.github.io/DETECTOR-DE-PHISHING/";
   C.AVISO = "Certificado do ISCA: comprova a conclusão da trilha Academia ISCA. Não é certificação profissional de nenhuma empresa ou instituição.";
   C.TRILHA = "concluiu a trilha prática de reconhecimento de golpes digitais";
@@ -81,7 +81,7 @@
     ].join("\n\n").replace(/[<>]/g, "");
   };
   /* Texto completo do certificado, para o alt da prévia */
-  C._textoAlt = d => `Certificado de conclusão, Academia ISCA. Certificamos que ${d.nome} ${C.TRILHA}, com nota final de ${fmt(d.percent)}%. Módulos: ${listaMods(d)}. Concluída em ${C._dataBR(d.concluidoEm)}. Código de conferência: ${C._codigoFmt(d.codigo)}. ${C.AVISO} ${C.SITE} · 100% local · nada é salvo.`;
+  C._textoAlt = d => `Certificado de conclusão, Academia ISCA. Certificamos que ${d.nome} ${C.TRILHA}, com nota final de ${fmt(d.percent)}%. Módulos: ${listaMods(d)}. Concluída em ${C._dataBR(d.concluidoEm)}. Código de conferência: ${C._codigoFmt(d.codigo)}${d.ajudaIA ? ", com dica da Lumi" : ""}. ${C.AVISO} ${C.SITE} · 100% local · nada é salvo.`;
 
   /* ----------------------------- Desenho ----------------------------- */
   const FONTE = 'Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
@@ -302,11 +302,12 @@
 
     // Data e código de conferência
     g.fillStyle = A2.data.cor; fonte(g, 700, A2.data.px); centro(g, "Concluída em " + C._dataBR(d.concluidoEm), A2.data.base, 576);
-    const K2 = A2.codigo, r1 = "Código de conferência: ", r2 = C._codigoFmt(d.codigo);
-    fonte(g, 500, K2.px); const w1 = g.measureText(r1).width; fonte(g, 700, K2.px); const w2 = g.measureText(r2).width;
-    const x1 = 576 - (w1 + w2) / 2; g.textAlign = "left";
+    const K2 = A2.codigo, r1 = "Código de conferência: ", r2 = C._codigoFmt(d.codigo), r3 = d.ajudaIA ? "  ·  com dica da Lumi" : "";
+    fonte(g, 500, K2.px); const w1 = g.measureText(r1).width, w3 = r3 ? g.measureText(r3).width : 0; fonte(g, 700, K2.px); const w2 = g.measureText(r2).width;
+    const x1 = 576 - (w1 + w2 + w3) / 2; g.textAlign = "left";
     g.fillStyle = K2.cor1; fonte(g, 500, K2.px); g.fillText(r1, x1, K2.base);
     g.fillStyle = K2.cor2; fonte(g, 700, K2.px); g.fillText(r2, x1 + w1, K2.base);
+    if (r3) { g.fillStyle = "#1f6fb2"; fonte(g, 600, K2.px); g.fillText(r3, x1 + w1 + w2, K2.base); }
     g.restore();
     return canvas;
   };

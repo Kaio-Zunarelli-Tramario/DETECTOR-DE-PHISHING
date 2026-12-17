@@ -320,7 +320,7 @@
           }
           const parts = label.split("-").filter(x => x.length >= 4 && x !== label);
           // x com 5+ letras: "mail" em samsung-mail.com não é imitação de "gmail"
-          const pHit = parts.find(x => x !== bl && (deHomoglyph(x) === bl || (bl.length >= 5 && x.length >= 5 && levenshtein(x, bl) === 1)));
+          const pHit = parts.find(x => x !== bl && (deHomoglyph(x) === bl || (/[1l]/.test(x) && x.length === bl.length && deHomoglyph(x).replace(/l/g, "i") === bl.replace(/l/g, "i")) || (bl.length >= 5 && x.length >= 5 && levenshtein(x, bl) === 1)));
           if (pHit) return { brand, official: d, reason: `“${pHit}” em ${reg} imita “${bl}”` };
           if (!EMBED_EXCLUDE.has(bl) && nomeAmbiguoOk(bl, host, label) && label.split("-").length > 1 && label.split("-").includes(bl)) return { brand, official: d, reason: `usa o nome “${bl}” num domínio que não é da marca (${reg})` };
           if (bl.length >= 5 && !EMBED_EXCLUDE.has(bl) && nomeAmbiguoOk(bl, host, label) && label.includes(bl)) {
@@ -706,7 +706,7 @@
     ["ChatGPT / OpenAI", "chatgpt.com", ["chatgpt", "openai"]], ["Roblox", "roblox.com", ["roblox", "robux"]], ["Epic Games / Fortnite", "epicgames.com", ["epicgames", "fortnite"]], ["PlayStation", "playstation.com", ["playstation"]], ["TikTok", "tiktok.com", ["tiktok"]],
     ["Unimed", "unimed.coop.br", ["unimed"]], ["Hapvida", "hapvida.com.br", ["hapvida"]], ["Vivo", "vivo.com.br", ["vivo"]], ["Claro", "claro.com.br", ["claro"]], ["Booking", "booking.com", ["booking"]], ["Airbnb", "airbnb.com.br", ["airbnb"]], ["Uber", "uber.com", ["uber"]],
     ["Enem / Inep", "enem.inep.gov.br", ["enem", "inep"]], ["Banco Central", "bcb.gov.br", ["bacen", "bancocentral"]],
-    ["órgão público (gov.br)", "gov.br", ["govbr", "receita", "receitafederal", "inss", "detran", "senatran", "denatran", "cnh", "cnhsocial", "irpf", "bolsafamilia", "cadunico", "conectesus", "dpvat", "pfiscal"]]
+    ["órgão público (gov.br)", "gov.br", ["govbr", "receita", "receitafederal", "inss", "detran", "senatran", "denatran", "cnh", "cnhsocial", "irpf", "bolsafamilia", "cadunico", "conectesus", "dpvat", "pfiscal", "iptu", "ipva", "valoresareceber", "pedemeia", "desenrola", "precatorio", "precatorios", "malhafina"]]
   ];
   const AFIXO_INI = /^(meu|minha|app|portal|site|novo|nova|area|acesso|online|oficial|cliente|clientes|atendimento|central|seguro|segura|digital|login|pix|cadastro|atualiza|atualizacao|beneficio|beneficios|web|my|get|go|suporte|servicos|conta|contas|consulta|saque|libera|liberacao)/;
   const AFIXO_FIM = /(meu|minha|app|portal|site|online|oficial|br|brasil|cliente|clientes|atendimento|central|seguro|segura|digital|login|pix|cadastro|atualiza|atualizacao|beneficio|beneficios|tem|web|net|suporte|servicos|conta|contas|social|consulta|saque|\d+)$/;
@@ -905,7 +905,7 @@
     R("qr", "Pede para escanear QR Code", /\b(qr ?code|codigo qr|escaneie|escanear o|aponte a camera|scan the qr)\b/g, 16, "high", ["quishing"]),
     R("clone", "Sinais de mensagem clonada / reenviada", /\b(reenviando|reenvio|reencaminhando|versao (?:atualizada|corrigida)|link (?:atualizado|corrigido|novo)|conforme (?:e-?mail|mensagem) anterior|o link anterior (?:expirou|estava errado)|resending|updated link)\b/g, 10, "med", ["clone"]),
     R("collab", "Notificação de documento/colaboração (Teams, Drive, DocuSign…)", /\b(microsoft teams|slack|zoom|google meet|webex|sharepoint|onedrive|google drive|dropbox|docusign|compartilhou (?:um|o) (?:arquivo|documento)|shared (?:a|the) (?:file|document)|documento (?:para|aguardando) assinatura|mensagens? (?:perdidas?|nao lidas?)|correio de voz|mensagem de voz)\b/g, 8, "med", ["collab_apps", "credential_harvest"]),
-    R("mfa", "Pede para repassar/aprovar código (bypass de MFA)", /\b(aprov(?:e|ar) (?:a )?(?:solicitacao|notificacao|o login)|informe o codigo|repasse o codigo|confirme o codigo|me (?:envie|passe|mande) o codigo|codigo (?:de \d+ digitos )?que (?:enviamos|voce recebeu)|approve the (?:request|sign-?in)|send me the code)\b/g, 20, "critical", ["mitm_mfa"]),
+    R("mfa", "Pede para repassar/aprovar código (bypass de MFA)", /\b(aprov(?:e|ar) (?:a )?(?:solicitacao|notificacao|o login)|informe o codigo|repasse o codigo|confirme o codigo|me (?:envie|passe|passa|mande|manda|fala|diga|informe|informa) (?:o|esse|este|aquele) codigo|vou (?:te )?(?:enviar|mandar) (?:um|o) codigo\b[^.\n]{0,60}\bme (?:passe|passa|fala|diga|informe|informa|envie|manda|mande)\b|codigo (?:de \d+ digitos )?que (?:enviamos|voce recebeu)|approve the (?:request|sign-?in)|send me the code)\b/g, 20, "critical", ["mitm_mfa"]),
     R("account_alert", "Alerta de acesso/compra suspeita", /\b((?:acesso|login|atividade|tentativa de acesso|compra|transacao|entrada) (?:incomum|suspeit[ao]|nao reconhecid[ao]|nao autorizad[ao])|novo dispositivo|outro dispositivo|unusual (?:sign-?in|activity)|suspicious activity)\b/g, 13, "high", ["deceptive", "credential_harvest"]),
     R("mailbox", "Senha expirando / caixa de e-mail cheia", /\b(caixa (?:de )?(?:correio|e-?mail|entrada) (?:esta )?(?:cheia|lotada)|armazenamento (?:cheio|esgotado|excedido)|limite de armazenamento|senha(?: d[ao] [a-z-]+(?: [a-z-]+)?)? (?:expira|vai expirar|expirada|expirou|vence|vai vencer|vencida|venceu)|manter a mesma senha|password (?:expires|expired)|mailbox (?:full|quota))\b/g, 18, "high", ["credential_harvest"]),
     R("seasonal", "Tema sazonal explorado em golpes", /\b(black friday|cyber monday|natal|imposto de renda|irpf|restituicao|eleic\w+|copa do mundo|carnaval|dia das maes|13o|decimo terceiro|tax refund)\b/g, 5, "low", ["seasonal"]),
@@ -913,6 +913,12 @@
     R("sextortion", "Chantagem / sextorsão", /\b(hackeei|invadi (?:seu|o seu) (?:computador|dispositivo|celular|e-?mail)|gravei voce|sua webcam|videos? intimos?|conteudo adulto|pornografic\w*)\b/g, 25, "critical", ["social_engineering"]),
     R("job", "Falsa oferta de emprego / renda fácil", /\b(vaga (?:de emprego |home office)|trabalhe de casa|ganhe (?:ate )?r\$ ?[\d.,]+ por (?:dia|hora|semana)|renda extra|curtir (?:videos|produtos)|tarefas simples)\b/g, 14, "high", ["social_engineering"]),
     R("get_rich", "Promete lucro por dia ou dinheiro sem esforço", /(?<!\b(?:juros|mora|multa|encargos?)\b[^.\n]{0,50})\b\d+(?:[.,]\d+)? ?% (?:de (?:lucro|rendimento|retorno) )?(?:ao|por) dia\b|\b(?:lucro|rendimento|ganhos?) diari[oa]s?\b|\brobo (?:trader|investidor|de investimento|que (?:opera|investe|lucra))\b/g, 26, "critical", ["social_engineering", "deceptive"], 2),
+    // Golpe do "pacote com dinheiro" (romance, militar, diplomata): promete caixa/remessa com valores e cobra taxa para liberar
+    R("advance_fee", "Promete dinheiro guardado ou uma caixa de valores e cobra uma taxa para liberar", /\b(?:(?:box|caixa|pacote|package|parcel|consignment|remessa|cofre)\b[^.\n]{0,80}(?:\$|us\$|dolares|dollars|money|dinheiro|valores|joias|ouro|gold)|(?:army|militar|exercito|diplomat|diplomata|soldado|general|captain|capitao|sargento)\b[^.\n]{0,100}\b(?:send|enviar|mandar|ship|deposit)\b)[\s\S]{0,200}\b(?:customs|alfandega|clearance|fee|taxa|tarifa|frete|liberacao|desembaraco)\b/g, 24, "high", ["deceptive", "social_engineering"], 2),
+    // Golpe do falso advogado: processo "ganho", precatório ou alvará liberado, mas antes é preciso pagar custas/guia
+    R("fake_lawyer", "Diz que um processo ou precatório saiu e cobra custas para liberar (golpe do falso advogado)", /\b(?:advogad[oa]s?|escritorio|processo|precatorios?|alvara|indenizacao|acao (?:judicial|trabalhista)|causa ganha)\b[\s\S]{0,200}\b(?:pag(?:ar|ue|amento)|deposit\w*|transfir\w*|pix)\b[^.\n]{0,60}\b(?:custas|guia|taxa|honorarios|alvara|liberacao|emolumentos|imposto)\b/g, 22, "high", ["deceptive", "social_engineering"], 2),
+    // Vaga de emprego que cobra para você começar (kit, cadastro, treinamento)
+    R("job_fee", "Vaga de emprego que cobra para você começar", /\b(?:vaga|aprovad[oa]s?|emprego|trabalho|contratad[oa]s?|selecionad[oa]s?)\b[\s\S]{0,160}\b(?:pague|pagar|pagamento|deposit\w*|transfir\w*|taxa|valor)\b[^.\n]{0,50}\b(?:kit|cadastro|inscricao|materia(?:l|is)|treinamento|uniforme|ativacao|cracha|curso obrigatorio)\b/g, 22, "high", ["deceptive"], 2),
     R("code_fwd", "Pede para você repassar um código que chegou no seu celular", /\b(?:codigo|numeros?|digitos)\b[^.\n]{0,80}\b(?:por engano|sem querer|errado)\b[\s\S]{0,60}\b(?:encaminh\w*|me (?:mand\w+|envi\w+|pass\w+)|reenvi\w+|repass\w+)/g, 28, "critical", ["social_engineering", "credential_harvest"], 2),
     R("easy_job", "Vaga que paga muito por tarefa simples no celular", /\b(?:avali\w+|curt\w+|assist\w+)\b[^.\n]{0,60}\b(?:hoteis|lojas|produtos|videos|restaurantes|aplicativos)\b[\s\S]{0,120}\br\$ ?\d+|\br\$ ?[\d.,]+ por dia\b[\s\S]{0,120}\b(?:avali\w+|curt\w+|sem experiencia|no celular)\b/g, 26, "critical", ["social_engineering"], 2),
     R("pay_first", "Cobra um valor antes de liberar o dinheiro", /\b(?:para (?:sacar|receber|liberar)|antes de (?:sacar|receber|liberar))\b[^.\n]{0,60}\b(?:deposit\w+|pag(?:ue|ar)|taxa|custas)\b/g, 26, "critical", ["social_engineering", "deceptive"], 2),
@@ -1177,7 +1183,12 @@
     const foldDisplay = fold(addr.display || "");
     const senderInfo = { raw: sender || fromHeader, display: addr.display, email: senderEmail, domain: senderDomain, reg: senderReg, provider, lookalike: senderLook, marks: domainMarks(senderDomain, senderLook), notes: [], rank: senderReg ? topRank(senderReg) : 0 };
 
-    if ((sender || fromHeader) && !senderEmail) {
+    const remSemEmail = (sender || fromHeader || "").trim();
+    const ehTelefoneOuNome = /^\+?[\d\s().-]{8,}$/.test(remSemEmail) || (!/[@<>]/.test(remSemEmail) && remSemEmail.split(/\s+/).length <= 4);
+    if ((sender || fromHeader) && !senderEmail && ehTelefoneOuNome) {
+      addSignal({ id: "sender_invalid", label: "Remetente é um número ou um nome (SMS/WhatsApp): não dá para confirmar quem é", pts: 4, sev: "low", types: ["domain_spoofing"], matches: [sender] });
+      senderInfo.notes.push("Sem e-mail");
+    } else if ((sender || fromHeader) && !senderEmail) {
       addSignal({ id: "sender_invalid", label: "Remetente sem endereço de e-mail válido", pts: 10, sev: "med", types: ["domain_spoofing"], matches: [sender] });
       senderInfo.notes.push("Sem e-mail válido");
     }
