@@ -1,9 +1,8 @@
 /* =====================================================================
    ISCA — Academia ISCA: certificado em imagem PNG
-   Desenhado num <canvas> de 2000 × 1414 (proporção A4, deitado), no mesmo
-   visual do laudo em PDF: faixa de "fundo do mar" com véu azul-marinho, marca
-   do ISCA, título branco, destaque ciano neon, corpo branco de documento e
-   rodapé com onda azul-marinho.
+   Desenhado num <canvas> de 2000 × 1500 (4:3): o fundo do mar do site na página
+   inteira, marca do ISCA e título no topo, selo da nota final, cartão claro com
+   o nome e os módulos, a turma do ISCA embaixo e rodapé azul-marinho.
 
    O nome NUNCA é salvo, registrado ou posto em URL: ele é desenhado como texto
    (fillText), vai para o alt da prévia pela propriedade (não por innerHTML) e
@@ -19,7 +18,7 @@
   const A = K.academia = K.academia || {};
   const C = A.certificado = {};
 
-  C.W = 2000; C.H = 1414;
+  C.W = 2000; C.H = 1500;
   C.SITE = "https://kaio-zunarelli-tramario.github.io/DETECTOR-DE-PHISHING/";
   C.AVISO = "Certificado do ISCA: comprova a conclusão da trilha Academia ISCA. Não é certificação profissional de nenhuma empresa ou instituição.";
   C.TRILHA = "concluiu a trilha prática de reconhecimento de golpes digitais";
@@ -124,110 +123,134 @@
     return out;
   }
 
-  /* Desenha o certificado inteiro em canvas (2000 × 1414). img = { logo, tico, fundo } (cada um opcional) */
+  /* Desenha o certificado inteiro em canvas (2000 × 1500, 4:3).
+     img = { logo, fundo, tico, concha, lumi, siba, coralE, coralD } (cada um opcional) */
+  const proporcional = (im, h) => h * (im.naturalWidth || im.width) / (im.naturalHeight || im.height);
+  function cobrir(g, im, x, y, w, h, fy) {
+    const iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, r = w / h;
+    let sw = iw, sh = iw / r; if (sh > ih) { sh = ih; sw = ih * r; }
+    g.drawImage(im, (iw - sw) / 2, (ih - sh) * (fy == null ? 0.5 : fy), sw, sh, x, y, w, h);
+  }
+  function personagem(g, im, x, base, h) { if (!im) return; const w = proporcional(im, h); g.drawImage(im, x, base - h, w, h); return w; }
+  /* Selo recortado (como um selo de medalha), centro (x, y), raio r */
+  function selo(g, x, y, r) {
+    g.beginPath();
+    for (let i = 0; i <= 720; i++) { const a = i / 720 * Math.PI * 2, rr2 = r + Math.cos(a * 30) * r * 0.035; const px = x + Math.cos(a) * rr2, py = y + Math.sin(a) * rr2; if (i) g.lineTo(px, py); else g.moveTo(px, py); }
+    g.closePath();
+  }
   C.desenhar = (canvas, d, img) => {
     img = img || {};
     const W = C.W, H = C.H, g = canvas.getContext("2d");
     canvas.width = W; canvas.height = H;
     g.textBaseline = "alphabetic"; espaco(g, 0);
-    const F = 36, X0 = F, Y0 = F, IW = W - 2 * F, IH = H - 2 * F, BAND = 456;
 
-    // Moldura: azul-marinho, filete neon por fora e por dentro
-    g.fillStyle = COR.ink; g.fillRect(0, 0, W, H);
-    g.strokeStyle = "rgba(111,220,255,.45)"; g.lineWidth = 2; rr(g, 16, 16, W - 32, H - 32, 30); g.stroke();
-    g.save(); rr(g, X0, Y0, IW, IH, 24); g.clip();
-
-    // Faixa do topo: o mesmo fundo do mar do site, com véu azul (mais forte à esquerda)
-    if (img.fundo) {
-      const im = img.fundo, ratio = IW / (BAND - Y0), iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height;
-      let sw = iw, sh = iw / ratio; if (sh > ih) { sh = ih; sw = ih * ratio; }
-      g.drawImage(im, (iw - sw) / 2, (ih - sh) * 0.3, sw, sh, X0, Y0, IW, BAND - Y0);
-    } else {
-      const gr = g.createLinearGradient(0, Y0, 0, BAND); gr.addColorStop(0, "#1f9be8"); gr.addColorStop(1, COR.ink);
-      g.fillStyle = gr; g.fillRect(X0, Y0, IW, BAND - Y0);
-    }
-    g.fillStyle = `rgba(${COR.veu}, .32)`; g.fillRect(X0, Y0, IW, BAND - Y0);
-    const veu = g.createLinearGradient(X0, 0, X0 + IW * 0.62, 0); veu.addColorStop(0, `rgba(${COR.veu}, .62)`); veu.addColorStop(1, `rgba(${COR.veu}, 0)`);
-    g.fillStyle = veu; g.fillRect(X0, Y0, IW, BAND - Y0);
-
-    // Corpo branco de documento, com as ondas do laudo na emenda
-    g.fillStyle = "#fff"; g.fillRect(X0, BAND - 40, IW, IH);
-    onda(g, X0, X0 + IW, BAND - 34, 12, COR.neon, BAND + 40);
-    onda(g, X0, X0 + IW, BAND - 18, 12, "#fff", BAND + 40);
+    // Fundo do mar em toda a página (o mesmo do site), com véu azul no topo para o título
+    if (img.fundo) cobrir(g, img.fundo, 0, 0, W, H, 0.35);
+    else { const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, "#1f9be8"); gr.addColorStop(0.55, "#0a46a0"); gr.addColorStop(1, COR.ink); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
+    const veu = g.createLinearGradient(0, 0, 0, 560); veu.addColorStop(0, `rgba(${COR.veu}, .55)`); veu.addColorStop(1, `rgba(${COR.veu}, .05)`);
+    g.fillStyle = veu; g.fillRect(0, 0, W, 560);
+    const veuL = g.createLinearGradient(0, 0, W * 0.6, 0); veuL.addColorStop(0, `rgba(${COR.veu}, .45)`); veuL.addColorStop(1, `rgba(${COR.veu}, 0)`);
+    g.fillStyle = veuL; g.fillRect(0, 0, W, 520);
+    bolhas(g, [[1420, 150, 18], [1450, 210, 10], [1900, 110, 16], [1915, 360, 10], [110, 640, 16], [140, 690, 9], [1880, 900, 12]]);
 
     // Marca e nome do ISCA
-    const LX = 110;
-    if (img.logo) { const ih = 124, iw = ih * (img.logo.naturalWidth || img.logo.width) / (img.logo.naturalHeight || img.logo.height); g.drawImage(img.logo, LX - 6, 74, iw, ih); }
-    else marcaVetor(g, LX, 80, 112);
-    g.textAlign = "left"; g.fillStyle = "#fff"; fonte(g, 800, 62); g.fillText("ISCA", LX + 124, 140);
-    g.fillStyle = COR.neon; fonte(g, 700, 22); espaco(g, 4); g.fillText("DETECTOR LOCAL DE PHISHING", LX + 126, 178); espaco(g, 0);
+    const LX = 108;
+    if (img.logo) g.drawImage(img.logo, LX - 4, 62, proporcional(img.logo, 100), 100); else marcaVetor(g, LX, 66, 92);
+    g.textAlign = "left"; g.fillStyle = "#fff"; fonte(g, 800, 56); g.fillText("ISCA", LX + 112, 128);
+    g.fillStyle = COR.neon; fonte(g, 700, 21); espaco(g, 4); g.fillText("DETECTOR LOCAL DE PHISHING", LX + 114, 162); espaco(g, 0);
 
     // Título e subtítulo
-    g.fillStyle = "#fff"; fonte(g, 800, 92); g.fillText("Certificado de conclusão", LX, 318);
-    g.fillStyle = COR.neon; g.fillRect(LX, 342, 150, 7);
-    fonte(g, 600, 40); g.fillText("Academia ISCA", LX, 398);
+    g.save(); g.shadowColor = "rgba(0,20,60,.45)"; g.shadowBlur = 18; g.shadowOffsetY = 4;
+    g.fillStyle = "#fff"; fonte(g, 800, 98); g.fillText("Certificado de conclusão", LX, 330);
+    g.restore();
+    g.fillStyle = COR.neon; fonte(g, 600, 42); g.fillText("Academia ISCA", LX, 404);
 
-    // Cartão da nota final (como o cartão do medidor no laudo)
-    const cx = 1470, cy = 82, cw = 410, ch = 300, mx = cx + cw / 2;
-    g.fillStyle = `rgba(${COR.veu}, .8)`; rr(g, cx, cy, cw, ch, 26); g.fill();
-    g.strokeStyle = COR.neon; g.lineWidth = 2.5; rr(g, cx, cy, cw, ch, 26); g.stroke();
-    g.fillStyle = COR.neon; fonte(g, 700, 22); espaco(g, 4); centro(g, "NOTA FINAL", cy + 56, mx); espaco(g, 0);
+    // Selo da nota final
+    const sx = 1672, sy = 238, sr = 196;
+    g.save(); g.shadowColor = "rgba(111,220,255,.55)"; g.shadowBlur = 40;
+    const sg = g.createRadialGradient(sx - 50, sy - 60, 20, sx, sy, sr); sg.addColorStop(0, "#3fb4f2"); sg.addColorStop(0.65, "#0d5fc0"); sg.addColorStop(1, "#073e93");
+    g.fillStyle = sg; selo(g, sx, sy, sr); g.fill(); g.restore();
+    g.strokeStyle = COR.neon; g.lineWidth = 5; selo(g, sx, sy, sr); g.stroke();
+    g.strokeStyle = "rgba(255,255,255,.45)"; g.lineWidth = 2.5; g.beginPath(); g.arc(sx, sy, sr - 30, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = "#d8f4ff"; fonte(g, 700, 30); espaco(g, 4); centro(g, "NOTA FINAL", sy - 62, sx); espaco(g, 0);
     g.fillStyle = "#fff"; const pc = fmt(d.percent) + "%";
-    let ps = 118; fonte(g, 800, ps); while (g.measureText(pc).width > cw - 50 && ps > 60) { ps -= 4; fonte(g, 800, ps); }
-    centro(g, pc, cy + 186, mx);
-    g.fillStyle = COR.ok; rr(g, mx - 150, cy + 214, 300, 52, 26); g.fill();
-    g.fillStyle = "#fff"; fonte(g, 700, 22); espaco(g, 3); centro(g, "TRILHA CONCLUÍDA", cy + 248, mx); espaco(g, 0);
-    bolhas(g, [[cx - 40, cy + 70, 14], [cx - 70, cy + 130, 8], [cx - 30, cy + 200, 6], [cx + cw + 30, cy + 250, 9]]);
+    let ps = 118; fonte(g, 800, ps); while (g.measureText(pc).width > sr * 1.62 && ps > 60) { ps -= 4; fonte(g, 800, ps); }
+    centro(g, pc, sy + 46, sx);
+    const fw = 340, fh = 62, fy = sy + 92;
+    const fg = g.createLinearGradient(0, fy, 0, fy + fh); fg.addColorStop(0, "#9ae9ff"); fg.addColorStop(1, "#3cbcf0");
+    g.save(); g.shadowColor = "rgba(0,20,60,.35)"; g.shadowBlur = 14; g.shadowOffsetY = 4;
+    g.fillStyle = fg; rr(g, sx - fw / 2, fy, fw, fh, fh / 2); g.fill(); g.restore();
+    g.strokeStyle = "rgba(255,255,255,.8)"; g.lineWidth = 2; rr(g, sx - fw / 2, fy, fw, fh, fh / 2); g.stroke();
+    g.fillStyle = COR.ink; fonte(g, 800, 25); espaco(g, 2); centro(g, "TRILHA CONCLUÍDA", fy + 41, sx); espaco(g, 0);
+
+    // Cartão claro do documento, com a borda de cima em onda
+    const KX = 160, KW = W - 2 * KX, KT = 478, KB = 1372;
+    const cartao = () => { g.beginPath(); g.moveTo(KX, KB - 24); g.lineTo(KX, KT + 30);
+      for (let x = KX; x <= KX + KW; x += 8) g.lineTo(x, KT + Math.sin((x - KX) / KW * Math.PI * 2.2) * 22);
+      g.lineTo(KX + KW, KB - 24); g.arcTo(KX + KW, KB, KX + KW - 24, KB, 24); g.lineTo(KX + 24, KB); g.arcTo(KX, KB, KX, KB - 24, 24); g.closePath(); };
+    g.save(); g.shadowColor = "rgba(0,20,60,.35)"; g.shadowBlur = 40; g.shadowOffsetY = 10;
+    g.fillStyle = "rgba(244,251,255,.93)"; cartao(); g.fill(); g.restore();
+    g.strokeStyle = "rgba(111,220,255,.9)"; g.lineWidth = 4; cartao(); g.stroke();
+
+    // Corais nos cantos de baixo (atrás dos personagens)
+    if (img.coralE) g.drawImage(img.coralE, -20, H - 80 - 250, proporcional(img.coralE, 250), 250);
+    if (img.coralD) { const w = proporcional(img.coralD, 250); g.drawImage(img.coralD, W - w + 20, H - 80 - 250, w, 250); }
 
     // "Certificamos que" + NOME
-    g.fillStyle = COR.muted; fonte(g, 500, 36); centro(g, "Certificamos que", 548);
-    const larg = 1560;
-    const q = C._quebrarNome(d.nome, larg, (t, s) => { fonte(g, 800, s); return g.measureText(t).width; });
+    g.fillStyle = COR.text; fonte(g, 500, 38); centro(g, "Certificamos que", 590);
+    const q = C._quebrarNome(d.nome, 1480, (t, s) => { fonte(g, 800, s); return g.measureText(t).width; }, { max: 104, min1: 80, max2: 84, min2: 52 });
     g.fillStyle = COR.ink; fonte(g, 800, q.tamanho);
-    if (q.linhas.length === 1) centro(g, q.linhas[0], 690 + (q.tamanho - 112) * 0.2);
-    else { const lh = q.tamanho * 1.12; centro(g, q.linhas[0], 690 - lh / 2 + q.tamanho * 0.18); centro(g, q.linhas[1], 690 + lh / 2 + q.tamanho * 0.18); }
-    const lin = g.createLinearGradient(W / 2 - 360, 0, W / 2 + 360, 0);
-    lin.addColorStop(0, "rgba(10,134,218,0)"); lin.addColorStop(0.5, COR.cyan); lin.addColorStop(1, "rgba(10,134,218,0)");
-    g.fillStyle = lin; g.fillRect(W / 2 - 360, 790, 720, 4);
-    g.fillStyle = COR.text; fonte(g, 500, 36); centro(g, C.TRILHA, 856);
+    if (q.linhas.length === 1) centro(g, q.linhas[0], 712 + (q.tamanho - 104) * 0.2);
+    else { const lh = q.tamanho * 1.1; centro(g, q.linhas[0], 712 - lh / 2 + q.tamanho * 0.16); centro(g, q.linhas[1], 712 + lh / 2 + q.tamanho * 0.16); }
+    // Ornamento de ondas sob o nome
+    [[COR.cyan, 0, 4], ["rgba(111,220,255,.9)", 16, 3]].forEach(([cor, dy, lw]) => {
+      g.strokeStyle = cor; g.lineWidth = lw; g.lineCap = "round"; g.beginPath();
+      for (let x = -170; x <= 170; x += 4) { const y = 796 + dy + Math.sin(x / 34) * 7 * (1 - Math.abs(x) / 200); if (x === -170) g.moveTo(W / 2 + x, y); else g.lineTo(W / 2 + x, y); }
+      g.stroke();
+    });
+    g.fillStyle = COR.text; fonte(g, 500, 36); centro(g, C.TRILHA, 884);
 
-    // Os 3 módulos (cartões escuros como os do laudo)
-    const mods = d.modulos || [], gap = 32, mw = 460, mh = 150, my = 904, mx0 = (W - (mods.length * mw + (mods.length - 1) * gap)) / 2;
+    // Os 3 módulos (cartões brancos com barra de progresso)
+    const mods = d.modulos || [], gap = 26, mw = 468, mh = 150, my = 936, mx0 = (W - (mods.length * mw + (mods.length - 1) * gap)) / 2;
     mods.forEach((m, i) => {
       const x = mx0 + i * (mw + gap);
-      g.fillStyle = COR.ink; rr(g, x, my, mw, mh, 20); g.fill();
-      g.fillStyle = COR.neon; rr(g, x + 22, my + 6, mw - 44, 6, 3); g.fill();
-      g.textAlign = "left"; fonte(g, 700, 20); espaco(g, 4); g.fillText("MÓDULO " + (i + 1), x + 28, my + 50); espaco(g, 0);
-      const pt = fmt(m.percent) + "%"; fonte(g, 800, 40); const pw = g.measureText(pt).width;
-      g.textAlign = "right"; g.fillStyle = COR.neon; g.fillText(pt, x + mw - 28, my + 98);
-      let ns = 32; fonte(g, 700, ns); while (g.measureText(m.nome).width > mw - 90 - pw && ns > 18) { ns -= 2; fonte(g, 700, ns); }
-      g.textAlign = "left"; g.fillStyle = "#fff"; g.fillText(m.nome, x + 28, my + 98);
-      g.fillStyle = "rgba(255,255,255,.16)"; rr(g, x + 28, my + 118, mw - 56, 10, 5); g.fill();
+      g.save(); g.shadowColor = "rgba(0,40,90,.18)"; g.shadowBlur = 18; g.shadowOffsetY = 5;
+      g.fillStyle = "#fff"; rr(g, x, my, mw, mh, 20); g.fill(); g.restore();
+      g.strokeStyle = COR.line; g.lineWidth = 2; rr(g, x, my, mw, mh, 20); g.stroke();
+      g.textAlign = "left"; g.fillStyle = COR.cyan; fonte(g, 700, 22); espaco(g, 3); g.fillText("MÓDULO " + (i + 1), x + 30, my + 46); espaco(g, 0);
+      const pt = fmt(m.percent) + "%"; fonte(g, 800, 42); const pw = g.measureText(pt).width;
+      g.textAlign = "right"; g.fillStyle = COR.ink; g.fillText(pt, x + mw - 30, my + 98);
+      let ns = 30; fonte(g, 600, ns); while (g.measureText(m.nome).width > mw - 84 - pw && ns > 18) { ns -= 2; fonte(g, 600, ns); }
+      g.textAlign = "left"; g.fillStyle = COR.text; g.fillText(m.nome, x + 30, my + 96);
+      g.fillStyle = "#dcebf5"; rr(g, x + 30, my + 116, mw - 60, 12, 6); g.fill();
       const f = Math.max(0, Math.min(100, m.percent)) / 100;
-      if (f > 0) { g.fillStyle = COR.neon; rr(g, x + 28, my + 118, Math.max(10, (mw - 56) * f), 10, 5); g.fill(); }
+      if (f > 0) { const bg = g.createLinearGradient(x + 30, 0, x + mw - 30, 0); bg.addColorStop(0, COR.cyan); bg.addColorStop(1, COR.neon); g.fillStyle = bg; rr(g, x + 30, my + 116, Math.max(12, (mw - 60) * f), 12, 6); g.fill(); }
     });
 
     // Data, código e aviso
-    g.fillStyle = COR.text; fonte(g, 600, 32); centro(g, "Concluída em " + C._dataBR(d.concluidoEm), 1124);
+    g.fillStyle = COR.ink; fonte(g, 700, 34); centro(g, "Concluída em " + C._dataBR(d.concluidoEm), 1166);
     const r1 = "Código de conferência: ", r2 = C._codigoFmt(d.codigo);
     fonte(g, 500, 28); const w1 = g.measureText(r1).width; fonte(g, 700, 30, MONO); const w2 = g.measureText(r2).width;
     const x1 = (W - w1 - w2) / 2; g.textAlign = "left";
-    g.fillStyle = COR.muted; fonte(g, 500, 28); g.fillText(r1, x1, 1172);
-    g.fillStyle = COR.ink; fonte(g, 700, 30, MONO); g.fillText(r2, x1 + w1, 1172);
+    g.fillStyle = COR.muted; fonte(g, 500, 28); g.fillText(r1, x1, 1214);
+    g.fillStyle = COR.ink; fonte(g, 700, 30, MONO); g.fillText(r2, x1 + w1, 1214);
     g.fillStyle = COR.muted; fonte(g, 400, 23);
-    quebra(g, C.AVISO, 1240).forEach((l, i) => centro(g, l, 1222 + i * 31));
+    quebra(g, C.AVISO, 820).forEach((l, i) => centro(g, l, 1262 + i * 31));
 
-    // Tico, de leve, no canto
-    if (img.tico) { const th = 196, tw = th * (img.tico.naturalWidth || img.tico.width) / (img.tico.naturalHeight || img.tico.height); g.drawImage(img.tico, X0 + IW - tw - 34, 1290 - th - 18, tw, th); }
+    // A turma do ISCA embaixo: Concha e Lumi à esquerda, Tico e Siba à direita
+    personagem(g, img.concha, 36, 1394, 222);
+    personagem(g, img.lumi, 318, 1384, 160);
+    personagem(g, img.tico, 1410, 1388, 175);
+    if (img.siba) personagem(g, img.siba, W - proporcional(img.siba, 250) - 30, 1398, 250);
 
-    // Rodapé (onda azul-marinho, pílula ISCA, endereço e "100% local")
-    onda(g, X0, X0 + IW, 1300, 9, COR.ink, H);
-    g.fillStyle = COR.neon; rr(g, X0 + 40, 1318, 120, 40, 20); g.fill();
-    g.fillStyle = COR.ink; fonte(g, 800, 22); centro(g, "ISCA", 1346, X0 + 100);
-    g.textAlign = "left"; g.fillStyle = "#d7eeff"; fonte(g, 500, 24); g.fillText(C.SITE, X0 + 186, 1346);
-    g.textAlign = "right"; g.fillStyle = COR.neon; fonte(g, 700, 24); g.fillText("100% local · nada é salvo", X0 + IW - 40, 1346);
-    g.restore();
-    g.strokeStyle = COR.neon; g.lineWidth = 3; rr(g, X0, Y0, IW, IH, 24); g.stroke();
+    // Rodapé: faixa azul-marinho com a pílula ISCA e o endereço
+    const RY = 1424;
+    g.fillStyle = `rgba(${COR.veu}, .92)`; g.fillRect(0, RY, W, H - RY);
+    g.fillStyle = "rgba(111,220,255,.6)"; g.fillRect(0, RY, W, 3);
+    g.fillStyle = COR.neon; rr(g, 74, RY + 18, 124, 40, 20); g.fill();
+    g.fillStyle = COR.ink; fonte(g, 800, 22); centro(g, "ISCA", RY + 46, 136);
+    g.textAlign = "left"; g.fillStyle = "#d7eeff"; fonte(g, 500, 25); g.fillText(C.SITE, 226, RY + 47);
+    g.textAlign = "right"; g.fillStyle = COR.neon; fonte(g, 700, 24); g.fillText("100% local · nada é salvo", W - 74, RY + 47);
     return canvas;
   };
 
@@ -235,7 +258,8 @@
   if (typeof document === "undefined") return;
   const carregar = src => new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
   let imgs = null;
-  const imagens = () => imgs || (imgs = Promise.all(["assets/personagens/logo.webp", "assets/personagens/tico-feliz.webp", "assets/oceano/fundo.webp"].map(carregar)).then(([logo, tico, fundo]) => ({ logo, tico, fundo })));
+  const ARQ = { logo: "personagens/logo", fundo: "oceano/fundo", tico: "personagens/tico-feliz", concha: "personagens/concha-feliz", lumi: "personagens/lumi-feliz", siba: "personagens/siba-feliz", coralE: "oceano/coral-esq", coralD: "oceano/coral-dir" };
+  const imagens = () => imgs || (imgs = Promise.all(Object.keys(ARQ).map(k => carregar("assets/" + ARQ[k] + ".webp").then(im => [k, im]))).then(par => { const o = {}; par.forEach(([k, im]) => { if (im) o[k] = im; }); return o; }));
   const fontes = () => (document.fonts && document.fonts.load
     ? Promise.all(["800 92px Inter", "700 22px Inter", "600 32px Inter", "500 28px Inter", "400 23px Inter", '700 30px "JetBrains Mono"'].map(f => document.fonts.load(f).catch(() => null)))
     : Promise.resolve());
@@ -271,6 +295,25 @@
     const manual = () => { ta.focus(); ta.select(); let ok = false; try { ok = document.execCommand("copy"); } catch (e) { ok = false; } if (ok) deu(); else aviso(el, "Não deu para copiar sozinho: o texto está selecionado, use Ctrl+C (ou toque e segure)."); };
     if (G.navigator && navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(deu, manual); else manual();
   }
+
+  /* Miniatura de exemplo na tela inicial: desenhada uma vez, só quando aparece na tela */
+  let mini = null;
+  A.miniaturaCertificado = el => {
+    if (!el) return;
+    const por = url => { el.textContent = ""; const im = new Image(); im.alt = ""; im.src = url; el.appendChild(im); };
+    if (mini) { mini.then(por); return; }
+    const vai = () => {
+      if (!mini) {
+        const quando = new Date(); quando.setSeconds(0, 0);
+        const d = { nome: "Seu nome aqui", percent: 86.4, concluidoEm: quando, modulos: [{ nome: "E-mail", percent: 91.7 }, { nome: "SMS e ligação", percent: 83.3 }, { nome: "Redes, apps e Wi-Fi", percent: 84.2 }] };
+        d.codigo = A._codigo(d.nome, A._dataBR(quando), A._fmt(d.percent));
+        mini = Promise.all([fontes(), imagens()]).then(([, im]) => { const cv = document.createElement("canvas"); C.desenhar(cv, d, im); const p = document.createElement("canvas"); p.width = 800; p.height = 600; p.getContext("2d").drawImage(cv, 0, 0, 800, 600); try { return p.toDataURL("image/jpeg", 0.86); } catch (e) { C.desenhar(cv, d, {}); p.getContext("2d").drawImage(cv, 0, 0, 800, 600); return p.toDataURL("image/jpeg", 0.86); } });
+      }
+      mini.then(url => { const atualEl = document.getElementById("ac-cert-mini"); if (atualEl) por(url); });
+    };
+    if (G.IntersectionObserver) { const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { io.disconnect(); vai(); } }); io.observe(el); }
+    else vai();
+  };
 
   /* Chamado pelo motor na tela de resultado, quando a trilha libera o certificado */
   A.onCertificado = (d, el) => {

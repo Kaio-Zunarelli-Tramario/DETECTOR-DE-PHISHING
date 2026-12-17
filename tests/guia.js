@@ -798,6 +798,16 @@ const NOMEADOS = [
     const d = A._dados("Ana", new Date("2026-12-16T12:00:00Z"), s, notas);
     if (d.percent !== 100 || d.modulos.length !== mods.length || d.modulos[0].percent !== 100 || d.codigo !== A._codigo("Ana", A._dataBR(d.concluidoEm), "100") || !(d.concluidoEm instanceof Date)) throw new Error("dados do certificado");
   } },
+  { nome: "academia-conferir-certificado", fn: () => {
+    const A = academia(), q = new Date(2026, 11, 16, 21, 42), cod = A._codigo("Ana Lima", A._dataBR(q), A._fmt(77.6));
+    const base = { nome: "Ana Lima", data: "2026-12-16", hora: "21:42", nota: "77,6", codigo: cod.slice(0, 4) + "-" + cod.slice(4) };
+    if (!A._conferir(base).ok) throw new Error("certificado verdadeiro não confere");
+    if (!A._conferir(Object.assign({}, base, { nota: "77.6%", codigo: cod.toLowerCase(), nome: "  Ana   Lima " })).ok) throw new Error("formatos aceitos (77.6%, minúsculas, espaços)");
+    [{ nome: "Ana Lina" }, { nota: "87,6" }, { hora: "21:43" }, { data: "2026-12-15" }].forEach(m => { const r = A._conferir(Object.assign({}, base, m)); if (r.ok || r.erro) throw new Error("dado alterado deveria dar 'não confere': " + JSON.stringify(m)); });
+    [{ nome: "" }, { data: "" }, { nota: "abc" }, { codigo: "123" }].forEach(m => { if (!A._conferir(Object.assign({}, base, m)).erro) throw new Error("faltou aviso de campo: " + JSON.stringify(m)); });
+    const c80 = A._codigo("Ana Lima", A._dataBR(q), A._fmt(80));
+    if (!A._conferir(Object.assign({}, base, { nota: "80", codigo: c80 })).ok || !A._conferir(Object.assign({}, base, { nota: "80,0", codigo: c80 })).ok) throw new Error("nota inteira (80 / 80,0)");
+  } },
   { nome: "academia-render-escapa-html", fn: () => {
     const A = academia(), x = "<script>alert(1)</script>", esc = A._esc;
     const at = { id: "z", tipo: "grifar", titulo: x, enunciado: x, porque: x, dica: x, cena: { tipo: "email", de: x + " <{{a}}>", assunto: x, corpo: x + " {{a}} {{b}}", cabecalho: x, anexo: { nome: x } },

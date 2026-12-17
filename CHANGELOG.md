@@ -1,5 +1,13 @@
 # Mudanças do ISCA
 
+## 16/12/2026 — Certificado com visual novo e como conferir o código
+
+- **Certificado redesenhado (2000 × 1500, 4:3):** o fundo do mar do site ocupa a página inteira. No topo ficam a marca do ISCA, "Certificado de conclusão" e um selo com a nota final e "Trilha concluída". O nome e os módulos ficam num cartão claro de borda em onda, com barras de progresso, e a turma do ISCA (Concha, Lumi, Tico e Doutor Siba) aparece embaixo, entre corais. O texto, a data, o código e o aviso continuam os mesmos.
+- **Conferir um certificado:** na tela inicial da Academia, um quadro novo recebe o nome, a data, a hora, a nota e o código impressos e diz se batem. O código é um resumo desses dados: se alguém editar o nome, a data ou a nota na imagem, ele deixa de bater. Como tudo roda no navegador e nada fica guardado em servidor, isso mostra que a imagem não foi alterada, mas não é uma certificação oficial (a própria tela diz isso).
+- **Exemplo do certificado** na tela inicial, com nome fictício, ao lado de "O certificado traz". Ele só é desenhado quando aparece na tela.
+- **Menu do topo distribuído:** os itens se espalham pela faixa, sem um vão grande antes do selo "100% Local".
+- **"Comece aqui" não acompanha mais a rolagem**, e as duas colunas terminam na mesma altura, sem vão até "Os módulos".
+
 ## 16/12/2026 — Topo em uma linha, logo leva à Análise e Academia mais clara
 
 - **Topo:** os itens do menu ("Detector de links", "Biblioteca de golpes", "Passo a passo") e o selo "100% Local · Nada é salvo" ficam cada um em uma linha só. Em telas a partir de 1200 px, o topo inteiro cabe numa faixa; em telas menores, o menu rola de lado como antes.

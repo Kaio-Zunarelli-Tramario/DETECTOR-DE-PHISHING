@@ -302,6 +302,24 @@
     return out;
   };
 
+  /* Conferir um certificado: recalcula o código a partir do que está impresso.
+     o = { nome, data: "AAAA-MM-DD", hora: "HH:MM", nota: "77,6" (ou 77.6, 77,6%), codigo: "ABCD-1234" }
+     Devolve { ok, erro } — ok: true quando o código bate com nome, data, hora e nota. */
+  A._conferir = o => {
+    o = o || {};
+    const nome = String(o.nome == null ? "" : o.nome).replace(/\s+/g, " ").trim();
+    const md = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(o.data || "").trim()), mh = /^(\d{1,2}):(\d{2})/.exec(String(o.hora || "").trim());
+    const nt = String(o.nota == null ? "" : o.nota).replace(/[%\s]/g, "").replace(",", "."), num = Number(nt);
+    const cod = String(o.codigo == null ? "" : o.codigo).toUpperCase().replace(/[^0-9A-Z]/g, "");
+    if (nome.length < 2) return { ok: false, erro: "Digite o nome como está no certificado." };
+    if (!md || !mh) return { ok: false, erro: "Preencha a data e a hora da conclusão." };
+    if (!nt || !isFinite(num) || num < 0 || num > 100) return { ok: false, erro: "Digite a nota final, por exemplo 77,6." };
+    if (cod.length !== 8) return { ok: false, erro: "O código tem 8 letras e números, como ABCD-1234." };
+    const d = new Date(+md[1], +md[2] - 1, +md[3], +mh[1], +mh[2]);
+    const nota = A._fmt(Math.round(num * 10) / 10);
+    return { ok: A._codigo(nome, A._dataBR(d), nota) === cod, erro: "" };
+  };
+
   /* Nome: obrigatório, 2 a 60 caracteres depois de tirar espaços das pontas (espaços repetidos viram um) */
   A._nome = s => {
     const nome = String(s == null ? "" : s).replace(/\s+/g, " ").trim();
@@ -524,11 +542,14 @@
           </form>
           <div class="ac-cert-info">
             <h4 class="ac-sub">O certificado traz</h4>
+            <div class="ac-cert-lado">
             <ul role="list">
               <li>Seu nome, a data e a hora em que você concluiu</li>
               <li>A nota final e a nota de cada módulo</li>
               <li>Um código de conferência</li>
             </ul>
+            <figure class="ac-cert-fig"><div class="ac-cert-mini" id="ac-cert-mini" role="img" aria-label="Exemplo do certificado do ISCA, com um nome fictício"></div><figcaption class="ac-cert-mini-leg">Exemplo, com nome fictício</figcaption></figure>
+            </div>
             <p class="ac-cert-aviso">É um certificado do ISCA: comprova que você concluiu a trilha. Não é certificação profissional de nenhuma empresa ou instituição.</p>
           </div>
           <p class="ac-nada-mini"><i data-lucide="shield-check" class="i" aria-hidden="true"></i><span><b>Nada é salvo.</b> Nome e nota ficam só nesta página e somem quando você a fecha.</span></p>
@@ -536,6 +557,19 @@
       </div>
       <h3 class="ac-sub ac-mods-tit">Os módulos</h3>
       <ol class="ac-modlista" role="list" aria-label="Módulos da trilha">${todos.map((m, i) => `<li class="ac-mod ${m.pronto ? "pronto" : "breve"}"><div class="ac-mod-cab"><i data-lucide="${e(m.icone)}" class="i" aria-hidden="true"></i><span><b>Módulo ${i + 1} · ${e(m.nome)}</b><small>${m.pronto ? e(m.resumo || "4 atividades") : "em breve"}</small></span><span class="ac-tag">${m.pronto ? "pronto" : "em breve"}</span></div>${TEMAS[m.id] ? `<p class="ac-mod-temas">${e(TEMAS[m.id])}</p>` : ""}</li>`).join("")}</ol>
+      <details class="panel ac-conferir" id="ac-conferir-box">
+        <summary><i data-lucide="badge-check" class="i" aria-hidden="true"></i><span><b>Conferir um certificado</b><small>Recebeu um certificado da Academia? Veja se nome, data e nota batem com o código.</small></span></summary>
+        <form class="ac-conferir-form" id="ac-conferir" novalidate>
+          <label>Nome, como está no certificado<input class="input" name="nome" type="text" maxlength="60" autocomplete="off" spellcheck="false" /></label>
+          <label>Data da conclusão<input class="input" name="data" type="date" /></label>
+          <label>Hora<input class="input" name="hora" type="time" /></label>
+          <label>Nota final<input class="input" name="nota" type="text" inputmode="decimal" placeholder="77,6" autocomplete="off" /></label>
+          <label>Código de conferência<input class="input mono" name="codigo" type="text" maxlength="12" placeholder="ABCD-1234" autocomplete="off" spellcheck="false" /></label>
+          <button type="submit" class="btn">Conferir</button>
+        </form>
+        <p class="ac-conferir-res" id="ac-conferir-res" role="status"></p>
+        <p class="ac-conferir-nota">O código é um resumo do nome, da data e da nota: se alguém editar qualquer um deles na imagem, ele deixa de bater. Como tudo roda no seu navegador e nada fica guardado em servidor, a conferência mostra que a imagem não foi alterada, mas não substitui uma certificação oficial.</p>
+      </details>
     </div>`;
   };
 
@@ -554,7 +588,7 @@
 
   function desenhar(foco) {
     const p = palco(); if (!p) return;
-    if (fase === "inicio") { p.innerHTML = H.inicio(A.modulos(), nome, erroNome, esc); icones(); if (foco) (foco === "nome" ? $("ac-nome") : $("ac-inicio-t")).focus(); return; }
+    if (fase === "inicio") { p.innerHTML = H.inicio(A.modulos(), nome, erroNome, esc); icones(); if (A.miniaturaCertificado) A.miniaturaCertificado($("ac-cert-mini")); if (foco) (foco === "nome" ? $("ac-nome") : $("ac-inicio-t")).focus(); return; }
     if (fase === "resultado") {
       p.innerHTML = H.resultado(nome, sorteio, notas, resps, esc, fim); icones(); if (foco) $("ac-res-t").focus();
       const d = A._dados(nome, fim, sorteio, notas);
@@ -632,6 +666,13 @@
     s.innerHTML = `<span class="ac-status-rot">${esc(s.dataset.rotulo || "Destino real")} de “${esc(b.textContent)}”:</span> <span class="ac-status-url">${esc(b.dataset.href)}</span>`;
   }
   function aoEnviar(e) {
+    if (e.target.id === "ac-conferir") {
+      e.preventDefault();
+      const f = e.target, v = k => f.elements[k].value, r = A._conferir({ nome: v("nome"), data: v("data"), hora: v("hora"), nota: v("nota"), codigo: v("codigo") }), out = $("ac-conferir-res");
+      out.className = "ac-conferir-res " + (r.erro ? "erro" : r.ok ? "ok" : "nao");
+      out.textContent = r.erro || (r.ok ? "✓ Confere: o código bate com este nome, esta data e esta nota." : "✗ Não confere: o código não bate com estes dados. Confira se digitou tudo como está na imagem (nome com acentos, hora e nota). Se estiver tudo certo, a imagem pode ter sido alterada.");
+      return;
+    }
     if (e.target.id !== "ac-form") return;
     e.preventDefault();
     const r = A._nome($("ac-nome").value);

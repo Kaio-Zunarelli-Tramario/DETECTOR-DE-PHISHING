@@ -49,6 +49,8 @@ Uma trilha prática para aprender a reconhecer golpes digitais, para quem quer a
 - **Com 70% ou mais**, fazendo os 3 módulos na mesma tentativa, você baixa o **certificado do ISCA em PNG** (nome, nota de cada módulo, data e código de conferência) e pode copiar uma sugestão de post para o LinkedIn. Ele comprova a conclusão da trilha; não é certificação profissional de nenhuma empresa ou instituição.
 - **Nada é salvo:** nome e nota só existem enquanto a página está aberta.
 
+**Conferir um certificado:** na tela inicial da Academia, em "Conferir um certificado", digite o nome, a data, a hora, a nota e o código como estão na imagem. Se baterem, a imagem não foi editada depois de gerada. É uma conferência local, não uma certificação oficial.
+
 ## Detector de links
 
 Aba para conferir um link solto (SMS, WhatsApp, rede social) sem abrir o site. Mostra, item por item, **o que preocupa**, **o que está ok** e o que não dá para saber sem internet:
