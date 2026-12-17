@@ -221,9 +221,9 @@
     const querAcademia = /\bacademia (do |da )?isca\b|\bisca academia\b|\b(certificado|trilha) da academia\b/.test(fq)
       || (/\bisca\b/.test(fq) && /\b(certificado|curso|trilha)\b/.test(fq) && !/\b(ssl|tls|https?|cadeado|digital)\b/.test(fq));
     if (querAcademia && KBI.get("academia")) return kbAnswer(KBI.get("academia"));
-    // Quero praticar / como treinar o olho: leva à aba "Treine o olho" (o treino pessoal da IA é outro assunto e tem a sua resposta)
+    // Quero praticar / como treinar o olho: leva à Academia ISCA (o treino pessoal da IA é outro assunto e tem a sua resposta)
     const querOlho = /\bquero praticar\b|\btreinar o olho\b|\bquiz\b|\bpraticar (a )?identificar\b|\bcomo (posso )?treinar( o olho| para reconhecer( golpes)?| a identificar( golpes)?| a reconhecer( golpes)?)?$/.test(fq);
-    if (querOlho && KBI.get("treine_olho")) return kbAnswer(KBI.get("treine_olho"));
+    if (querOlho && KBI.get("academia")) return kbAnswer(KBI.get("academia"));
     // "treinar" junto de e-mails, remetentes, detector, ISCA, filtro ou modelo é o treino pessoal da IA
     if (/\btreinar\b/.test(fq) && /\b(e-?mails?|remetentes?|exemplos?|detector|isca|filtro|modelo)\b/.test(fq) && KBI.get("treino")) return kbAnswer(KBI.get("treino"));
     if (/\bsimula(cao|coes|do|dos)\b/.test(fq) && /(phishing|teste|conscientiza|empresa|treinamento|selo)/.test(fq) && KBI.get("simulacao_phishing")) return kbAnswer(KBI.get("simulacao_phishing"));

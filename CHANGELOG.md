@@ -1,5 +1,13 @@
 # Mudanças do ISCA
 
+## 16/12/2026 — Certificado igual à arte, Biblioteca mais limpa e prints que não são mensagem
+
+- **Certificado da Academia:** agora é a própria arte do certificado (`assets/academia/certificado-base.webp`), do jeito que foi desenhada. Só entram por cima o nome, a nota final no selo, a nota e a barra de cada módulo, a data e o código, nas mesmas posições, cores e tamanhos. A imagem sai em 2304 × 1728. Nomes longos encolhem ou quebram em 2 linhas.
+- **Sem o exemplo do certificado** na tela inicial da Academia.
+- **"Treine o olho: você decide" saiu da Biblioteca.** A Biblioteca volta a mostrar só os golpes, e quem pergunta à Lumi como praticar é levado à Academia.
+- **Topo da Biblioteca:** a busca fica à direita, com rótulo e lupa, e a dica "clique em um golpe" ficou menor, logo abaixo da busca.
+- **Print que não é mensagem não vira análise:** depois de ler a imagem, o ISCA confere se o texto parece um e-mail, SMS, conversa ou anúncio. Se não parecer (um print do próprio ISCA, uma tela de configurações, uma receita), ele avisa e não dá porcentagem. Um botão **Analisar mesmo assim** cobre o caso raro de ser uma mensagem de verdade. Os prints com QR Code continuam sendo analisados. Todos os casos de teste (com remetente, assunto e corpo) passam pelo filtro.
+
 ## 16/12/2026 — Certificado com visual novo e como conferir o código
 
 - **Certificado redesenhado (2000 × 1500, 4:3):** o fundo do mar do site ocupa a página inteira. No topo ficam a marca do ISCA, "Certificado de conclusão" e um selo com a nota final e "Trilha concluída". O nome e os módulos ficam num cartão claro de borda em onda, com barras de progresso, e a turma do ISCA (Concha, Lumi, Tico e Doutor Siba) aparece embaixo, entre corais. O texto, a data, o código e o aviso continuam os mesmos.

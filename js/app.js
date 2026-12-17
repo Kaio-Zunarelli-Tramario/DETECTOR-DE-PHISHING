@@ -94,15 +94,6 @@
     updateCount();
   }
 
-  // Usado pelo "Treine o olho": leva um caso para a aba Análise e analisa (mesmo caminho de um e-mail colado)
-  K.carregarNoFormulario = c => {
-    document.querySelector('[data-view="analyze"]').click();
-    resetInputExtras(); state.source = "exemplo do treino";
-    $("sender").value = c.sender || ""; $("subject").value = c.subject || ""; $("headers").value = c.headers || "";
-    fillFields({ body: c.body, headers: c.headers });
-    run(); $("verdict").scrollIntoView({ block: "start" });
-  };
-
   // Colar e-mail completo no corpo → preenche os campos
   $("body").addEventListener("paste", e => {
     const t = e.clipboardData && e.clipboardData.getData("text/plain");
@@ -458,7 +449,7 @@
     $("file-input").value = ""; $("dz-idle").classList.remove("hidden"); $("dz-busy").classList.add("hidden");
     $("ocr-error").classList.add("hidden"); $("ocr-progress").classList.remove("err"); $("ocr-progress").firstElementChild.style.width = "0";
   }
-  function dzError(msg) { $("ocr-error-msg").textContent = msg; $("ocr-error").classList.remove("hidden"); $("ocr-progress").classList.add("err"); $("ocr-progress").firstElementChild.style.width = "100%"; }
+  function dzError(msg) { $("ocr-forcar").classList.add("hidden"); $("ocr-error").classList.remove("info"); $("ocr-error").classList.add("err"); $("ocr-error-msg").textContent = msg; $("ocr-error").classList.remove("hidden"); $("ocr-progress").classList.add("err"); $("ocr-progress").firstElementChild.style.width = "100%"; }
   const setProg = (p, status, sub) => { $("ocr-progress").firstElementChild.style.width = p + "%"; if (status) $("ocr-status").textContent = status; if (sub) $("ocr-sub").textContent = sub; };
 
   async function handleFile(file) {
@@ -498,19 +489,35 @@
       const raw = ((result && result.data && result.data.text) || "").trim();
       state.ocrConfidence = result && result.data ? Math.round(result.data.confidence) : null;
       if (!raw && !state.qrUrls.length) { dzError("Não encontrei texto legível. Tente um print mais nítido ou cole o texto."); $("ocr-status").textContent = "Nenhum texto encontrado"; return; }
-      state.ocrText = raw; state.source = "print (OCR)";
-      const parsed = P.parseVisibleEmail(raw);
-      $("headers").value = "";
-      $("sender").value = parsed.sender; $("subject").value = parsed.subject; $("body").value = parsed.body + (state.qrUrls.length ? "\n\n[QR Code na imagem aponta para: " + state.qrUrls.join(" , ") + "]" : "");
-      updateCount();
-      setProg(100, "Texto extraído e analisado ✓", state.qrUrls.length ? `${state.qrUrls.length} QR Code(s) decodificado(s) — confira os campos` : (state.ocrConfidence != null && state.ocrConfidence < 70 ? `Leitura com ${state.ocrConfidence}% de confiança — confira o remetente e os links` : "Confira se o remetente foi lido corretamente") + (prep.note ? " · " + prep.note : ""));
-      run(); toast("Print lido e analisado");
+      // Só vira análise o que parece mensagem (e-mail, SMS, chat, ligação, anúncio). Uma imagem qualquer não ganha porcentagem.
+      const pm = P.pareceMensagem(raw);
+      if (!state.qrUrls.length && !pm.ok) { naoMensagem(raw, prep, pm.motivo); return; }
+      aplicarOcr(raw, prep);
     } catch (err) {
       console.error(err);
       dzError("Falha ao ler a imagem localmente. Tente outro print ou preencha os campos.");
       $("ocr-status").textContent = "Falha no OCR";
     }
     } finally { busy(false); }
+  }
+  function aplicarOcr(raw, prep) {
+    $("ocr-forcar").classList.add("hidden"); $("ocr-error").classList.add("hidden");
+    state.ocrText = raw; state.source = "print (OCR)";
+    const parsed = P.parseVisibleEmail(raw);
+    $("headers").value = "";
+    $("sender").value = parsed.sender; $("subject").value = parsed.subject; $("body").value = parsed.body + (state.qrUrls.length ? "\n\n[QR Code na imagem aponta para: " + state.qrUrls.join(" , ") + "]" : "");
+    updateCount();
+    setProg(100, "Texto extraído e analisado ✓", state.qrUrls.length ? `${state.qrUrls.length} QR Code(s) decodificado(s) — confira os campos` : (state.ocrConfidence != null && state.ocrConfidence < 70 ? `Leitura com ${state.ocrConfidence}% de confiança — confira o remetente e os links` : "Confira se o remetente foi lido corretamente") + (prep && prep.note ? " · " + prep.note : ""));
+    run(); toast("Print lido e analisado");
+  }
+  // A imagem não parece mensagem: avisa, não analisa, e deixa a pessoa forçar se for mesmo uma mensagem
+  function naoMensagem(raw, prep, motivo) {
+    setProg(100, "Isso não parece uma mensagem", "Nenhuma porcentagem foi dada");
+    $("ocr-error-msg").textContent = motivo === "isca"
+      ? "Essa imagem parece um print do próprio ISCA, não de uma mensagem. Envie o print do e-mail, SMS ou conversa que você quer conferir."
+      : "Essa imagem não parece um e-mail, SMS, conversa ou anúncio, então o ISCA não deu porcentagem. Se for mesmo uma mensagem, analise assim mesmo ou cole o texto.";
+    $("ocr-error").classList.remove("hidden", "err"); $("ocr-error").classList.add("info");
+    const b = $("ocr-forcar"); b.classList.remove("hidden"); b.onclick = () => aplicarOcr(raw, prep);
   }
   // Estado "carregando" do botão de escanear enquanto o print é lido
   function busy(on) {
@@ -691,8 +698,8 @@
   $("chat-sugs").innerHTML = SUGS.map(s => `<button class="chip" type="button">${esc(s)}</button>`).join("");
   $("chat-sugs").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) ask(b.textContent); });
   $("chat-body").addEventListener("click", e => { const b = e.target.closest("[data-q]"); if (b) ask(b.dataset.q); });
-  // Botão dentro da resposta da Lumi que leva a outra parte do site (ex.: "Treine o olho")
-  $("chat-body").addEventListener("click", e => { const g = e.target.closest("[data-go]"); if (!g) return; const abrir = g.dataset.go === "treino" ? K.abrirTreinoOlho : g.dataset.go === "academia" ? K.abrirAcademia : null; if (abrir) { abrir(); $("chat-panel").classList.add("hidden"); $("chat-fab").classList.remove("hidden"); } });
+  // Botão dentro da resposta da Lumi que leva a outra parte do site (ex.: a Academia)
+  $("chat-body").addEventListener("click", e => { const g = e.target.closest("[data-go]"); if (!g) return; const abrir = g.dataset.go === "academia" ? K.abrirAcademia : null; if (abrir) { abrir(); $("chat-panel").classList.add("hidden"); $("chat-fab").classList.remove("hidden"); } });
   let chatOpened = false;
   function openChat() {
     $("chat-panel").classList.remove("hidden"); $("chat-fab").classList.add("hidden");

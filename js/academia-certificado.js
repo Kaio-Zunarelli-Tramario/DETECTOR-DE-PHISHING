@@ -1,8 +1,8 @@
 /* =====================================================================
    ISCA — Academia ISCA: certificado em imagem PNG
-   Desenhado num <canvas> de 2000 × 1500 (4:3): o fundo do mar do site na página
-   inteira, marca do ISCA e título no topo, selo da nota final, cartão claro com
-   o nome e os módulos, a turma do ISCA embaixo e rodapé azul-marinho.
+   A arte do certificado (assets/academia/certificado-base.webp) já traz tudo o que
+   é fixo; o <canvas> (2304 × 1728, 4:3) só escreve por cima o nome, as notas, as
+   barras, a data e o código. Sem a arte, cai para um desenho em vetor.
 
    O nome NUNCA é salvo, registrado ou posto em URL: ele é desenhado como texto
    (fillText), vai para o alt da prévia pela propriedade (não por innerHTML) e
@@ -18,7 +18,7 @@
   const A = K.academia = K.academia || {};
   const C = A.certificado = {};
 
-  C.W = 2000; C.H = 1500;
+  C.W = 2304; C.H = 1728; // 2× a arte base (1152 × 864)
   C.SITE = "https://kaio-zunarelli-tramario.github.io/DETECTOR-DE-PHISHING/";
   C.AVISO = "Certificado do ISCA: comprova a conclusão da trilha Academia ISCA. Não é certificação profissional de nenhuma empresa ou instituição.";
   C.TRILHA = "concluiu a trilha prática de reconhecimento de golpes digitais";
@@ -138,9 +138,10 @@
     for (let i = 0; i <= 720; i++) { const a = i / 720 * Math.PI * 2, rr2 = r + Math.cos(a * 30) * r * 0.035; const px = x + Math.cos(a) * rr2, py = y + Math.sin(a) * rr2; if (i) g.lineTo(px, py); else g.moveTo(px, py); }
     g.closePath();
   }
-  C.desenhar = (canvas, d, img) => {
+  /* Reserva: se a arte base não carregar, desenha tudo em vetor (2000 × 1500) */
+  const desenharVetor = (canvas, d, img) => {
     img = img || {};
-    const W = C.W, H = C.H, g = canvas.getContext("2d");
+    const W = 2000, H = 1500, g = canvas.getContext("2d");
     canvas.width = W; canvas.height = H;
     g.textBaseline = "alphabetic"; espaco(g, 0);
 
@@ -254,11 +255,67 @@
     return canvas;
   };
 
+
+  /* Certificado sobre a arte do ISCA (assets/academia/certificado-base.webp, 1152 × 864).
+     A arte já traz tudo o que é fixo; aqui só entram nome, notas, barras, data e código,
+     nas mesmas posições, cores e tamanhos da arte original. Coordenadas em pixels da arte. */
+  const ARTE = {
+    nome: { cx: 576, base: 412, max: 64, larg: 860, cor: "#163f7f" },
+    selo: { cx: 968, base: 173, max: 52, larg: 162 },
+    mods: [{ x0: 176, x1: 409 }, { x0: 459, x1: 692 }, { x0: 743, x1: 976 }],
+    pct: { base: 590, px: 22, cor: "#173a63" },
+    barra: { y: 601, h: 9, trilho: "#cfe1ea", de: "#3c97d1", ate: "#5ad5e3" },
+    data: { base: 671, px: 18, cor: "#0b2237" },
+    codigo: { base: 697, px: 15.5, cor1: "#56656d", cor2: "#0a1c2e" }
+  };
+  /* A arte usa um peso mais forte que o Inter 700 local: um contorno fino da mesma cor engrossa a letra */
+  function cheio(g, t, x, y, cor, lw) { g.textAlign = "center"; g.fillStyle = cor; g.fillText(t, x, y); g.save(); g.strokeStyle = cor; g.lineWidth = lw; g.lineJoin = "round"; g.strokeText(t, x, y); g.restore(); }
+  C.desenhar = (canvas, d, img) => {
+    img = img || {};
+    if (!img.base) return desenharVetor(canvas, d, img);
+    const g = canvas.getContext("2d"), A2 = ARTE;
+    canvas.width = C.W; canvas.height = C.H;
+    g.imageSmoothingEnabled = true; if ("imageSmoothingQuality" in g) g.imageSmoothingQuality = "high";
+    g.drawImage(img.base, 0, 0, C.W, C.H);
+    g.save(); g.scale(C.W / 1152, C.H / 864); g.textBaseline = "alphabetic"; espaco(g, 0);
+
+    // Nota final no selo
+    const pc = fmt(d.percent) + "%";
+    let ps = A2.selo.max; fonte(g, 700, ps); while (g.measureText(pc).width > A2.selo.larg && ps > 30) { ps -= 1; fonte(g, 700, ps); }
+    cheio(g, pc, A2.selo.cx, A2.selo.base, "#fff", 1.1);
+
+    // Nome (encolhe e, se precisar, quebra em 2 linhas)
+    const N = A2.nome;
+    const q = C._quebrarNome(d.nome, N.larg, (t, s2) => { fonte(g, 700, s2); return g.measureText(t).width; }, { max: N.max, min1: 46, max2: 46, min2: 26, passo: 1 });
+    g.fillStyle = N.cor; fonte(g, 700, q.tamanho);
+    const lin = q.linhas.length === 1 ? [[q.linhas[0], N.base]] : (() => { const c = N.base - 19, lh = q.tamanho * 1.12; return [[q.linhas[0], c - lh / 2 + q.tamanho * 0.36], [q.linhas[1], c + lh / 2 + q.tamanho * 0.36]]; })();
+    lin.forEach(([t, y]) => cheio(g, t, N.cx, y, N.cor, q.tamanho / 55));
+
+    // Notas e barras dos módulos
+    (d.modulos || []).slice(0, 3).forEach((m, i) => {
+      const M = A2.mods[i], B = A2.barra;
+      g.textAlign = "right"; g.fillStyle = A2.pct.cor; fonte(g, 700, A2.pct.px); g.fillText(fmt(m.percent) + "%", M.x1 - 1, A2.pct.base);
+      g.fillStyle = B.trilho; rr(g, M.x0, B.y, M.x1 - M.x0, B.h, B.h / 2); g.fill();
+      const f = Math.max(0, Math.min(100, m.percent)) / 100;
+      if (f > 0) { const gr = g.createLinearGradient(M.x0, 0, M.x0 + (M.x1 - M.x0) * 0.78, 0); gr.addColorStop(0, B.de); gr.addColorStop(1, B.ate); g.fillStyle = gr; rr(g, M.x0, B.y, Math.max(B.h, (M.x1 - M.x0) * f), B.h, B.h / 2); g.fill(); }
+    });
+
+    // Data e código de conferência
+    g.fillStyle = A2.data.cor; fonte(g, 700, A2.data.px); centro(g, "Concluída em " + C._dataBR(d.concluidoEm), A2.data.base, 576);
+    const K2 = A2.codigo, r1 = "Código de conferência: ", r2 = C._codigoFmt(d.codigo);
+    fonte(g, 500, K2.px); const w1 = g.measureText(r1).width; fonte(g, 700, K2.px); const w2 = g.measureText(r2).width;
+    const x1 = 576 - (w1 + w2) / 2; g.textAlign = "left";
+    g.fillStyle = K2.cor1; fonte(g, 500, K2.px); g.fillText(r1, x1, K2.base);
+    g.fillStyle = K2.cor2; fonte(g, 700, K2.px); g.fillText(r2, x1 + w1, K2.base);
+    g.restore();
+    return canvas;
+  };
+
   /* ----------------------------- Tela (só no navegador) ----------------------------- */
   if (typeof document === "undefined") return;
   const carregar = src => new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
   let imgs = null;
-  const ARQ = { logo: "personagens/logo", fundo: "oceano/fundo", tico: "personagens/tico-feliz", concha: "personagens/concha-feliz", lumi: "personagens/lumi-feliz", siba: "personagens/siba-feliz", coralE: "oceano/coral-esq", coralD: "oceano/coral-dir" };
+  const ARQ = { base: "academia/certificado-base", logo: "personagens/logo", fundo: "oceano/fundo", tico: "personagens/tico-feliz", concha: "personagens/concha-feliz", lumi: "personagens/lumi-feliz", siba: "personagens/siba-feliz", coralE: "oceano/coral-esq", coralD: "oceano/coral-dir" };
   const imagens = () => imgs || (imgs = Promise.all(Object.keys(ARQ).map(k => carregar("assets/" + ARQ[k] + ".webp").then(im => [k, im]))).then(par => { const o = {}; par.forEach(([k, im]) => { if (im) o[k] = im; }); return o; }));
   const fontes = () => (document.fonts && document.fonts.load
     ? Promise.all(["800 92px Inter", "700 22px Inter", "600 32px Inter", "500 28px Inter", "400 23px Inter", '700 30px "JetBrains Mono"'].map(f => document.fonts.load(f).catch(() => null)))
@@ -295,25 +352,6 @@
     const manual = () => { ta.focus(); ta.select(); let ok = false; try { ok = document.execCommand("copy"); } catch (e) { ok = false; } if (ok) deu(); else aviso(el, "Não deu para copiar sozinho: o texto está selecionado, use Ctrl+C (ou toque e segure)."); };
     if (G.navigator && navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(deu, manual); else manual();
   }
-
-  /* Miniatura de exemplo na tela inicial: desenhada uma vez, só quando aparece na tela */
-  let mini = null;
-  A.miniaturaCertificado = el => {
-    if (!el) return;
-    const por = url => { el.textContent = ""; const im = new Image(); im.alt = ""; im.src = url; el.appendChild(im); };
-    if (mini) { mini.then(por); return; }
-    const vai = () => {
-      if (!mini) {
-        const quando = new Date(); quando.setSeconds(0, 0);
-        const d = { nome: "Seu nome aqui", percent: 86.4, concluidoEm: quando, modulos: [{ nome: "E-mail", percent: 91.7 }, { nome: "SMS e ligação", percent: 83.3 }, { nome: "Redes, apps e Wi-Fi", percent: 84.2 }] };
-        d.codigo = A._codigo(d.nome, A._dataBR(quando), A._fmt(d.percent));
-        mini = Promise.all([fontes(), imagens()]).then(([, im]) => { const cv = document.createElement("canvas"); C.desenhar(cv, d, im); const p = document.createElement("canvas"); p.width = 800; p.height = 600; p.getContext("2d").drawImage(cv, 0, 0, 800, 600); try { return p.toDataURL("image/jpeg", 0.86); } catch (e) { C.desenhar(cv, d, {}); p.getContext("2d").drawImage(cv, 0, 0, 800, 600); return p.toDataURL("image/jpeg", 0.86); } });
-      }
-      mini.then(url => { const atualEl = document.getElementById("ac-cert-mini"); if (atualEl) por(url); });
-    };
-    if (G.IntersectionObserver) { const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { io.disconnect(); vai(); } }); io.observe(el); }
-    else vai();
-  };
 
   /* Chamado pelo motor na tela de resultado, quando a trilha libera o certificado */
   A.onCertificado = (d, el) => {

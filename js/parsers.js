@@ -217,5 +217,33 @@
     } catch { return []; }
   }
 
-  K.parsers = { parseVisibleEmail, parseRawEmail, parsePasted, looksLikeRawEmail, decodeQrFromFile, cleanOcr };
+  /* O texto lido de uma imagem parece uma mensagem (e-mail, SMS, chat, anúncio, ligação)?
+     Uma imagem qualquer (um print do próprio ISCA, um meme, uma tela de app) não vira análise:
+     só dá porcentagem o que parece mensagem. Devolve { ok, motivo, pistas }. */
+  function pareceMensagem(raw) {
+    const t = String(raw || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const linhas = t.split(/\n+/).map(l => l.trim()).filter(Boolean);
+    const palavras = (t.match(/[a-z0-9]{2,}/g) || []).length;
+    if (/\bisca\b/.test(t) && (/detector local de phishing|nada e salvo|biblioteca de golpes|escanear e-?mail|treine|academia isca|passo a passo/.test(t)))
+      return { ok: false, motivo: "isca", pistas: 0 };
+    const PISTAS = [
+      /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/,                                                     // e-mail
+      /\bhttps?:\/\/|\bwww\.|\b[a-z0-9-]+\.(com|net|org|br|io|me|ly|info|top|xyz|site|online|app|example)(\.br)?\b/, // link ou domínio
+      /^\s*(de|from|para|to|assunto|subject|remetente|enviado|data|cc)\s*:/m,                        // cabeçalho
+      /\b(ola|oi|prezad[oa]s?|car[oa]s?|bom dia|boa tarde|boa noite|querid[oa]|hello|hi|dear|mae|pai|filh[oa]|pessoal|galera)\b/,  // saudação
+      /\b(atenciosamente|att|obrigad[oa]|equipe|abracos?|beijos?|regards|cordialmente)\b/,           // despedida
+      /r\$|us\$|\bpix\b|\bboleto\b|\bpagamento\b|\bfatura\b|\btransfer|\bdeposito\b|\bbitcoin\b|\breembolso\b/, // dinheiro
+      /\b0800\b|\(?\d{2}\)?\s?9?\d{4}[-\s]?\d{4}\b|\b\d{5,6}\b/,                                // telefone ou código curto
+      /\b(clique|acesse|confirme|atualize|pague|regularize|baixe|responda|ligue|envie|digite|informe|cadastre|resgate|desbloqueie|verifique|veja|abra|autorize|compartilhe|conferir|confira|segue|anexo|em anexo)\b/, // pedido de ação
+      /\b(sua conta|seu cartao|sua senha|codigo|bloquead|suspens|vence|vencimento|prazo|hoje|urgente|imediat|encomenda|entrega|premio|ganhou)\b/, // assunto típico
+      /\b(sms|whatsapp|mensagem|chamada|ligacao|digitando|online|visto por ultimo|anuncio|patrocinado)\b/  // tela de mensagem
+    ];
+    const pistas = PISTAS.filter(r => r.test(t)).length;
+    const prosa = linhas.filter(l => (l.match(/[a-z]{2,}/g) || []).length >= 4).length;
+    const fala = /\b(voce|voces|vc|seu|sua|seus|suas|te|teu|tua|lhe|you|your)\b/.test(t); // fala com quem lê
+    const ok = palavras >= 4 && (pistas >= 3 || (pistas >= 2 && prosa >= 1) || (pistas >= 1 && prosa >= 1 && fala));
+    return { ok, motivo: ok ? "" : "nao-mensagem", pistas };
+  }
+
+  K.parsers = { pareceMensagem, parseVisibleEmail, parseRawEmail, parsePasted, looksLikeRawEmail, decodeQrFromFile, cleanOcr };
 })();

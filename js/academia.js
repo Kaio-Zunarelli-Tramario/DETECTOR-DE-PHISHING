@@ -542,14 +542,11 @@
           </form>
           <div class="ac-cert-info">
             <h4 class="ac-sub">O certificado traz</h4>
-            <div class="ac-cert-lado">
             <ul role="list">
               <li>Seu nome, a data e a hora em que você concluiu</li>
               <li>A nota final e a nota de cada módulo</li>
               <li>Um código de conferência</li>
             </ul>
-            <figure class="ac-cert-fig"><div class="ac-cert-mini" id="ac-cert-mini" role="img" aria-label="Exemplo do certificado do ISCA, com um nome fictício"></div><figcaption class="ac-cert-mini-leg">Exemplo, com nome fictício</figcaption></figure>
-            </div>
             <p class="ac-cert-aviso">É um certificado do ISCA: comprova que você concluiu a trilha. Não é certificação profissional de nenhuma empresa ou instituição.</p>
           </div>
           <p class="ac-nada-mini"><i data-lucide="shield-check" class="i" aria-hidden="true"></i><span><b>Nada é salvo.</b> Nome e nota ficam só nesta página e somem quando você a fecha.</span></p>
@@ -588,7 +585,7 @@
 
   function desenhar(foco) {
     const p = palco(); if (!p) return;
-    if (fase === "inicio") { p.innerHTML = H.inicio(A.modulos(), nome, erroNome, esc); icones(); if (A.miniaturaCertificado) A.miniaturaCertificado($("ac-cert-mini")); if (foco) (foco === "nome" ? $("ac-nome") : $("ac-inicio-t")).focus(); return; }
+    if (fase === "inicio") { p.innerHTML = H.inicio(A.modulos(), nome, erroNome, esc); icones(); if (foco) (foco === "nome" ? $("ac-nome") : $("ac-inicio-t")).focus(); return; }
     if (fase === "resultado") {
       p.innerHTML = H.resultado(nome, sorteio, notas, resps, esc, fim); icones(); if (foco) $("ac-res-t").focus();
       const d = A._dados(nome, fim, sorteio, notas);
