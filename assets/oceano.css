@@ -549,3 +549,42 @@ body { background: var(--oc-deep); }
 .btn.fb-erro { background: rgba(255, 61, 110, .14); border-color: rgba(255, 61, 110, .5); color: #fecdd3; }
 .btn.fb-erro:hover { background: rgba(255, 61, 110, .26); }
 .tr-lista li.tr-vazio { display: block; }
+
+/* Na Academia a estrela não fala (o recado atrapalhava as respostas) */
+body[data-view="academia"] .estrela-fala { display: none; }
+/* Seta das listas de escolha um pouco mais para dentro */
+select.select { -webkit-appearance: none; appearance: none; padding-right: 44px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238fd8f5' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 18px center; background-size: 16px 16px; }
+[data-theme="light"] select.select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230a4a8a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-color: #fff; }
+
+/* Detector de links: para onde o link leva + prévia online opcional */
+.ld-rota { padding: 14px 16px; border-radius: 16px; background: rgba(8, 40, 74, .45); border: 1px solid var(--border); }
+.ld-rota .sub-h { margin-top: 0; }
+.rt-lista { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 0; }
+.rt-p { position: relative; display: grid; grid-template-columns: 34px 1fr; gap: 10px; padding: 0 0 14px; }
+.rt-p:not(:last-child)::after { content: ""; position: absolute; left: 16px; top: 34px; bottom: 2px; width: 2px; background: linear-gradient(var(--accent-2, #5fe3ff), transparent); opacity: .5; }
+.rt-ic { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: var(--field); border: 1.5px solid var(--border-strong); color: var(--accent-2, #5fe3ff); }
+.rt-ic .i { width: 17px; height: 17px; }
+.rt-p.fim.ok .rt-ic { border-color: var(--low); color: var(--low); }
+.rt-p.fim.warn .rt-ic { border-color: var(--med); color: var(--med); }
+.rt-p.fim.bad .rt-ic { border-color: var(--extreme); color: var(--extreme); }
+.rt-p.escondido .rt-ic { border-style: dashed; color: var(--med); border-color: var(--med); }
+.rt-p small { display: block; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.rt-p b { font-size: 14.5px; word-break: break-all; color: var(--text-strong); }
+.rt-d { display: block; margin-top: 2px; font-size: 13px; color: var(--muted); line-height: 1.4; }
+.rt-risco { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 99px; font-size: 11.5px; font-weight: 700; }
+.rt-risco.ok { background: color-mix(in srgb, var(--low) 22%, transparent); color: var(--low); }
+.rt-risco.warn { background: color-mix(in srgb, var(--med) 22%, transparent); color: var(--med); }
+.rt-risco.bad { background: color-mix(in srgb, var(--extreme) 22%, transparent); color: var(--extreme); }
+.rt-prev { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 4px; padding-top: 12px; border-top: 1px dashed var(--border); }
+.rt-aviso { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 12px; background: rgba(255, 196, 0, .08); border: 1px solid rgba(255, 196, 0, .35); font-size: 13.5px; line-height: 1.45; }
+.rt-aviso code { display: block; padding: 6px 9px; border-radius: 8px; background: var(--field); word-break: break-all; font-size: 12.5px; }
+.rt-bts { display: flex; gap: 8px; flex-wrap: wrap; }
+.rt-foto { width: 100%; }
+.rt-foto img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--border-strong); box-shadow: 0 10px 26px rgba(0, 0, 0, .35); }
+.rt-foto p { margin: 8px 0 0; font-size: 12.5px; }
+.rt-carrega { display: flex; align-items: center; gap: 10px; padding: 18px; border-radius: 12px; background: var(--field); font-size: 13.5px; }
+.rt-carrega .spin { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid var(--border-strong); border-top-color: var(--accent-2, #5fe3ff); animation: rt-gira .8s linear infinite; }
+@keyframes rt-gira { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .rt-carrega .spin { animation: none; } }

@@ -45,6 +45,7 @@
     const b = e.target.closest("[data-view]"); if (!b) return;
     document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("active", x === b));
     document.querySelectorAll(".view").forEach(v => v.classList.toggle("hidden", v.id !== "view-" + b.dataset.view));
+    document.body.dataset.view = b.dataset.view;
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
   });
   // Logo do ISCA: volta para a tela principal (Análise) sem recarregar a página
@@ -449,7 +450,7 @@
     $("file-input").value = ""; $("dz-idle").classList.remove("hidden"); $("dz-busy").classList.add("hidden");
     $("ocr-error").classList.add("hidden"); $("ocr-progress").classList.remove("err"); $("ocr-progress").firstElementChild.style.width = "0";
   }
-  function dzError(msg) { $("ocr-forcar").classList.add("hidden"); $("ocr-error").classList.remove("info"); $("ocr-error").classList.add("err"); $("ocr-error-msg").textContent = msg; $("ocr-error").classList.remove("hidden"); $("ocr-progress").classList.add("err"); $("ocr-progress").firstElementChild.style.width = "100%"; }
+  function dzError(msg) { $("ocr-error").classList.remove("info"); $("ocr-error").classList.add("err"); $("ocr-error-msg").textContent = msg; $("ocr-error").classList.remove("hidden"); $("ocr-progress").classList.add("err"); $("ocr-progress").firstElementChild.style.width = "100%"; }
   const setProg = (p, status, sub) => { $("ocr-progress").firstElementChild.style.width = p + "%"; if (status) $("ocr-status").textContent = status; if (sub) $("ocr-sub").textContent = sub; };
 
   async function handleFile(file) {
@@ -501,7 +502,7 @@
     } finally { busy(false); }
   }
   function aplicarOcr(raw, prep) {
-    $("ocr-forcar").classList.add("hidden"); $("ocr-error").classList.add("hidden");
+    $("ocr-error").classList.add("hidden");
     state.ocrText = raw; state.source = "print (OCR)";
     const parsed = P.parseVisibleEmail(raw);
     $("headers").value = "";
@@ -512,12 +513,12 @@
   }
   // A imagem não parece mensagem: avisa, não analisa, e deixa a pessoa forçar se for mesmo uma mensagem
   function naoMensagem(raw, prep, motivo) {
-    setProg(100, "Isso não parece uma mensagem", "Nenhuma porcentagem foi dada");
+    // Imagem que não é mensagem não é aceita: erro, sem porcentagem. Quem tem uma mensagem de verdade pode colar o texto.
+    setProg(100, "Imagem não aceita", "Nenhuma porcentagem foi dada");
     $("ocr-error-msg").textContent = motivo === "isca"
-      ? "Essa imagem parece um print do próprio ISCA, não de uma mensagem. Envie o print do e-mail, SMS ou conversa que você quer conferir."
-      : "Essa imagem não parece um e-mail, SMS, conversa ou anúncio, então o ISCA não deu porcentagem. Se for mesmo uma mensagem, analise assim mesmo ou cole o texto.";
-    $("ocr-error").classList.remove("hidden", "err"); $("ocr-error").classList.add("info");
-    const b = $("ocr-forcar"); b.classList.remove("hidden"); b.onclick = () => aplicarOcr(raw, prep);
+      ? "Imagem não aceita: é um print do próprio ISCA, não de uma mensagem. Envie o print do e-mail, SMS ou conversa que você quer conferir."
+      : "Imagem não aceita: ela não mostra um e-mail, SMS, conversa ou anúncio. O ISCA só analisa mensagens. Envie outro print ou cole o texto da mensagem nos campos.";
+    $("ocr-error").classList.remove("hidden", "info"); $("ocr-error").classList.add("err"); $("ocr-progress").classList.add("err");
   }
   // Estado "carregando" do botão de escanear enquanto o print é lido
   function busy(on) {
@@ -828,7 +829,7 @@
   $("estrela-x").addEventListener("click", e => { e.preventDefault(); estrela.classList.remove("falando"); estrela.classList.add("calada"); });
   document.addEventListener("isca:analisou", () => {
     if (estrelaFalou) return; estrelaFalou = true;
-    setTimeout(() => { estrela.classList.add("falando"); setTimeout(() => estrela.classList.remove("falando"), 7000); }, 1800);
+    setTimeout(() => { if (document.body.dataset.view === "academia") return; estrela.classList.add("falando"); setTimeout(() => estrela.classList.remove("falando"), 7000); }, 1800);
   });
 
   // Configurações em abas

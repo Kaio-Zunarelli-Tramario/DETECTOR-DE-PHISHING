@@ -5,7 +5,8 @@
       A conferência dos links acontece no seu computador; nenhum link sai daqui.
    2) Idade do domínio (RDAP): SÓ quando você clica em "Consultar idade do domínio".
       Vai apenas o nome do domínio (ex.: golpe.xyz), sem cookies (credentials: "omit").
-   Nada do e-mail (texto, remetente, links) é enviado.
+   3) Prévia de um link: SÓ quando você pede, numa aba da extensão, e só depois de confirmar lá.
+   Nada do e-mail (texto, remetente, links) é enviado por conta própria.
    ===================================================================== */
 const LISTA_URL = "https://raw.githubusercontent.com/openphish/public_feed/refs/heads/main/feed.txt";
 const DIA = 24 * 60 * 60 * 1000;
@@ -61,5 +62,8 @@ async function idadeDominio(dominio) {
 }
 chrome.runtime.onMessage.addListener((msg, _sender, responder) => {
   if (msg && msg.tipo === "idade") { idadeDominio(msg.dominio).then(responder); return true; }
+  // 3) Prévia do link: abre uma aba da própria extensão (previa.html). O link vai no "#", que não sai do computador;
+  //    a página só chama o serviço de prévia depois que você clica em "Mostrar a prévia" lá.
+  if (msg && msg.tipo === "previa" && /^https?:\/\//i.test(String(msg.url || ""))) { chrome.tabs.create({ url: chrome.runtime.getURL("previa.html") + "#" + encodeURIComponent(msg.url) }); return false; }
   return false;
 });

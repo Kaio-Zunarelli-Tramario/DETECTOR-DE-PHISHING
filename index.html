@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <!-- Política de segurança: tudo (bibliotecas, fontes, modelo de OCR) vem do próprio ISCA.
        Nenhum site externo pode ser chamado; a única exceção é o Ollama rodando no seu próprio PC. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file: 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:; worker-src 'self' file: blob:; connect-src 'self' blob: data: http://localhost:11434 http://127.0.0.1:11434; img-src 'self' file: blob: data:; style-src 'self' file: 'unsafe-inline'; font-src 'self' file: data:; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file: 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:; worker-src 'self' file: blob:; connect-src 'self' blob: data: http://localhost:11434 http://127.0.0.1:11434; img-src 'self' file: blob: data: https://s0.wp.com; style-src 'self' file: 'unsafe-inline'; font-src 'self' file: data:; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'" />
   <meta name="referrer" content="no-referrer" />
   <meta name="description" content="Detector de phishing que roda só no seu navegador. Nada é enviado nem salvo." />
   <meta name="theme-color" content="#04306e" />
@@ -16,8 +16,8 @@
   <link rel="apple-touch-icon" href="assets/isca-app-192.png" />
   <link rel="stylesheet" href="vendor/fonts.css" />
   <link rel="stylesheet" href="assets/styles.css" />
-  <link rel="stylesheet" href="assets/oceano.css" />
-  <link rel="stylesheet" href="assets/personagens.css?v=60" />
+  <link rel="stylesheet" href="assets/oceano.css?v=2" />
+  <link rel="stylesheet" href="assets/personagens.css?v=61" />
   <link rel="stylesheet" href="assets/intro.css?v=7" />
   <link rel="stylesheet" href="assets/academia.css?v=8" />
   <script src="vendor/lucide.min.js"></script>
@@ -188,7 +188,7 @@
                 </div>
               </div>
             </div>
-            <div id="ocr-error" class="alert err hidden"><i data-lucide="alert-triangle" class="i"></i><span id="ocr-error-msg"></span><button type="button" id="ocr-forcar" class="btn sm hidden">Analisar mesmo assim</button></div>
+            <div id="ocr-error" class="alert err hidden"><i data-lucide="alert-triangle" class="i"></i><span id="ocr-error-msg"></span></div>
 
             <form id="email-form" autocomplete="off">
               <div class="field">
@@ -448,7 +448,7 @@
           <div class="chips" id="ld-presets"></div>
           <div class="ld-credit">Checagens clássicas (tamanho, IP, palavras suspeitas e HTTPS) inspiradas no projeto
             <a href="https://github.com/malalassia4-hash/phishing-link-detector-1" target="_blank" rel="noopener noreferrer">Phishing Link Detector, de Assia Malal</a>,
-            reescritas para rodar 100% no navegador e somadas às checagens do ISCA.</div>
+            reescritas para rodar 100% no navegador e ampliadas pelo ISCA: rota do link até o destino, marca imitada, e-mail da vítima no link, nome sorteado, encurtador que promete dinheiro, WhatsApp com mensagem pronta e prévia opcional.</div>
         </div>
         <!-- Reação do Doutor Siba ao link -->
         <div class="panel card-oceano mascot-react hidden" id="siba-react">
@@ -521,23 +521,6 @@
         <div class="team-card"><span class="mascot mascot-lumi"><img src="assets/personagens/lumi-feliz.webp" alt="" /></span><b>Lumi</b><small>Assistente local</small><p>Calma e paciente. Responde suas dúvidas sem julgar ninguém.</p></div>
       </div>
       <div class="protect-grid" id="protect-grid"></div>
-      <!-- Segredo do fundo do mar: uma concha fechada na areia, no fim da página Sobre -->
-      <div class="segredo" id="segredo">
-        <button type="button" class="segredo-concha" id="segredo-concha" aria-expanded="false" aria-controls="segredo-painel" aria-label="Uma concha fechada na areia. Abrir?" title="Hmm… tem alguma coisa aqui na areia">
-          <svg viewBox="0 0 120 90" aria-hidden="true"><defs><radialGradient id="sg-perola" cx="40%" cy="35%" r="65%"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#f3e9ff"/><stop offset="1" stop-color="#c7b4f0"/></radialGradient><linearGradient id="sg-casca" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd2c4"/><stop offset="1" stop-color="#e98f86"/></linearGradient></defs>
-            <path class="sg-baixo" d="M10 58 Q60 92 110 58 L104 52 Q60 74 16 52 Z" fill="url(#sg-casca)" stroke="#b8615c" stroke-width="2"/>
-            <circle class="sg-perola" cx="60" cy="56" r="11" fill="url(#sg-perola)"/>
-            <g class="sg-tampa"><path d="M10 58 Q12 18 60 14 Q108 18 110 58 Q60 44 10 58 Z" fill="url(#sg-casca)" stroke="#b8615c" stroke-width="2"/><path d="M60 16 L60 50 M38 20 L46 52 M82 20 L74 52 M22 32 L34 54 M98 32 L86 54" stroke="#c9756e" stroke-width="2" stroke-linecap="round" fill="none"/></g>
-          </svg>
-        </button>
-        <div class="segredo-painel" id="segredo-painel" hidden>
-          <div class="segredo-turma" aria-hidden="true"><img src="assets/personagens/tico-feliz.webp" alt="" /><img src="assets/personagens/concha-feliz.webp" alt="" /><img src="assets/personagens/siba-feliz.webp" alt="" /><img src="assets/personagens/lumi-feliz.webp" alt="" /></div>
-          <h3>Você achou a pérola escondida! 🦪</h3>
-          <p>Pouca gente rola a página até o fundo do mar. Quem chega aqui tem o olho bom, e é esse olho que pega golpe.</p>
-          <p class="segredo-dica" id="segredo-dica"></p>
-          <button type="button" class="btn sm" id="segredo-outra">Outra dica secreta</button>
-        </div>
-      </div>
     </section>
   </main>
 
@@ -621,6 +604,7 @@
         <li><b>OCR local:</b> o Tesseract roda em WebAssembly com o modelo “best” de português e inglês, que vem junto com o ISCA. A imagem nunca sai daqui.</li>
         <li><b>Treino pessoal:</b> o que você marca como “era golpe / era legítimo” fica só na memória da aba. Para guardar, você mesmo exporta um arquivo (com e-mails, telefones e números mascarados).</li>
         <li><b>Links desarmados:</b> nenhum link do e-mail é clicável dentro do ISCA.</li>
+        <li><b>Prévia de link (opcional):</b> no Detector de links, o botão “Ver a página sem abrir” só funciona se você clicar e confirmar. Aí, e só aí, o endereço do site (sem o que vem depois do “?” e do “#”) vai para o WordPress mShots, que abre a página no servidor dele e devolve uma foto. É a única função do site que usa a internet.</li>
         <li><b>PDF</b> é gerado no seu PC e baixado direto para a sua pasta de Downloads.</li>
       </ul>
     </div>
@@ -654,7 +638,6 @@
   <script src="js/academia-redes.js"></script>
   <script src="js/academia-certificado.js"></script>
   <script src="js/tour.js"></script>
-  <script src="js/segredo.js"></script>
   <script src="js/pwa.js"></script>
 </body>
 </html>

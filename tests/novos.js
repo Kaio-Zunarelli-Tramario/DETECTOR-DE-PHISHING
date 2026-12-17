@@ -2,7 +2,7 @@
    Uso: node tests/novos.js [--erros] */
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const root = path.join(__dirname, "..");
-const ctx = { console, URL }; ctx.window = ctx; vm.createContext(ctx);
+const ctx = { console, URL, atob }; ctx.window = ctx; vm.createContext(ctx);
 ["knowledge.js", "datasets.js", "corpus-br.js", "engine.js", "cabecalho.js"].forEach(f => vm.runInContext(fs.readFileSync(path.join(root, "js", f), "utf8"), ctx, { filename: f }));
 ctx.document = { getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, readyState: "complete" };
 vm.runInContext(fs.readFileSync(path.join(root, "js", "links.js"), "utf8"), ctx, { filename: "links.js" });

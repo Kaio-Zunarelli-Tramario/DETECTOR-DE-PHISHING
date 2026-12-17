@@ -81,7 +81,9 @@ const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const ext = (html.match(/<(?:script|link)[^>]+(?:src|href)="https?:\/\/[^"]+"/g) || []);
 ext.length ? fail("index.html carrega recursos externos: " + ext.join(" ")) : ok("index.html não carrega nenhum recurso externo");
 const csp = (html.match(/Content-Security-Policy" content="([^"]+)"/) || [])[1] || "";
-/https:\/\//.test(csp) ? fail("CSP permite domínio externo: " + csp) : ok("CSP sem domínios externos");
+// Única exceção: a prévia opcional de links (WordPress mShots), só imagem e só depois do clique da pessoa
+const cspSemPrevia = csp.replace(/(img-src[^;]*) https:\/\/s0\.wp\.com/, "$1");
+/https:\/\//.test(cspSemPrevia) ? fail("CSP permite domínio externo: " + csp) : ok("CSP sem domínios externos (fora a imagem da prévia opcional de links)");
 // connect-src: só a própria página e o Ollama no próprio PC (nada de http:// ou https:// de fora)
 const conn = ((csp.match(/connect-src ([^;]+)/) || [])[1] || "").trim().split(/\s+/);
 const LIBERADOS = ["'self'", "blob:", "data:", "http://localhost:11434", "http://127.0.0.1:11434"];

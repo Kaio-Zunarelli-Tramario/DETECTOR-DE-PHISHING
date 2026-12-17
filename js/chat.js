@@ -158,10 +158,10 @@
       + `<p class="faint">Para a idade do domínio, use o botão <b>Consultar idade</b> no Detector de links.</p>` + chips(["link_seguro", "subdominio", "dominio_novo"]);
   }
   // Texto de e-mail colado no chat: analisa aqui mesmo
-  function respEmail(q) {
+  function respEmail(q, curta) {
     const r2 = E.analyze({ body: q, useML: true });
     const top = r2.signals.slice(0, 5);
-    return `<p>Analisei o texto que você colou: <b>${r2.percent}%</b> de chance de phishing (${esc(r2.level.label)}).</p><p>${esc(r2.headline || r2.level.summary)}</p>`
+    return `<p>Analisei ${curta ? "a mensagem" : "o texto"} que você colou: <b>${r2.percent}%</b> de chance de phishing (${esc(r2.level.label)}).</p><p>${esc(r2.headline || r2.level.summary)}</p>`
       + (top.length ? "<p>O que pesou:</p>" + ul(top.map(s => `<b>${esc(s.label)}</b>${s.matches.length ? " — <code>" + esc(String(s.matches[0]).slice(0, 60)) + "</code>" : ""}`)) : "")
       + `<p class="faint">Para um laudo completo (remetente, cabeçalhos, links), cole na tela <b>Análise</b>.</p>` + chips(["sinais", "remetente", "link_seguro"]);
   }
@@ -200,7 +200,100 @@
     return null;
   }
 
+  /* ------------- Entender como a gente escreve (gíria, abreviação, erro de digitação) ------------- */
+  const GIRIA = { vc: "voce", vcs: "voces", voc: "voce", pq: "por que", pk: "por que", q: "que", oq: "o que", tb: "tambem", tbm: "tambem",
+    n: "nao", nn: "nao", naum: "nao", blz: "beleza", mt: "muito", mto: "muito", mta: "muita", msg: "mensagem", msgs: "mensagens", zap: "whatsapp",
+    zapzap: "whatsapp", wpp: "whatsapp", whats: "whatsapp", wats: "whatsapp", zapp: "whatsapp", cel: "celular", pfv: "por favor", pf: "por favor",
+    hj: "hoje", qnd: "quando", qdo: "quando", qto: "quanto", ngm: "ninguem", nd: "nada", vlw: "valeu", obg: "obrigado", obgd: "obrigado",
+    td: "tudo", tds: "todos", cmg: "comigo", ctz: "certeza", dps: "depois", agr: "agora", tava: "estava", ta: "esta", to: "estou", tou: "estou",
+    pra: "para", pro: "para o", kd: "cade", fds: "fim de semana", insta: "instagram", face: "facebook", sla: "sei la", mlk: "", mano: "", mana: "",
+    vey: "", slk: "", pprt: "", krl: "", caraca: "", aff: "", afe: "", eita: "", poxa: "", tlgd: "", tlg: "",
+    app: "aplicativo", apps: "aplicativos", add: "adicionar", ce: "voce", cê: "voce", oce: "voce", num: "em um", numa: "em uma", ql: "qual", tua: "sua", teu: "seu", tuas: "suas", teus: "seus",
+    qual: "qual", vdd: "verdade", sdds: "saudade", dnv: "de novo", net: "internet", emprestimo: "emprestimo", senhaa: "senha", golpi: "golpe" };
+  const fold1 = w => E.fold(w).toLowerCase();
+  function normalizar(q) {
+    return String(q || "").split(/\s+/).map(t => {
+      if (/[./@]/.test(t.replace(/[.,!?;:]+$/, ""))) return t; // link, e-mail, domínio: fica como está
+      let w = fold1(t).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "");
+      const fim = (w.match(/[?!.,;:]+$/) || [""])[0]; w = w.replace(/[?!.,;:"'()]+/g, "");
+      if (/^(?:k{2,}|(?:ha){2,}h?|(?:he){2,}|(?:rs)+|hu(?:a|e){2,}|kk\w*)$/.test(w)) return fim.trim();
+      w = w.replace(/([a-z])\1{2,}/g, "$1"); // "siiiim", "socorrooo"
+      if (Object.prototype.hasOwnProperty.call(GIRIA, w)) w = GIRIA[w];
+      return w + fim;
+    }).filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+  }
+  // Palavras que a Lumi conhece: a base de conhecimento, os nomes dos golpes e os exemplos que a IA estudou
+  // CONHECIDAS: não são corrigidas. ALVOS: palavras para onde um erro de digitação pode ser corrigido (assuntos da Lumi)
+  const CONHECIDAS = new Map(), ALVOS = new Map();
+  const conta = (txt, peso) => fold1(String(txt)).split(/[^a-z0-9]+/).forEach(w => { if (w.length >= 3) { CONHECIDAS.set(w, (CONHECIDAS.get(w) || 0) + peso); if (peso >= 2) ALVOS.set(w, (ALVOS.get(w) || 0) + peso); } });
+  (K.LUMI_KB || []).forEach(x => conta((x.t || "") + " " + (x.k || ""), 5));
+  (K.ATTACK_TYPES || []).forEach(t => conta(t.name + " " + (t.desc || ""), 2));
+  (K.CORPUS || []).forEach(c => conta(c[0], 1));
+  "golpe golpes golpista phishing senha senhas link links cliquei clicar pix boleto whatsapp codigo cartao banco email remetente anexo denunciar denuncia extorsao chantagem sextorsao ameaca hackearam hackeado invadiram invadida clonaram clonado roubaram mensagem celular dinheiro seguro seguranca verificar conferir"
+    .split(" ").forEach(w => { CONHECIDAS.set(w, (CONHECIDAS.get(w) || 0) + 20); ALVOS.set(w, (ALVOS.get(w) || 0) + 20); });
+  function lev(a, b, max) {
+    if (Math.abs(a.length - b.length) > max) return max + 1;
+    let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+      const cur = [i]; let menor = i;
+      for (let j = 1; j <= b.length; j++) {
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) cur[j] = Math.min(cur[j], prev[j - 2] + 1); // letras trocadas
+        if (cur[j] < menor) menor = cur[j];
+      }
+      if (menor > max) return max + 1;
+      prev = cur;
+    }
+    return prev[b.length];
+  }
+  // Corrige só palavras que a Lumi nunca viu ("golpi", "senhs", "phising"), para a mais parecida que ela conhece
+  const corrCache = new Map();
+  function corrigir(fq) {
+    return fq.split(" ").map(w => {
+      if (w.length < 5 || /\d/.test(w) || CONHECIDAS.has(w)) return w;
+      if (corrCache.has(w)) return corrCache.get(w);
+      // Verbo conjugado ou plural de palavra conhecida ("transferi", "clonaram") não é erro de digitação
+      if (w.length >= 6 && /(?:ei|ou|aram|eram|iram|amos|emos|imos|ando|endo|indo|ada|ado|ida|ido|as|os|es)$/.test(w)) { corrCache.set(w, w); return w; }
+      for (const c of CONHECIDAS.keys()) if ((c.length > w.length && c.startsWith(w)) || (w.length > c.length && c.length >= 5 && w.startsWith(c))) { corrCache.set(w, w); return w; }
+      const max = w.length >= 9 ? 2 : 1; let melhor = w, md = max + 1, mf = 0;
+      for (const [c, f] of ALVOS) {
+        if (c[0] !== w[0] && !(w.length >= 6 && c[1] === w[1])) continue;
+        const d = lev(w, c, max);
+        if (d < md || (d === md && f > mf)) { melhor = c; md = d; mf = f; }
+      }
+      const r = md <= max ? melhor : w; corrCache.set(w, r); return r;
+    }).join(" ");
+  }
+  // Sentimento: quem caiu num golpe chega com medo ou vergonha; a Lumi acolhe antes de orientar
+  const AFLITO = /\b(medo|desesperad\w*|nervos\w*|apavorad\w*|chorando|choro|burr[oa]|vergonha|idiota|ansios\w*|preocupad\w*|socorro|me ajuda|ajuda pelo amor|pelo amor de deus|to perdid\w*|estou perdid\w*)\b/;
+  const ACOLHE = "<p class=\"lumi-acolhe\">Calma, você não está sozinho(a). Golpe pega muita gente, inclusive quem entende de tecnologia, e quase sempre dá para diminuir o estrago. Vamos por partes. 💙</p>";
+  // Mensagem colada no chat (curta, de WhatsApp ou SMS): analisa em vez de procurar assunto
+  const PREFIXO_COLA = /^\s*(?:(?:eu )?(?:recebi|recebo|chegou|chegaram|me mandaram|mandaram|me enviaram|olha|veja|ve|confere|analisa|analise)\b[^:\n]{0,60}[:\n]|(?:essa|esta|esse|este) (?:mensagem|sms|e-?mail|texto)\b[^:\n]{0,40}[:\n])\s*/i;
+  const PERGUNTA_GOLPE = /\s*(?:ser[aá] que )?(?:isso |isto |essa mensagem |esse (?:sms|e-?mail|texto) )?(?:[eé]|eh) (?:um |uma )?(?:golpe|phishing|fake|falso|confi[aá]vel|verdadeiro)\s*\?+\s*/i;
+  function mensagemColada(orig) {
+    const t = String(orig || "").trim();
+    const m = t.match(PREFIXO_COLA);
+    if (m && t.length - m[0].length >= 20) return t.slice(m[0].length).replace(/^["“'«]+|["”'»]+$/g, "");
+    const semPerg = t.replace(PERGUNTA_GOLPE, " ").trim();
+    if (semPerg !== t && semPerg.split(/\s+/).length >= 8) return semPerg;
+    const f = fold1(t);
+    if (/\?/.test(t) || t.split(/\s+/).length < 7) return null;
+    if (/\b(cliquei|recebi|passei|paguei|abri|instalei|cai|fui|perdi|fiz|mandei|transferi|depositei|enviei|liguei|baixei|respondi|entrei|acessei|digitei|informei|ligaram|pediram|hackearam|clonaram|roubaram|invadiram|estou|tenho|minha|meu|quero|queria|gostaria|preciso saber|como|onde|quando|porque|por que)\b/.test(f)) return null;
+    return /\b(voce|seu|sua|clique|clica|acesse|pix|link|r\$|urgente|bloquead\w*|cpf|codigo|parabens|premio|sorteado|mae|pai|numero novo|troquei de numero|taxa|pague|regularize|confirme|atualize)\b/.test(f) ? t : null;
+  }
+
   function localAnswer(q, r) {
+    const original = String(q || "").trim();
+    // Mensagem de WhatsApp/SMS colada ("recebi isso: ...", "isso é golpe? mãe troquei de número...")
+    const colada = original.length <= 1500 && !/\b(?:https?:\/\/|www\.)\S+$/i.test(original) ? mensagemColada(original) : null;
+    if (colada && !(original.length > 220 && original.split(/\s+/).length > 35 && colada === original)) return respEmail(colada, true);
+    const aflito = AFLITO.test(fold1(original));
+    const resp = responder(original, r);
+    return aflito && !/lumi-acolhe/.test(resp) ? ACOLHE + resp : resp;
+  }
+  function responder(q, r) {
+    // Gíria e abreviação viram português "de dicionário"; palavra escrita errado vira a mais parecida que a Lumi conhece
+    if (!/\b(?:https?:\/\/|www\.)/i.test(q) && q.length <= 400) { const n = corrigir(normalizar(q)); if (n) q = n; }
     const qTrim = String(q || "").trim();
     // Conversa do dia a dia (hora, data, tudo bem, tchau); um cumprimento no começo vira saudação + resposta ao resto
     {
@@ -211,7 +304,7 @@
       if (m && q !== "oi") {
         const resto = qTrim.slice(Math.min(qTrim.length, m[0].length)).replace(/^[\s,!.?-]+/, "");
         const restoF = fq0.slice(m[0].length).trim();
-        if (restoF.split(" ").filter(Boolean).length >= 2) return cumprimento(fq0) + localAnswer(resto, r);
+        if (restoF.split(" ").filter(Boolean).length >= 2) return cumprimento(fq0) + responder(resto, r);
         if (!restoF && /\b(tudo bem|td bem|tudo bom|como vai)\b/.test(m[0])) return cumprimento(fq0) + conversa("tudo bem");
         if (!restoF) return cumprimento(fq0) + INTENTS.find(i => i.id === "greet").answer(r).replace(/^<p>Olá! /, "<p>");
         const p2 = conversa(restoF); if (p2) return cumprimento(fq0) + p2;
@@ -370,5 +463,5 @@
       .replace(/\n{2,}/g, "</p><p>").replace(/\n/g, "<br>");
   }
 
-  K.chat = { localAnswer, probeOllama, ollamaAnswer, mdLite, _agora: null };
+  K.chat = { localAnswer, probeOllama, ollamaAnswer, mdLite, _agora: null, _normalizar: q => corrigir(normalizar(q)) };
 })();

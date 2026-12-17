@@ -12,7 +12,7 @@
   const esc = E.escapeHtml;
   const LV = E.LEVELS;
 
-  const WORDS = ["login", "signin", "logon", "secure", "seguro", "seguranca", "update", "atualiz", "verify", "verific", "valida", "bank", "banco", "account", "conta", "confirm", "senha", "password", "desbloq", "recadastr", "token", "wallet", "premio", "resgat", "regulariz", "desbloqueio", "liberac", "saque", "pix", "multa", "taxa", "rastreio", "cadastr"];
+  const WORDS = ["login", "signin", "logon", "secure", "seguro", "seguranca", "update", "atualiz", "verify", "verific", "valida", "bank", "banco", "account", "conta", "confirm", "senha", "password", "desbloq", "recadastr", "token", "wallet", "premio", "resgat", "regulariz", "desbloqueio", "liberac", "saque", "pix", "multa", "taxa", "rastreio", "cadastr", "estorno", "devoluc", "reembols", "cashback", "gratis", "bonus", "sorteio", "brinde", "indeniza", "boleto", "fatura", "divida", "cpf"];
   // Itens do motor que já viram checagem clássica (não repetir)
   const DUP = /^(Endereço IP|Termos de login|Sem HTTPS|URL muito longa)/;
 
@@ -44,6 +44,9 @@
     if (!u.host) return { error: "Não consegui ler esse endereço. Confira se copiou o link inteiro." };
     const items = [];
     const add = (state, title, desc, pts = 0, extra = "") => items.push({ state, title, desc, pts, extra });
+    // Link de conversa do WhatsApp (wa.me/55…): não esconde destino, ele mostra o número. Não é encurtador.
+    const zap = /^(?:www\.)?(?:wa\.me|api\.whatsapp\.com)$/.test(u.host);
+    if (zap) u.flags = u.flags.filter(fl => !/^Encurtador/.test(fl.label));
 
     if (u.reescrito) add("unk", "Link reescrito: " + u.reescrito.via, E.notaReescrito(u.reescrito, u.defanged));
 
@@ -115,6 +118,68 @@
     if (oficialDeVerdade(u)) add("ok", "Domínio oficial conhecido", `${reg} está na lista de domínios oficiais do ISCA.`);
     else if (u.rank) add("ok", "Site popular", `${reg} está entre os sites mais acessados do mundo (Tranco #${u.rank.toLocaleString("pt-BR")}).`);
 
+    // 6b) Checagens próprias do ISCA (além das clássicas e das do motor)
+    const conhecidoOuProprio = conhecido || proprio;
+    let caminho = "", busca = "";
+    try { const x = new URL(/^https?:\/\//i.test(raw) ? raw : "http://" + raw); caminho = x.pathname; busca = x.search + x.hash; } catch { /* sem caminho */ }
+    let buscaDec = busca; try { buscaDec = decodeURIComponent(busca.replace(/\+/g, " ")); } catch { /* como veio */ }
+    const pisos = [];
+    // Marca famosa escrita só no caminho (site-qualquer.shop/itau/login): o dono do site não é a marca
+    if (!conhecidoOuProprio && !u.lookalike && caminho.length > 1) {
+      // Só pedaços curtos do caminho (/itau/, /nubank-login): título de notícia ou de blog ("golpe-do-pix-itau") não conta
+      const pedacos = E.fold(caminho).toLowerCase().split("/").map(x => x.replace(/\.[a-z0-9]{2,5}$/, "")).filter(x => x && x.split(/[^a-z0-9]+/).filter(Boolean).length <= 3);
+      const pf = " " + pedacos.join(" ").replace(/[^a-z0-9]+/g, " ") + " ";
+      const marca = /golpe|fraude|noticia|blog|dica|artigo|tutorial/.test(E.fold(caminho).toLowerCase()) ? null : K.BRANDS.find(b => b.re.test(pf) && !b.domains.includes(reg));
+      if (marca) { add("bad", "Marca citada só no caminho do link", `O endereço fala em ${marca.name} depois da “/”, mas o site é ${reg}. O oficial é ${marca.site}.`, 25); pisos.push(hits.length ? 60 : 50); }
+    }
+    // E-mail da pessoa dentro do link (texto puro ou escondido em base64): página montada para uma vítima específica
+    if (!conhecidoOuProprio && busca) {
+      const emailRe = /[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+/i;
+      // E-mail do mesmo site do link (login da própria empresa) não conta
+      const outro = m => !!m && E.registeredDomain(m[0].split("@")[1].toLowerCase()) !== reg;
+      let achou = outro(buscaDec.match(emailRe));
+      if (!achou) for (const t of busca.split(/[=&#?/]/)) {
+        if (t.length < 16 || !/^[A-Za-z0-9+/_-]+={0,2}$/.test(t)) continue;
+        try { const d = (typeof atob === "function" ? atob : x => Buffer.from(x, "base64").toString("binary"))(t.replace(/-/g, "+").replace(/_/g, "/")); if (outro(d.match(emailRe))) { achou = true; break; } } catch { /* não é base64 */ }
+      }
+      if (achou) { add("bad", "Traz um e-mail dentro do link", "O link já carrega o endereço de e-mail de alguém. Páginas falsas fazem isso para mostrar o seu e-mail preenchido e parecer de confiança.", 20); pisos.push(55); }
+    }
+    // Nome de site com cara de sorteado (xk7q2-pj9w.top): golpe troca de domínio todo dia e gera nomes aleatórios
+    const rotulo = (reg.split(".")[0] || "").toLowerCase();
+    if (!conhecidoOuProprio && !fh && rotulo.length >= 6) {
+      const letras = rotulo.replace(/[^a-z]/g, ""), digitos = rotulo.replace(/[^0-9]/g, "").length;
+      const vogais = (letras.match(/[aeiou]/g) || []).length / Math.max(1, letras.length);
+      const consec = Math.max(0, ...(letras.match(/[^aeiou]+/g) || [""]).map(x => x.length));
+      const mistura = (rotulo.match(/[a-z][0-9]|[0-9][a-z]/g) || []).length;
+      if (mistura >= 3 || (digitos >= 3 && mistura >= 2 && digitos < rotulo.length - 2) || consec >= 5 || (letras.length >= 6 && vogais < 0.2)) {
+        add("warn", "Nome do site com cara de aleatório", `“${rotulo}” não parece nome de empresa: golpistas registram nomes sorteados e trocam de site todo dia.`, 15);
+        if (hits.length || /\b(pix|mae|pai|premio|saque)\b/.test(E.fold(caminho).replace(/[^a-z0-9]+/gi, " "))) pisos.push(50);
+      }
+    }
+    // "banco" no nome do site sem ser um banco oficial (inter-banco.co, banco-digital-app.com)
+    if (!conhecidoOuProprio && /(?:^|-)(?:banco|bank)(?:-|$)/.test(rotulo) && (!/\.br$/.test(reg) || hits.length)) {
+      add("bad", "Usa “banco” no nome sem ser banco oficial", `${reg} não está na lista de bancos e domínios oficiais do ISCA. Banco de verdade usa o próprio nome no site.`, 20); pisos.push(50);
+    }
+    // Porta fora do padrão (…com:8443): site comum não precisa disso
+    const porta = (raw.match(/^https?:\/\/[^/?#]+:(\d{2,5})(?=[/?#]|$)/i) || [])[1];
+    if (porta && !["80", "443"].includes(porta) && !conhecidoOuProprio) add("warn", "Porta fora do padrão", `O link usa a porta ${porta}. Sites comuns não precisam disso; é mais visto em servidor improvisado.`, 10);
+    // Encurtador ou página de links (bit.ly, linktr.ee) cujo nome já fala em pix, prêmio, saque…
+    const curto = u.flags.some(fl => /^Encurtador/.test(fl.label)) || /^(?:www\.)?(?:linktr\.ee|beacons\.ai|lnk\.bio)$/.test(u.host);
+    if (curto) {
+      const slug = E.fold(caminho).toLowerCase(), isca = WORDS.filter(w => slug.includes(w)).concat(/natal|gratis|premio|ganhe|ganhou|saque|beneficio/.test(slug) ? [slug.match(/natal|gratis|premio|ganhe|ganhou|saque|beneficio/)[0]] : []);
+      if (isca.length) { add("bad", "O link curto já fala em dinheiro", `O nome escolhido para o link (${caminho.slice(0, 40)}) tem ${[...new Set(isca)].slice(0, 3).map(w => "“" + w + "”").join(", ")}. Link curto de empresa séria não promete nada no nome.`, 15); pisos.push(55); }
+    }
+    // WhatsApp: mostra com quem a conversa abre e a mensagem que já vem escrita
+    let zapInfo = null;
+    if (zap) {
+      const num = (caminho.match(/\/(\d{8,15})/) || buscaDec.match(/phone=(\d{8,15})/) || [])[1] || "";
+      const texto = (buscaDec.match(/text=([^&#]*)/) || [])[1] || "";
+      zapInfo = { num, texto };
+      add("ok", "Link de conversa do WhatsApp", num ? `Abre uma conversa com o número ${fmtTel(num)}. Antes de pagar ou passar dados, confirme quem é por outro canal.` : "Abre o WhatsApp. Confira com quem é a conversa antes de mandar dados.");
+      const tf = E.fold(texto).toLowerCase();
+      if (/\b(pix|premio|ganhei|ganhou|resgat\w*|saque|sorteio|desbloque\w*|codigo|senha|cpf|emprestimo|taxa)\b/.test(tf)) { add("warn", "A mensagem já vem escrita", `Ao abrir, o WhatsApp já preenche: “${texto.slice(0, 80)}”. Isso é comum em golpe de prêmio e de “atendimento”.`, 20); pisos.push(50); }
+    }
+
     // 7) Destino final escondido num parâmetro (…?url=https://outro-site…): confere também o destino
     let dentro = null;
     if (nivel === 0) {
@@ -173,18 +238,43 @@
     if (u.flags.some(fl => /^Encurtador/.test(fl.label))) score = Math.max(score, 35); // destino escondido
     // Página de login/pagamento num site gratuito ou temporário (workers.dev, ngrok, netlify…): quase sempre golpe
     if (!oficialDeVerdade(u) && !proprio && u.freeHosting && hits.length) score = Math.max(score, 50);
-    if (u.tema) score = Math.max(score, u.tema.br ? 30 : 55);
+    // .br exige CPF/CNPJ para registrar, então pesa menos; mas tema de golpe no nome + isca no caminho já é golpe
+    if (u.tema) score = Math.max(score, u.tema.br ? (hits.length ? 50 : 30) : 55);
     if (u.contaFalsa) score = Math.max(score, 60);
     // Túnel temporário (loclx.io, loca.lt, trycloudflare…): empresa séria não manda link assim para cliente
     if (u.tunel) score = Math.max(score, hits.length ? 65 : 50);
     if (ctxCrit) score = Math.max(score, 60);
     if (pisoIdade) score = Math.max(score, pisoIdade);
+    pisos.forEach(p => { score = Math.max(score, p); });
     if (dentro && dentro.score >= 50) score = Math.max(score, dentro.score);
     score = Math.max(0, Math.min(100, score));
     const level = score >= 75 ? LV.extreme : score >= 50 ? LV.high : score >= 25 ? LV.med : LV.low;
-    return { raw, u, items, score, level, icann, idadeConsultavel: !fh && !conhecido && !/^[0-9a-f:.]+$/i.test(u.host), destinoFinal: dentro ? (dentro.u.display || dentro.u.host) : "" };
+    // Rota: por onde o link passa e onde ele chega, montada só lendo o endereço
+    const rota = [];
+    const hostDe = x => { try { return new URL(/^https?:\/\//i.test(x) ? x : "http://" + x).hostname.replace(/^www\./, ""); } catch { return x; } };
+    if (reescrito) {
+      rota.push({ tipo: "inicio", host: hostDe(reescrito.original), desc: "É o endereço em que você clicaria." });
+      (reescrito.cadeia || [reescrito.via]).forEach(v => rota.push({ tipo: "passa", host: v, desc: "Repassa você adiante, sem mostrar página." }));
+    } else rota.push({ tipo: "inicio", host: u.display || u.host, desc: "É o endereço em que você clicaria." });
+    if (curto && !zap) rota.push({ tipo: "escondido", host: "?", desc: `${u.host} é um encurtador ou página de links: o destino fica guardado no servidor dele e só aparece abrindo. Use a prévia online para ver sem abrir.` });
+    if (dentro) rota.push({ tipo: "passa", host: dentro.u.display || dentro.u.host, desc: "O link carrega este outro endereço e repassa você para ele." });
+    if (zapInfo) rota.push({ tipo: "fim", host: "WhatsApp" + (zapInfo.num ? " · " + fmtTel(zapInfo.num) : ""), desc: "Abre uma conversa. Quem está do outro lado pode ser qualquer pessoa." });
+    else if (!(curto && !dentro)) {
+      const fin = dentro || { u, score }, fu = fin.u;
+      const arq = (/\.(apk|exe|msi|scr|bat|cmd|js|vbs|zip|rar|7z|iso|dmg|pkg|xapk|apks)(?:[?#]|$)/i.exec(fu.url || raw) || [])[1];
+      rota.push({ tipo: "fim", host: fu.display || fu.host, dono: fu.reg || fu.host, risco: fin.score, arquivo: arq ? arq.toLowerCase() : "",
+        desc: arq ? `Baixa um arquivo .${arq.toLowerCase()} direto, sem página no meio.` : `Página de ${fu.reg || fu.host}.` });
+    }
+    const alvo = dentro && !dentro.error ? dentro.u.url : (reescrito ? raw : (u.url || raw));
+    const preview = !zap && !/^(?:localhost|127\.|10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)/.test(u.host) ? alvo : "";
+    return { raw, u, items, score, level, icann, idadeConsultavel: !fh && !conhecido && !/^[0-9a-f:.]+$/i.test(u.host), destinoFinal: dentro ? (dentro.u.display || dentro.u.host) : "", rota, preview };
   }
 
+  // Telefone com DDI 55 no formato brasileiro
+  function fmtTel(n) {
+    const m = String(n).match(/^55(\d{2})(\d{4,5})(\d{4})$/);
+    return m ? `+55 (${m[1]}) ${m[2]}-${m[3]}` : "+" + n;
+  }
   // Domínio registrável na ICANN (ignora as "suffixes" privadas da PSL, como github.io)
   function icannDomain(host) {
     const p = host.toLowerCase().split("."), two = p.slice(-2).join(".");
@@ -243,7 +333,57 @@
       <div class="ld-dono">Quem controla o site de verdade: <b>${esc(dono)}</b>${sub && sub !== "www" ? ` <span class="faint">(o “${esc(sub)}” antes dele é só um rótulo)</span>` : ""}</div>`;
   }
 
+  // Para onde o link leva: cada parada, do clique ao destino
+  const ROTA_IC = { inicio: "mouse-pointer-click", passa: "corner-down-right", escondido: "eye-off", fim: "flag" };
+  function rotaHtml(res) {
+    if (!res.rota || !res.rota.length) return "";
+    const cor = r => r == null ? "" : r >= 50 ? "bad" : r >= 25 ? "warn" : "ok";
+    const passos = res.rota.map((p, i) => `<li class="rt-p ${p.tipo} ${cor(p.risco)}">
+        <span class="rt-ic" aria-hidden="true"><i data-lucide="${ROTA_IC[p.tipo]}" class="i"></i></span>
+        <div><small>${p.tipo === "inicio" ? "Você clica em" : p.tipo === "passa" ? "Passa por" : p.tipo === "escondido" ? "Destino escondido" : "Chega em"}</small>
+        <b class="mono">${esc(p.host)}</b>${p.dono && p.dono !== p.host ? ` <span class="faint">· quem controla: ${esc(p.dono)}</span>` : ""}${p.risco != null && i ? ` <span class="rt-risco ${cor(p.risco)}">${p.risco}%</span>` : ""}
+        <span class="rt-d">${esc(p.desc)}</span></div></li>`).join("");
+    const pv = res.preview ? `<div class="rt-prev" id="rt-prev">
+        <button type="button" class="btn sm" id="rt-ver"><i data-lucide="scan-eye" class="i"></i>Ver a página sem abrir (prévia online)</button>
+        <span class="faint">Opcional. Só funciona com internet.</span></div>` : "";
+    return `<div class="ld-rota"><div class="sub-h">Para onde este link leva</div><ol class="rt-lista">${passos}</ol>${pv}</div>`;
+  }
+  // Prévia online: um serviço de captura de tela (WordPress mShots) visita o link no servidor DELE e devolve só uma foto.
+  // Nada roda no seu computador e só o endereço (sem o que vem depois do "?" e do "#") sai do navegador, e só depois do seu clique.
+  const PREVIA = "https://s0.wp.com/mshots/v1/";
+  function urlPrevia(alvo) {
+    let limpo = alvo; try { const x = new URL(/^https?:\/\//i.test(alvo) ? alvo : "http://" + alvo); x.search = ""; x.hash = ""; limpo = x.toString(); } catch { /* como veio */ }
+    return { limpo, img: PREVIA + encodeURIComponent(limpo) + "?w=1280&h=960" };
+  }
+  function previa(box, alvo) {
+    const { limpo, img } = urlPrevia(alvo);
+    box.innerHTML = `<div class="rt-aviso"><b>Antes de continuar:</b> a prévia é feita pelo WordPress mShots, um serviço de fora. Ele abre o link no servidor dele e devolve só uma foto da página. Nada é aberto no seu computador e o ISCA envia apenas este endereço:
+        <code class="mono">${esc(limpo)}</code><span class="faint">O que vinha depois do “?” ou do “#” fica de fora, porque às vezes leva dados seus.</span>
+        <div class="rt-bts"><button type="button" class="btn primary sm" id="rt-sim">Mostrar a prévia</button><button type="button" class="btn ghost sm" id="rt-nao">Cancelar</button></div></div>`;
+    box.querySelector("#rt-nao").onclick = () => { box.innerHTML = `<button type="button" class="btn sm" id="rt-ver"><i data-lucide="scan-eye" class="i"></i>Ver a página sem abrir (prévia online)</button><span class="faint">Opcional. Só funciona com internet.</span>`; if (window.lucide) lucide.createIcons(); };
+    box.querySelector("#rt-sim").onclick = () => {
+      box.innerHTML = `<div class="rt-foto" aria-live="polite"><div class="rt-carrega"><span class="spin" aria-hidden="true"></span>Tirando a foto da página no servidor do serviço… pode levar alguns segundos.</div></div>`;
+      const foto = box.querySelector(".rt-foto");
+      let tent = 0;
+      const tentar = () => {
+        const im = new Image(); im.referrerPolicy = "no-referrer"; im.alt = "Foto da página " + limpo + ", tirada pelo serviço de prévia";
+        im.onload = () => {
+          // Enquanto a foto não fica pronta, o serviço devolve uma imagem pequena de "gerando"
+          if (im.naturalWidth < 1000 && ++tent < 12) { setTimeout(tentar, 2500); return; }
+          if (im.naturalWidth < 1000) { foto.innerHTML = `<div class="alert err">O serviço não conseguiu fotografar a página (pode estar fora do ar ou bloqueando robôs). Isso não diz se o link é seguro.</div>`; return; }
+          foto.innerHTML = ""; foto.appendChild(im);
+          foto.insertAdjacentHTML("beforeend", `<p class="faint">Foto tirada agora pelo serviço de prévia. Se ela mostra login de banco, de e-mail ou pedido de Pix num site que não é o oficial, é golpe. Não abra o link para conferir.</p>`);
+        };
+        im.onerror = () => { foto.innerHTML = `<div class="alert err">Não foi possível carregar a prévia. Confira sua internet; sem ela, o ISCA continua funcionando só com a análise do endereço.</div>`; };
+        im.src = img + (tent ? "&t=" + tent : "");
+      };
+      tentar();
+    };
+  }
+
+  let ultimo = null;
   function render(res) {
+    ultimo = res && !res.error ? res : null;
     const out = $("ld-out");
     siba(res && !res.error ? res : null);
     if (!res) { out.innerHTML = `<div class="ld-empty"><div class="ld-hero"><span class="mascot mascot-siba"><img src="assets/personagens/siba-feliz.webp" alt="Doutor Siba, especialista em disfarces" /></span><div class="say-bubble ok">Todo link usa uma máscara. Vamos tirá-la?</div></div><b>Cole um link para conferir.</b><br>Nada é aberto, nada é enviado.</div>`; return; }
@@ -263,11 +403,13 @@
             <div class="ld-defang"><span class="faint mono">${esc(res.u.defanged)}</span><button type="button" class="chip" id="ld-copiar" title="Copia o link desarmado (hxxp e [.]), que ninguém clica sem querer">Copiar desarmado</button></div>
           </div>
         </div>
+        ${rotaHtml(res)}
         ${group("O que preocupa", res.items.filter(i => i.state === "bad" || i.state === "warn"))}
         ${group("O que está ok", res.items.filter(i => i.state === "ok"))}
         ${group("Não dá para saber sem internet", res.items.filter(i => i.state === "unk"))}
         <div class="disclaimer panel" style="padding:12px 14px">Na dúvida, não clique: digite o endereço oficial da empresa no navegador ou use o app dela.</div>
       </div>`;
+    if (window.lucide) window.lucide.createIcons();
   }
 
   const PRESETS = [
@@ -285,6 +427,8 @@
     $("ld-presets").addEventListener("click", e => { const b = e.target.closest("[data-i]"); if (!b) return; $("ld-url").value = PRESETS[+b.dataset.i][1]; render(analyzeLink($("ld-url").value)); });
     $("ld-form").addEventListener("submit", e => { e.preventDefault(); render(analyzeLink($("ld-url").value)); });
     $("ld-out").addEventListener("click", e => {
+      const v = e.target.closest("#rt-ver");
+      if (v && ultimo && ultimo.preview) { previa($("rt-prev"), ultimo.preview); return; }
       const b = e.target.closest("#ld-copiar"); if (!b) return;
       const t = b.previousElementSibling.textContent;
       (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { b.textContent = "Copiado!"; setTimeout(() => { b.textContent = "Copiar desarmado"; }, 1500); }, () => { b.textContent = "Selecione e copie"; });

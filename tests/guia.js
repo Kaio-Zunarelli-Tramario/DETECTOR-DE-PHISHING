@@ -6,7 +6,7 @@ const path = require("path");
 const vm = require("vm");
 
 const root = path.join(__dirname, "..");
-const ctx = { console, URL };
+const ctx = { console, URL, atob };
 ctx.window = ctx;
 vm.createContext(ctx);
 ["knowledge.js", "datasets.js", "corpus-br.js", "engine.js", "cabecalho.js"].forEach(f => {
@@ -34,6 +34,144 @@ require("./casos-guia.js").forEach(c => {
 /* Testes nomeados extras: { nome, fn(analisar, E) } — fn lança Error se falhar. */
 const parsers = () => { if (!ctx.ISCA.parsers) vm.runInContext(fs.readFileSync(path.join(root, "js", "parsers.js"), "utf8"), ctx, { filename: "parsers.js" }); return ctx.ISCA.parsers; };
 const NOMEADOS = [
+  { nome: "detector-de-links-dezembro-checagens-novas", fn: () => {
+    if (!ctx.ISCA.links) { ctx.document = { readyState: "loading", addEventListener() {}, getElementById: () => null }; vm.runInContext(fs.readFileSync(path.join(root, "js", "links.js"), "utf8"), ctx, { filename: "links.js" }); }
+    const L = ctx.ISCA.links;
+    // golpe ≥50; legítimo <25, exceto encurtador e página de links, que ficam em Médio (o destino é escondido) e nunca ≥50
+    const CASOS = [
+      [1, "https://xk7q2-pj9w.top/mae/pix"],
+      [1, "https://loja-oficial.shop/itau/login"],
+      [1, "https://bradesco.com.br.atendimento-online.click/"],
+      [1, "http://santander-app.com:8443/acesso"],
+      [1, "https://acesso-seguro.online/?email=maria.silva@gmail.com"],
+      [1, "https://docs-compartilhado.web.app/#bWFyaWEuc2lsdmFAZ21haWwuY29t"],
+      [1, "https://mercadolivre.com-oferta.store/produto/123"],
+      [1, "https://receita-cpf-regularizar.com/consulta"],
+      [1, "https://wa.me/5511999998888?text=ganhei%20premio%20pix"],
+      [1, "https://caixa-tem-beneficio.net/saque"],
+      [1, "https://picpay-cashback.site/resgatar"],
+      [1, "https://correios-rastreio-taxa.com/pagar"],
+      [1, "https://gov-br-valores.com/cpf"],
+      [1, "https://netflix-pagamento.help/update"],
+      [1, "https://inter-banco.co/app"],
+      [1, "https://magalu-ofertas-natal.store/"],
+      [1, "https://www.amaz0n-br.com/ofertas"],
+      [1, "https://appleid.apple.com.verify-account.info/"],
+      [1, "https://meu-nubank.vercel.app/login"],
+      [1, "https://renner-black.pages.dev/"],
+      [1, "https://enel-conta-luz-pagamento.com/"],
+      [1, "https://serasa-limpanome-acordo.com/"],
+      [1, "https://detran-sp-multas.org/pagar"],
+      [1, "https://shopee-premio.xyz/roleta"],
+      [1, "https://linktr.ee/premio_pix_natal"],
+      [1, "https://pix-devolucao.com.br/estorno"],
+      [1, "https://login-microsoftonline.com-secure.net/"],
+      [1, "https://bit.ly/pix-natal-gratis"],
+      [1, "https://tinyurl.com/caixa-tem-saque"],
+      [1, "https://drive-google.com.files-share.co/doc"],
+      [0, "https://www.itau.com.br/"],
+      [0, "https://www.bb.com.br/site/"],
+      [0, "https://www.mercadolivre.com.br/ofertas"],
+      [0, "https://www.gov.br/pt-br/servicos/consultar-cpf"],
+      [0, "https://valoresareceber.bcb.gov.br/"],
+      [0, "https://www.nubank.com.br/pix/"],
+      [0, "https://rastreamento.correios.com.br/app/index.php"],
+      [0, "https://www.netflix.com/br/"],
+      [0, "https://github.com/Kaio-Zunarelli-Tramario/DETECTOR-DE-PHISHING"],
+      [0, "https://www.youtube.com/watch?v=dQw4w9WgXcQ"],
+      [0, "https://pt.wikipedia.org/wiki/Phishing"],
+      [0, "https://www.magazineluiza.com.br/"],
+      [0, "https://www.amazon.com.br/gp/cart/view.html"],
+      [0, "https://accounts.google.com/signin"],
+      [0, "https://login.microsoftonline.com/"],
+      [0, "https://wa.me/5511999998888"],
+      [0, "https://www.instagram.com/p/abc123/"],
+      [0, "https://www.serasa.com.br/limpa-nome-online/"],
+      [0, "https://www.detran.sp.gov.br/"],
+      [0, "https://meu.inss.gov.br/"],
+      [0, "https://www.caixa.gov.br/"],
+      [0, "https://www.picpay.com/"],
+      [0, "https://cartilha.cert.br/"],
+      [0, "https://www.reclameaqui.com.br/"],
+      [0, "https://www.olx.com.br/"],
+      [0, "https://news.google.com/"],
+      [0, "https://drive.google.com/file/d/1abc/view"],
+      [0, "https://www.linkedin.com/in/fulano"],
+      [0, "https://www.ifood.com.br/"],
+      [0, "https://open.spotify.com/"],
+      [0, "https://blogdoiniciante.com.br/como-usar-o-pix-do-nubank-passo-a-passo"],
+      [0, "https://www.tecmundo.com.br/seguranca/golpe-do-pix-itau.htm"],
+      [0, "https://g1.globo.com/economia/noticia/2026/12/10/banco-central-pix.ghtml"],
+      [0, "https://padariadoze.com.br/cardapio"],
+      [0, "https://escolaestadualjoaquim.com.br/matricula"],
+      [0, "https://www.lojadovovo.com.br/produtos/caneca"],
+      [0, "https://clinicavidaplena.com.br/agendamento"],
+      [0, "https://meuportfolio.dev/projetos"],
+      [0, "https://bancodealimentos.org.br/doe"],
+      [0, "https://www.banco24horas.com.br/"],
+      [0, "https://forms.gle/AbCdEf123"],
+      [0, "https://docs.google.com/forms/d/e/1FAIpQLSf/viewform"],
+      [0, "https://www.canva.com/design/DAF123/view"],
+      [0, "https://wa.me/5511987654321?text=Oi%2C%20quero%20fazer%20um%20pedido"],
+      [0, "https://linktr.ee/padariadoze"],
+      [0, "https://bit.ly/cardapio-padaria"],
+      [0, "https://www.youtube.com/@itau"],
+      [0, "https://medium.com/nubank-engineering/pix"],
+      [0, "https://condominiovillaverde.com.br/boleto"],
+      [0, "https://www.prefeitura.sp.gov.br/cidade/secretarias/fazenda/iptu"],
+      [0, "https://sso.minhaempresa.com.br/login?email=joao@minhaempresa.com.br"],
+      [0, "https://academy.example.org/curso/seguranca-da-informacao"],
+      [0, "https://tudogostoso.com.br/receita/bolo-de-cenoura"],
+      [0, "https://www.zoom.us/j/123456789"],
+      [0, "https://meet.google.com/abc-defg-hij"]
+    ];
+    CASOS.forEach(([y, url]) => {
+      const r = L.analyzeLink(url), curto = /^https:\/\/(bit\.ly|linktr\.ee|tinyurl\.com|forms\.gle)\//.test(url);
+      if (y && r.score < 50) throw new Error(`golpe com ${r.score}: ${url}`);
+      if (!y && r.score >= (curto ? 50 : 25)) throw new Error(`legítimo com ${r.score}: ${url}`);
+    });
+    // Rota: redirecionador do Google → Wikipédia; WhatsApp mostra o número; prévia nunca leva ?/#
+    const g = L.analyzeLink("https://www.google.com/url?q=https://pt.wikipedia.org/wiki/Phishing");
+    if (!g.rota.some(p => p.tipo === "passa") || g.rota[g.rota.length - 1].host !== "pt.wikipedia.org") throw new Error("rota do redirecionador errada: " + JSON.stringify(g.rota));
+    const z = L.analyzeLink("https://wa.me/5511987654321?text=oi");
+    if (!/\+55 \(11\) 98765-4321/.test(z.rota[z.rota.length - 1].host) || z.preview) throw new Error("rota do WhatsApp errada");
+    const b = L.analyzeLink("https://bit.ly/abc123");
+    if (!b.rota.some(p => p.tipo === "escondido") || !b.preview) throw new Error("encurtador sem destino escondido ou sem prévia");
+    const src = fs.readFileSync(path.join(root, "js", "links.js"), "utf8");
+    if (!/x\.search = ""; x\.hash = "";/.test(src)) throw new Error("a prévia precisa tirar ? e # do endereço");
+    if (!/rt-sim/.test(src) || !/Antes de continuar/.test(src)) throw new Error("a prévia precisa de confirmação antes de enviar");
+  } },
+  { nome: "lumi-entende-giria-erro-e-mensagem-colada", fn: () => {
+    if (!ctx.ISCA.chat) ["lumi-kb.js", "chat.js"].forEach(f => vm.runInContext(fs.readFileSync(path.join(root, "js", f), "utf8"), ctx, { filename: f }));
+    const C = ctx.ISCA.chat, tit = q => { const a = C.localAnswer(q, null); return ((a.match(/lumi-tit"><b>([^<]*)/) || [])[1] || a.replace(/<[^>]+>/g, " ")).trim(); };
+    const ESPERA = [
+      ["mano cai num golpi do pix oq eu faço", /Pix: o que fazer/],
+      ["vc sabe como denunciar perfil fake no insta", /Como denunciar/],
+      ["clonaram meu zap e agr?", /WhatsApp clonado/],
+      ["cobraram taxa de embarque pelo whatsapp sabendo meu voo", /dados vazados/],
+      ["como funciona o golpe do tigrinho", /tigrinho/],
+      ["ligaram dizendo q sequestraram meu filho", /Falso sequestro/],
+      ["me empresta tua conta q eu te pago 200 por mes?", /conta laranja/],
+      ["como denunsio um site falço", /Como denunciar/],
+      ["recebi isso: oi mae troquei de numero, salva esse aqui e me faz um pix", /Analisei a mensagem/],
+      ["é golpe? Parabéns, você ganhou um iPhone, pague só o frete de 19,90 no link", /Analisei a mensagem/],
+      ["fiz um pix pra um falso parente", /Pix: o que fazer|dinheiro ao golpista/]
+    ];
+    ESPERA.forEach(([q, re]) => { const t = tit(q); if (!re.test(t)) throw new Error(`"${q}" foi para: ${t.slice(0, 80)}`); });
+    if (C._normalizar("vc tá bem? pq n respondeu kkkk") !== "voce esta bem? por que nao respondeu") throw new Error("gíria: " + C._normalizar("vc tá bem? pq n respondeu kkkk"));
+    if (C._normalizar("transferi o dinheiro") !== "transferi o dinheiro") throw new Error("corrigiu palavra certa");
+    if (!/lumi-acolhe/.test(C.localAnswer("to desesperada, passei minha senha do banco pra um cara", null))) throw new Error("não acolheu quem está aflito");
+    if ((ctx.ISCA.LUMI_KB || []).length < 95) throw new Error("base da Lumi encolheu");
+  } },
+  { nome: "base-da-ia-ampliada-e-ajustes-pedidos", fn: () => {
+    if (E.AI_INFO.docs < 950 || E.AI_INFO.vocab < 9500) throw new Error(`base menor que o esperado: ${E.AI_INFO.docs} amostras, ${E.AI_INFO.vocab} termos`);
+    const html = fs.readFileSync(path.join(root, "index.html"), "utf8"), app = fs.readFileSync(path.join(root, "js", "app.js"), "utf8"), oc = fs.readFileSync(path.join(root, "assets", "oceano.css"), "utf8");
+    if (/segredo/.test(html) || fs.existsSync(path.join(root, "js", "segredo.js"))) throw new Error("o segredo do Sobre deveria ter saído");
+    if (/ocr-forcar|Analisar mesmo assim/.test(html + app)) throw new Error("imagem que não é mensagem não pode ter 'analisar mesmo assim'");
+    if (!/Imagem não aceita/.test(app)) throw new Error("falta a mensagem de imagem não aceita");
+    if (!/body\[data-view="academia"\] \.estrela-fala \{ display: none; \}/.test(oc)) throw new Error("a estrela não pode falar na Academia");
+    if (!/background-position: right 18px center/.test(oc)) throw new Error("seta da lista de escolha fora do lugar");
+  } },
   { nome: "academia-dica-da-lumi-e-marca-no-certificado", fn: () => {
     const A = academia(), q = new Date(2026, 11, 17, 10, 5);
     if (A.DICA_MS !== 120000) throw new Error("a dica deve aparecer depois de 2 minutos");

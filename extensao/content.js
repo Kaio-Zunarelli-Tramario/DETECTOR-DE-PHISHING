@@ -154,6 +154,13 @@
     .url::placeholder { color: #5b6d8c; }
     button.b.pri { background: #1688ff; border-color: #1688ff; color: #fff; font-weight: 600; }
     .it { display: flex; gap: 9px; margin: 7px 0; align-items: flex-start; }
+    .rota { list-style: none; margin: 6px 0 4px; padding: 0; }
+    .rota li { position: relative; margin: 0; padding: 0 0 10px 18px; border-left: 2px solid rgba(125,211,252,.25); }
+    .rota li:last-child { border-left-color: transparent; }
+    .rota li::before { content: ""; position: absolute; left: -6px; top: 3px; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+    .rota small { display: block; color: #7487a8; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; }
+    .rota b { word-break: break-all; }
+    .rota .rk { margin-left: 6px; padding: 0 6px; border-radius: 99px; font-size: 11px; font-weight: 800; color: #04121f; background: var(--c); }
     .dest { margin-top: 8px; padding: 7px 10px; border-radius: 9px; background: rgba(251,191,36,.1); border: 1px solid rgba(251,191,36,.35); color: #fde68a; font-size: 12px; }
     button.b.mini { margin-top: 6px; padding: 5px 10px; font-size: 11.5px; }
     .opt { display: flex; gap: 7px; align-items: center; margin-top: 14px; color: #9fb0cc; font-size: 11.5px; cursor: pointer; }
@@ -284,6 +291,14 @@
     linkRes = linkTxt ? (K.links ? K.links.analyzeLink(linkTxt, ctxLink()) : { error: "Detector de links indisponível." }) : { error: "Cole um link primeiro." };
     showPanel(last);
   }
+  // Para onde o link leva (do clique ao destino), lido só no endereço
+  function rotaHtml(r) {
+    if (!r.rota || !r.rota.length) return r.destinoFinal ? `<div class="dest">Destino final: <code>${esc(r.destinoFinal)}</code></div>` : "";
+    const cor = x => x == null ? "#7dd3fc" : x >= 50 ? "#f87171" : x >= 25 ? "#fbbf24" : "#4ade80";
+    const nome = { inicio: "Você clica em", passa: "Passa por", escondido: "Destino escondido", fim: "Chega em" };
+    return `<h4>Para onde este link leva</h4><ol class="rota">${r.rota.map((p, i) => `<li style="--c:${cor(i ? p.risco : null)}"><small>${nome[p.tipo]}</small><b>${esc(p.host)}</b>${p.dono && p.dono !== p.host ? `<span class="of"> · quem controla: ${esc(p.dono)}</span>` : ""}${p.risco != null && i ? `<span class="rk">${p.risco}%</span>` : ""}<div class="of">${esc(p.desc)}</div></li>`).join("")}</ol>`
+      + (r.preview && temChrome ? `<div class="row" style="margin-top:6px"><button class="b mini" type="button" id="previa">Ver a página sem abrir (prévia online)</button></div><div class="of" style="margin-top:4px">Abre uma aba do ISCA. Lá você confirma antes de qualquer envio; só o endereço do site sai, para o serviço que tira a foto.</div>` : "");
+  }
   function linkHtml() {
     const lks = linksDoEmail();
     let out = (lks.length ? `<h4 style="margin-top:0">Links deste e-mail</h4><div class="lks">${lks.map((l, i) => `<button class="lk" type="button" data-lk="${i}" title="${esc(l.href)}"><b>${esc(l.text || l.host)}</b><span>${esc(l.host)}</span></button>`).join("")}</div>
@@ -316,7 +331,7 @@
       out += `<div class="top" style="margin-top:14px;--c:${c}"><span class="big">${r.score}%</span><div><span class="lv">${esc(r.level.label)}</span><div style="color:#7487a8;font-size:12px;margin-top:4px">risco do link</div></div></div>
         <div class="hl" style="--c:${c}">${esc(frase)}</div>
         <div class="of">Domínio: <code>${esc(r.u.display || r.u.host)}</code></div>${mk}
-        ${r.destinoFinal ? `<div class="dest">Destino final: <code>${esc(r.destinoFinal)}</code></div>` : ""}
+        ${rotaHtml(r)}
         ${its}`;
     }
     const quando = lista && lista.em ? new Date(lista.em).toLocaleDateString("pt-BR") : "";
@@ -338,6 +353,7 @@
     const lks = linksDoEmail();
     sh.querySelectorAll("[data-lk]").forEach(b => b.onclick = () => conferir(lks[+b.dataset.lk].href));
     const bi = sh.getElementById("idade"); if (bi) bi.onclick = () => consultarIdade(bi.dataset.dom);
+    const bp = sh.getElementById("previa"); if (bp && linkRes && linkRes.preview) bp.onclick = () => { try { chrome.runtime.sendMessage({ tipo: "previa", url: linkRes.preview }); } catch { /* extensão recarregada: recarregue a página */ } };
     const hv = sh.getElementById("hov"); if (hv) hv.onchange = () => { avisoHover = hv.checked; if (temChrome) chrome.storage.local.set({ avisoHover }); };
     if (!linkRes) setTimeout(() => u.focus(), 0);
   }

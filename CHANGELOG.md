@@ -1,5 +1,26 @@
 # Mudanças do ISCA
 
+## 18/12/2026 — IA maior, Lumi que entende gíria e detector de links com rota e prévia
+
+- **Base da IA:** de 587 para 951 amostras e de 6.605 para 9.591 termos, com golpes e mensagens legítimas escritos do zero (WhatsApp, SMS, e-mail, trabalho, promoções, boletins de segurança). Sem olhar os conjuntos cegos, os alarmes em "Médio" caíram nos três conjuntos medidos e o Alto/Extremo não piorou.
+- **Lumi:**
+  - Entende gíria, abreviação e erro de digitação.
+  - Acolhe quem chega com medo antes de orientar.
+  - Analisa na hora uma mensagem colada.
+  - Ganhou 9 cartões novos: cobrança com dados vazados (taxa de embarque), apostas e "tigrinho", conta laranja, falso sequestro, ingresso e aluguel de temporada, doação falsa, caixa eletrônico, ligação falsa de saúde e empréstimo fácil.
+  - O cartão "Como denunciar" agora cobre e-mail, site, WhatsApp, redes sociais, SMS, perda de dinheiro e empresa imitada.
+- **Detector de links:**
+  - Mostra **para onde o link leva**, parada por parada até o destino.
+  - Ganhou 7 checagens próprias: marca no caminho, e-mail da vítima no link, nome sorteado, "banco" no nome, porta fora do padrão, encurtador que promete dinheiro e WhatsApp com mensagem pronta.
+  - Ganhou a **prévia opcional da página sem abrir**, com confirmação antes e só o endereço do site enviado.
+  - 85 endereços novos entraram na verificação automática.
+- **Extensão 1.4.0:** mesma base, mesmo detector, rota do link e prévia numa aba da extensão.
+- **Ajustes pedidos:**
+  - A estrela não fala mais quando o mouse passa por ela na Academia.
+  - A seta de "Onde você recebeu?" foi para a esquerda.
+  - Imagem que não é mensagem agora é recusada com aviso de erro, sem opção de analisar assim mesmo.
+  - O segredo do Sobre saiu.
+
 ## 17/12/2026 — Análise e links mais fortes, Lumi conversa, dica na Academia e um segredo no fundo do mar
 
 - **Análise e Detector de links:** um conjunto novo de testes com 70 mensagens e 50 links, escrito do zero e fora da base da IA, achou 7 erros. Hoje não há nenhum.
