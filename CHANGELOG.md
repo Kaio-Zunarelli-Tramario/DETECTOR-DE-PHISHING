@@ -1,5 +1,10 @@
 # Mudanças do ISCA
 
+## 18/12/2026 (noite) — Navegador isolado volta a abrir
+
+- O botão “Abrir no navegador isolado” abria uma página em branco: o Browserling não aceita mais o endereço antigo `/b/`. Agora usa o formato atual (`/browse/win10/chrome156/` com o endereço codificado), testado abrindo uma página de verdade. Igual na extensão 1.5.1.
+- O .zip da extensão agora é montado sempre com fim de linha LF, para a verificação automática do GitHub não acusar diferença (foi o que falhou na v128).
+
 ## 18/12/2026 (tarde) — Prévia navegável, dinheiro fora da realidade e Lumi que lê imagem
 
 - **Prévia do link:**

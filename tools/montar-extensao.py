@@ -22,5 +22,7 @@ with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         info = zipfile.ZipInfo(nome, date_time=(2026, 1, 1, 0, 0, 0))
         info.compress_type = zipfile.ZIP_DEFLATED
         info.external_attr = 0o644 << 16
-        with open(p, "rb") as fh: z.writestr(info, fh.read())
+        with open(p, "rb") as fh: dados = fh.read()
+        if nome.endswith((".js", ".json", ".html", ".css")): dados = dados.replace(b"\r\n", b"\n")  # igual no Windows e no GitHub
+        z.writestr(info, dados)
 print("ok:", out, len(arquivos), "arquivos")

@@ -376,7 +376,7 @@
   }
   // Prévia online: um serviço de captura de tela (WordPress mShots) visita o link no servidor DELE e devolve só uma foto.
   // Nada roda no seu computador e só o endereço (sem o que vem depois do "?" e do "#") sai do navegador, e só depois do seu clique.
-  const PREVIA = "https://s0.wp.com/mshots/v1/", ISOLADO = "https://www.browserling.com/b/";
+  const PREVIA = "https://s0.wp.com/mshots/v1/", ISOLADO = "https://www.browserling.com/browse/win10/chrome156/"; // formato atual do Browserling: endereço codificado no fim (o antigo /b/ abre em branco)
   // Computador: tela 1280×960. Celular: a página monta a versão de celular (390×844), como num telefone.
   const TELAS = { pc: { q: "?w=1280&h=960", min: 1000, nome: "Computador" }, cel: { q: "?vpw=390&vph=844&w=390&h=844", min: 380, nome: "Celular" } };
   function urlPrevia(alvo, tela) {
@@ -473,7 +473,7 @@
       iso.innerHTML = `<div class="rt-aviso"><b>Navegador isolado:</b> o Browserling, um serviço de fora, abre o site num navegador que roda no computador DELE e mostra a tela para você numa aba nova. Lá você pode clicar nos botões e ver para onde eles levam, sem a página rodar no seu computador. Vai só este endereço:
           <code class="mono">${esc(limpo)}</code>
           <span class="faint">Grátis: sessões de até 3 minutos, poucas vezes por dia. <b>Não digite senha, CPF, cartão ou código lá</b>, nem para “testar”: o que você digita vai para o site do golpe do mesmo jeito.</span>
-          <div class="rt-bts"><a class="btn primary sm" id="rt-iso-ir" href="${esc(ISOLADO + limpo)}" target="_blank" rel="noopener noreferrer">Abrir no navegador isolado</a><button type="button" class="btn ghost sm" id="rt-iso-nao">Cancelar</button></div></div>`;
+          <div class="rt-bts"><a class="btn primary sm" id="rt-iso-ir" href="${esc(ISOLADO + encodeURIComponent(limpo))}" target="_blank" rel="noopener noreferrer">Abrir no navegador isolado</a><button type="button" class="btn ghost sm" id="rt-iso-nao">Cancelar</button></div></div>`;
       iso.querySelector("#rt-iso-nao").onclick = isoBotao;
     };
     isoBotao();

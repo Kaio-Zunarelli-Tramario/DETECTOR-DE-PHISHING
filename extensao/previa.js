@@ -70,7 +70,7 @@
     const isoAviso = () => {
       iso.innerHTML = `<div class="aviso"><b>Navegador isolado:</b> o Browserling, um serviço de fora, abre o site num navegador que roda no computador DELE e mostra a tela para você numa aba nova. Lá você pode clicar nos botões e ver para onde eles levam, sem a página rodar no seu computador. Vai só este endereço:
         <code>${esc(st.url)}</code><span class="faint">Grátis: sessões de até 3 minutos, poucas vezes por dia. <b>Não digite senha, CPF, cartão ou código lá</b>, nem para “testar”: o que você digita vai para o site do golpe do mesmo jeito.</span>
-        <p style="margin-top:12px"><a class="btn" href="${esc("https://www.browserling.com/b/" + st.url)}" target="_blank" rel="noopener noreferrer">Abrir no navegador isolado</a><button class="ghost" id="iso-nao">Cancelar</button></p></div>`;
+        <p style="margin-top:12px"><a class="btn" href="${esc("https://www.browserling.com/browse/win10/chrome156/" + encodeURIComponent(st.url))}" target="_blank" rel="noopener noreferrer">Abrir no navegador isolado</a><button class="ghost" id="iso-nao">Cancelar</button></p></div>`;
       document.getElementById("iso-nao").onclick = isoBotao;
     };
     document.addEventListener("keydown", e => { if (e.key === "Escape") foto.classList.remove("grande"); });

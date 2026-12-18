@@ -138,7 +138,7 @@ usaRede.length ? fail("código que lê o e-mail acessa a rede: " + usaRede.join(
   if (!fs.existsSync(zp)) problema = "não existe";
   else {
     const z = lerZip(fs.readFileSync(zp)); const cr = String.fromCharCode(13);
-    const igual = (a, b, nome) => /\.(js|json)$/.test(nome) ? a.toString("utf8").split(cr).join("") === b.toString("utf8").split(cr).join("") : a.equals(b);
+    const igual = (a, b, nome) => /\.(js|json|html|css)$/.test(nome) ? a.toString("utf8").split(cr).join("") === b.toString("utf8").split(cr).join("") : a.equals(b);
     const faltam = esperados.filter(n => !z[n] || !igual(z[n], fs.readFileSync(path.join(ext, n)), n));
     const sobram = Object.keys(z).filter(n => !esperados.includes(n));
     if (faltam.length || sobram.length) problema = "diferente: " + faltam.concat(sobram).join(", ");

@@ -146,7 +146,7 @@ const NOMEADOS = [
     [src, ext].forEach((t, i) => {
       const onde = i ? "extensão" : "site";
       if (!/vpw=390&vph=844/.test(t)) throw new Error("prévia de celular sumiu: " + onde);
-      if (!/browserling\.com\/b\//.test(t) || !/Não digite senha/.test(t)) throw new Error("navegador isolado sem aviso: " + onde);
+      if (!/browserling\.com\/browse\/win10\/chrome\d+\/" \+ encodeURIComponent|ISOLADO \+ encodeURIComponent/.test(t) || !/Não digite senha/.test(t)) throw new Error("navegador isolado sem aviso: " + onde);
       if (!/mesmo site/.test(t)) throw new Error("outra página precisa ser do mesmo site: " + onde);
     });
     if (!/hostname !== b\.hostname/.test(src)) throw new Error("site: outra página precisa conferir o hostname");
