@@ -309,6 +309,12 @@
   /* --------------------------- Imagem enviada no chat --------------------------- */
   // A imagem é lida no próprio computador (o mesmo OCR do print da tela Análise); aqui chega só o texto lido.
   // info = { texto, qr: [links de QR Code], ok (parece mensagem), motivo, conf (confiança do OCR, 0–100) }
+  // Endereços num texto lido de imagem: com http/www, ou nome.tld/caminho (o OCR às vezes come o "https://")
+  function linksNoTexto(t) {
+    const achados = String(t || "").match(/\b(?:https?:\/\/|www\.)[^\s<>"']+|\b[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.(?:com|net|org|br|xyz|top|site|online|shop|store|app|io|me|info|live|link|click|ly|gl|ee|cc|co|us|sbs|icu|cfd|vip|zip|mov)(?:\.br)?(?:\/[^\s<>"']*)?/gi) || [];
+    return [...new Set(achados.map(u => u.replace(/[.,;:!?)\]]+$/, "")))].filter(u => u.length >= 6 && !/^\d+(?:\.\d+)+$/.test(u)).slice(0, 3);
+  }
+
   function respImagem(info) {
     const texto = String(info && info.texto || "").trim(), qr = (info && info.qr) || [];
     const trecho = t => `<details class="lumi-lido"><summary>Ver o texto que eu li</summary><pre>${esc(t.slice(0, 1500))}${t.length > 1500 ? "…" : ""}</pre></details>`;
@@ -322,6 +328,9 @@
       return html;
     }
     if (qr.length) return html + trecho(texto);
+    // Print que mostra só um endereço (barra do navegador, link de conversa): confere o link
+    const links = linksNoTexto(texto);
+    if (links.length) return `<p>Li a imagem aqui no seu computador. Ela não traz uma mensagem, mas mostra ${links.length > 1 ? "estes endereços" : "este endereço"}, que eu conferi:</p>` + links.map(u => respLink(u)).join("") + trecho(texto);
     // Não é mensagem: talvez seja uma tela de app ou um documento. Mostra o que leu e sugere assuntos parecidos.
     const hits = buscar(E.fold(texto).toLowerCase()).slice(0, 3);
     return `<p>Li a imagem, mas ela não parece uma mensagem (e-mail, SMS ou conversa), então não dou porcentagem.</p>`
@@ -338,7 +347,42 @@
     const resp = responder(original, r);
     return aflito && !/lumi-acolhe/.test(resp) ? ACOLHE + resp : resp;
   }
+  // "Coloco/invisto X e recebo/volta Y em N dias/semanas/meses" ou "rende 2% ao dia": compara com ~1% ao mês
+  const NUM_PT = { um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10, quinze: 15, trinta: 30 };
+  function valorPt(n, mult) {
+    let v = parseFloat(String(n).replace(/\.(?=\d{3}\b)/g, "").replace(",", "."));
+    if (/^mil$/.test(mult || "")) v *= 1000; else if (/^(?:milhao|milhoes|mi)$/.test(mult || "")) v *= 1e6; else if (/^k$/.test(mult || "")) v *= 1000;
+    return v;
+  }
+  function contaRendimento(f) {
+    const P = { hora: 1 / 720, horas: 1 / 720, dia: 1 / 30, dias: 1 / 30, semana: 7 / 30, semanas: 7 / 30, mes: 1, meses: 1, ano: 12, anos: 12 };
+    const fmt = x => x >= 1000 ? Math.round(x).toLocaleString("pt-BR") : (x >= 10 ? Math.round(x) : Math.round(x * 10) / 10).toLocaleString("pt-BR");
+    const din = "(?:r\\$ ?)?(\\d[\\d.]*(?:,\\d+)?)(?: ?(mil|milhao|milhoes|mi|k)\\b)?(?: ?reais)?";
+    const per = "(?:em|por|a cada|depois de|apos)? ?(\\d+|um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|quinze|trinta)? ?(horas?|dias?|semanas?|mes|meses|anos?)";
+    let m = f.match(new RegExp("\\b(?:invist\\w*|invest\\w*|aplic\\w*|coloc\\w*|deposit\\w*|bot\\w*|ponho|poe|pago|pagar|mando|mandar)\\b[^0-9]{0,25}" + din + "[^0-9]{0,40}?\\b(?:receb\\w*|ganh\\w*|volt\\w*|vira\\w*|tir\\w*|sac\\w*|retorn\\w*|rend\\w*|cai\\w*|lucr\\w*)\\b[^0-9]{0,15}" + din + "[^0-9]{0,15}?" + per + "\\b"));
+    let mensal, txt;
+    if (m) {
+      const x = valorPt(m[1], m[2]), y = valorPt(m[3], m[4]);
+      const n = m[5] ? (NUM_PT[m[5]] || parseInt(m[5], 10)) : 1, meses = n * P[m[6]];
+      if (!(x > 0 && y > x && meses > 0)) return null;
+      mensal = (Math.pow(y / x, 1 / meses) - 1) * 100;
+      txt = `Fazendo a conta: sair de R$ ${fmt(x)} para R$ ${fmt(y)} em ${m[5] || "1"} ${m[6]} é <b>${fmt((y / x - 1) * 100)}% de lucro</b>`;
+    } else {
+      m = f.match(/\b(\d+(?:,\d+)?) ?(?:%|por ?cento)(?: de (?:lucro|rendimento|retorno))? (?:ao|por|a cada|em (?:um|uma|1)) ?(dia|semana|mes|ano)\b/);
+      if (!m || !/\b(?:rend\w*|lucr\w*|retorno|invest\w*|aplic\w*|ganh\w*|paga|possivel|golpe|verdade|real)\b/.test(f)) return null;
+      const taxa = parseFloat(m[1].replace(",", ".")) / 100, meses = P[m[2]];
+      mensal = (Math.pow(1 + taxa, 1 / meses) - 1) * 100;
+      txt = `Fazendo a conta: ${m[1]}% ${m[2] === "mes" ? "ao mês" : "por " + m[2]}`;
+      if (m[2] === "mes") { const a1 = (Math.pow(1 + taxa, 12) - 1) * 100; return mensal < 2 ? `<p>${txt} dá cerca de <b>${fmt(a1)}% ao ano</b>. É um número possível para investimento, mas confira se a empresa é autorizada pelo Banco Central ou pela CVM antes de colocar dinheiro.</p>` : `<p>${txt} dá cerca de <b>${fmt(a1)}% ao ano</b>.</p><p>Para comparar: investimento sério no Brasil rende perto de <b>1% ao mês</b>, sem garantia. ${mensal >= 15 ? "Isso é impossível de forma honesta: é pirâmide ou golpe" : "Isso é muito acima do mercado: desconfie, ainda mais se for garantido"}.</p>` + chips(["dinheiro_facil", "investimento"]); }
+    }
+    const ano = mensal >= 100 ? null : (Math.pow(1 + mensal / 100, 12) - 1) * 100;
+    const equiv = mensal > 1000 ? "dá <b>mais de 1.000% ao mês</b>" : `dá cerca de <b>${fmt(mensal)}% ao mês</b>${ano != null ? ` (${fmt(ano)}% ao ano)` : ""}`;
+    if (mensal < 2) return `<p>${txt}, que ${equiv}. É um número possível para investimento, mas confira se a empresa é autorizada pelo Banco Central ou pela CVM antes de colocar dinheiro.</p>`;
+    return `<p>${txt}, que ${equiv}.</p><p>Para comparar: investimento sério no Brasil rende perto de <b>1% ao mês</b>, sem garantia. Prometer ${mensal > 1000 ? "isso" : fmt(mensal) + "% ao mês"}${mensal >= 15 ? " é impossível de forma honesta: é pirâmide ou golpe" : " é muito acima do mercado: desconfie, ainda mais se for garantido"}.</p>` + chips(["dinheiro_facil", "investimento"]);
+  }
+
   function responder(q, r) {
+    const q0 = String(q || "").trim(); // como a pessoa escreveu (números com vírgula intactos)
     // Gíria e abreviação viram português "de dicionário"; palavra escrita errado vira a mais parecida que a Lumi conhece
     if (!/\b(?:https?:\/\/|www\.)/i.test(q) && q.length <= 400) { const n = corrigir(normalizar(q)); if (n) q = n; }
     const qTrim = String(q || "").trim();
@@ -363,6 +407,8 @@
     // 2) E-mail colado (texto longo que não é pergunta)
     if (qTrim.length > 220 && qTrim.split(/\s+/).length > 35) return respEmail(qTrim);
     const fq = E.fold(q).replace(/[?!.,;]/g, " ").replace(/\s+/g, " ").trim();
+    // Conta de investimento ("invisto 100 e recebo 1000 em uma semana, é possível?"): faz a conta
+    { const c = contaRendimento(E.fold(q0).toLowerCase().replace(/[?!;]/g, " ").replace(/,(?!\d)/g, " ").replace(/\.(?!\d)/g, " ")); if (c) return c; }
     // Pedido de passo a passo ("me mostra como ativar duas etapas no zap", "como peço a devolução do pix"): guia com telinhas
     const guia = acharGuia(fq.toLowerCase());
     if (guia) { memo.topico = KBI.get(guia.card) || null; return guiaHtml(guia); }

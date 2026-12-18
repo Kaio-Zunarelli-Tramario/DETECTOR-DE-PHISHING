@@ -34,6 +34,26 @@ require("./casos-guia.js").forEach(c => {
 /* Testes nomeados extras: { nome, fn(analisar, E) } — fn lança Error se falhar. */
 const parsers = () => { if (!ctx.ISCA.parsers) vm.runInContext(fs.readFileSync(path.join(root, "js", "parsers.js"), "utf8"), ctx, { filename: "parsers.js" }); return ctx.ISCA.parsers; };
 const NOMEADOS = [
+  { nome: "lumi-faz-a-conta-le-link-no-print-e-cartoes-de-dezembro", fn: () => {
+    if (!ctx.ISCA.links) { ctx.document = { readyState: "loading", addEventListener() {}, getElementById: () => null }; vm.runInContext(fs.readFileSync(path.join(root, "js", "links.js"), "utf8"), ctx, { filename: "links.js" }); }
+    if (!ctx.ISCA.LUMI_PASSOS || ctx.ISCA.LUMI_PASSOS.length < 15) vm.runInContext(fs.readFileSync(path.join(root, "js", "lumi-passos.js"), "utf8"), ctx, { filename: "lumi-passos.js" });
+    ["lumi-kb.js", "chat.js"].forEach(f => vm.runInContext(fs.readFileSync(path.join(root, "js", f), "utf8"), ctx, { filename: f }));
+    const C = ctx.ISCA.chat, txt = q => C.localAnswer(q, null).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    const tit = q => ((C.localAnswer(q, null).match(/lumi-tit"><b>([^<]*)/) || [])[1] || "");
+    // Calculadora: conta certa, compara com ~1% ao mês, e não chama de golpe o que é normal
+    let a = txt("invisto 100 e recebo 1000 em uma semana, é possível?");
+    if (!/900% de lucro/.test(a) || !/mais de 1\.000% ao mês/.test(a) || !/pirâmide ou golpe/.test(a)) throw new Error("conta 100→1000 errada: " + a.slice(0, 200));
+    a = txt("rende 2% ao dia, é golpe?"); if (!/81% ao mês/.test(a)) throw new Error("2% ao dia deveria dar ~81% ao mês: " + a.slice(0, 160));
+    a = txt("aplico R$ 1.000 e recebo R$ 1.010 em 1 mes"); if (!/1% de lucro/.test(a) || /golpe/.test(a)) throw new Error("1% ao mês não é golpe: " + a.slice(0, 160));
+    a = txt("rende 1,5% ao mês é bom?"); if (!/1,5% ao mês dá cerca de 20% ao ano/.test(a)) throw new Error("1,5% ao mês mal lido: " + a.slice(0, 160));
+    // Print que só mostra um endereço: confere o link
+    const im = C.respImagem({ texto: "10:42 4G\n< Contato\nitau.com-br.site/acesso", qr: [] }).replace(/<[^>]+>/g, " ");
+    if (!/mostra este endereço/.test(im) || !/EXTREMO|ALTO/.test(im)) throw new Error("print com link não foi conferido: " + im.slice(0, 200));
+    // Cartões novos
+    [["comprei carro em leilão do detran e paguei sinal", /Leilão falso/], ["meu consorcio foi contemplado mas pedem taxa", /Consórcio/], ["ipva com desconto por pix é golpe?", /IPVA, multa/],
+     ["a maquininha deu erro e o entregador passou de novo", /maquininha/], ["feirão limpa nome é golpe?", /Limpa nome/], ["vaga de emprego pede curso pago", /emprego/]]
+      .forEach(([q, re]) => { const t = tit(q); if (!re.test(t)) throw new Error(`"${q}" foi para: ${t}`); });
+  } },
   { nome: "golpes-populares-de-dezembro-e-avisos-oficiais", fn: () => {
     // golpe ≥50; legítimo <25, exceto o aviso de restituição já paga, que fica em Médio e nunca ≥50
     [

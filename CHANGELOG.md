@@ -1,5 +1,12 @@
 # Mudanças do ISCA
 
+## 18/12/2026 (noite, 3) — Lumi faz a conta e lê link no print
+
+- **Lumi:**
+  - Calculadora de promessa: “invisto 100 e recebo 1.000 em uma semana”, “rende 2% ao dia”, “1,5% ao mês é bom?” viram lucro e taxa ao mês, comparados com ~1% ao mês.
+  - Print com só um endereço: ela acha o link no texto lido e confere no detector de links.
+  - 5 cartões novos: leilão falso, consórcio “contemplado”, IPVA/multa “com desconto”, golpe da maquininha e “limpa nome”. Vaga com curso pago cai no cartão do emprego.
+
 ## 18/12/2026 (noite, 2) — Golpes de dezembro, links e 7 guias novos
 
 - **Análise:**
