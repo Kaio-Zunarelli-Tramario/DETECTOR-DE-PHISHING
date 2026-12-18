@@ -213,6 +213,7 @@
     $("form-error").classList.add("hidden");
     const r = E.analyze(input);
     state.last = r;
+    if (K.lumiImg) K.lumiImg.usar({ tipo: "msg", r });
     render(r);
     if (save) document.dispatchEvent(new Event("isca:analisou"));
     if (save) {
@@ -766,10 +767,45 @@
   ["dragleave", "drop"].forEach(ev => $("chat-panel").addEventListener(ev, () => $("chat-panel").classList.remove("drag")));
   $("chat-panel").addEventListener("drop", e => { if (e.dataTransfer && e.dataTransfer.files.length) { e.preventDefault(); lerImagemChat(e.dataTransfer.files[0]); } });
 
+  // Imagens que a Lumi desenha (mapa do ataque e aviso para o grupo), sem internet
+  const IMGS = [];
+  function respImagemLumi(tipo) {
+    const I = K.lumiImg; if (!I) return null;
+    if (tipo === "mapa") {
+      if (!state.last) return "<p>Para desenhar o <b>mapa do ataque</b>, analise uma mensagem primeiro (aba Análise). Aí eu mostro, em 6 passos, do golpista até você.</p>";
+      const url = I.mapaAtaque(state.last); IMGS.push({ url, nome: "isca-mapa-do-ataque.png", txt: "" });
+      return `<p>Aqui está o <b>mapa do ataque</b>: quem o golpista finge ser, por onde chegou, a isca, o que ele quer, para onde leva e o que você faz agora.</p>${imgHtml(IMGS.length - 1)}<p class="faint">Desenhei no seu computador; nada foi enviado. Quer avisar alguém? Peça “aviso para o grupo”.</p>`;
+    }
+    const f = I.fonteAtual();
+    if (!f) return "<p>Para fazer o <b>aviso para o grupo</b>, analise uma mensagem ou um link primeiro. Aí eu monto uma imagem pronta para mandar no WhatsApp, com o link desarmado para ninguém clicar sem querer.</p>";
+    const url = I.avisoGrupo(f); IMGS.push({ url, nome: "isca-aviso-para-o-grupo.png", txt: I.textoAviso(f) });
+    return `<p>Pronto! Um <b>aviso para mandar no grupo</b> ${f.tipo === "link" ? "sobre o link que você conferiu" : "sobre a mensagem que você analisou"}. O link vai desarmado (hxxp e [.]), então ninguém abre sem querer.</p>${imgHtml(IMGS.length - 1)}<p class="faint">Sem nomes nem dados seus na imagem. Confira antes de mandar.</p>`;
+  }
+  const imgHtml = i => `<figure class="lumi-img"><img src="${IMGS[i].url}" alt="Imagem feita pela Lumi" data-img="${i}" title="Clique para ampliar" /></figure><div class="lumi-img-acoes"><a class="btn sm" href="${IMGS[i].url}" download="${IMGS[i].nome}"><i data-lucide="download" class="i"></i>Baixar</a><button class="btn sm" type="button" data-img-share="${i}"><i data-lucide="share-2" class="i"></i>Compartilhar</button>${IMGS[i].txt ? `<button class="btn sm" type="button" data-img-txt="${i}"><i data-lucide="copy" class="i"></i>Copiar texto</button>` : ""}</div>`;
+  $("chat-body").addEventListener("click", async e => {
+    const z = e.target.closest("img[data-img]"); if (z && K.links && K.links.abrirZoom) { K.links.abrirZoom(z.src, z.alt, z); return; }
+    const t = e.target.closest("[data-img-txt]"); if (t) { try { await navigator.clipboard.writeText(IMGS[+t.dataset.imgTxt].txt); toast("Texto copiado: cole no grupo junto com a imagem"); } catch (_) { toast("Não consegui copiar"); } return; }
+    const s = e.target.closest("[data-img-share]"); if (!s) return;
+    const it = IMGS[+s.dataset.imgShare];
+    try {
+      const blob = await (await fetch(it.url)).blob(), file = new File([blob], it.nome, { type: "image/png" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: it.txt || undefined }); return; }
+    } catch (err) { if (err && err.name === "AbortError") return; }
+    const a = document.createElement("a"); a.href = it.url; a.download = it.nome; a.click(); toast("Este navegador não compartilha direto: baixei a imagem");
+  });
+  K.lumiPedir = q => { openChat(); ask(q); };
+  $("btn-mapa").addEventListener("click", () => K.lumiPedir("Lumi, faz o mapa do ataque"));
+  $("btn-aviso").addEventListener("click", () => { if (K.lumiImg && state.last) K.lumiImg.usar({ tipo: "msg", r: state.last }); K.lumiPedir("Lumi, faz um aviso para mandar no grupo"); });
+
   async function ask(q) {
     addMsg("user", esc(q));
     state.chat.push({ role: "user", content: q });
     const typing = botMsg(`<span class="typing"><span></span><span></span><span></span></span>`);
+    const tipoImg = K.lumiImg && K.lumiImg.intencao(q);
+    if (tipoImg) {
+      setTimeout(() => { typing.innerHTML = respImagemLumi(tipoImg); state.chat.push({ role: "assistant", content: typing.textContent }); icons(); $("chat-body").scrollTop = 1e9; }, 380);
+      return;
+    }
     if (state.ollamaModel) {
       try {
         const full = await K.chat.ollamaAnswer(state.ollamaModel, state.chat, state.last, txt => { typing.innerHTML = "<p>" + K.chat.mdLite(txt) + "</p>"; $("chat-body").scrollTop = 1e9; });

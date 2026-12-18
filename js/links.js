@@ -349,17 +349,21 @@
 
   const ICON = { ok: "✓", bad: "✗", warn: "!", unk: "?" };
 
-  function gauge(score, color) {
-    const a = Math.PI * (1 - score / 100), x = 120 + 86 * Math.cos(a), y = 120 - 86 * Math.sin(a);
-    return `<svg viewBox="0 0 240 140" style="width:100%;max-width:220px" role="img" aria-label="Risco ${score}%">
-      <path d="M20 120A100 100 0 0 1 49.3 49.3" stroke="var(--low)" stroke-width="14" fill="none"/>
-      <path d="M51.2 47.6A100 100 0 0 1 118 20" stroke="var(--med)" stroke-width="14" fill="none"/>
-      <path d="M122 20A100 100 0 0 1 188.8 47.6" stroke="var(--high)" stroke-width="14" fill="none"/>
-      <path d="M190.7 49.3A100 100 0 0 1 220 120" stroke="var(--extreme)" stroke-width="14" fill="none"/>
-      <line x1="120" y1="120" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--text-strong)" stroke-width="4" stroke-linecap="round"/>
-      <circle cx="120" cy="120" r="8" fill="${color}" stroke="var(--text-strong)" stroke-width="3"/>
-      <text x="120" y="102" text-anchor="middle" font-size="30" font-weight="800" fill="var(--text-strong)" font-family="JetBrains Mono, monospace">${score}%</text>
-    </svg>`;
+  // Mesmo medidor da análise: 4 faixas separadas, número dentro do arco, marcador por fora
+  function gauge(score) {
+    const g = score * 1.8 - 90;
+    return `<div class="gauge-arco ld-gauge" role="img" aria-label="Risco do link: ${score}%">
+      <svg viewBox="0 0 240 140" aria-hidden="true">
+        <g stroke-width="13" fill="none" stroke-linecap="round">
+          <path d="M 16.0 128.0 A 104 104 0 0 1 41.0 60.5" stroke="#22c55e"/>
+          <path d="M 48.6 52.6 A 104 104 0 0 1 112.0 24.3" stroke="#f5c542"/>
+          <path d="M 128.0 24.3 A 104 104 0 0 1 191.4 52.6" stroke="#fb7a3c"/>
+          <path d="M 199.0 60.5 A 104 104 0 0 1 224.0 128.0" stroke="#ff3d6e"/>
+        </g>
+        <path class="gp-marca" transform="rotate(${g.toFixed(1)} 120 128)" d="M 120 13 L 110.5 -3 Q 120 1.5 129.5 -3 Z"/>
+      </svg>
+      <div class="gauge-val"><div class="num">${score}<small>%</small></div><div class="cap gauge-cap">RISCO DO LINK</div></div>
+    </div>`;
   }
 
   // Doutor Siba, o especialista em disfarces, comenta o resultado ao lado do formulário
@@ -532,6 +536,7 @@
   let ultimo = null;
   function render(res) {
     ultimo = res && !res.error ? res : null;
+    if (ultimo && K.lumiImg) K.lumiImg.usar({ tipo: "link", res: ultimo });
     const out = $("ld-out");
     siba(res && !res.error ? res : null);
     if (!res) { out.innerHTML = `<div class="ld-empty"><div class="ld-hero"><span class="mascot mascot-siba"><img src="assets/personagens/siba-feliz.webp" alt="Doutor Siba, especialista em disfarces" /></span><div class="say-bubble ok">Todo link usa uma máscara. Vamos tirá-la?</div></div><b>Cole um link para conferir.</b><br>Nada é aberto, nada é enviado.</div>`; return; }
@@ -543,12 +548,12 @@
     out.innerHTML = `
       <div class="ld-res fade-in">
         <div class="ld-top">
-          <div style="text-align:center">${gauge(res.score, c)}<div class="faint" style="letter-spacing:.14em;font-size:10.5px">RISCO DO LINK</div></div>
+          <div style="text-align:center">${gauge(res.score)}</div>
           <div style="min-width:0">
             <span class="lv-badge" style="--lv:${c}"><span class="dot"></span>${esc(res.level.label)}</span>
             <div class="ld-verdict" style="--lv:${c}">${esc(E.veredictoLink(res.level.id, res.u && res.u.reescrito))}</div>
             ${anatomia(res.u)}
-            <div class="ld-defang"><span class="faint mono">${esc(res.u.defanged)}</span><button type="button" class="chip" id="ld-copiar" title="Copia o link desarmado (hxxp e [.]), que ninguém clica sem querer">Copiar desarmado</button></div>
+            <div class="ld-defang"><span class="faint mono">${esc(res.u.defanged)}</span><button type="button" class="chip" id="ld-copiar" title="Copia o link desarmado (hxxp e [.]), que ninguém clica sem querer">Copiar desarmado</button><button type="button" class="chip" id="ld-aviso" title="A Lumi faz uma imagem pronta para mandar no grupo, com o link desarmado"><i data-lucide="megaphone" class="i"></i>Aviso para o grupo</button></div>
           </div>
         </div>
         ${rotaHtml(res)}
@@ -577,6 +582,7 @@
     $("ld-out").addEventListener("click", e => {
       const v = e.target.closest("#rt-ver");
       if (v && ultimo && ultimo.preview) { previa($("rt-prev"), ultimo.preview); return; }
+      const av = e.target.closest("#ld-aviso"); if (av && ultimo && K.lumiPedir) { K.lumiImg.usar({ tipo: "link", res: ultimo }); K.lumiPedir("Lumi, faz um aviso desse link para mandar no grupo"); return; }
       const b = e.target.closest("#ld-copiar"); if (!b) return;
       const t = b.previousElementSibling.textContent;
       (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { b.textContent = "Copiado!"; setTimeout(() => { b.textContent = "Copiar desarmado"; }, 1500); }, () => { b.textContent = "Selecione e copie"; });
@@ -590,6 +596,6 @@
       $("ld-url").value = v; render(analyzeLink(v));
     }
   }
-  K.links = { analyzeLink };
+  K.links = { analyzeLink, abrirZoom };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();

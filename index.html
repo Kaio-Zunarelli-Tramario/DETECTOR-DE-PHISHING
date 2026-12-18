@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="vendor/fonts.css" />
   <link rel="stylesheet" href="assets/styles.css" />
   <link rel="stylesheet" href="assets/oceano.css?v=4" />
-  <link rel="stylesheet" href="assets/personagens.css?v=62" />
+  <link rel="stylesheet" href="assets/personagens.css?v=63" />
   <link rel="stylesheet" href="assets/intro.css?v=7" />
   <link rel="stylesheet" href="assets/academia.css?v=8" />
   <script src="vendor/lucide.min.js"></script>
@@ -312,8 +312,13 @@
                 <button class="btn" id="btn-ask" type="button"><i data-lucide="message-circle-question" class="i"></i>Perguntar à IA</button>
                 <button class="btn" id="btn-copy" type="button"><i data-lucide="copy" class="i"></i>Copiar resumo</button>
               </div>
+              <div class="lumi-acoes" role="group" aria-label="Imagens da Lumi">
+                <span class="fb-rot"><i data-lucide="sparkles" class="i"></i>A Lumi desenha</span>
+                <button class="btn" id="btn-mapa" type="button" title="Imagem do caminho do golpe: do golpista até você"><i data-lucide="route" class="i"></i>Mapa do ataque</button>
+                <button class="btn" id="btn-aviso" type="button" title="Imagem pronta para mandar no grupo da família ou do trabalho"><i data-lucide="megaphone" class="i"></i>Aviso para o grupo</button>
+              </div>
               <div class="feedback-bar" id="feedback-bar" role="group" aria-label="Ensinar o ISCA">
-                <span class="faint">O ISCA errou? Ensine:</span>
+                <span class="fb-rot"><i data-lucide="graduation-cap" class="i"></i>O ISCA errou? Ensine</span>
                 <button class="btn sm" id="fb-phish" type="button" title="Bloqueia o remetente e os sites dos links"><i data-lucide="shield-alert" class="i"></i>Era golpe <span class="fb-dica">· bloquear</span></button>
                 <button class="btn sm" id="fb-legit" type="button" title="Passa a confiar neste remetente"><i data-lucide="badge-check" class="i"></i>Era legítimo <span class="fb-dica">· confiar</span></button>
               </div>
@@ -624,6 +629,7 @@
   <script src="js/feedback.js"></script>
   <script src="js/lumi-kb.js"></script>
   <script src="js/lumi-passos.js"></script>
+  <script src="js/lumi-imagem.js"></script>
   <script src="js/chat.js"></script>
   <script src="js/pdf.js"></script>
   <script src="js/intro.js"></script>

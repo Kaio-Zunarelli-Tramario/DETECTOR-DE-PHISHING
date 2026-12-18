@@ -34,6 +34,36 @@ require("./casos-guia.js").forEach(c => {
 /* Testes nomeados extras: { nome, fn(analisar, E) } — fn lança Error se falhar. */
 const parsers = () => { if (!ctx.ISCA.parsers) vm.runInContext(fs.readFileSync(path.join(root, "js", "parsers.js"), "utf8"), ctx, { filename: "parsers.js" }); return ctx.ISCA.parsers; };
 const NOMEADOS = [
+  { nome: "lumi-desenha-mapa-do-ataque-e-aviso-para-o-grupo", fn: () => {
+    if (!ctx.ISCA.lumiImg) vm.runInContext(fs.readFileSync(path.join(root, "js", "lumi-imagem.js"), "utf8"), ctx, { filename: "lumi-imagem.js" });
+    const I = ctx.ISCA.lumiImg;
+    const ped = { "Lumi, faz o mapa do ataque": "mapa", "como o golpista chegou até mim?": "mapa", "faz um mapa mental desse golpe": "mapa", "gera uma imagem pra mandar no grupo da família": "aviso", "faz um aviso pro grupo": "aviso", "o que é phishing?": null, "posso mandar foto pro banco?": null };
+    for (const [q, t] of Object.entries(ped)) if (I.intencao(q) !== t) throw new Error(`pedido "${q}" virou ${I.intencao(q)}, esperado ${t}`);
+    const r = E.analyze({ sender: "Itaú <seguranca@itau-atendimento.com>", subject: "iToken expirado", body: "Seu iToken expirou. Atualize hoje em https://itau-atendimento.com/login ou sua conta será bloqueada. Informe sua senha." });
+    const m = I.dadosMapa(r);
+    if (!m || m.passos.length !== 6) throw new Error("mapa sem os 6 passos");
+    const tudo = JSON.stringify(m);
+    if (!/Itaú \(o oficial é itau\.com\.br\)/.test(tudo)) throw new Error("mapa não diz quem o golpe finge ser");
+    if (/https?:\/\/|itau-atendimento\.com(?!\])/.test(tudo.replace(/\[\.\]/g, "[.]"))) throw new Error("mapa com link clicável (tem que ir desarmado): " + tudo.slice(0, 300));
+    if (!/senha, código ou token/.test(tudo)) throw new Error("mapa não diz o que o golpe quer");
+    const qr = I.dadosMapa(E.analyze({ sender: "Microsoft 365 <no-reply@rnicrosoft-security.com>", subject: "Ação necessária", body: "Sua senha expira hoje. Escaneie o QR code abaixo com seu celular e faça login." }));
+    if (!/QR code/.test(qr.passos[4].d[0])) throw new Error("golpe com QR code não aparece no passo 'para onde leva'");
+    const a = I.dadosAviso({ tipo: "msg", r });
+    if (!a.golpe || /https?:\/\//.test(a.alvo) || !a.sinais.length || !a.fazer.length) throw new Error("aviso do grupo incompleto ou com link armado");
+    const t = I.textoAviso({ tipo: "msg", r });
+    if (!/hxxps:\/\/itau-atendimento\[\.\]com/.test(t)) throw new Error("texto do aviso não desarma o link");
+    const html = fs.readFileSync(path.join(root, "index.html"), "utf8"), sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
+    if (!/js\/lumi-imagem\.js/.test(html) || !/js\/lumi-imagem\.js/.test(sw) || !/id="btn-mapa"/.test(html) || !/id="btn-aviso"/.test(html)) throw new Error("imagens da Lumi fora da página ou do modo sem internet");
+    if (!/id="ld-aviso"/.test(fs.readFileSync(path.join(root, "js", "links.js"), "utf8"))) throw new Error("detector de links sem o botão de aviso para o grupo");
+  } },
+  { nome: "golpes-de-fim-de-ano-2026", fn: () => {
+    const g = b => E.analyze({ body: b }).percent;
+    [["Vovó, sou eu, perdi meu celular na viagem, me manda 500 nesse Pix que é de um amigo", 50],
+     ["Aluguel de chalé na serra pro Ano Novo, última vaga, me manda 40% de entrada no Pix que eu seguro pra você", 50]].forEach(([b, min]) => { if (g(b) < min) throw new Error(`golpe ficou em ${g(b)}%: ${b}`); });
+    [["O 13º caiu hoje, vou aproveitar e pagar o IPVA à vista no app do banco", 25],
+     ["Seu ingresso está disponível no app oficial. Apresente o QR code na entrada", 25],
+     ["Pix do aluguel da casa da praia já foi pra Ju, agora falta só dividir a gasolina", 50]].forEach(([b, max]) => { if (g(b) >= max) throw new Error(`legítimo ficou em ${g(b)}%: ${b}`); });
+  } },
   { nome: "zoom-da-previa-com-x-e-medidor-em-arco", fn: () => {
     const lk = fs.readFileSync(path.join(root, "js", "links.js"), "utf8"), ex = fs.readFileSync(path.join(root, "extensao", "previa.js"), "utf8"), html = fs.readFileSync(path.join(root, "index.html"), "utf8");
     [[lk, "site"], [ex, "extensão"]].forEach(([t, onde]) => {

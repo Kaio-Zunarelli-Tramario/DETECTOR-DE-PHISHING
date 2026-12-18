@@ -1,5 +1,15 @@
 # Mudanças do ISCA
 
+## 19/12/2026 (tarde) — A Lumi desenha: mapa do ataque e aviso para o grupo
+
+- **Mapa do ataque:** depois de analisar uma mensagem, o botão **Mapa do ataque** (ou pedir à Lumi “como o golpista chegou até mim?”) gera uma imagem em 6 passos: quem o golpe finge ser, por onde chegou, a isca, o que querem de você, para onde leva (link, QR code, telefone, anexo ou Pix) e o que fazer agora.
+- **Aviso para o grupo:** imagem quadrada pronta para o WhatsApp da família ou do trabalho, com o nível de risco, como reconhecer e o que fazer. Todo link e endereço vai **desarmado** (hxxp e [.]), para ninguém clicar sem querer. Tem também no Detector de links. Botões para baixar, compartilhar (no celular abre o menu de compartilhar) e copiar o texto.
+- Tudo é desenhado no seu navegador (canvas): nada é enviado e não usa IA online.
+- **Detector de links:** medidor igual ao da análise (arco em 4 faixas, número grande dentro).
+- **Fim do resultado:** resumo em destaque com escudo e a cor do nível; detalhes (plataforma, remetente, confiança, vetor) numa linha discreta; “A Lumi desenha” e “O ISCA errou? Ensine” em linhas alinhadas, com botões do mesmo tamanho.
+- **Golpes de fim de ano:** 57 amostras novas (amigo secreto, ceia, casa de praia no Réveillon, 13º, ingresso da virada, CNH Social, Pé-de-Meia, código do WhatsApp “por engano”, enquete, cartão de Natal digital…) e regras para Pix na conta de “um amigo”, “perdi meu celular” e “entrada no Pix que eu seguro pra você”. Base com 1.268 amostras e 11.924 termos. Medições sem mudança (avaliar 0/67 e 0/88; cegos 0/15; cegos-2 1/76 e 1/75). Em 12 mensagens novas de teste, 11 certas; a que sobra é um recado normal (“Pix … já foi pra Ju”) que fica em Médio (39%).
+- **Extensão 1.5.6.**
+
 ## 19/12/2026 — Medidor novo e zoom da prévia com X
 
 - **Medidor da análise:** arco em 4 faixas separadas, porcentagem grande dentro do arco com “Chance de phishing” logo abaixo, marcador branco por fora do arco; botões e “O ISCA errou?” em duas linhas centralizadas.
