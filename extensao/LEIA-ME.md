@@ -54,6 +54,8 @@ Baixe o .zip de novo pelo site (ou rode `python tools/montar-extensao.py`, que c
 e refaz o .zip), troque a pasta e clique em **Recarregar** na página de extensões. A verificação automática do GitHub falha se o
 .zip publicado ficar diferente da extensão.
 
+Nota (18/12/2026, versão 1.5.4): detector de links com IP escondido no nome e pagamento no nome, igual ao site.
+
 Nota (18/12/2026, versão 1.5.3): emergência familiar, sinal por Pix e avisos só no app, iguais ao site.
 
 Nota (18/12/2026, versão 1.5.2): análise e detector de links iguais aos do site (maquininha, boleto que mudou de banco, falso .br, DNS dinâmico, formulários).

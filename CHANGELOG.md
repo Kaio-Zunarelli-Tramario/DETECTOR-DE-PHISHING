@@ -1,5 +1,11 @@
 # Mudanças do ISCA
 
+## 18/12/2026 (noite, 5) — Links: IP no nome e pagamento no nome
+
+- Medido antes com 24 endereços inéditos: 22/24 certos; depois, 24/24.
+- **Detector de links:** “IP escondido dentro do nome” (nip.io, sslip.io…) e “nome do site fala em pagamento” (pix, boleto, fatura, cobrança… num site desconhecido).
+- **Extensão 1.5.4.**
+
 ## 18/12/2026 (noite, 4) — Emergência familiar, sinal por Pix e avisos só no app
 
 - Medido antes com 30 frases inéditas: 24/30 certas; depois dos ajustes, 28/30 (não cego).

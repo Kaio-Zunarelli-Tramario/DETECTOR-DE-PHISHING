@@ -34,6 +34,43 @@ require("./casos-guia.js").forEach(c => {
 /* Testes nomeados extras: { nome, fn(analisar, E) } — fn lança Error se falhar. */
 const parsers = () => { if (!ctx.ISCA.parsers) vm.runInContext(fs.readFileSync(path.join(root, "js", "parsers.js"), "utf8"), ctx, { filename: "parsers.js" }); return ctx.ISCA.parsers; };
 const NOMEADOS = [
+  { nome: "detector-de-links-24-ineditos-ip-no-nome-e-pagamento-no-nome", fn: () => {
+    // 24 endereços escritos antes dos ajustes: 22/24 antes, 24/24 depois
+    if (!ctx.ISCA.links) { ctx.document = { readyState: "loading", addEventListener() {}, getElementById: () => null }; vm.runInContext(fs.readFileSync(path.join(root, "js", "links.js"), "utf8"), ctx, { filename: "links.js" }); }
+    [
+      [1, "https://mercadolivre.com.br.ofertas-natal.shop/produto/123"],
+      [1, "https://atendimento-nubank.help/seguranca"],
+      [1, "https://shopee-premios.vip/roleta"],
+      [1, "https://bradesco.netlify.app/atualizar"],
+      [1, "https://pagamento-pix.cc/qr?id=88921"],
+      [1, "http://192.168.10.5.nip.io/banco/login"],
+      [1, "https://correios.rastreio-objeto.icu/taxa"],
+      [1, "https://www.santander-com.cyou/token"],
+      [1, "https://login.microsoftonline.com.verify-session.app/"],
+      [1, "https://caixatem-aplicativo.web.app/"],
+      [1, "https://whatsapp-web.click/qr"],
+      [1, "https://receita-cpf-regularizar.sbs/"],
+      [0, "https://www.mercadolivre.com.br/ofertas"],
+      [0, "https://nubank.com.br/seguranca/"],
+      [0, "https://shopee.com.br/"],
+      [0, "https://banco.bradesco/html/classic/index.shtm"],
+      [0, "https://www.correios.com.br/"],
+      [0, "https://www.santander.com.br/"],
+      [0, "https://login.microsoftonline.com/"],
+      [0, "https://web.whatsapp.com/"],
+      [0, "https://www.caixa.gov.br/"],
+      [0, "https://pt.wikipedia.org/wiki/Phishing"],
+      [0, "https://github.com/topics/security"],
+      [0, "https://www.ifood.com.br/"]
+    ].forEach(([y, url]) => {
+      const r = ctx.ISCA.links.analyzeLink(url);
+      if (y && r.score < 50) throw new Error(`golpe com ${r.score}: ${url}`);
+      if (!y && r.score >= 25) throw new Error(`legítimo com ${r.score}: ${url}`);
+    });
+    const t = url => ctx.ISCA.links.analyzeLink(url).items.map(i => i.title).join(" | ");
+    if (!/IP escondido dentro do nome/.test(t("http://10-0-0-7.sslip.io/login"))) throw new Error("sslip sem aviso");
+    if (/Nome do site fala em pagamento/.test(t("https://www.pagbank.com.br/"))) throw new Error("site conhecido não deveria ganhar aviso de pagamento");
+  } },
   { nome: "emergencia-familiar-sinal-por-pix-e-aviso-so-no-app", fn: () => {
     // 30 frases escritas antes dos ajustes (24/30 certas antes, 28/30 depois); o "pix caiu, era do aluguel" fica em Médio, nunca ≥50
     [

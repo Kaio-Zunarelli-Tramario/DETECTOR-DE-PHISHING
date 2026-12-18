@@ -197,6 +197,15 @@
     if (DDNS.test(u.host.toLowerCase()) && !/^(?:www\.)?[a-z0-9-]+\.[a-z]+$/.test(u.host.toLowerCase().replace(/^www\./, "www.")) && !/^www\.[^.]+\.[a-z]+$/.test(u.host.toLowerCase())) {
       add("bad", "Endereço de DNS dinâmico", "O site usa um nome grátis de DNS dinâmico, que aponta para o computador de qualquer pessoa. Banco, loja e governo não usam isso.", 18); pisos.push(hits.length || marcaNoNome ? 60 : 50);
     }
+    // IP escondido dentro do nome (192.168.0.5.nip.io, 10-0-0-1.sslip.io): o "site" é o computador de alguém
+    if (/(?:^|\.)(?:nip\.io|sslip\.io|xip\.io|nip\.direct|traefik\.me|localtest\.me|lvh\.me)$/.test(u.host.toLowerCase()) && /\d{1,3}[.-]\d{1,3}[.-]\d{1,3}[.-]\d{1,3}/.test(u.host)) {
+      add("bad", "IP escondido dentro do nome", "O nome do site é só um número de IP disfarçado (serviços como nip.io transformam qualquer IP em nome). Quem usa isso aponta para um computador qualquer, não para uma empresa.", 22); pisos.push(hits.length || marcaNoNome ? 65 : 55);
+    }
+    // "pix", "pagamento", "boleto" no NOME de um site que não é banco nem órgão conhecido: página de cobrança improvisada
+    const PAGA_NOME = (" " + rotulo.replace(/[^a-z0-9]+/g, " ") + " ").match(/ (pix|pagamentos?|boletos?|fatura|cobrancas?|segunda ?via|2via|quitar|acordo|taxas?|tarifa|reembolso|estorno) /);
+    if (!conhecidoOuProprio && PAGA_NOME && !/\.(?:gov|jus|leg|mp|b)\.br$/.test(reg)) {
+      add("bad", "Nome do site fala em pagamento", `O nome “${rotulo}” fala em “${PAGA_NOME[1]}”, mas o site não é de banco, loja ou órgão conhecido. Página de cobrança improvisada é como o golpe recebe o Pix ou o boleto.`, 18); pisos.push(hits.length || marcaNoNome || /\b(?:qr|pagar|checkout|id=)/.test(caminho + busca) ? 55 : 50);
+    }
     // Formulário online (Google Forms, Jotform, Typeform…) que fala em banco, senha ou cartão: empresa não pede isso em formulário
     const FORM = /(?:^|\.)(?:forms\.gle|forms\.office\.com|forms\.microsoft\.com|jotform\.com|jotform\.co|typeform\.com|tally\.so|wufoo\.com|formstack\.com|123formbuilder\.com|zfrmz\.com|forms\.zohopublic\.com|surveymonkey\.com)$/.test(u.host.toLowerCase()) || (/(?:^|\.)docs\.google\.com$/.test(u.host.toLowerCase()) && /^\/forms\//.test(caminho));
     if (FORM && caminho.length > 3 && !/^\/(?:templates?|pricing|blog|help|features?|about|signup|login)\b/i.test(caminho)) {
