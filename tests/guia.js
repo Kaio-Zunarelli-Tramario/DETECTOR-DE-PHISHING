@@ -34,6 +34,15 @@ require("./casos-guia.js").forEach(c => {
 /* Testes nomeados extras: { nome, fn(analisar, E) } — fn lança Error se falhar. */
 const parsers = () => { if (!ctx.ISCA.parsers) vm.runInContext(fs.readFileSync(path.join(root, "js", "parsers.js"), "utf8"), ctx, { filename: "parsers.js" }); return ctx.ISCA.parsers; };
 const NOMEADOS = [
+  { nome: "zoom-da-previa-com-x-e-medidor-em-arco", fn: () => {
+    const lk = fs.readFileSync(path.join(root, "js", "links.js"), "utf8"), ex = fs.readFileSync(path.join(root, "extensao", "previa.js"), "utf8"), html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+    [[lk, "site"], [ex, "extensão"]].forEach(([t, onde]) => {
+      if (!/function abrirZoom/.test(t) || !/aria-label="Fechar"/.test(t) || !/Escape/.test(t) || !/document\.body\.appendChild\(z\)/.test(t)) throw new Error("zoom sem X, sem Esc ou fora do body: " + onde);
+      if (/classList\.toggle\("grande"\)/.test(t)) throw new Error("zoom antigo ainda em uso: " + onde);
+      if (!/Free plan limit reached/.test(t)) throw new Error("aviso do limite grátis do navegador isolado sumiu: " + onde);
+    });
+    if (!/gauge-arco/.test(html) || /gp-ticks/.test(html) || !/id="needle"/.test(html) || !/gauge-val"><div class="num" id="pct">–<\/div><div class="cap gauge-cap">/.test(html)) throw new Error("medidor em arco fora do lugar");
+  } },
   { nome: "detector-de-links-24-ineditos-ip-no-nome-e-pagamento-no-nome", fn: () => {
     // 24 endereços escritos antes dos ajustes: 22/24 antes, 24/24 depois
     if (!ctx.ISCA.links) { ctx.document = { readyState: "loading", addEventListener() {}, getElementById: () => null }; vm.runInContext(fs.readFileSync(path.join(root, "js", "links.js"), "utf8"), ctx, { filename: "links.js" }); }

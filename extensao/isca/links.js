@@ -423,7 +423,26 @@
     } catch { return null; }
   }
   // Esc fecha a foto ampliada da prévia
-  if (typeof document !== "undefined" && document.addEventListener) document.addEventListener("keydown", e => { if (e.key === "Escape") document.querySelectorAll(".rt-foto.grande").forEach(f => f.classList.remove("grande")); });
+  // Zoom da foto: janela por cima de tudo, presa ao <body> (não some atrás de painel com efeito de vidro).
+  // Fecha no X, no Esc e clicando fora; "Tamanho real" mostra a foto sem reduzir, com rolagem.
+  function abrirZoom(src, alt, volta) {
+    const velho = document.getElementById("rt-zoom"); if (velho) velho.remove();
+    const z = document.createElement("div");
+    z.id = "rt-zoom"; z.className = "rt-zoom"; z.setAttribute("role", "dialog"); z.setAttribute("aria-modal", "true"); z.setAttribute("aria-label", "Foto da página ampliada");
+    z.innerHTML = `<div class="rt-zoom-barra"><button type="button" class="btn sm" data-z="real">Tamanho real</button><button type="button" class="rt-zoom-x" data-z="x" aria-label="Fechar">✕</button></div><div class="rt-zoom-area"><img alt=""></div>`;
+    const img = z.querySelector("img"); img.src = src; img.alt = alt || ""; img.referrerPolicy = "no-referrer";
+    const area = z.querySelector(".rt-zoom-area"), bReal = z.querySelector('[data-z="real"]');
+    const fechar = () => { z.remove(); document.removeEventListener("keydown", tecla, true); document.body.style.overflow = ""; if (volta && volta.focus) volta.focus(); };
+    const tecla = e => { if (e.key === "Escape") { e.preventDefault(); fechar(); } };
+    const alterna = () => { const real = area.classList.toggle("real"); bReal.textContent = real ? "Caber na tela" : "Tamanho real"; };
+    z.querySelector('[data-z="x"]').onclick = fechar;
+    bReal.onclick = alterna;
+    img.onclick = e => { e.stopPropagation(); alterna(); };
+    area.onclick = e => { if (e.target === area) fechar(); };
+    document.addEventListener("keydown", tecla, true);
+    document.body.appendChild(z); document.body.style.overflow = "hidden";
+    z.querySelector('[data-z="x"]').focus();
+  }
   const botaoVer = `<button type="button" class="btn sm" id="rt-ver"><i data-lucide="scan-eye" class="i"></i>Ver a página sem abrir (prévia online)</button><span class="faint">Opcional. Só funciona com internet.</span>`;
   function previa(box, alvo) {
     const { limpo } = urlPrevia(alvo);
@@ -467,7 +486,7 @@
           if ((im.naturalWidth < min || im.naturalWidth === 400) && ++tent < 12) { setTimeout(tentar, 2500); return; }
           if (im.naturalWidth < min || im.naturalWidth === 400) { foto.innerHTML = `<div class="alert err">O serviço não conseguiu fotografar a página (pode estar fora do ar, não existir ou bloquear robôs). Isso não diz se o link é seguro.</div>`; return; }
           im.tabIndex = 0; im.title = "Clique para ampliar";
-          im.onclick = im.onkeydown = e => { if (e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return; e.preventDefault(); foto.classList.toggle("grande"); };
+          im.onclick = im.onkeydown = e => { if (e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return; e.preventDefault(); abrirZoom(im.src, im.alt, im); };
           foto.innerHTML = ""; foto.appendChild(im);
           foto.insertAdjacentHTML("beforeend", `<p class="faint">Foto tirada agora pelo serviço de prévia (clique para ampliar). Se ela mostra login de banco, de e-mail ou pedido de Pix num site que não é o oficial, é golpe. Não abra o link para conferir.</p>`);
         };
@@ -501,7 +520,7 @@
       const { limpo } = urlPrevia(st.url);
       iso.innerHTML = `<div class="rt-aviso"><b>Navegador isolado:</b> o Browserling, um serviço de fora, abre o site num navegador que roda no computador DELE e mostra a tela para você numa aba nova. Lá você pode clicar nos botões e ver para onde eles levam, sem a página rodar no seu computador. Vai só este endereço:
           <code class="mono">${esc(limpo)}</code>
-          <span class="faint">Grátis: sessões de até 3 minutos, poucas vezes por dia. <b>Não digite senha, CPF, cartão ou código lá</b>, nem para “testar”: o que você digita vai para o site do golpe do mesmo jeito.</span>
+          <span class="faint">Grátis: sessões de até 3 minutos e poucas por dia, contadas para cada pessoa pela conexão de internet dela. Se aparecer “Free plan limit reached” ou “Upgrade to continue”, acabou o grátis de hoje: não precisa pagar, use a foto da prévia acima e tente de novo amanhã. <b>Não digite senha, CPF, cartão ou código lá</b>, nem para “testar”: o que você digita vai para o site do golpe do mesmo jeito.</span>
           <div class="rt-bts"><a class="btn primary sm" id="rt-iso-ir" href="${esc(ISOLADO + encodeURIComponent(limpo))}" target="_blank" rel="noopener noreferrer">Abrir no navegador isolado</a><button type="button" class="btn ghost sm" id="rt-iso-nao">Cancelar</button></div></div>`;
       iso.querySelector("#rt-iso-nao").onclick = isoBotao;
     };

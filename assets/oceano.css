@@ -598,9 +598,6 @@ select.select { -webkit-appearance: none; appearance: none; padding-right: 44px;
 .rt-foto { position: relative; }
 .rt-foto img { cursor: zoom-in; transition: max-width .25s var(--ease); }
 .rt-foto.cel img { max-width: 300px; margin: 0 auto; border-radius: 22px; border-width: 6px; border-color: #0b1a2e; }
-.rt-foto.grande img { cursor: zoom-out; }
-.rt-foto.cel.grande img { max-width: 390px; }
-.rt-foto:not(.cel).grande { position: fixed; inset: 3vh 3vw; z-index: 9000; overflow: auto; padding: 12px; border-radius: 16px; background: rgba(3, 14, 28, .96); box-shadow: 0 30px 80px rgba(0, 0, 0, .6); }
 .rt-carrega { display: flex; align-items: center; gap: 10px; padding: 16px; border-radius: 12px; background: var(--field); }
 .rt-ir { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
 .rt-ir-l { display: flex; gap: 8px; }
@@ -629,3 +626,13 @@ select.select { -webkit-appearance: none; appearance: none; padding-right: 44px;
 .lp-txt { font-size: 12px; line-height: 1.4; }
 .lp-chip { border-color: var(--accent-2); }
 #chat-anexo { flex: none; padding-inline: 10px; }
+
+/* Zoom da prévia: janela por cima de tudo, com X */
+.rt-zoom { position: fixed; inset: 0; z-index: 10000; display: flex; flex-direction: column; background: rgba(2, 10, 22, .92); backdrop-filter: blur(4px); }
+.rt-zoom-barra { display: flex; justify-content: flex-end; align-items: center; gap: 10px; padding: 12px 16px; }
+.rt-zoom-x { width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--border-strong); background: rgba(255, 255, 255, .1); color: #fff; font-size: 20px; line-height: 1; cursor: pointer; }
+.rt-zoom-x:hover, .rt-zoom-x:focus-visible { background: rgba(255, 255, 255, .22); outline: 2px solid var(--accent, #4fc3f7); }
+.rt-zoom-area { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 0 16px 16px; overflow: hidden; cursor: zoom-out; }
+.rt-zoom-area img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 10px; box-shadow: 0 20px 60px rgba(0, 0, 0, .6); cursor: zoom-in; }
+.rt-zoom-area.real { overflow: auto; align-items: flex-start; justify-content: flex-start; }
+.rt-zoom-area.real img { max-width: none; max-height: none; cursor: zoom-out; margin: 0 auto; }

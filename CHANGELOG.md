@@ -1,5 +1,12 @@
 # Mudanças do ISCA
 
+## 19/12/2026 — Medidor novo e zoom da prévia com X
+
+- **Medidor da análise:** arco em 4 faixas separadas, porcentagem grande dentro do arco com “Chance de phishing” logo abaixo, marcador branco por fora do arco; botões e “O ISCA errou?” em duas linhas centralizadas.
+- **Zoom da prévia do link:** abre numa janela por cima de tudo, com botão **X**, **Esc** e clique fora para fechar, e “Tamanho real” / “Caber na tela”. Antes podia ficar uma tela escura sem saída. Igual na extensão.
+- **Navegador isolado:** o aviso explica o limite grátis por pessoa e o que fazer quando aparece “Free plan limit reached” / “Upgrade to continue”.
+- **Extensão 1.5.5.**
+
 ## 18/12/2026 (noite, 5) — Links: IP no nome e pagamento no nome
 
 - Medido antes com 24 endereços inéditos: 22/24 certos; depois, 24/24.

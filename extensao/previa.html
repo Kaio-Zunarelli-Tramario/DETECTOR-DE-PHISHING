@@ -23,8 +23,6 @@
     button.on { background: #22b8f0; color: #04121f; border-color: #22b8f0; }
     #foto img { cursor: zoom-in; }
     #foto.cel img { max-width: 340px; margin: 16px auto 0; border: 6px solid #0b1a2e; border-radius: 22px; }
-    #foto.grande:not(.cel) { position: fixed; inset: 2vh 2vw; z-index: 9; overflow: auto; padding: 12px; background: rgba(2, 16, 31, .97); border-radius: 14px; }
-    #foto.grande img { cursor: zoom-out; }
     .ir { margin-top: 18px; display: flex; flex-direction: column; gap: 6px; }
     .linha { display: flex; gap: 8px; }
     .linha input { flex: 1; font: 14px ui-monospace, Consolas, monospace; padding: 8px 10px; border-radius: 9px; border: 1px solid #2c5b8c; background: #0a2a4c; color: #e6eefc; }
@@ -33,6 +31,13 @@
     .iso { margin-top: 18px; padding-top: 14px; border-top: 1px dashed #2c5b8c; }
     a.btn { display: inline-block; font-weight: 700; padding: 9px 16px; border-radius: 10px; background: #22b8f0; color: #04121f; text-decoration: none; }
     .erro { margin-top: 16px; padding: 12px 14px; border-radius: 12px; background: rgba(239, 68, 68, .12); border: 1px solid rgba(239, 68, 68, .45); }
+      #zoom { position: fixed; inset: 0; z-index: 99; display: flex; flex-direction: column; background: rgba(2, 10, 22, .94); }
+    #zoom .zbarra { display: flex; justify-content: flex-end; gap: 10px; padding: 12px 16px; }
+    #zoom .zx { width: 42px; height: 42px; border-radius: 50%; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.1); color: #fff; font-size: 20px; cursor: pointer; }
+    #zoom .zarea { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 0 16px 16px; overflow: hidden; cursor: zoom-out; }
+    #zoom .zarea img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 10px; cursor: zoom-in; }
+    #zoom .zarea.real { overflow: auto; align-items: flex-start; justify-content: flex-start; }
+    #zoom .zarea.real img { max-width: none; max-height: none; margin: 0 auto; cursor: zoom-out; }
   </style>
 </head>
 <body>

@@ -43,7 +43,7 @@
           const pronta = im.naturalWidth >= t.min && im.naturalWidth !== 400;
           if (!pronta && ++tent < 12) { setTimeout(tentar, 2500); return; }
           if (!pronta) { foto.innerHTML = `<div class="erro">O serviço não conseguiu fotografar a página (pode estar fora do ar, não existir ou bloquear robôs). Isso não diz se o link é seguro.</div>`; return; }
-          im.title = "Clique para ampliar"; im.onclick = () => foto.classList.toggle("grande");
+          im.title = "Clique para ampliar"; im.onclick = () => abrirZoom(im.src);
           foto.innerHTML = ""; foto.appendChild(im);
           foto.insertAdjacentHTML("beforeend", `<p class="faint">Foto tirada agora pelo serviço de prévia (clique para ampliar). Se ela mostra login de banco, de e-mail ou pedido de Pix num site que não é o oficial, é golpe. Não abra o link para conferir.</p>`);
         };
@@ -69,11 +69,27 @@
     const isoBotao = () => { iso.innerHTML = `<button class="ghost" id="iso-b">Quero clicar nos botões (navegador isolado)</button>`; document.getElementById("iso-b").onclick = isoAviso; };
     const isoAviso = () => {
       iso.innerHTML = `<div class="aviso"><b>Navegador isolado:</b> o Browserling, um serviço de fora, abre o site num navegador que roda no computador DELE e mostra a tela para você numa aba nova. Lá você pode clicar nos botões e ver para onde eles levam, sem a página rodar no seu computador. Vai só este endereço:
-        <code>${esc(st.url)}</code><span class="faint">Grátis: sessões de até 3 minutos, poucas vezes por dia. <b>Não digite senha, CPF, cartão ou código lá</b>, nem para “testar”: o que você digita vai para o site do golpe do mesmo jeito.</span>
+        <code>${esc(st.url)}</code><span class="faint">Grátis: sessões de até 3 minutos e poucas por dia, contadas para cada pessoa pela conexão de internet dela. Se aparecer “Free plan limit reached” ou “Upgrade to continue”, acabou o grátis de hoje: não precisa pagar, use a foto da prévia acima e tente de novo amanhã. <b>Não digite senha, CPF, cartão ou código lá</b>, nem para “testar”: o que você digita vai para o site do golpe do mesmo jeito.</span>
         <p style="margin-top:12px"><a class="btn" href="${esc("https://www.browserling.com/browse/win10/chrome156/" + encodeURIComponent(st.url))}" target="_blank" rel="noopener noreferrer">Abrir no navegador isolado</a><button class="ghost" id="iso-nao">Cancelar</button></p></div>`;
       document.getElementById("iso-nao").onclick = isoBotao;
     };
-    document.addEventListener("keydown", e => { if (e.key === "Escape") foto.classList.remove("grande"); });
     isoBotao(); carregar();
   }
 })();
+
+// Zoom da foto: janela por cima de tudo, com X; fecha no X, no Esc e clicando fora
+function abrirZoom(src) {
+  const velho = document.getElementById("zoom"); if (velho) velho.remove();
+  const z = document.createElement("div"); z.id = "zoom"; z.setAttribute("role", "dialog"); z.setAttribute("aria-modal", "true");
+  z.innerHTML = '<div class="zbarra"><button type="button" class="ghost" data-z="real">Tamanho real</button><button type="button" class="zx" data-z="x" aria-label="Fechar">✕</button></div><div class="zarea"><img alt="Foto da página ampliada"></div>';
+  const img = z.querySelector("img"), area = z.querySelector(".zarea"), bReal = z.querySelector('[data-z="real"]');
+  img.src = src; img.referrerPolicy = "no-referrer";
+  const fechar = () => { z.remove(); document.removeEventListener("keydown", tecla, true); };
+  const tecla = e => { if (e.key === "Escape") { e.preventDefault(); fechar(); } };
+  const alterna = () => { const real = area.classList.toggle("real"); bReal.textContent = real ? "Caber na tela" : "Tamanho real"; };
+  z.querySelector('[data-z="x"]').onclick = fechar; bReal.onclick = alterna;
+  img.onclick = e => { e.stopPropagation(); alterna(); };
+  area.onclick = e => { if (e.target === area) fechar(); };
+  document.addEventListener("keydown", tecla, true);
+  document.body.appendChild(z); z.querySelector('[data-z="x"]').focus();
+}

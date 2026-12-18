@@ -749,3 +749,19 @@ details.tecnico[open] > summary { margin-bottom: 16px; }
 .lm-btn.primario { background: linear-gradient(180deg, #3fb4ff, #1e7ff0); border-color: rgba(190, 235, 255, .8); }
 @media (max-width: 860px) { .lm-foot { flex-wrap: wrap; } .lm-prog { flex-basis: 100%; } .lm-pers { width: 118px; margin: -46px -10px 4px 8px; } }
 
+
+/* Medidor em arco (dez/2026): 4 faixas separadas, número dentro do arco, marcador por fora */
+.verdict .gauge.gauge-arco { width: 380px; max-width: 92vw; position: relative; filter: none; margin-bottom: 4px; }
+.gauge-arco .needle { transform-origin: 120px 128px; transition: transform 1s cubic-bezier(.2, .9, .2, 1.08); }
+.gauge-arco .gp-marca { fill: #f4f8ff; stroke: rgba(150, 175, 205, .9); stroke-width: .8; stroke-linejoin: round; }
+.verdict .gauge-arco .gauge-val { position: absolute; left: 0; right: 0; bottom: 4px; margin: 0; display: flex; flex-direction: column; align-items: center; }
+.verdict .gauge-arco .gauge-val .num { font-size: 78px; line-height: .95; }
+.verdict .gauge-arco .gauge-val .num small { font-size: 30px; }
+.verdict .gauge-arco .gauge-cap { margin-top: 8px; font-size: 13px; letter-spacing: .12em; }
+.verdict:has(.gauge-arco)::before { display: none; }
+.verdict:has(.gauge-arco) { gap: 14px; }
+.verdict:has(.gauge-arco) .headline { text-align: center; border: 1px solid var(--border-strong); border-left-width: 1px; border-radius: 10px; padding: 9px 16px; }
+.verdict:has(.gauge-arco) .verdict-btns { flex-direction: column; align-items: center; gap: 12px; }
+.verdict:has(.gauge-arco) .verdict-btns .feedback-bar > span { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
+@media (max-width: 760px) { .verdict .gauge.gauge-arco { width: 270px; } .verdict .gauge-arco .gauge-val .num { font-size: 54px; } }
+@media (prefers-reduced-motion: reduce) { .gauge-arco .needle { transition: none; } }
