@@ -909,7 +909,7 @@
     R("account_alert", "Alerta de acesso/compra suspeita", /\b((?:acesso|login|atividade|tentativa de acesso|compra|transacao|entrada) (?:incomum|suspeit[ao]|nao reconhecid[ao]|nao autorizad[ao])|novo dispositivo|outro dispositivo|unusual (?:sign-?in|activity)|suspicious activity)\b/g, 13, "high", ["deceptive", "credential_harvest"]),
     R("mailbox", "Senha expirando / caixa de e-mail cheia", /\b(caixa (?:de )?(?:correio|e-?mail|entrada) (?:esta )?(?:cheia|lotada)|armazenamento (?:cheio|esgotado|excedido)|limite de armazenamento|senha(?: d[ao] [a-z-]+(?: [a-z-]+)?)? (?:expira|vai expirar|expirada|expirou|vence|vai vencer|vencida|venceu)|manter a mesma senha|password (?:expires|expired)|mailbox (?:full|quota))\b/g, 18, "high", ["credential_harvest"]),
     R("seasonal", "Tema sazonal explorado em golpes", /\b(black friday|cyber monday|natal|imposto de renda|irpf|restituicao|eleic\w+|copa do mundo|carnaval|dia das maes|13o|decimo terceiro|tax refund)\b/g, 5, "low", ["seasonal"]),
-    R("crypto", "Investimento milagroso / criptomoeda", /\b(bitcoin|btc|cripto\w*|usdt|carteira (?:digital|cripto)|retorno garantido|lucro garantido|rendimento de \d+ ?%|dobrar (?:seu|o) dinheiro)\b/g, 14, "high", ["social_engineering"]),
+    R("crypto", "Investimento milagroso / criptomoeda", /\b(bitcoin|btc|cripto\w*|usdt|carteira (?:digital(?! de (?:transito|trabalho|motorista|habilitacao|identidade|estudante|vacinacao))|cripto)|retorno garantido|lucro garantido|rendimento de \d+ ?%|dobrar (?:seu|o) dinheiro)\b/g, 14, "high", ["social_engineering"]),
     R("sextortion", "Chantagem / sextorsão", /\b(hackeei|invadi (?:seu|o seu) (?:computador|dispositivo|celular|e-?mail)|gravei voce|sua webcam|videos? intimos?|conteudo adulto|pornografic\w*)\b/g, 25, "critical", ["social_engineering"]),
     R("job", "Falsa oferta de emprego / renda fácil", /\b(vaga (?:de emprego |home office)|trabalhe de casa|ganhe (?:ate )?r\$ ?[\d.,]+ por (?:dia|hora|semana)|renda extra|curtir (?:videos|produtos)|tarefas simples)\b/g, 14, "high", ["social_engineering"]),
     R("get_rich", "Promete lucro por dia ou dinheiro sem esforço", /(?<!\b(?:juros|mora|multa|encargos?)\b[^.\n]{0,50})\b\d+(?:[.,]\d+)? ?% (?:de (?:lucro|rendimento|retorno) )?(?:ao|por) dia\b|\b(?:lucro|rendimento|ganhos?) diari[oa]s?\b|\brobo (?:trader|investidor|de investimento|que (?:opera|investe|lucra))\b/g, 26, "critical", ["social_engineering", "deceptive"], 2),
@@ -921,7 +921,11 @@
     R("job_fee", "Vaga de emprego que cobra para você começar", /\b(?:vaga|aprovad[oa]s?|emprego|trabalho|contratad[oa]s?|selecionad[oa]s?)\b[\s\S]{0,160}\b(?:pague|pagar|pagamento|deposit\w*|transfir\w*|taxa|valor)\b[^.\n]{0,50}\b(?:kit|cadastro|inscricao|materia(?:l|is)|treinamento|uniforme|ativacao|cracha|curso obrigatorio)\b/g, 22, "high", ["deceptive"], 2),
     R("code_fwd", "Pede para você repassar um código que chegou no seu celular", /\b(?:codigo|numeros?|digitos)\b[^.\n]{0,80}\b(?:por engano|sem querer|errado)\b[\s\S]{0,60}\b(?:encaminh\w*|me (?:mand\w+|envi\w+|pass\w+)|reenvi\w+|repass\w+)/g, 28, "critical", ["social_engineering", "credential_harvest"], 2),
     R("easy_job", "Vaga que paga muito por tarefa simples no celular", /\b(?:avali\w+|curt\w+|assist\w+)\b[^.\n]{0,60}\b(?:hoteis|lojas|produtos|videos|restaurantes|aplicativos)\b[\s\S]{0,120}\br\$ ?\d+|\br\$ ?[\d.,]+ por dia\b[\s\S]{0,120}\b(?:avali\w+|curt\w+|sem experiencia|no celular)\b/g, 26, "critical", ["social_engineering"], 2),
-    R("pay_first", "Cobra um valor antes de liberar o dinheiro", /\b(?:para (?:sacar|receber|liberar)|antes de (?:sacar|receber|liberar))\b[^.\n]{0,60}\b(?:deposit\w+|pag(?:ue|ar)|taxa|custas)\b/g, 26, "critical", ["social_engineering", "deceptive"], 2),
+    R("pay_first", "Cobra um valor antes de liberar o dinheiro", /\b(?:(?:para|pra) (?:sacar|receber|liberar|depositar|creditar|cair)|antes de (?:sacar|receber|liberar|depositar|creditar|cair))\b[^.\n]{0,60}\b(?:deposit\w+|pag(?:ue|ar)|taxa|custas|seguro)\b/g, 26, "critical", ["social_engineering", "deceptive"], 2),
+    // "Loga com sua conta da Epic/Facebook/Steam nesse site": página que imita o login de outra empresa para roubar a conta
+    R("login_terceiro", "Pede para entrar com a sua conta de outro serviço num site qualquer", /\b(?:loga|logar|logue|entra|entrar|entre|faca (?:o )?login|conect(?:e|ar|a)|vincul(?:e|ar|a)|sincroniz(?:e|ar))\b[^.\n]{0,20}\b(?:com|usando|pela?|pelo) (?:a |o )?(?:sua |seu |tua |teu )?(?:conta|login|usuario e senha)? ?(?:da |do |de )?(?:epic(?: games)?|steam|facebook|google|instagram|roblox|discord|gov\.?br|apple|microsoft|xbox|playstation|psn|riot|tiktok)\b/g, 18, "high", ["credential_harvest", "oauth_consent"], 5),
+    // Conta de consumo (água, luz, gás, internet) cobrada por Pix para um número/chave: concessionária não cobra assim
+    R("conta_pix", "Cobra conta de água, luz, gás ou internet por Pix para uma pessoa", /\b(?:conta|fatura|debito|corte)s? de (?:agua|luz|energia|gas|internet|telefone|celular)\b[\s\S]{0,160}\bpix\b[^.\n]{0,40}\b(?:deste|desse|neste|nesse|para (?:o|este|esse)|pro|no) (?:numero|telefone|whats\w*|contato|chave)\b|\bpix\b[^.\n]{0,40}\b(?:deste|desse|neste|nesse) (?:numero|telefone)\b[\s\S]{0,160}\b(?:conta|fatura|corte) de (?:agua|luz|energia|gas|internet)\b/g, 22, "critical", ["smishing", "deceptive"], 2),
     R("emotional", "Apelo emocional / familiar em apuros", /\b(troquei de numero|numero novo|meu celular (?:quebrou|caiu)|preciso de (?:um )?pix|ajuda urgente|(?:e|eh|é) (?:uma )?emergencia|(?:estou|to|tô) (?:numa|em uma) emergencia|emergencia (?:medica|familiar|no hospital)|fui assaltad[ao])\b/g, 12, "high", ["social_engineering", "vishing"]),
     R("scareware", "Alerta falso de vírus", /\b(virus detectado|(?:computador|dispositivo|celular) (?:esta |foi )?infectado|(?<!\b(?:das|de|of the) )ameacas? (?:detectadas?|encontradas?)|antivirus (?:expirou|vencido)|your (?:computer|device) is infected)\b/g, 18, "high", ["popup"]),
     R("too_good", "Oferta boa demais para ser verdade", /\b(\d{2}% de desconto|ate \d{2}% off|desconto de \d{2}%|liquidacao total|queima de estoque|ultimas unidades|frete gratis)\b/g, 6, "low", ["search_engine", "seasonal"]),
@@ -932,7 +936,7 @@
     R("debt_deal", "Promessa de quitar dívida / limpar nome com desconto enorme", /\b(desenrola|condicao especial de quitacao|limp(?:e|ar) (?:o )?(?:seu )?nome|nome limpo|ate \d{2}% de desconto|\d{2}% de desconto (?:somente |so )?hoje|quite (?:sua|a) divida|debito renegociavel)\b/g, 14, "high", ["deceptive"]),
     R("points", "Pontos/milhas “expirando” para resgatar agora", /\b(pontos (?:parados|acumulados|expiram|vencem hoje|vao expirar|que vencem hoje)|resgat\w+ (?:meus |seus |os )?pontos|(?:perder|perdem) (?:seus |os )?pontos|milhas expiram|pontos em dinheiro|transforme seus pontos)\b/g, 12, "high", ["deceptive", "seasonal"]),
     R("bill_discount", "Fatura com desconto para pagar hoje via PIX copia e cola", /\b(\d{1,2}% (?:de desconto|off) pagando hoje|pagando hoje|pix copia e cola|liberacao em \d+ hora)\b/g, 10, "med", ["deceptive"]),
-    R("loan_fee", "Empréstimo/valor liberado mediante taxa antecipada", /\b(emprestimo (?:pre-?aprovado|aprovado|liberado)|sem consulta (?:ao|a|no) (?:spc|serasa)|taxa (?:de )?(?:liberacao|cadastro|saque|antecipada)|valores (?:a receber|esquecidos)|saque (?:do fgts )?(?:liberado|disponivel))\b/g, 16, "high", ["deceptive", "social_engineering"]),
+    R("loan_fee", "Empréstimo/valor liberado mediante taxa antecipada", /\b(emprestimo (?:pre-?aprovado|aprovado|liberado)|sem consulta (?:ao|a|no) (?:spc|serasa)|taxa (?:de )?(?:liberacao|cadastro|saque|antecipada)|seguro (?:prestamista|do emprestimo|de liberacao) (?:antes|primeiro|para liberar|pra liberar)|valores (?:a receber|esquecidos)|saque (?:do fgts )?(?:liberado|disponivel))\b/g, 16, "high", ["deceptive", "social_engineering"]),
     R("bank_update", "Falsa “atualização de segurança” / chave / dispositivo do banco", /\b(atualizacao (?:dos recursos )?de seguranca|chave j|reabilit\w+ (?:o |seu )?dispositivo|dispositivo (?:nao autorizado|nao reconhecido|precisa ser)|protocolo de seguranca|procedimento de seguranca|validacao (?:digital|facial|biometrica)|reconhecimento facial|prova de vida|open finance)\b/g, 14, "high", ["credential_harvest", "deceptive"]),
     R("upgrade_bait", "Convite “exclusivo” para segmento/cartão premium", /\b(seu perfil foi (?:selecionado|aprovado|escolhido)|segmento (?:principal|prime|exclusive|private)|cartao (?:black|infinite|platinum) (?:pre-?aprovado|liberado)|aceit(?:e|ar) o convite)\b/g, 12, "high", ["deceptive", "credential_harvest"]),
     R("reply_bait", "Pede que você responda com telefone ou dados (sem link)", /\b(responda (?:este e-?mail |a esta mensagem )?(?:com|informando)|informe (?:seu |o )?(?:telefone|numero|melhor horario)|melhor horario (?:para|de) (?:contato|retorno)|responda com seu|(?:senhas?|codigos?|cpf|cartao|conta|agencia|dados (?:pessoais|bancarios)|telefone|token)\b[^.\n]{0,60}\brespondendo (?:a )?(?:esta|este|essa|esse) (?:mensagem|e-?mail)|responda (?:a )?(?:esta|este|essa|esse) (?:mensagem|e-?mail) com (?:\w+ ){0,3}(?:senhas?|codigos?|cpf|cartao|conta|agencia|dados (?:pessoais|bancarios)|telefone|token))\b/g, 12, "high", ["vishing", "social_engineering"]),
@@ -1011,7 +1015,7 @@
       explica: "Pede segredo ou diz que não dá para conversar, assim ninguém por perto avisa que é golpe." },
     { id: "rotina", nome: "Rotina de trabalho", sinais: ["collab", "nfe_bait", "financial", "attachment", "voice_html", "oauth_consent", "bank_change", "zip_password", "thread_hijack"],
       explica: "Se disfarça de tarefa comum do dia (nota, boleto, documento para abrir), quando clicar parece automático." },
-    { id: "recompensa", nome: "Curiosidade ou recompensa", sinais: ["prize", "too_good", "get_rich", "crypto", "upgrade_bait", "job", "easy_job", "loan_fee", "debt_deal"],
+    { id: "recompensa", nome: "Curiosidade ou recompensa", sinais: ["prize", "too_good", "get_rich", "money_multiplier", "money_return", "money_gift", "money_salary", "crypto", "upgrade_bait", "job", "easy_job", "loan_fee", "debt_deal"],
       explica: "Acena com prêmio, dinheiro fácil ou vantagem rara, e a vontade de ganhar apaga a desconfiança." }
   ];
   // Trecho curto (até ~80 caracteres) do e-mail ao redor do que o sinal achou, cortado em fim de palavra
@@ -1080,6 +1084,95 @@
     return false;
   }
 
+  /* ---------------------- Dinheiro fora da realidade ---------------------- */
+  // Lê "r$ 1.500,00", "r$ 10 mil", "us$ 2k", "5 mil reais", "1,5 milhao" (texto já sem acento e minúsculo)
+  const RE_DIN = /(?:r\$|us\$|u\$s|\$)\s?(\d{1,3}(?:[.\s]\d{3})+|\d+)(?:,(\d{1,2}))?(?:\s?(mil|k|milh(?:ao|oes)))?\b|\b(\d{1,3}(?:[.,]\d+)?)\s?(mil|milh(?:ao|oes)) (?:de )?(?:reais|dolares)\b/g;
+  // Também aceita número solto ("deposita 150 que cai 1.500"), só onde a regra pede (não é hora, dia, % nem vezes)
+  const RE_NUM = /\b(\d{1,3}(?:\.\d{3})+|\d{2,7})(?:,(\d{1,2}))?(?:\s?(mil|k)\b)?(?!\s?(?:%|h\b|hs?\b|horas?|dias?|min|minutos?|semanas?|meses|mes\b|vezes|x\b|anos?|pessoas|numeros?))/g;
+  function valoresSoltos(t) {
+    const out = valoresEm(t); RE_NUM.lastIndex = 0; let m;
+    while ((m = RE_NUM.exec(t))) {
+      if (out.some(o => m.index >= o.i && m.index < o.fim)) continue;
+      let v = parseFloat(m[1].replace(/\./g, "") + (m[2] ? "." + m[2] : "")); if (m[3]) v *= 1000;
+      out.push({ v, i: m.index, fim: m.index + m[0].length, txt: m[0].trim() });
+    }
+    return out.sort((a, b) => a.i - b.i);
+  }
+  function valoresEm(t) {
+    const out = []; RE_DIN.lastIndex = 0; let m;
+    while ((m = RE_DIN.exec(t))) {
+      let v, mult;
+      if (m[1] != null) { v = parseFloat(m[1].replace(/[.\s]/g, "") + (m[2] ? "." + m[2] : "")); mult = m[3]; }
+      else { v = parseFloat(m[4].replace(",", ".")); mult = m[5]; }
+      if (mult === "mil" || mult === "k") v *= 1000; else if (mult && mult.startsWith("milh")) v *= 1e6;
+      if (isFinite(v)) out.push({ v, i: m.index, fim: m.index + m[0].length, txt: m[0].trim() });
+    }
+    return out;
+  }
+  const AVISO_GOLPE = /\b(?:golpes?|golpistas?|criminosos?|fraudes?|fraudadores?|desconfie|cuidado|alerta|nunca (?:pague|deposite|transfira)|piramide|pirâmide|e mentira|promessas? (?:de|que))\b/;
+  const DINHEIRO_RULES = new Set(["job", "easy_job", "get_rich", "pay_first", "job_fee", "crypto"]);
+  const LOTERIA = /\b(?:mega(?:-| )?sena|mega da virada|lotofacil|loteria|quina|timemania|premio acumulado|bolao)\b/;
+  function dinheiroAbsurdo(f) {
+    const out = [], frases = f.split(/(?<=[.!?\n])\s+/);
+    let pos = 0;
+    const fmt = v => "R$ " + (v >= 1e6 ? (v / 1e6).toLocaleString("pt-BR") + " milhão" : v.toLocaleString("pt-BR"));
+    const mult = [], alto = [], ganhou = [], salario = [];
+    frases.forEach((fr, k) => {
+      const janela = fr + " " + (frases[k + 1] || "");
+      if (AVISO_GOLPE.test(janela) || LOTERIA.test(f)) { pos += fr.length + 1; return; }
+      const vs = valoresEm(janela), vsS = valoresSoltos(janela);
+      // A) paga X e recebe 3 vezes mais (ou mais)
+      const pg = /\b(?:invist\w*|aplic\w*|deposit\w*|pag(?:ue|ar|a|ando)|coloc\w*|bot(?:a|e|ar|ando)|poe|por|transfir\w*|transfer\w*|mand\w*|envi\w*|aport\w*|entr(?:e|ar|ando) com)\b/g;
+      let m;
+      while ((m = pg.exec(janela))) {
+        const x = vsS.find(o => o.i > m.index && o.i - m.index < 40);
+        if (!x || x.v <= 0) continue;
+        const resto = janela.slice(x.fim, x.fim + 160);
+        const rc = /\b(?:receb\w*|ganh\w*|lucr\w*|sac\w*|volt\w*|retorn\w*|devolv\w*|vir(?:a|am|ar)|transform\w*|rend\w*|ca(?:i|em|ira))\b/.exec(resto);
+        if (!rc) continue;
+        const y = valoresSoltos(resto).find(o => o.i > rc.index && o.i - rc.index < 45);
+        if (!y) continue;
+        // "invista R$ 1.000 e receba R$ 300 por mês": renda alta e fixa sobre o valor pago
+        const per = /^\s*(?:reais )?(?:por|ao|a cada|todo) (dia|semana|mes)\b/.exec(resto.slice(y.fim - 0));
+        if (per) { const r = y.v / x.v * { dia: 30, semana: 4.3, mes: 1 }[per[1]]; if (r >= 0.15) { alto.push(`${x.txt} → ${y.txt} por ${per[1]}`); break; } continue; }
+        if (y.v >= 3 * x.v) { mult.push(`${x.txt} → ${y.txt}`); break; }
+      }
+      // B) retorno alto em pouco tempo: "15% de lucro por semana", "200% em 30 dias"
+      const pr = /\b(\d{1,4}(?:[.,]\d+)?) ?% (?:de )?(?:(?:lucro|retorno|rendimento|ganhos?|valorizacao)\b ?)?(?:ao|por|em|a cada) (?:(\d+) )?(dias?|horas?|semanas?|mes(?:es)?)\b/g;
+      while ((m = pr.exec(janela))) {
+        if (!/\b(?:lucr\w*|retorno|rend\w*|ganh\w*|invest\w*|aplic\w*|valoriz\w*|multiplic\w*)\b/.test(janela) || /\b(?:juros|multa|mora|encargos?|iof|cet|desconto|off)\b/.test(janela)) continue;
+        const pct = parseFloat(m[1].replace(",", ".")), n = +(m[2] || 1), u = m[3];
+        const dias = n * (u.startsWith("hora") ? 1 / 24 : u.startsWith("dia") ? 1 : u.startsWith("semana") ? 7 : 30);
+        if (pct / dias * 30 >= 15) alto.push(m[0]);
+      }
+      const DOBRA = /\b(?:triplic\w*|quadruplic\w*|(?:multiplic|dobr)\w* (?:o |a )?(?:seu |sua |teu |tua )?(?:dinheiro|capital|investimento|saldo|banca|grana)|(?:\d+|dez|cem) vezes o (?:valor|que (?:voce )?investiu))\b/;
+      if (DOBRA.test(janela)) alto.push((janela.match(/\b(?:triplic|quadruplic|multiplic|dobr|\d+ vezes|dez vezes|cem vezes)\w*[^.\n]{0,30}/) || [""])[0].trim());
+      // C) quantia alta "esperando por você"
+      const gn = /\b(?:voce (?:ganhou|recebeu um premio|foi (?:sorteado|contemplado|premiado|selecionado))|ganhou|premio de|esta(?: te)? esperando|a sua espera|disponivel (?:para (?:voce|resgate|saque)|em seu nome)|liberad[oa] (?:para voce|em seu nome|na sua conta)|valor(?:es)? a receber|dinheiro esquecido|heranca|em seu nome)\b/;
+      // "Ganhei R$ 20 mil no app, deposita R$ 30 pra ativar": ganho alto de outra pessoa usado para te fazer depositar
+      const isca1 = /\b(?:ganhei|lucrei|saquei|faturei)\b/.test(janela) && /\b(?:deposit\w*|recarg\w*|ativar|pra (?:comecar|entrar)|(?:vc|voce) tambem (?:pode|consegue))\b/.test(f);
+      if (gn.test(janela) || isca1) { const v = vs.filter(o => o.v >= 1000).sort((a, b) => b.v - a.v)[0]; if (v) ganhou.push(v.txt); }
+      // D) "salário" absurdo por tarefa simples
+      const sl = /(\d{1,3}(?:[.\s]\d{3})*|\d+)(?:,\d{2})?(?:\s?(mil|k))? (?:reais )?(?:por|ao|\/) ?(dia|hora|semana|mes)\b/g;
+      if (/\b(?:sem experiencia|no (?:seu )?celular|de casa|poucas horas|minutos por dia|tarefas?|curtir|curtindo|avaliar|avaliando|assistir|assistindo|seguir perfis|so (?:clicar|curtir))\b/.test(janela))
+        while ((m = sl.exec(janela))) {
+          if (!/(?:r\$|reais)/.test(janela.slice(Math.max(0, m.index - 6), m.index + m[0].length + 6))) continue;
+          let v = parseFloat(m[1].replace(/[.\s]/g, "")); if (m[2]) v *= 1000;
+          const lim = { hora: 80, dia: 300, semana: 1500, mes: 6000 }[m[3]];
+          if (v >= lim) salario.push(m[0]);
+        }
+      pos += fr.length + 1;
+    });
+    const uni = a => [...new Set(a)].slice(0, 4);
+    if (mult.length) out.push({ id: "money_multiplier", label: "Promete devolver muito mais dinheiro do que você paga", pts: 26, sev: "critical", types: ["social_engineering", "deceptive"], ms: 2, matches: uni(mult), source: "conteúdo" });
+    if (alto.length) out.push({ id: "money_return", label: "Promete lucro alto demais em pouco tempo", pts: 22, sev: "critical", types: ["social_engineering"], ms: 2, matches: uni(alto), source: "conteúdo" });
+    // Quantia alta + pedido para pagar/depositar antes: é o golpe da taxa antecipada
+    const pagaAntes = /\b(?:deposit\w*|recarg\w*|pagu?e (?:a |uma |so )?(?:taxa|custas|imposto|seguro|ativacao)|taxa de (?:saque|liberacao|transferencia|ativacao)|pra ativar|para ativar|para liberar|pra liberar)\b/.test(f);
+    if (ganhou.length) out.push({ id: "money_gift", label: pagaAntes ? "Diz que tem muito dinheiro para você, mas cobra antes para liberar" : "Diz que uma quantia alta de dinheiro está esperando por você", pts: pagaAntes ? 24 : 16, sev: pagaAntes ? "critical" : "high", types: ["deceptive", "social_engineering"], ms: pagaAntes ? 2 : null, matches: uni(ganhou), source: "conteúdo" });
+    if (salario.length) out.push({ id: "money_salary", label: "Paga demais por uma tarefa simples", pts: 22, sev: "critical", types: ["social_engineering"], ms: 2, matches: uni(salario), source: "conteúdo" });
+    return out;
+  }
+
   function analyze(input) {
     limparMemo();
     const sender = (input.sender || "").trim();
@@ -1127,6 +1220,15 @@
           const primeira = soltas.some(fr => PRIMEIRA_PESSOA.test(fr) || INSTRUCAO_PAGAR.test(fr));
           if (enquadra && !primeira && !mandaPagar(f)) continue;
         }
+        // Promessa de dinheiro citada para AVISAR ("golpistas prometem R$ 1.000 por dia… isso é golpe"): a mesma frase fala do golpe
+        // em terceira pessoa. "Não é golpe!" e "100% seguro" são frases do golpista e não contam como aviso.
+        if (rule.id === "login_terceiro" && !/\b(?:site|link|pagina|gratis|de graca|evento|resgat\w*|ganh\w*|premio|skins?|diamantes|robux|v-?bucks|passe|gerador)\b/.test(f)) continue;
+        if (DINHEIRO_RULES.has(rule.id)) {
+          const ini = Math.max(f.lastIndexOf(".", start - 1), f.lastIndexOf("!", start - 1), f.lastIndexOf("?", start - 1), f.lastIndexOf("\n", start - 1)) + 1;
+          const fimF = (() => { const m = /[.!?\n]/.exec(f.slice(end)); return m ? end + m.index : f.length; })();
+          const frase = f.slice(ini, fimF);
+          if (AVISO_GOLPE.test(frase) && !/\b(?:nao (?:e|eh) golpe|sem golpe|nada de golpe|100% (?:seguro|garantido)|confia(?:vel)?)\b/.test(f)) continue;
+        }
         // "O pagamento do SEU reembolso/salário agora deve cair na conta abaixo": o dinheiro vem PARA você (aviso de crédito),
         // não é pedido para pagar numa conta nova. A troca da conta do salário enviada ao RH é pega pelas outras formas da regra.
         if (rule.id === "bank_change" && /\bpagamento\b/.test(f.slice(start, end)) && /\b(?:seu|sua|teu|tua) (?:reembolso|salario|restituicao|credito|premio|bonus|ferias)\b/.test(f.slice(start, end))) continue;
@@ -1162,6 +1264,10 @@
         addSignal({ id: rule.id, label: rule.label, pts, sev: rule.sev, types: rule.types, ms: rule.ms, matches: uniq.slice(0, 6), source: "conteúdo" });
       }
     });
+
+    // 1b) Dinheiro fora da realidade: "invista R$ 100 e receba R$ 1.000", "30% de lucro por semana",
+    //     "você ganhou R$ 5.000", "R$ 400 por dia curtindo vídeos". Quem cita o golpe para avisar não conta.
+    dinheiroAbsurdo(f).forEach(addSignal);
 
     // 2) Formatação / gramática (sinal 6 da Microsoft)
     const words = content.split(/\s+/).filter(w => /[A-Za-zÀ-ÿ]{4,}/.test(w));

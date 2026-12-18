@@ -160,6 +160,32 @@
     if (!conhecidoOuProprio && /(?:^|-)(?:banco|bank)(?:-|$)/.test(rotulo) && (!/\.br$/.test(reg) || hits.length)) {
       add("bad", "Usa “banco” no nome sem ser banco oficial", `${reg} não está na lista de bancos e domínios oficiais do ISCA. Banco de verdade usa o próprio nome no site.`, 20); pisos.push(50);
     }
+    // Nome do site que finge ser parte do endereço: https-itau.com, www-caixa.app, http-gov.online
+    if (!conhecidoOuProprio && /^(?:https?|www\d?)[-.]/.test(rotulo + ".") && rotulo.replace(/^(?:https?|www\d?)-?/, "").length >= 3) {
+      add("bad", "Nome do site finge ser parte do endereço", `“${rotulo}” começa com “${rotulo.match(/^(?:https?|www\d?)/)[0]}” para parecer o começo normal de um link. Site de verdade não precisa disso.`, 20); pisos.push(hits.length || K.BRANDS.some(b => b.re.test(" " + rotulo.replace(/-/g, " ") + " ")) ? 60 : 45);
+    }
+    // .zip e .mov: domínios que parecem nome de arquivo (fatura.zip, video.mov)
+    const tld = (reg.split(".").pop() || "").toLowerCase();
+    if (!conhecidoOuProprio && ["zip", "mov"].includes(tld)) {
+      add("bad", `Domínio .${tld} que parece nome de arquivo`, `${reg} parece um arquivo (.${tld}), mas é um site. Golpistas usam isso para você achar que vai baixar um documento ou vídeo.`, 20); pisos.push(55);
+    }
+    // IPFS e gateways (ipfs.io/ipfs/…, *.ipfs.dweb.link, w3s.link): ninguém consegue tirar a página do ar, kits adoram
+    if (/(?:^|\.)(?:ipfs\.io|dweb\.link|w3s\.link|nftstorage\.link|cf-ipfs\.com|cloudflare-ipfs\.com|4everland\.io|fleek\.co)$/.test(u.host) || /^[a-z0-9]{40,}\.ip[fn]s\./.test(u.host) || /^\/ip[fn]s\/[a-z0-9]{30,}/i.test(caminho)) {
+      add("bad", "Página guardada no IPFS", "A página está no IPFS, uma rede onde qualquer um publica e quase ninguém consegue tirar do ar. Empresas não colocam login nem pagamento lá.", 20); pisos.push(hits.length ? 65 : 50);
+    }
+    // Site com data ou campanha no nome (natal2026, blackfriday-ofertas, promo-dezembro): feito para durar semanas
+    if (!conhecidoOuProprio && /(?:natal|blackfriday|black-friday|cyber|promo|oferta|liquida|queima|sorteio|premio|bonus|saque|resgate)\D{0,3}(?:20[2-3]\d|\d{2})?|(?:20[2-3]\d)/.test(rotulo) && /(?:natal|black|cyber|promo|oferta|liquida|queima|sorteio|premio|bonus|saque|resgate|20[2-3]\d)/.test(rotulo) && rotulo.length >= 6 && !/\.(?:gov|jus|leg|mil)\.br$/.test(reg)) {
+      add("warn", "Nome do site com data ou campanha", `“${rotulo}” parece site feito só para uma promoção ou data. Esses sites somem depois de semanas, e golpistas usam isso no Natal e na Black Friday.`, 12);
+      if (hits.length || u.flags.some(fl => /Extensão de domínio comum/.test(fl.label))) pisos.push(50);
+    }
+    // Muitos códigos %xx no nome ou no caminho: esconde o texto de verdade do endereço
+    const pct = ((u.host + caminho).match(/%[0-9a-f]{2}/gi) || []).length;
+    if (!conhecidoOuProprio && pct >= 6) {
+      let lido = caminho; try { lido = decodeURIComponent(caminho); } catch { /* como veio */ }
+      const esc2 = WORDS.filter(w => E.fold(lido).toLowerCase().includes(w));
+      add(esc2.length ? "bad" : "warn", "Endereço cheio de códigos (%xx)", `O endereço tem ${pct} códigos como “%2F”, que escondem o texto do link${esc2.length ? `. Traduzido, ele diz ${esc2.slice(0, 3).map(w => "“" + w + "”").join(", ")}` : ""}. Sites comuns não precisam disso.`, esc2.length ? 22 : 12);
+      if (esc2.length) pisos.push(55);
+    }
     // Porta fora do padrão (…com:8443): site comum não precisa disso
     const porta = (raw.match(/^https?:\/\/[^/?#]+:(\d{2,5})(?=[/?#]|$)/i) || [])[1];
     if (porta && !["80", "443"].includes(porta) && !conhecidoOuProprio) add("warn", "Porta fora do padrão", `O link usa a porta ${porta}. Sites comuns não precisam disso; é mais visto em servidor improvisado.`, 10);
@@ -350,35 +376,109 @@
   }
   // Prévia online: um serviço de captura de tela (WordPress mShots) visita o link no servidor DELE e devolve só uma foto.
   // Nada roda no seu computador e só o endereço (sem o que vem depois do "?" e do "#") sai do navegador, e só depois do seu clique.
-  const PREVIA = "https://s0.wp.com/mshots/v1/";
-  function urlPrevia(alvo) {
+  const PREVIA = "https://s0.wp.com/mshots/v1/", ISOLADO = "https://www.browserling.com/b/";
+  // Computador: tela 1280×960. Celular: a página monta a versão de celular (390×844), como num telefone.
+  const TELAS = { pc: { q: "?w=1280&h=960", min: 1000, nome: "Computador" }, cel: { q: "?vpw=390&vph=844&w=390&h=844", min: 380, nome: "Celular" } };
+  function urlPrevia(alvo, tela) {
     let limpo = alvo; try { const x = new URL(/^https?:\/\//i.test(alvo) ? alvo : "http://" + alvo); x.search = ""; x.hash = ""; limpo = x.toString(); } catch { /* como veio */ }
-    return { limpo, img: PREVIA + encodeURIComponent(limpo) + "?w=1280&h=960" };
+    const t = TELAS[tela] || TELAS.pc;
+    return { limpo, img: PREVIA + encodeURIComponent(limpo) + t.q, min: t.min };
   }
+  // Outra página do MESMO site ("/login", "pagamento" ou um link copiado dele). Endereço de outro site é recusado.
+  function outraPagina(base, txt) {
+    txt = String(txt || "").trim(); if (!txt) return null;
+    try {
+      const b = new URL(base), x = /^https?:\/\//i.test(txt) ? new URL(txt) : new URL(txt.startsWith("/") ? txt : "/" + txt, b.origin);
+      if (x.hostname !== b.hostname || !/^https?:$/.test(x.protocol)) return null;
+      x.search = ""; x.hash = ""; return x.toString();
+    } catch { return null; }
+  }
+  // Esc fecha a foto ampliada da prévia
+  if (typeof document !== "undefined" && document.addEventListener) document.addEventListener("keydown", e => { if (e.key === "Escape") document.querySelectorAll(".rt-foto.grande").forEach(f => f.classList.remove("grande")); });
+  const botaoVer = `<button type="button" class="btn sm" id="rt-ver"><i data-lucide="scan-eye" class="i"></i>Ver a página sem abrir (prévia online)</button><span class="faint">Opcional. Só funciona com internet.</span>`;
   function previa(box, alvo) {
-    const { limpo, img } = urlPrevia(alvo);
+    const { limpo } = urlPrevia(alvo);
     box.innerHTML = `<div class="rt-aviso"><b>Antes de continuar:</b> a prévia é feita pelo WordPress mShots, um serviço de fora. Ele abre o link no servidor dele e devolve só uma foto da página. Nada é aberto no seu computador e o ISCA envia apenas este endereço:
         <code class="mono">${esc(limpo)}</code><span class="faint">O que vinha depois do “?” ou do “#” fica de fora, porque às vezes leva dados seus.</span>
         <div class="rt-bts"><button type="button" class="btn primary sm" id="rt-sim">Mostrar a prévia</button><button type="button" class="btn ghost sm" id="rt-nao">Cancelar</button></div></div>`;
-    box.querySelector("#rt-nao").onclick = () => { box.innerHTML = `<button type="button" class="btn sm" id="rt-ver"><i data-lucide="scan-eye" class="i"></i>Ver a página sem abrir (prévia online)</button><span class="faint">Opcional. Só funciona com internet.</span>`; if (window.lucide) lucide.createIcons(); };
-    box.querySelector("#rt-sim").onclick = () => {
-      box.innerHTML = `<div class="rt-foto" aria-live="polite"><div class="rt-carrega"><span class="spin" aria-hidden="true"></span>Tirando a foto da página no servidor do serviço… pode levar alguns segundos.</div></div>`;
-      const foto = box.querySelector(".rt-foto");
+    box.querySelector("#rt-nao").onclick = () => { box.innerHTML = botaoVer; if (window.lucide) lucide.createIcons(); };
+    box.querySelector("#rt-sim").onclick = () => visor(box, limpo);
+  }
+  // Visor da prévia: troca computador/celular, abre outra página do mesmo site e amplia a foto.
+  // Para clicar de verdade nos botões, oferece um navegador isolado (Browserling), com aviso antes.
+  function visor(box, inicio) {
+    const st = { url: inicio, tela: "pc", hist: [] };
+    box.innerHTML = `<div class="rt-visor">
+        <div class="rt-barra">
+          <button type="button" class="btn ghost sm" id="rt-volta" disabled title="Voltar para a página anterior da prévia"><i data-lucide="arrow-left" class="i"></i></button>
+          <code class="mono rt-end" id="rt-end"></code>
+          <div class="rt-telas" role="group" aria-label="Tamanho da tela">${Object.entries(TELAS).map(([k, t]) => `<button type="button" class="btn ghost sm${k === "pc" ? " on" : ""}" data-tela="${k}" aria-pressed="${k === "pc"}"><i data-lucide="${k === "pc" ? "monitor" : "smartphone"}" class="i"></i>${t.nome}</button>`).join("")}</div>
+        </div>
+        <div class="rt-foto" aria-live="polite"></div>
+        <form class="rt-ir" id="rt-ir" novalidate><label for="rt-cam" class="faint">Ver outra página deste site (ex.: <b>/login</b>, <b>/pagamento</b>, ou um link que aparece na foto):</label>
+          <div class="rt-ir-l"><input id="rt-cam" class="input mono" type="text" autocomplete="off" spellcheck="false" placeholder="/login" /><button type="submit" class="btn sm">Fotografar</button></div>
+          <div class="rt-atalhos">${["/login", "/entrar", "/cadastro", "/pagamento", "/pix", "/checkout"].map(c => `<button type="button" class="chip" data-cam="${c}">${c}</button>`).join("")}</div>
+        </form>
+        <div class="rt-isolado" id="rt-iso"></div>
+      </div>`;
+    const foto = box.querySelector(".rt-foto"), end = box.querySelector("#rt-end"), volta = box.querySelector("#rt-volta");
+    let pedido = 0;
+    const carregar = () => {
+      const { limpo, img, min } = urlPrevia(st.url, st.tela), meu = ++pedido;
+      end.textContent = limpo; volta.disabled = !st.hist.length;
+      foto.className = "rt-foto" + (st.tela === "cel" ? " cel" : "");
+      foto.innerHTML = `<div class="rt-carrega"><span class="spin" aria-hidden="true"></span>Tirando a foto da página (${TELAS[st.tela].nome.toLowerCase()}) no servidor do serviço… pode levar alguns segundos.</div>`;
       let tent = 0;
       const tentar = () => {
+        if (meu !== pedido) return; // trocou de página ou de tela no meio
         const im = new Image(); im.referrerPolicy = "no-referrer"; im.alt = "Foto da página " + limpo + ", tirada pelo serviço de prévia";
         im.onload = () => {
+          if (meu !== pedido) return;
           // Enquanto a foto não fica pronta, o serviço devolve uma imagem pequena de "gerando"
-          if (im.naturalWidth < 1000 && ++tent < 12) { setTimeout(tentar, 2500); return; }
-          if (im.naturalWidth < 1000) { foto.innerHTML = `<div class="alert err">O serviço não conseguiu fotografar a página (pode estar fora do ar ou bloqueando robôs). Isso não diz se o link é seguro.</div>`; return; }
+          if ((im.naturalWidth < min || im.naturalWidth === 400) && ++tent < 12) { setTimeout(tentar, 2500); return; }
+          if (im.naturalWidth < min || im.naturalWidth === 400) { foto.innerHTML = `<div class="alert err">O serviço não conseguiu fotografar a página (pode estar fora do ar, não existir ou bloquear robôs). Isso não diz se o link é seguro.</div>`; return; }
+          im.tabIndex = 0; im.title = "Clique para ampliar";
+          im.onclick = im.onkeydown = e => { if (e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return; e.preventDefault(); foto.classList.toggle("grande"); };
           foto.innerHTML = ""; foto.appendChild(im);
-          foto.insertAdjacentHTML("beforeend", `<p class="faint">Foto tirada agora pelo serviço de prévia. Se ela mostra login de banco, de e-mail ou pedido de Pix num site que não é o oficial, é golpe. Não abra o link para conferir.</p>`);
+          foto.insertAdjacentHTML("beforeend", `<p class="faint">Foto tirada agora pelo serviço de prévia (clique para ampliar). Se ela mostra login de banco, de e-mail ou pedido de Pix num site que não é o oficial, é golpe. Não abra o link para conferir.</p>`);
         };
-        im.onerror = () => { foto.innerHTML = `<div class="alert err">Não foi possível carregar a prévia. Confira sua internet; sem ela, o ISCA continua funcionando só com a análise do endereço.</div>`; };
+        im.onerror = () => { if (meu === pedido) foto.innerHTML = `<div class="alert err">Não foi possível carregar a prévia. Confira sua internet; sem ela, o ISCA continua funcionando só com a análise do endereço.</div>`; };
         im.src = img + (tent ? "&t=" + tent : "");
       };
       tentar();
     };
+    box.querySelectorAll("[data-tela]").forEach(b => b.onclick = () => {
+      st.tela = b.dataset.tela;
+      box.querySelectorAll("[data-tela]").forEach(o => { o.classList.toggle("on", o === b); o.setAttribute("aria-pressed", o === b); });
+      carregar();
+    });
+    const ir = txt => {
+      const nova = outraPagina(st.url, txt), cam = box.querySelector("#rt-cam");
+      if (!nova) { cam.setCustomValidity("Só dá para ver páginas deste mesmo site (" + new URL(st.url).hostname + ")."); cam.reportValidity(); return; }
+      cam.setCustomValidity(""); if (nova === st.url) return;
+      st.hist.push(st.url); st.url = nova; cam.value = ""; carregar();
+    };
+    box.querySelector("#rt-cam").oninput = e => e.target.setCustomValidity("");
+    box.querySelector("#rt-ir").onsubmit = e => { e.preventDefault(); ir(box.querySelector("#rt-cam").value); };
+    box.querySelectorAll("[data-cam]").forEach(b => b.onclick = () => ir(b.dataset.cam));
+    volta.onclick = () => { if (st.hist.length) { st.url = st.hist.pop(); carregar(); } };
+    const iso = box.querySelector("#rt-iso");
+    const isoBotao = () => {
+      iso.innerHTML = `<button type="button" class="btn sm" id="rt-iso-b"><i data-lucide="mouse-pointer-click" class="i"></i>Quero clicar nos botões (navegador isolado)</button>`;
+      if (window.lucide) lucide.createIcons();
+      iso.querySelector("#rt-iso-b").onclick = isoAviso;
+    };
+    const isoAviso = () => {
+      const { limpo } = urlPrevia(st.url);
+      iso.innerHTML = `<div class="rt-aviso"><b>Navegador isolado:</b> o Browserling, um serviço de fora, abre o site num navegador que roda no computador DELE e mostra a tela para você numa aba nova. Lá você pode clicar nos botões e ver para onde eles levam, sem a página rodar no seu computador. Vai só este endereço:
+          <code class="mono">${esc(limpo)}</code>
+          <span class="faint">Grátis: sessões de até 3 minutos, poucas vezes por dia. <b>Não digite senha, CPF, cartão ou código lá</b>, nem para “testar”: o que você digita vai para o site do golpe do mesmo jeito.</span>
+          <div class="rt-bts"><a class="btn primary sm" id="rt-iso-ir" href="${esc(ISOLADO + limpo)}" target="_blank" rel="noopener noreferrer">Abrir no navegador isolado</a><button type="button" class="btn ghost sm" id="rt-iso-nao">Cancelar</button></div></div>`;
+      iso.querySelector("#rt-iso-nao").onclick = isoBotao;
+    };
+    isoBotao();
+    if (window.lucide) lucide.createIcons();
+    carregar();
   }
 
   let ultimo = null;

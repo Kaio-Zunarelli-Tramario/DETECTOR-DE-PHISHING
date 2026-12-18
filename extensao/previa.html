@@ -16,6 +16,22 @@
     button.ghost { background: transparent; color: #cfe3ff; border: 1px solid #2c5b8c; margin-left: 8px; }
     img { display: block; width: 100%; height: auto; margin-top: 16px; border-radius: 12px; border: 1px solid #2c5b8c; box-shadow: 0 12px 30px rgba(0, 0, 0, .45); }
     .carrega { margin-top: 16px; padding: 16px; border-radius: 12px; background: #0a2a4c; }
+    .barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0; padding: 8px; border-radius: 12px; background: #0a2a4c; border: 1px solid #1d4a75; }
+    .barra code { flex: 1 1 260px; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .barra button { margin: 0; padding: 7px 12px; }
+    .telas { display: flex; gap: 4px; }
+    button.on { background: #22b8f0; color: #04121f; border-color: #22b8f0; }
+    #foto img { cursor: zoom-in; }
+    #foto.cel img { max-width: 340px; margin: 16px auto 0; border: 6px solid #0b1a2e; border-radius: 22px; }
+    #foto.grande:not(.cel) { position: fixed; inset: 2vh 2vw; z-index: 9; overflow: auto; padding: 12px; background: rgba(2, 16, 31, .97); border-radius: 14px; }
+    #foto.grande img { cursor: zoom-out; }
+    .ir { margin-top: 18px; display: flex; flex-direction: column; gap: 6px; }
+    .linha { display: flex; gap: 8px; }
+    .linha input { flex: 1; font: 14px ui-monospace, Consolas, monospace; padding: 8px 10px; border-radius: 9px; border: 1px solid #2c5b8c; background: #0a2a4c; color: #e6eefc; }
+    .atalhos { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip { padding: 3px 10px; font: 12px ui-monospace, Consolas, monospace; background: transparent; color: #cfe3ff; border: 1px solid #2c5b8c; border-radius: 99px; }
+    .iso { margin-top: 18px; padding-top: 14px; border-top: 1px dashed #2c5b8c; }
+    a.btn { display: inline-block; font-weight: 700; padding: 9px 16px; border-radius: 10px; background: #22b8f0; color: #04121f; text-decoration: none; }
     .erro { margin-top: 16px; padding: 12px 14px; border-radius: 12px; background: rgba(239, 68, 68, .12); border: 1px solid rgba(239, 68, 68, .45); }
   </style>
 </head>

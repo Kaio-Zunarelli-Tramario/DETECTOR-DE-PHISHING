@@ -588,3 +588,44 @@ select.select { -webkit-appearance: none; appearance: none; padding-right: 44px;
 .rt-carrega .spin { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid var(--border-strong); border-top-color: var(--accent-2, #5fe3ff); animation: rt-gira .8s linear infinite; }
 @keyframes rt-gira { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .rt-carrega .spin { animation: none; } }
+
+/* Visor da prévia: computador/celular, outra página do mesmo site, ampliar e navegador isolado */
+.rt-visor { width: 100%; display: flex; flex-direction: column; gap: 12px; }
+.rt-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border-radius: 12px; background: var(--field); border: 1px solid var(--border); }
+.rt-end { flex: 1 1 220px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; opacity: .9; }
+.rt-telas { display: flex; gap: 4px; }
+.rt-telas .btn.on { background: rgba(141, 235, 255, .16); border-color: var(--accent-2); color: var(--text-strong); }
+.rt-foto { position: relative; }
+.rt-foto img { cursor: zoom-in; transition: max-width .25s var(--ease); }
+.rt-foto.cel img { max-width: 300px; margin: 0 auto; border-radius: 22px; border-width: 6px; border-color: #0b1a2e; }
+.rt-foto.grande img { cursor: zoom-out; }
+.rt-foto.cel.grande img { max-width: 390px; }
+.rt-foto:not(.cel).grande { position: fixed; inset: 3vh 3vw; z-index: 9000; overflow: auto; padding: 12px; border-radius: 16px; background: rgba(3, 14, 28, .96); box-shadow: 0 30px 80px rgba(0, 0, 0, .6); }
+.rt-carrega { display: flex; align-items: center; gap: 10px; padding: 16px; border-radius: 12px; background: var(--field); }
+.rt-ir { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.rt-ir-l { display: flex; gap: 8px; }
+.rt-ir-l .input { flex: 1; min-width: 0; }
+.rt-atalhos { display: flex; flex-wrap: wrap; gap: 6px; }
+.rt-atalhos .chip { padding: 3px 10px; font-size: 12px; font-family: var(--mono, ui-monospace, monospace); }
+.rt-isolado { padding-top: 10px; border-top: 1px dashed var(--border); }
+
+/* Lumi: imagem enviada, texto lido e passo a passo com telinhas */
+.msg-img { display: block; max-width: 180px; max-height: 220px; border-radius: 10px; object-fit: cover; }
+.chat-panel.drag { outline: 2px dashed var(--accent-2); outline-offset: -6px; }
+.lumi-lido { margin-top: 6px; font-size: 12px; }
+.lumi-lido summary { cursor: pointer; color: var(--muted, #9fb0cc); }
+.lumi-lido pre { max-height: 160px; overflow: auto; white-space: pre-wrap; word-break: break-word; padding: 8px; border-radius: 8px; background: var(--field); font-size: 11.5px; }
+.lumi-passos { list-style: none; margin: 8px 0; padding: 2px 2px 10px; display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; }
+.lumi-passos .lp { flex: 0 0 158px; scroll-snap-align: start; display: flex; flex-direction: column; gap: 6px; }
+.lp-tel { position: relative; height: 210px; padding: 10px 8px 8px; border-radius: 18px; border: 5px solid #0b1a2e; background: linear-gradient(180deg, #f4f7fb, #e8eef6); color: #12233a; box-shadow: 0 6px 16px rgba(0, 0, 0, .35); overflow: hidden; font-size: 11px; }
+.lp-tel::before { content: ""; position: absolute; top: 3px; left: 50%; width: 34px; height: 4px; margin-left: -17px; border-radius: 4px; background: #0b1a2e; }
+.lp-app { font-size: 9px; letter-spacing: .08em; text-transform: uppercase; color: #5b6b82; margin-top: 2px; }
+.lp-tit { font-weight: 800; font-size: 12.5px; margin: 2px 0 6px; padding-bottom: 5px; border-bottom: 1px solid #cfd8e4; }
+.lp-it { position: relative; padding: 6px 7px; margin: 3px 0; border-radius: 8px; background: #fff; border: 1px solid #dde4ee; line-height: 1.25; }
+.lp-it.on { background: #dff6ff; border-color: #18a8e0; box-shadow: 0 0 0 2px rgba(24, 168, 224, .35); font-weight: 700; }
+.lp-dedo { position: absolute; right: 4px; bottom: -9px; font-size: 18px; animation: lp-toque 1.4s ease-in-out infinite; }
+@keyframes lp-toque { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px) scale(.92); } }
+@media (prefers-reduced-motion: reduce) { .lp-dedo { animation: none; } }
+.lp-txt { font-size: 12px; line-height: 1.4; }
+.lp-chip { border-color: var(--accent-2); }
+#chat-anexo { flex: none; padding-inline: 10px; }

@@ -592,6 +592,8 @@
   document.addEventListener("paste", e => {
     const cd = e.clipboardData; if (!cd) return;
     const img = [...cd.items].find(i => i.type.startsWith("image/"));
+    // Colado dentro do chat: a Lumi lê a imagem ali mesmo
+    if (img && e.target && e.target.closest && e.target.closest("#chat-panel")) { e.preventDefault(); lerImagemChat(img.getAsFile()); return; }
     if (img) { e.preventDefault(); document.querySelector('[data-view="analyze"]').click(); handleFile(img.getAsFile()); return; }
     const tgt = e.target;
     if (tgt && (tgt.tagName === "INPUT" || tgt.tagName === "TEXTAREA")) return;
@@ -731,6 +733,38 @@
     $("chat-body").appendChild(node); $("chat-body").scrollTop = 1e9; return d;
   }
   function botMsg(html) { return addMsg("bot", html); }
+
+  // Imagem mandada para a Lumi (clipe, Ctrl+V ou arrastar): QR Code + OCR aqui no computador; nada sai daqui
+  async function lerImagemChat(file) {
+    if (!file) return;
+    if (!/^image\//.test(file.type || "")) { botMsg("<p>Só consigo ler imagens (PNG, JPG ou WebP). Para e-mail em arquivo .eml, use a tela <b>Análise</b>.</p>"); return; }
+    const url = URL.createObjectURL(file);
+    addMsg("user", `<img class="msg-img" src="${url}" alt="Imagem enviada para a Lumi" />`);
+    const typing = botMsg(`<p class="faint"><span class="typing"><span></span><span></span><span></span></span> Lendo a imagem aqui no seu computador…</p>`);
+    try {
+      const qr = await P.decodeQrFromFile(file).catch(() => []);
+      let texto = "", conf = null;
+      if (typeof Tesseract !== "undefined" && location.protocol !== "file:") {
+        const prep = await preprocessImage(file), w = await getOcrWorker();
+        const res = await w.recognize(prep.canvas);
+        texto = ((res && res.data && res.data.text) || "").trim(); conf = res && res.data ? Math.round(res.data.confidence) : null;
+      } else if (!qr.length) {
+        typing.innerHTML = "<p>O leitor de imagens não funciona com o ISCA aberto direto do arquivo. Abra pelo site ou pelo app instalado, ou cole o texto da mensagem aqui.</p>"; return;
+      }
+      const pm = texto ? P.pareceMensagem(texto, conf) : { ok: false };
+      typing.innerHTML = K.chat.respImagem({ texto, qr, ok: pm.ok, motivo: pm.motivo, conf });
+      state.chat.push({ role: "user", content: "[imagem enviada] " + texto.slice(0, 600) });
+    } catch (err) {
+      console.error(err);
+      typing.innerHTML = "<p>Não consegui ler essa imagem. Tente outro print ou cole o texto da mensagem aqui.</p>";
+    }
+    icons(); $("chat-body").scrollTop = 1e9;
+  }
+  $("chat-anexo").addEventListener("click", () => $("chat-file").click());
+  $("chat-file").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; lerImagemChat(f); });
+  ["dragenter", "dragover"].forEach(ev => $("chat-panel").addEventListener(ev, e => { if ([...(e.dataTransfer && e.dataTransfer.types || [])].includes("Files")) { e.preventDefault(); $("chat-panel").classList.add("drag"); } }));
+  ["dragleave", "drop"].forEach(ev => $("chat-panel").addEventListener(ev, () => $("chat-panel").classList.remove("drag")));
+  $("chat-panel").addEventListener("drop", e => { if (e.dataTransfer && e.dataTransfer.files.length) { e.preventDefault(); lerImagemChat(e.dataTransfer.files[0]); } });
 
   async function ask(q) {
     addMsg("user", esc(q));

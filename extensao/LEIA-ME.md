@@ -54,6 +54,8 @@ Baixe o .zip de novo pelo site (ou rode `python tools/montar-extensao.py`, que c
 e refaz o .zip), troque a pasta e clique em **Recarregar** na página de extensões. A verificação automática do GitHub falha se o
 .zip publicado ficar diferente da extensão.
 
+Nota (18/12/2026, versão 1.5.0): a prévia do link ficou navegável: computador ou celular, outra página do mesmo site, ampliar, e “Quero clicar nos botões”, que abre o site no navegador isolado do Browserling depois de um segundo aviso (vai só o endereço; não digite dados lá). A análise ganhou os sinais de dinheiro fora da realidade e as checagens novas de link do site.
+
 Nota (18/12/2026, versão 1.4.0): a extensão usa a base nova da IA (951 amostras) e o detector de links novo. A aba **Conferir link** mostra **para onde o link leva** (cada parada até o destino) e tem o botão **Ver a página sem abrir**, que abre uma aba da própria extensão. Lá você confirma antes, e só então o endereço do site (sem o que vem depois do "?" e do "#") vai para o WordPress mShots, que fotografa a página no servidor dele. Nada do e-mail é enviado.
 
 Nota (17/12/2026): o motor da extensão pega mais golpes novos (falso advogado, vaga que cobra kit, “me passe o código”, sites falsos de IPTU/IPVA e imitações como “ltau”), e SMS vindo de número de telefone pesa menos. Baixe o .zip de novo para atualizar.

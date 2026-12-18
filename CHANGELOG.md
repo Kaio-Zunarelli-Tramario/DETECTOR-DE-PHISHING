@@ -1,5 +1,27 @@
 # Mudanças do ISCA
 
+## 18/12/2026 (tarde) — Prévia navegável, dinheiro fora da realidade e Lumi que lê imagem
+
+- **Prévia do link:**
+  - Mostra a versão de computador ou de celular.
+  - Fotografa outra página do mesmo site, com botão de voltar.
+  - Amplia a foto.
+  - “Quero clicar nos botões” abre o site no navegador isolado do Browserling, com aviso antes.
+  - A extensão tem o mesmo visor.
+- **Detector de links:** 5 checagens novas: falso “https-”/“www-” no nome, domínio .zip/.mov, IPFS, nome com data ou campanha, e endereço cheio de %xx.
+- **Análise:**
+  - 4 sinais de dinheiro fora da realidade: multiplicar o valor, lucro rápido, quantia alta esperando e salário absurdo.
+  - Mais 2 sinais: login com conta de outro serviço num site qualquer, e conta de consumo cobrada por Pix.
+  - Avisos educativos não são mais marcados.
+  - “Carteira Digital de Trânsito” não é mais confundida com cripto.
+- **Base da IA:** 1.155 amostras e 11.109 termos (antes 951 e 9.591).
+- **Lumi:**
+  - Lê imagens no próprio computador (botão, Ctrl+V ou arrastar).
+  - Mostra 8 guias passo a passo com telinhas desenhadas.
+  - 3 cartões novos: dinheiro bom demais, golpes em jogos, benefícios do governo.
+  - Entende melhor quando a pessoa está contando o que aconteceu.
+- **Extensão 1.5.0.**
+
 ## 18/12/2026 — IA maior, Lumi que entende gíria e detector de links com rota e prévia
 
 - **Base da IA:** de 587 para 951 amostras e de 6.605 para 9.591 termos, com golpes e mensagens legítimas escritos do zero (WhatsApp, SMS, e-mail, trabalho, promoções, boletins de segurança). Sem olhar os conjuntos cegos, os alarmes em "Médio" caíram nos três conjuntos medidos e o Alto/Extremo não piorou.

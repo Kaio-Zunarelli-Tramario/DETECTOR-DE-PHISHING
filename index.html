@@ -16,7 +16,7 @@
   <link rel="apple-touch-icon" href="assets/isca-app-192.png" />
   <link rel="stylesheet" href="vendor/fonts.css" />
   <link rel="stylesheet" href="assets/styles.css" />
-  <link rel="stylesheet" href="assets/oceano.css?v=2" />
+  <link rel="stylesheet" href="assets/oceano.css?v=3" />
   <link rel="stylesheet" href="assets/personagens.css?v=61" />
   <link rel="stylesheet" href="assets/intro.css?v=7" />
   <link rel="stylesheet" href="assets/academia.css?v=8" />
@@ -539,7 +539,9 @@
     <div class="chat-body" id="chat-body"></div>
     <div class="chat-sugs" id="chat-sugs"></div>
     <form class="chat-input" id="chat-form" autocomplete="off">
-      <input class="input" id="chat-input" placeholder="Pergunte: posso clicar no link?" />
+      <button class="btn ghost" type="button" id="chat-anexo" title="Mandar um print para a Lumi ler (a imagem fica no seu computador)" aria-label="Mandar um print para a Lumi ler"><i data-lucide="image-plus" class="i"></i></button>
+      <input type="file" id="chat-file" accept="image/*" class="hidden" />
+      <input class="input" id="chat-input" placeholder="Pergunte ou mande um print" />
       <button class="btn primary" type="submit" title="Enviar"><i data-lucide="send" class="i"></i></button>
     </form>
     <div class="chat-foot">
@@ -604,7 +606,9 @@
         <li><b>OCR local:</b> o Tesseract roda em WebAssembly com o modelo “best” de português e inglês, que vem junto com o ISCA. A imagem nunca sai daqui.</li>
         <li><b>Treino pessoal:</b> o que você marca como “era golpe / era legítimo” fica só na memória da aba. Para guardar, você mesmo exporta um arquivo (com e-mails, telefones e números mascarados).</li>
         <li><b>Links desarmados:</b> nenhum link do e-mail é clicável dentro do ISCA.</li>
-        <li><b>Prévia de link (opcional):</b> no Detector de links, o botão “Ver a página sem abrir” só funciona se você clicar e confirmar. Aí, e só aí, o endereço do site (sem o que vem depois do “?” e do “#”) vai para o WordPress mShots, que abre a página no servidor dele e devolve uma foto. É a única função do site que usa a internet.</li>
+        <li><b>Prévia de link (opcional):</b> no Detector de links, o botão “Ver a página sem abrir” só funciona se você clicar e confirmar. Aí, e só aí, o endereço do site (sem o que vem depois do “?” e do “#”) vai para o WordPress mShots, que abre a página no servidor dele e devolve uma foto (de computador ou de celular). Se você pedir outra página do mesmo site, vai só esse outro endereço.</li>
+        <li><b>Navegador isolado (opcional):</b> dentro da prévia, “Quero clicar nos botões” mostra um segundo aviso e só então abre o site no Browserling, numa aba nova. O site roda no computador deles, não no seu. Vai só o endereço. Não digite dados lá.</li>
+        <li><b>Imagem para a Lumi:</b> o print que você manda no chat é lido aqui, pelo mesmo leitor da tela Análise. A imagem não sai do computador.</li>
         <li><b>PDF</b> é gerado no seu PC e baixado direto para a sua pasta de Downloads.</li>
       </ul>
     </div>
@@ -626,6 +630,7 @@
   <script src="js/cabecalho.js"></script>
   <script src="js/feedback.js"></script>
   <script src="js/lumi-kb.js"></script>
+  <script src="js/lumi-passos.js"></script>
   <script src="js/chat.js"></script>
   <script src="js/pdf.js"></script>
   <script src="js/intro.js"></script>

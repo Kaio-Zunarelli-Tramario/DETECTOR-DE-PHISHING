@@ -142,7 +142,12 @@
   }
   const KBI = new Map((K.LUMI_KB || []).map(x => [x.id, x]));
   const chips = ids => { const l = ids.map(id => KBI.get(id)).filter(Boolean); return l.length ? `<div class="lumi-rel"><span class="faint">Saiba também:</span>${l.map(x => `<button class="chip" type="button" data-q="${esc(x.t)}">${esc(x.t)}</button>`).join("")}</div>` : ""; };
-  const kbAnswer = x => { memo.topico = x; return `<p class="lumi-tit"><b>${esc(x.t)}</b></p>` + x.a + chips(x.rel); };
+  const kbAnswer = x => {
+    memo.topico = x;
+    const gs = (K.LUMI_PASSOS || []).filter(g => g.card === x.id);
+    const passo = gs.length ? `<div class="lumi-rel"><span class="faint">Com telinhas:</span>${gs.map(g => `<button class="chip lp-chip" type="button" data-q="${esc("Passo a passo: " + g.t)}">👆 ${esc(g.t)}</button>`).join("")}</div>` : "";
+    return `<p class="lumi-tit"><b>${esc(x.t)}</b></p>` + x.a + passo + chips(x.rel);
+  };
   const memo = { topico: null };
 
   // Link colado no chat: confere sem abrir (mesmo motor do Detector de links)
@@ -278,8 +283,50 @@
     if (semPerg !== t && semPerg.split(/\s+/).length >= 8) return semPerg;
     const f = fold1(t);
     if (/\?/.test(t) || t.split(/\s+/).length < 7) return null;
-    if (/\b(cliquei|recebi|passei|paguei|abri|instalei|cai|fui|perdi|fiz|mandei|transferi|depositei|enviei|liguei|baixei|respondi|entrei|acessei|digitei|informei|ligaram|pediram|hackearam|clonaram|roubaram|invadiram|estou|tenho|minha|meu|quero|queria|gostaria|preciso saber|como|onde|quando|porque|por que)\b/.test(f)) return null;
+    if (/\b(cliquei|recebi|passei|paguei|abri|instalei|cai|fui|perdi|fiz|mandei|transferi|depositei|enviei|liguei|baixei|respondi|entrei|acessei|digitei|informei|ligaram|pediram|mandaram|enviaram|chegou|apareceu|disseram|falaram|hackearam|clonaram|roubaram|invadiram|estou|tenho|minha|meu|quero|queria|gostaria|preciso saber|como|onde|quando|porque|por que)\b/.test(f)) return null;
     return /\b(voce|seu|sua|clique|clica|acesse|pix|link|r\$|urgente|bloquead\w*|cpf|codigo|parabens|premio|sorteado|mae|pai|numero novo|troquei de numero|taxa|pague|regularize|confirme|atualize)\b/.test(f) ? t : null;
+  }
+
+  /* --------------------------- Passo a passo com telinhas --------------------------- */
+  const PASSOS = () => K.LUMI_PASSOS || [];
+  const PEDE_PASSO = /\b(?:passo a passo|passo-a-passo|tutorial|com (?:imagens?|fotos?|figuras?|telinhas?|desenho)|me (?:mostra|mostre|ensina|ensine)|mostra (?:como|pra mim)|como (?:eu )?(?:ativo|ativar|ativa|faco pra|faco para|fazer para|fazer pra|denuncio|denunciar|bloqueio|bloquear|configuro|configurar|recupero|recuperar|peco|pedir|confiro|conferir|protejo|proteger|coloco|colocar|ligo|ligar|habilito|habilitar|contesto|contestar|devolvo|reporto|reportar)|o que (?:eu )?(?:faco|fazer) (?:na ordem|primeiro))\b/;
+  function acharGuia(fq) {
+    const t = PASSOS().find(g => fq.includes(E.fold(g.t).toLowerCase()));
+    if (t) return t;
+    if (!PEDE_PASSO.test(fq)) return null;
+    return PASSOS().find(g => g.quando.every(re => re.test(fq))) || null;
+  }
+  function guiaHtml(g) {
+    const tel = (p, i) => `<div class="lp-tel" role="img" aria-label="Tela ${i + 1}, ${esc(p.app)}, ${esc(p.tela)}: tocar em ${esc(p.itens[p.toque])}">
+        <div class="lp-app">${esc(p.app)}</div><div class="lp-tit">${esc(p.tela)}</div>
+        ${p.itens.map((it, j) => `<div class="lp-it${j === p.toque ? " on" : ""}">${esc(it)}${j === p.toque ? `<span class="lp-dedo" aria-hidden="true">👆</span>` : ""}</div>`).join("")}</div>`;
+    return `<p class="lumi-tit"><b>${esc(g.t)}</b></p><p class="faint">Telinhas desenhadas pelo ISCA, não são prints do app. Os nomes dos menus podem mudar um pouco entre versões e entre Android e iPhone.</p>
+      <ol class="lumi-passos">${g.passos.map((p, i) => `<li class="lp">${tel(p, i)}<div class="lp-txt"><b>${i + 1}.</b> ${p.txt}</div></li>`).join("")}</ol>
+      <p>${g.fim}</p>` + (g.card && KBI.get(g.card) ? chips([g.card]) : "");
+  }
+  // Cartão da base com guia ilustrado: oferece o passo a passo logo abaixo
+
+  /* --------------------------- Imagem enviada no chat --------------------------- */
+  // A imagem é lida no próprio computador (o mesmo OCR do print da tela Análise); aqui chega só o texto lido.
+  // info = { texto, qr: [links de QR Code], ok (parece mensagem), motivo, conf (confiança do OCR, 0–100) }
+  function respImagem(info) {
+    const texto = String(info && info.texto || "").trim(), qr = (info && info.qr) || [];
+    const trecho = t => `<details class="lumi-lido"><summary>Ver o texto que eu li</summary><pre>${esc(t.slice(0, 1500))}${t.length > 1500 ? "…" : ""}</pre></details>`;
+    if (!texto && !qr.length) return "<p>Não consegui ler nenhum texto nessa imagem. Tente um print mais nítido (sem cortar as bordas) ou cole o texto da mensagem aqui.</p>";
+    if (info.motivo === "isca") return "<p>Essa imagem é um print do próprio ISCA. Mande o print da <b>mensagem</b> que você recebeu (e-mail, SMS ou conversa) que eu confiro.</p>";
+    let html = "";
+    if (qr.length) html += `<p>Achei <b>${qr.length} QR Code${qr.length > 1 ? "s" : ""}</b> na imagem.</p>` + qr.slice(0, 3).map(u => respLink(u)).join("");
+    if (info.ok) {
+      const base = respEmail(texto + (qr.length ? "\n" + qr.join("\n") : ""), true).replace("Analisei a mensagem que você colou", "Li a imagem aqui no seu computador e analisei a mensagem");
+      html += base + (info.conf != null && info.conf < 60 ? `<p class="faint">A leitura ficou com pouca confiança (${info.conf}%). Se algo parecer estranho, cole o texto.</p>` : "") + trecho(texto);
+      return html;
+    }
+    if (qr.length) return html + trecho(texto);
+    // Não é mensagem: talvez seja uma tela de app ou um documento. Mostra o que leu e sugere assuntos parecidos.
+    const hits = buscar(E.fold(texto).toLowerCase()).slice(0, 3);
+    return `<p>Li a imagem, mas ela não parece uma mensagem (e-mail, SMS ou conversa), então não dou porcentagem.</p>`
+      + (hits.length && hits[0].raw >= 2 ? `<p>Pelo texto, ela fala de assuntos que eu conheço:</p>` + chips(hits.map(h => h.x.id)) : "")
+      + `<p class="faint">Se for mesmo uma mensagem, mande um print mais completo ou cole o texto aqui.</p>` + trecho(texto);
   }
 
   function localAnswer(q, r) {
@@ -316,6 +363,9 @@
     // 2) E-mail colado (texto longo que não é pergunta)
     if (qTrim.length > 220 && qTrim.split(/\s+/).length > 35) return respEmail(qTrim);
     const fq = E.fold(q).replace(/[?!.,;]/g, " ").replace(/\s+/g, " ").trim();
+    // Pedido de passo a passo ("me mostra como ativar duas etapas no zap", "como peço a devolução do pix"): guia com telinhas
+    const guia = acharGuia(fq.toLowerCase());
+    if (guia) { memo.topico = KBI.get(guia.card) || null; return guiaHtml(guia); }
     // marca citada
     const brand = K.BRANDS.find(b => b.re.test(fq));
     let brandTip = brand ? `<p>Dica: o endereço oficial de <b>${esc(brand.name)}</b> é <code>${esc(brand.site)}</code>. Digite no navegador ou use o app — não use links de e-mail.</p>` : "";
@@ -463,5 +513,5 @@
       .replace(/\n{2,}/g, "</p><p>").replace(/\n/g, "<br>");
   }
 
-  K.chat = { localAnswer, probeOllama, ollamaAnswer, mdLite, _agora: null, _normalizar: q => corrigir(normalizar(q)) };
+  K.chat = { localAnswer, respImagem, probeOllama, ollamaAnswer, mdLite, _agora: null, _normalizar: q => corrigir(normalizar(q)) };
 })();

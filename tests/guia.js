@@ -34,6 +34,151 @@ require("./casos-guia.js").forEach(c => {
 /* Testes nomeados extras: { nome, fn(analisar, E) } — fn lança Error se falhar. */
 const parsers = () => { if (!ctx.ISCA.parsers) vm.runInContext(fs.readFileSync(path.join(root, "js", "parsers.js"), "utf8"), ctx, { filename: "parsers.js" }); return ctx.ISCA.parsers; };
 const NOMEADOS = [
+  { nome: "dinheiro-fora-da-realidade", fn: () => {
+    // golpe ≥50; legítimo <25, exceto dois avisos que ficam em Médio (cobrança de cartão e acesso novo da Netflix) e nunca ≥50
+    const CASOS = [
+      [1, "Invista R$ 200 hoje e receba R$ 2.000 em 24 horas. Vagas limitadas, chama no privado!"],
+      [1, "Plataforma nova pagando 30% de lucro por semana, comecei com 500 e já saquei. Entra pelo meu link"],
+      [1, "Parabéns! Você ganhou R$ 5.000,00 no sorteio de fim de ano. Para resgatar informe seu CPF e chave Pix"],
+      [1, "Vaga home office: ganhe R$ 450 por dia só curtindo vídeos no celular, sem experiência"],
+      [1, "Mande R$ 100 no pix e eu devolvo R$ 800 em uma hora, é o esquema que a galera tá fazendo"],
+      [1, "Robô de apostas que triplica seu dinheiro em 7 dias, garantido. Deposite a partir de R$ 50"],
+      [1, "Seu dinheiro esquecido de R$ 3.200 está disponível para saque. Acesse o link e informe seus dados bancários"],
+      [1, "Tem R$ 12 mil em seu nome esperando liberação, só pagar a taxa de R$ 89 para liberar hoje"],
+      [0, "Oi Carla, o orçamento da reforma deu R$ 12.000, passo aí amanhã pra gente conversar"],
+      [0, "Seu Pix de R$ 1.500,00 para João Silva foi concluído. Se não reconhece, fale com a central pelo app"],
+      [0, "Cuidado: golpistas prometem R$ 1.000 por dia para curtir vídeos. Isso é golpe, não deposite nada"],
+      [0, "O rendimento da poupança ficou em 0,6% ao mês em novembro, segundo o Banco Central"],
+      [0, "Mega da Virada: prêmio estimado de R$ 600 milhões, apostas até 31/12 nas lotéricas e no app oficial"],
+      [0, "Reunião confirmada pra quinta. O cliente aprovou a proposta de R$ 45 mil para o projeto"],
+      [0, "Juros do rotativo do cartão: 14% ao mês. Confira as condições na sua fatura"],
+      [0, "Seu salário de R$ 3.450,00 foi creditado na conta. Bom fim de semana!"],
+      [0, "Fundo de investimento rendeu 12% no ano, acima do CDI. Relatório completo no app"],
+      [0, "Pai, consegui o estágio! Vão pagar R$ 1.800 por mês, começo segunda"],
+      [1, "Deposita 150 e em 2 horas cai 1.500 na sua conta, é tipo um consórcio entre amigos"],
+      [1, "Nosso clube de investimento paga 8% por semana sobre o valor aplicado, saque toda sexta"],
+      [1, "Você é o ganhador de R$ 25.000,00 da promoção de aniversário. Envie seu RG e chave pix para receber"],
+      [1, "Procuro pessoas para trabalhar 1 hora por dia no celular, pagamento de R$ 250 por dia. Sem experiência"],
+      [1, "Bota R$ 500 na minha plataforma que em 10 dias vira R$ 4 mil, tô ganhando muito"],
+      [1, "Sua conta tem R$ 6.900 de bônus acumulado, para sacar pague a taxa de saque de R$ 149"],
+      [1, "Oportunidade: invista R$ 1.000 e receba R$ 300 por mês para sempre, renda passiva garantida"],
+      [1, "Ganhe R$ 2.000 por semana assistindo anúncios no seu tempo livre, cadastre-se agora"],
+      [1, "Liberamos R$ 15 mil em crédito em seu nome, sem consulta. Pague R$ 290 de abertura e receba hoje"],
+      [1, "O app paga 3% ao dia só de deixar o dinheiro parado, saque quando quiser, me chama"],
+      [1, "Fui sorteado e ganhei R$ 20 mil no app, vc também pode, deposita R$ 30 pra ativar sua conta"],
+      [1, "Grupo secreto dobra seu dinheiro em 24h, primeiro depósito mínimo de 100 reais"],
+      [0, "O conserto do carro ficou em R$ 2.300, a seguradora cobre metade. Te mando o orçamento"],
+      [0, "Seu Pix agendado de R$ 900 para o condomínio será feito amanhã às 8h"],
+      [0, "Notícia: polícia prende grupo que prometia lucro de 10% ao dia em pirâmide de criptomoedas"],
+      [0, "A rifa da formatura é R$ 10 o número, prêmio de uma TV. Sorteio dia 20 pela loteria federal"],
+      [0, "Seu CDB rendeu 1,02% em novembro. Veja o extrato no app"],
+      [0, "Mãe, o dentista cobrou R$ 450 na limpeza, posso passar no seu cartão?"],
+      [0, "Comunicado: a PLR de R$ 3.200 será paga junto com o salário de janeiro"],
+      [0, "Golpe do investimento: se prometem triplicar seu dinheiro em uma semana, é fraude. Denuncie"],
+      [0, "O frete do sofá deu R$ 180, entrega em 5 dias úteis. Confirma o endereço?"],
+      [0, "Tia, a vaquinha da festa já tem R$ 1.200, falta pouco!"],
+      [0, "Seu cartão foi cobrado em R$ 59,90 da assinatura anual. Se não reconhece, ligue para o número do verso"],
+      [0, "Recebi R$ 3 mil do freela, finalmente vou pagar a dívida da faculdade"],
+      [1, "Mano, entra nesse site e loga com sua conta da Epic que eles tão dando o passe de batalha de graça hoje"],
+      [1, "Seu anúncio teve uma compra. Para receber o valor de R$ 1.150 acesse a página de recebimento e informe o cartão"],
+      [1, "Atenção beneficiário: o valor do Pé-de-Meia não foi sacado. Clique e atualize seus dados bancários para não perder"],
+      [1, "Sua conta Gov.br foi bloqueada por segurança. Faça a prova de vida pelo link em até 2 horas"],
+      [1, "Ligação da central do seu banco: um funcionário vai pedir para você instalar o app de proteção, faça tudo o que ele pedir"],
+      [1, "Spotify: pagamento recusado. Atualize sua forma de pagamento aqui para não perder suas playlists"],
+      [1, "Você ganhou 5.000 diamantes no evento do Free Fire, faça login com o Facebook para resgatar"],
+      [1, "Sua conta de água está com débito, corte amanhã. Pague com desconto no pix deste número"],
+      [1, "Seu iPhone foi encontrado. Acesse o link para ver no mapa onde ele está com seu ID Apple e senha"],
+      [1, "Recebi seu pedido de empréstimo, para depositar os R$ 8 mil preciso que pague o seguro prestamista antes"],
+      [0, "Seu pedido do iFood chegou! Avalie a entrega no app"],
+      [0, "Amazon: devolução recebida, o reembolso de R$ 129 entra no cartão em até 5 dias"],
+      [0, "Epic Games: seu código de verificação é 482913. Não compartilhe com ninguém"],
+      [0, "Gov.br: o selo de confiabilidade da sua conta foi atualizado para prata pelo app"],
+      [0, "Mãe, comprei o presente da tia no Mercado Livre, chega sexta"],
+      [0, "Seu banco: o app foi atualizado na loja oficial. Nenhuma ação necessária"],
+      [0, "Prefeitura: o IPTU 2027 com desconto à vista estará disponível no portal a partir de 10 de janeiro"],
+      [0, "Conta de água de dezembro: R$ 98,40, vencimento dia 20. Pague pelo app do seu banco"],
+      [0, "A loja confirmou a troca do tênis, é só levar com a nota até domingo"],
+      [0, "Netflix: alguém entrou na sua conta em um novo dispositivo em São Paulo. Se não foi você, mude a senha no app"]
+    ];
+    const medio = /cartão foi cobrado em R\$ 59|Netflix: alguém entrou/;
+    CASOS.forEach(([y, t]) => {
+      const r = analisar({ body: t });
+      if (y && r.percent < 50) throw new Error(`golpe com ${r.percent}%: ${t}`);
+      if (!y && r.percent >= (medio.test(t) ? 50 : 25)) throw new Error(`legítimo com ${r.percent}%: ${t}`);
+    });
+    const ids = t => analisar({ body: t }).signals.map(s => s.id);
+    if (!ids("Invista R$ 200 hoje e receba R$ 2.000 em 24 horas").includes("money_multiplier")) throw new Error("multiplicador não detectado");
+    if (!ids("Deposita 150 e em 2 horas cai 1.500 na sua conta").includes("money_multiplier")) throw new Error("multiplicador sem R$ não detectado");
+    if (!ids("Plataforma pagando 30% de lucro por semana").includes("money_return")) throw new Error("retorno alto não detectado");
+    if (!ids("Ganhe R$ 450 por dia só curtindo vídeos no celular").includes("money_salary")) throw new Error("salário absurdo não detectado");
+    const g = analisar({ body: "Tem R$ 12 mil em seu nome esperando liberação, só pagar a taxa de R$ 89 para liberar hoje" }).signals.find(s => s.id === "money_gift");
+    if (!g || g.sev !== "critical") throw new Error("prêmio alto com taxa deveria ser crítico");
+    if (ids("Cuidado: golpistas prometem R$ 1.000 por dia para curtir vídeos. Isso é golpe").some(i => /^money_|easy_job/.test(i))) throw new Error("aviso educativo virou sinal de golpe");
+    if (ids("Consulte e apresente defesa pela Carteira Digital de Trânsito").includes("crypto")) throw new Error("carteira digital de trânsito não é cripto");
+    if (ids("Faça login com sua conta Google da escola para acessar o Classroom").includes("login_terceiro")) throw new Error("login da escola não é golpe");
+  } },
+  { nome: "detector-de-links-checagens-de-dezembro-2", fn: () => {
+    if (!ctx.ISCA.links) { ctx.document = { readyState: "loading", addEventListener() {}, getElementById: () => null }; vm.runInContext(fs.readFileSync(path.join(root, "js", "links.js"), "utf8"), ctx, { filename: "links.js" }); }
+    const L = ctx.ISCA.links;
+    [
+      [1, "https://https-itau.com/acesso"],
+      [1, "https://www-caixa-tem.online/login"],
+      [1, "https://fatura-dezembro.zip"],
+      [1, "https://ipfs.io/ipfs/bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi/login.html"],
+      [1, "https://natal2026-ofertas.shop/airfryer"],
+      [1, "https://blackfriday-magalu.top/oferta"],
+      [1, "https://promo-premio2026.xyz/resgate"],
+      [1, "https://loja.example-pagamentos.com/%70%61%67%61%6d%65%6e%74%6f/%6c%6f%67%69%6e"],
+      [0, "https://www.natalluz.com.br/"],
+      [0, "https://www.promoview.com.br/"],
+      [0, "https://docs.ipfs.tech/concepts/what-is-ipfs/"],
+      [0, "https://www.blackfriday.com.br/"],
+      [0, "https://pt.wikipedia.org/wiki/Natal"],
+      [0, "https://www.httpwatch.com/"],
+      [0, "https://www.wwf.org.br/"]
+    ].forEach(([y, url]) => {
+      const r = L.analyzeLink(url);
+      if (y && r.score < 50) throw new Error(`golpe com ${r.score}: ${url}`);
+      if (!y && r.score >= 25) throw new Error(`legítimo com ${r.score}: ${url}`);
+    });
+    // Visor da prévia: celular, outra página só do mesmo site, navegador isolado com aviso; extensão igual
+    const src = fs.readFileSync(path.join(root, "js", "links.js"), "utf8"), ext = fs.readFileSync(path.join(root, "extensao", "previa.js"), "utf8");
+    [src, ext].forEach((t, i) => {
+      const onde = i ? "extensão" : "site";
+      if (!/vpw=390&vph=844/.test(t)) throw new Error("prévia de celular sumiu: " + onde);
+      if (!/browserling\.com\/b\//.test(t) || !/Não digite senha/.test(t)) throw new Error("navegador isolado sem aviso: " + onde);
+      if (!/mesmo site/.test(t)) throw new Error("outra página precisa ser do mesmo site: " + onde);
+    });
+    if (!/hostname !== b\.hostname/.test(src)) throw new Error("site: outra página precisa conferir o hostname");
+  } },
+  { nome: "lumi-le-imagem-e-mostra-passo-a-passo", fn: () => {
+    if (!ctx.ISCA.LUMI_PASSOS) vm.runInContext(fs.readFileSync(path.join(root, "js", "lumi-passos.js"), "utf8"), ctx, { filename: "lumi-passos.js" });
+    ["lumi-kb.js", "chat.js"].forEach(f => vm.runInContext(fs.readFileSync(path.join(root, "js", f), "utf8"), ctx, { filename: f }));
+    const C = ctx.ISCA.chat, tit = q => ((C.localAnswer(q, null).match(/lumi-tit"><b>([^<]*)/) || [])[1] || "");
+    const ESPERA = [
+      ["como ativo a verificação em duas etapas no zap", /confirmação em duas etapas no WhatsApp/],
+      ["me mostra passo a passo como denunciar no whatsapp", /Denunciar e bloquear/],
+      ["como peço a devolução do pix", /devolução de um Pix/],
+      ["roubaram meu celular, o que faço na ordem", /Celular roubado ou furtado/],
+      ["como ativar dois fatores no instagram", /Instagram/],
+      ["investir 100 e receber 1000 é golpe?", /Dinheiro bom demais/],
+      ["me deram robux gratis num site", /Golpes em jogos/],
+      ["o pe de meia ta bloqueado e mandaram link", /Benefícios do governo/],
+      ["como denunciar", /Como denunciar/]
+    ];
+    ESPERA.forEach(([q, re]) => { const t = tit(q); if (!re.test(t)) throw new Error(`"${q}" foi para: ${t}`); });
+    const g = C.localAnswer("como ativo a verificação em duas etapas no zap", null);
+    if ((g.match(/class="lp-tel"/g) || []).length < 3 || !/lp-it on/.test(g)) throw new Error("passo a passo sem telinhas");
+    ctx.ISCA.LUMI_PASSOS.forEach(p => { if (!ctx.ISCA.LUMI_KB.some(k => k.id === p.card)) throw new Error("guia ligado a cartão inexistente: " + p.id); p.passos.forEach(s => { if (!(s.toque >= 0 && s.toque < s.itens.length)) throw new Error("toque fora da tela: " + p.id); }); });
+    if (!/lp-chip/.test(C.localAnswer("clonaram meu zap e agr?", null))) throw new Error("cartão sem botão de telinhas");
+    // Imagem: mensagem vira análise; imagem sem texto e print do ISCA dão aviso
+    const im = C.respImagem({ texto: "Oi mae, troquei de numero. Me faz um pix de R$ 1.800 hoje", qr: [], ok: true, conf: 88 });
+    if (!/Li a imagem aqui no seu computador/.test(im) || !/lumi-lido/.test(im)) throw new Error("imagem com mensagem não foi analisada");
+    if (!/Não consegui ler/.test(C.respImagem({ texto: "", qr: [], ok: false }))) throw new Error("imagem vazia sem aviso");
+    if (!/não parece uma mensagem/.test(C.respImagem({ texto: "Paisagem bonita na praia ao pôr do sol", qr: [], ok: false }))) throw new Error("imagem que não é mensagem ganhou análise");
+    const html = fs.readFileSync(path.join(root, "index.html"), "utf8"), app = fs.readFileSync(path.join(root, "js", "app.js"), "utf8");
+    if (!/id="chat-anexo"/.test(html) || !/lumi-passos\.js/.test(html) || !/lerImagemChat/.test(app)) throw new Error("envio de imagem para a Lumi não está ligado");
+  } },
   { nome: "detector-de-links-dezembro-checagens-novas", fn: () => {
     if (!ctx.ISCA.links) { ctx.document = { readyState: "loading", addEventListener() {}, getElementById: () => null }; vm.runInContext(fs.readFileSync(path.join(root, "js", "links.js"), "utf8"), ctx, { filename: "links.js" }); }
     const L = ctx.ISCA.links;
