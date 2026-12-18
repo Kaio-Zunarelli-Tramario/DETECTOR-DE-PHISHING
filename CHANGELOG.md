@@ -1,5 +1,15 @@
 # Mudanças do ISCA
 
+## 18/12/2026 (noite, 4) — Emergência familiar, sinal por Pix e avisos só no app
+
+- Medido antes com 30 frases inéditas: 24/30 certas; depois dos ajustes, 28/30 (não cego).
+- **Análise:**
+  - Parente em acidente, hospital ou preso pedindo dinheiro (crítico).
+  - Consulta, reserva ou vaga que “só fica confirmada” com sinal no Pix.
+  - “Entra com 200 e sai com 2 mil”: o motor passa a ler “2 mil” e “sai com”.
+  - Aviso que só manda ver no app, sem link, telefone, Pix nem pedido, fica em Baixo.
+- Conjuntos de medida iguais.
+
 ## 18/12/2026 (noite, 3) — Lumi faz a conta e lê link no print
 
 - **Lumi:**

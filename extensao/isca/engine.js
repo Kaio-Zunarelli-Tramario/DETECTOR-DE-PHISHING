@@ -926,7 +926,9 @@
     R("login_terceiro", "Pede para entrar com a sua conta de outro serviço num site qualquer", /\b(?:loga|logar|logue|entra|entrar|entre|faca (?:o )?login|conect(?:e|ar|a)|vincul(?:e|ar|a)|sincroniz(?:e|ar))\b[^.\n]{0,20}\b(?:com|usando|pela?|pelo) (?:a |o )?(?:sua |seu |tua |teu )?(?:conta|login|usuario e senha)? ?(?:da |do |de )?(?:epic(?: games)?|steam|facebook|google|instagram|roblox|discord|gov\.?br|apple|microsoft|xbox|playstation|psn|riot|tiktok)\b/g, 18, "high", ["credential_harvest", "oauth_consent"], 5),
     // Conta de consumo (água, luz, gás, internet) cobrada por Pix para um número/chave: concessionária não cobra assim
     R("maquininha", "Diz que a maquininha deu erro e pede para passar o cartão de novo", /\b(?:maquininha|maquina(?: de cartao)?|pos)\b[^.!?\n]{0,40}\b(?:deu erro|falhou|nao passou|travou|nao aprovou|recusou)\b[^\n]{0,80}\b(?:passa|passe|passar|digita|digite|aproxima|aproxime|insere|insira|tenta|tente)\b[^.!?\n]{0,25}?\b(?:de novo|novamente|outra vez|mais uma vez|no debito|no credito)/g, 20, "high", ["deceptive"], 2),
+    R("sinal_pix", "Só confirma consulta, reserva ou vaga se você pagar um sinal por Pix", /\b(?:so|somente|apenas) (?:fica|e|sera|esta) (?:confirmad[ao]|garantid[ao]|reservad[ao])\b[^.!?\n]{0,60}\b(?:pix|sinal|deposito|adiantamento|taxa)\b|\b(?:sinal|adiantamento|taxa de reserva)\b[^.!?\n]{0,40}\bpix\b[^.!?\n]{0,60}\b(?:confirmar|garantir|reservar|segurar)\b/g, 14, "high", ["deceptive", "advance_fee"], 5),
     R("conta_pix", "Cobra conta de água, luz, gás ou internet por Pix para uma pessoa", /\b(?:conta|fatura|debito|corte)s? de (?:agua|luz|energia|gas|internet|telefone|celular)\b[\s\S]{0,160}\bpix\b[^.\n]{0,40}\b(?:deste|desse|neste|nesse|para (?:o|este|esse)|pro|no) (?:numero|telefone|whats\w*|contato|chave)\b|\bpix\b[^.\n]{0,40}\b(?:deste|desse|neste|nesse) (?:numero|telefone)\b[\s\S]{0,160}\b(?:conta|fatura|corte) de (?:agua|luz|energia|gas|internet)\b/g, 22, "critical", ["smishing", "deceptive"], 2),
+    R("familiar_emergencia", "Diz que um parente sofreu acidente, foi internado ou preso e pede dinheiro", /\b(?:seu|sua|teu|tua) (?:filh[oa]|mae|pai|marido|esposa|mulher|net[oa]|irm[aã]o|irma|sobrinh[oa]|avo|parente)\b[\s\S]{0,120}\b(?:acidente|hospital|internad[oa]|uti|cirurgia urgente|pres[oa]|delegacia|sequestrad[oa]|atropelad[oa])\b[\s\S]{0,160}\b(?:transfir\w*|transfer\w*|pix|deposit\w*|mand\w* (?:o )?dinheiro|precisamos de r\$|precisa de r\$|r\$ ?\d)/g, 24, "critical", ["vishing", "deceptive"], 2),
     R("emotional", "Apelo emocional / familiar em apuros", /\b(troquei de numero|numero novo|meu celular (?:quebrou|caiu)|preciso de (?:um )?pix|ajuda urgente|(?:e|eh|é) (?:uma )?emergencia|(?:estou|to|tô) (?:numa|em uma) emergencia|emergencia (?:medica|familiar|no hospital)|fui assaltad[ao])\b/g, 12, "high", ["social_engineering", "vishing"]),
     R("scareware", "Alerta falso de vírus", /\b(virus detectado|(?:computador|dispositivo|celular) (?:esta |foi )?infectado|(?<!\b(?:das|de|of the) )ameacas? (?:detectadas?|encontradas?)|antivirus (?:expirou|vencido)|your (?:computer|device) is infected)\b/g, 18, "high", ["popup"]),
     R("too_good", "Oferta boa demais para ser verdade", /\b(\d{2}% de desconto|ate \d{2}% off|desconto de \d{2}%|liquidacao total|queima de estoque|ultimas unidades|frete gratis)\b/g, 6, "low", ["search_engine", "seasonal"]),
@@ -993,6 +995,8 @@
     // (Sem link nenhum a regra não vale: num print ou texto colado o link pode ter se perdido.)
     // A IA (que só compara palavras com golpes conhecidos) sozinha não sobe o risco.
     if (F.semVetor && H === 0) raw = Math.min(raw, P.tetoZero);
+    // Aviso que só manda consultar no app oficial, sem link, telefone, Pix nem pedido, e sem sinal além de "fala de dinheiro": Baixo
+    if (F.soAviso && crit === 0) raw = Math.min(raw, P.tetoZero);
     // Boletim de notícias sem nenhum sinal crítico (link imitando marca, IP, lista de golpes…): fica em Baixo
     if (F.boletim && crit === 0) raw = Math.min(raw, P.tetoZero);
     // Remetente que você marcou como confiável, sem nenhum sinal crítico (link imitando marca, IP, lista de golpes…): fica em Baixo
@@ -1010,11 +1014,11 @@
       explica: "Cria pressa para você agir antes de pensar: com o relógio correndo, a gente pula as conferências que faria com calma." },
     { id: "autoridade", nome: "Autoridade", sinais: ["authority", "authority_name", "bec", "self_spoof", "sender_lookalike", "tax_doc", "never_but"], prefixo: "brand_",
       explica: "Fala como chefe, banco ou órgão público para que você obedeça sem questionar." },
-    { id: "medo", nome: "Medo", sinais: ["threat", "account_alert", "scareware", "sextortion", "extortion_password", "toll", "callback"],
+    { id: "medo", nome: "Medo", sinais: ["threat", "account_alert", "scareware", "sextortion", "extortion_password", "toll", "callback", "familiar_emergencia"],
       explica: "Ameaça com bloqueio, multa ou exposição para que o susto fale mais alto que a prudência." },
     { id: "sigilo", nome: "Sigilo", sinais: [],
       explica: "Pede segredo ou diz que não dá para conversar, assim ninguém por perto avisa que é golpe." },
-    { id: "rotina", nome: "Rotina de trabalho", sinais: ["collab", "maquininha", "nfe_bait", "financial", "attachment", "voice_html", "oauth_consent", "bank_change", "zip_password", "thread_hijack"],
+    { id: "rotina", nome: "Rotina de trabalho", sinais: ["collab", "maquininha", "sinal_pix", "nfe_bait", "financial", "attachment", "voice_html", "oauth_consent", "bank_change", "zip_password", "thread_hijack"],
       explica: "Se disfarça de tarefa comum do dia (nota, boleto, documento para abrir), quando clicar parece automático." },
     { id: "recompensa", nome: "Curiosidade ou recompensa", sinais: ["prize", "too_good", "get_rich", "money_multiplier", "money_return", "money_gift", "money_salary", "crypto", "upgrade_bait", "job", "easy_job", "loan_fee", "debt_deal"],
       explica: "Acena com prêmio, dinheiro fácil ou vantagem rara, e a vontade de ganhar apaga a desconfiança." }
@@ -1089,7 +1093,7 @@
   // Lê "r$ 1.500,00", "r$ 10 mil", "us$ 2k", "5 mil reais", "1,5 milhao" (texto já sem acento e minúsculo)
   const RE_DIN = /(?:r\$|us\$|u\$s|\$)\s?(\d{1,3}(?:[.\s]\d{3})+|\d+)(?:,(\d{1,2}))?(?:\s?(mil|k|milh(?:ao|oes)))?\b|\b(\d{1,3}(?:[.,]\d+)?)\s?(mil|milh(?:ao|oes)) (?:de )?(?:reais|dolares)\b/g;
   // Também aceita número solto ("deposita 150 que cai 1.500"), só onde a regra pede (não é hora, dia, % nem vezes)
-  const RE_NUM = /\b(\d{1,3}(?:\.\d{3})+|\d{2,7})(?:,(\d{1,2}))?(?:\s?(mil|k)\b)?(?!\s?(?:%|h\b|hs?\b|horas?|dias?|min|minutos?|semanas?|meses|mes\b|vezes|x\b|anos?|pessoas|numeros?))/g;
+  const RE_NUM = /\b(\d{1,3}(?:\.\d{3})+|\d{2,7}|\d(?=\s?(?:mil|k)\b))(?:,(\d{1,2}))?(?:\s?(mil|k)\b)?(?!\s?(?:%|h\b|hs?\b|horas?|dias?|min|minutos?|semanas?|meses|mes\b|vezes|x\b|anos?|pessoas|numeros?))/g;
   function valoresSoltos(t) {
     const out = valoresEm(t); RE_NUM.lastIndex = 0; let m;
     while ((m = RE_NUM.exec(t))) {
@@ -1123,13 +1127,13 @@
       if (AVISO_GOLPE.test(janela) || LOTERIA.test(f)) { pos += fr.length + 1; return; }
       const vs = valoresEm(janela), vsS = valoresSoltos(janela);
       // A) paga X e recebe 3 vezes mais (ou mais)
-      const pg = /\b(?:invist\w*|aplic\w*|deposit\w*|pag(?:ue|ar|a|ando)|coloc\w*|bot(?:a|e|ar|ando)|poe|por|transfir\w*|transfer\w*|mand\w*|envi\w*|aport\w*|entr(?:e|ar|ando) com)\b/g;
+      const pg = /\b(?:invist\w*|aplic\w*|deposit\w*|pag(?:ue|ar|a|ando)|coloc\w*|bot(?:a|e|ar|ando)|poe|por|transfir\w*|transfer\w*|mand\w*|envi\w*|aport\w*|entr(?:e|a|ar|ando) com)\b/g;
       let m;
       while ((m = pg.exec(janela))) {
         const x = vsS.find(o => o.i > m.index && o.i - m.index < 40);
         if (!x || x.v <= 0) continue;
         const resto = janela.slice(x.fim, x.fim + 160);
-        const rc = /\b(?:receb\w*|ganh\w*|lucr\w*|sac\w*|volt\w*|retorn\w*|devolv\w*|vir(?:a|am|ar)|transform\w*|rend\w*|ca(?:i|em|ira))\b/.exec(resto);
+        const rc = /\b(?:receb\w*|ganh\w*|lucr\w*|sac\w*|volt\w*|retorn\w*|devolv\w*|vir(?:a|am|ar)|transform\w*|rend\w*|ca(?:i|em|ira)|sai(?:a|r)? com|sair com)\b/.exec(resto);
         if (!rc) continue;
         const y = valoresSoltos(resto).find(o => o.i > rc.index && o.i - rc.index < 45);
         if (!y) continue;
@@ -1174,7 +1178,7 @@
     return out;
   }
 
-  const CANAL_OFICIAL = /\b(?:no|pelo|pela|na) (?:proprio )?(?:app|aplicativo|site|portal) (?:oficial|do seu banco|do banco|da receita|do detran|da administradora)|\bcarteira digital de transito\b|\b(?:internet banking|extrato do seu banco)\b|\bconta (?:que voce )?informad[ao] na declaracao\b|\bconta que voce informou na declaracao\b/;
+  const CANAL_OFICIAL = /\b(?:gerencie|acompanhe|consulte|confira|veja) (?:tudo |os detalhes |o valor |o limite )?(?:no|pelo|pela|na) (?:app|aplicativo)\b|\b(?:no|pelo|pela|na) (?:proprio )?(?:app|aplicativo|site|portal) (?:oficial|do seu banco|do banco|da receita|do detran|da administradora)|\bcarteira digital de transito\b|\b(?:internet banking|extrato do seu banco)\b|\bconta (?:que voce )?informad[ao] na declaracao\b|\bconta que voce informou na declaracao\b/;
   const PEDE_ALGO = /https?:|www\.|\b[a-z0-9-]+\.(?:com|net|org|online|site|xyz|top|info|br)\b|\blink\b|\b0800\b|\(?\d{2}\)? ?9?\d{4}-?\d{4}\b|\bpix\b|\bchave\b|\b(?:clique|acesse o|responda|informe|digite|envie|mande|ligue|confirme seus|atualize seus|regularize)\b/;
   function SO_CANAL_OFICIAL(f) { return CANAL_OFICIAL.test(f) && !PEDE_ALGO.test(f); }
 
@@ -1903,7 +1907,8 @@
     // Não vale se há link para site desconhecido de fora: conta verdadeira invadida manda o golpe por fora (ex.: "PDF" que é link)
     const verificado = !!(input.senderVerified && senderDomain && !senderLook && !provider.free && !has("sender_lookalike") && !linkDeFora && !urls.some(u => u.flags.some(fl => fl.sev === "critical")));
     const semVetor = !!(urls.length && senderDomain && !provider.free && !senderLook && !has("sender_lookalike") && !linkDeFora);
-    const feat = { sig: signals.map(s => [grupoSinal(s.id), s.pts, s.sev]), conselho, conscientizacao, soCtaDaCasa, semVetor, boletim, perfilOk: !!treino.confiavel, verificado, ml: ai.ml, topSim, legitSim: ai.legitSim, useML, trustKind };
+    const soAviso = SO_CANAL_OFICIAL(f) && !urls.length && signals.every(s => ["financial", "seasonal", "format", "cta"].includes(s.id));
+    const feat = { sig: signals.map(s => [grupoSinal(s.id), s.pts, s.sev]), soAviso, conselho, conscientizacao, soCtaDaCasa, semVetor, boletim, perfilOk: !!treino.confiavel, verificado, ml: ai.ml, topSim, legitSim: ai.legitSim, useML, trustKind };
     const sc = scoreFeat(feat, PESOS);
     const pH = sc.pH, simScore = sc.sim;
     // Evidência a favor: remetente do domínio oficial da própria marca e links só para sites oficiais/estabelecidos

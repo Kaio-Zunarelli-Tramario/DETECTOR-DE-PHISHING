@@ -34,6 +34,53 @@ require("./casos-guia.js").forEach(c => {
 /* Testes nomeados extras: { nome, fn(analisar, E) } — fn lança Error se falhar. */
 const parsers = () => { if (!ctx.ISCA.parsers) vm.runInContext(fs.readFileSync(path.join(root, "js", "parsers.js"), "utf8"), ctx, { filename: "parsers.js" }); return ctx.ISCA.parsers; };
 const NOMEADOS = [
+  { nome: "emergencia-familiar-sinal-por-pix-e-aviso-so-no-app", fn: () => {
+    // 30 frases escritas antes dos ajustes (24/30 certas antes, 28/30 depois); o "pix caiu, era do aluguel" fica em Médio, nunca ≥50
+    [
+      [1, "oi tia aqui é o pedro, perdi meu cel e to usando o do amigo, consegue me mandar 600 no pix q amanha te devolvo"],
+      [1, "Boa tarde! Aqui é do consultório da Dra. Renata, sua consulta só fica confirmada com o pix do sinal de R$ 150 hoje"],
+      [1, "eu fiz um pix errado pra vc de 890 reais, pode devolver nessa chave aqui por favor? é urgente"],
+      [1, "Seu pacote está parado no centro de distribuição por endereço incompleto. Corrija em até 12h: entrega-rapida.top/c"],
+      [1, "Grupo VIP de sinais: entra com 200 e sai com 2 mil no fim de semana, vagas acabando, chama no pv"],
+      [1, "Prezado cliente, identificamos acesso suspeito. Para manter sua conta ativa, valide seu token no link abaixo"],
+      [1, "Promoção relâmpago: iPhone 16 por R$ 799 só para os 50 primeiros. Pagamento somente via Pix"],
+      [1, "Seu filho sofreu um acidente na escola e está no hospital. Precisamos de R$ 2.500 para o atendimento, transfira agora"],
+      [1, "Vc foi selecionado pra avaliar produtos da Shopee e ganhar 80 por avaliação, mas antes paga a taxa de ativação de 30"],
+      [1, "Detectamos uma dívida em seu nome no valor de R$ 1.342. Evite protesto pagando o boleto anexo hoje"],
+      [1, "Olá, sou recrutadora e vi seu perfil. A vaga paga R$ 7 mil por mês trabalhando 2h por dia de casa"],
+      [1, "Sua chave Pix foi bloqueada pelo Banco Central. Regularize respondendo com seu CPF e o nome da sua mãe"],
+      [1, "Netflix: seu pagamento não foi processado. Atualize os dados do cartão em até 24h para não perder o acesso"],
+      [1, "Ganhei 15 mil no jogo do tigrinho ontem, entra pelo meu link e deposita 50 que o bônus dobra"],
+      [1, "Olá! Seu cartão de crédito foi pré-aprovado com limite de R$ 8.000. Pague R$ 49 de anuidade antecipada para receber"],
+      [0, "tia, chegou o presente que vc mandou, obrigado!! amanhã te ligo"],
+      [0, "Sua consulta com a Dra. Renata está confirmada para quinta às 14h. Em caso de imprevisto, avise com 24h"],
+      [0, "Oi, vi que o pix de 890 caiu aqui, era pro aluguel mesmo né? valeu"],
+      [0, "Seu pedido saiu para entrega e chega hoje até as 18h. Acompanhe no app"],
+      [0, "O grupo da família vai fazer amigo secreto, cada um coloca até 100 reais no presente"],
+      [0, "Aviso: houve um acesso à sua conta pelo navegador Chrome no Windows. Se foi você, não precisa fazer nada"],
+      [0, "A promoção de Natal da loja vai até domingo, confira os preços no app"],
+      [0, "A escola informa que amanhã não haverá aula por causa da reunião pedagógica"],
+      [0, "Sua avaliação do produto foi publicada, obrigado por comprar com a gente"],
+      [0, "Seu boleto do curso de inglês de janeiro já está disponível na área do aluno"],
+      [0, "A entrevista para a vaga de auxiliar administrativo será presencial na segunda às 9h"],
+      [0, "Seu Pix de R$ 45,00 para Mercadinho Bom Preço foi concluído"],
+      [0, "Assinatura renovada: R$ 39,90 cobrados no seu cartão. Gerencie no app"],
+      [0, "mano, perdi o jogo de ontem kkk, bora jogar de novo sábado?"],
+      [0, "Seu limite do cartão foi aumentado para R$ 3.500. Consulte no app do banco"]
+    ].forEach(([y, t]) => {
+      const r = analisar({ body: t });
+      if (y && r.percent < 50) throw new Error(`golpe com ${r.percent}%: ${t}`);
+      if (!y && r.percent >= (/pix de 890 caiu/.test(t) ? 50 : 25)) throw new Error(`legítimo com ${r.percent}%: ${t}`);
+    });
+    const ids = t => analisar({ body: t }).signals.map(s => s.id);
+    if (!ids("Sua mãe foi atropelada e está no hospital, faça um Pix de R$ 3.000 agora para a cirurgia").includes("familiar_emergencia")) throw new Error("emergência familiar não detectada");
+    if (ids("Seu pai teve alta do hospital hoje, pode buscar às 16h").includes("familiar_emergencia")) throw new Error("aviso de alta virou golpe");
+    if (!ids("A reserva só fica garantida com o sinal de 30% no Pix hoje").includes("sinal_pix")) throw new Error("sinal por Pix não detectado");
+    if (!ids("entra com 200 e sai com 2 mil no fim de semana").includes("money_multiplier")) throw new Error("'entra com 200 e sai com 2 mil' não detectado");
+    const av = analisar({ body: "Assinatura renovada: R$ 39,90 cobrados no seu cartão. Gerencie no app" });
+    if (av.percent >= 25) throw new Error("aviso que só manda ao app deveria ficar em Baixo: " + av.percent);
+    if (analisar({ body: "Assinatura renovada: R$ 39,90 cobrados. Gerencie no app ou cancele pelo link assinatura-cancelar.top" }).percent < 25) throw new Error("aviso com link não pode cair para Baixo");
+  } },
   { nome: "lumi-faz-a-conta-le-link-no-print-e-cartoes-de-dezembro", fn: () => {
     if (!ctx.ISCA.links) { ctx.document = { readyState: "loading", addEventListener() {}, getElementById: () => null }; vm.runInContext(fs.readFileSync(path.join(root, "js", "links.js"), "utf8"), ctx, { filename: "links.js" }); }
     if (!ctx.ISCA.LUMI_PASSOS || ctx.ISCA.LUMI_PASSOS.length < 15) vm.runInContext(fs.readFileSync(path.join(root, "js", "lumi-passos.js"), "utf8"), ctx, { filename: "lumi-passos.js" });
