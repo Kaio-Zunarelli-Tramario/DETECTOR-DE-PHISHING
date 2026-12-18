@@ -1,5 +1,16 @@
 # Mudanças do ISCA
 
+## 18/12/2026 (noite, 2) — Golpes de dezembro, links e 7 guias novos
+
+- **Análise:**
+  - Regra nova: maquininha que “deu erro” e pede para passar o cartão de novo.
+  - “O boleto mudou de banco” entra na fraude de fornecedor.
+  - Aviso que só manda consultar no app oficial, sem link, telefone, Pix ou pedido de dado, não conta multa/CPF como isca.
+- **Base da IA:** 1.212 amostras e 11.548 termos (compra falsa no cartão, IPVA/multa com desconto, leilão, consórcio, limpa nome, pontos e milhas, restituição, vale-gás, vaga com curso pago, condomínio, maquininha, portabilidade, e mensagens reais parecidas).
+- **Detector de links:** “finge terminar em .br”, DNS dinâmico e formulário online pedindo login ou dados.
+- **Lumi:** 15 guias com telinhas (7 novos: bloquear cartão, Registrato, Mostrar original no Gmail, duas etapas no Telegram e no gov.br, denunciar SMS e perfil falso no Instagram). “Clonaram meu cartão” agora leva ao cartão certo.
+- **Extensão 1.5.2.**
+
 ## 18/12/2026 (noite) — Navegador isolado volta a abrir
 
 - O botão “Abrir no navegador isolado” abria uma página em branco: o Browserling não aceita mais o endereço antigo `/b/`. Agora usa o formato atual (`/browse/win10/chrome156/` com o endereço codificado), testado abrindo uma página de verdade. Igual na extensão 1.5.1.

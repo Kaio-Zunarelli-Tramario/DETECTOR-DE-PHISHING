@@ -34,6 +34,96 @@ require("./casos-guia.js").forEach(c => {
 /* Testes nomeados extras: { nome, fn(analisar, E) } — fn lança Error se falhar. */
 const parsers = () => { if (!ctx.ISCA.parsers) vm.runInContext(fs.readFileSync(path.join(root, "js", "parsers.js"), "utf8"), ctx, { filename: "parsers.js" }); return ctx.ISCA.parsers; };
 const NOMEADOS = [
+  { nome: "golpes-populares-de-dezembro-e-avisos-oficiais", fn: () => {
+    // golpe ≥50; legítimo <25, exceto o aviso de restituição já paga, que fica em Médio e nunca ≥50
+    [
+      [1, "Compra aprovada no seu cartão final 4421 no valor de R$ 4.899,00 em LOJA ELETRO. Não reconhece? Ligue agora 0800 591 2280"],
+      [1, "IPVA 2027 com 50% de desconto só até hoje. Pague pelo Pix no link e garanta o abatimento: ipva-desconto-sp.com"],
+      [1, "Leilão Detran: carros a partir de R$ 3.500. Reserve com sinal de 10% pelo Pix, vagas limitadas"],
+      [1, "Parabéns, sua cota de consórcio foi contemplada! Para liberar a carta de crédito de R$ 80 mil, pague a taxa de transferência"],
+      [1, "Serasa: acordo com 98% de desconto para limpar seu nome hoje. Pague R$ 49,90 pelo link e saia da lista"],
+      [1, "Seus pontos Livelo vão expirar hoje. Resgate agora pelo link e informe os dados do cartão para confirmar"],
+      [1, "Receita Federal: restituição do IR do lote residual disponível. Confirme seus dados bancários no link para receber"],
+      [1, "Vale-gás liberado no seu CPF. Cadastre-se no site e pague R$ 15 de taxa de emissão"],
+      [1, "Vaga de emprego aprovada! Para começar, você precisa fazer o curso de integração de R$ 120, pago pelo Pix"],
+      [1, "Seu CPF será cancelado por inconsistência. Regularize agora no link para evitar bloqueio das contas"],
+      [1, "Oi, sou da administradora do condomínio. O boleto mudou de banco, pague por este novo código ainda hoje"],
+      [1, "Senatran: você tem uma multa com 40% de desconto. Pague até hoje pelo link para não perder o desconto"],
+      [1, "Sua conta de luz tem desconto de 60% na segunda via. Gere o Pix no site e pague com desconto"],
+      [1, "Entregador aqui, a maquininha deu erro, passa de novo no débito que o valor vai sair certo"],
+      [1, "Sua portabilidade de chip foi solicitada. Se não foi você, responda com o código que enviamos para cancelar"],
+      [0, "Sua fatura de dezembro fechou em R$ 1.245,30 e vence dia 10. Consulte os detalhes no app do banco"],
+      [0, "O IPVA 2027 já pode ser consultado no site da Secretaria da Fazenda. Pague no app do seu banco com o Renavam"],
+      [0, "Lembrete: a reunião de condomínio será dia 15 às 19h no salão de festas. O boleto continua o mesmo"],
+      [0, "Seus pontos vencem em 31/12. Para trocar, entre no app oficial do programa de pontos"],
+      [0, "A restituição do seu imposto de renda foi paga hoje na conta informada na declaração"],
+      [0, "Pedido entregue. Se tiver algum problema, abra uma solicitação no app da loja"],
+      [0, "Oi, a parcela do consórcio deste mês vence dia 20, o boleto está no app como sempre"],
+      [0, "Recebemos seu currículo. A entrevista será online na segunda às 10h, sem nenhum custo"],
+      [0, "Você pagou R$ 89,90 na conta de luz pelo débito automático. Comprovante disponível no app"],
+      [0, "Sua multa de trânsito pode ser consultada na Carteira Digital de Trânsito, no app oficial"]
+    ].forEach(([y, t]) => {
+      const r = analisar({ body: t });
+      if (y && r.percent < 50) throw new Error(`golpe com ${r.percent}%: ${t}`);
+      if (!y && r.percent >= (/restituição do seu imposto/.test(t) ? 50 : 25)) throw new Error(`legítimo com ${r.percent}%: ${t}`);
+    });
+    const ids = t => analisar({ body: t }).signals.map(s => s.id);
+    if (!ids("Moço, a maquininha deu erro, passa o cartão de novo que agora vai").includes("maquininha")) throw new Error("maquininha não detectada");
+    if (ids("Pagamento recusado na maquininha. Tente outro cartão ou pague no Pix").includes("maquininha")) throw new Error("recusa normal virou golpe da maquininha");
+    if (!ids("Aqui é do condomínio, o boleto mudou de banco, pague por este código").includes("bank_change")) throw new Error("boleto que mudou de banco não detectado");
+    const multa = ids("Multa de trânsito registrada. Consulte no app oficial do Detran");
+    if (multa.includes("br_baits") || multa.includes("threat")) throw new Error("aviso que manda ao app oficial não deveria contar como isca");
+    const multaLink = ids("Multa de trânsito registrada. Consulte no app oficial do Detran ou pague pelo link detran-multas.top");
+    if (!multaLink.includes("br_baits")) throw new Error("aviso com link precisa continuar marcado");
+  } },
+  { nome: "detector-de-links-com-br-ddns-e-formularios", fn: () => {
+    if (!ctx.ISCA.links) { ctx.document = { readyState: "loading", addEventListener() {}, getElementById: () => null }; vm.runInContext(fs.readFileSync(path.join(root, "js", "links.js"), "utf8"), ctx, { filename: "links.js" }); }
+    [
+      [1, "https://itau.com-br.site/acesso"],
+      [1, "https://consulta-gov-br.online/cpf"],
+      [1, "https://www.govbr-servicos.com/login"],
+      [1, "http://caixa-pix.duckdns.org/"],
+      [1, "https://nubank-acesso.ddns.net/entrar"],
+      [1, "https://forms.gle/aB3dE5fG7hJ9kL1m2?usp=senha-banco"],
+      [1, "https://docs.google.com/forms/d/e/1FAIpQLSf_x/viewform?entry.1=itau-senha"],
+      [1, "https://form.jotform.com/23456789/bradesco-atualizacao-cadastral"],
+      [1, "http://receita.hopto.org/restituicao"],
+      [1, "https://detran-sp.com-br.top/multa"],
+      [0, "https://forms.gle/aB3dE5fG7hJ9kL1m2"],
+      [0, "https://docs.google.com/forms/d/e/1FAIpQLSf_x/viewform"],
+      [0, "https://www.gov.br/receitafederal/pt-br"],
+      [0, "https://www.detran.sp.gov.br/"],
+      [0, "https://www.duckdns.org/"],
+      [0, "https://www.typeform.com/templates/"],
+      [0, "https://combr.com.br/"],
+      [0, "https://www.netbr.net.br/"]
+    ].forEach(([y, url]) => {
+      const r = ctx.ISCA.links.analyzeLink(url);
+      if (y && r.score < 50) throw new Error(`golpe com ${r.score}: ${url}`);
+      if (!y && r.score >= 25) throw new Error(`legítimo com ${r.score}: ${url}`);
+    });
+    const t = url => ctx.ISCA.links.analyzeLink(url).items.map(i => i.title).join(" | ");
+    if (!/Finge terminar em \.br/.test(t("https://itau.com-br.site/acesso"))) throw new Error("com-br sem aviso");
+    if (!/DNS dinâmico/.test(t("http://caixa-pix.duckdns.org/"))) throw new Error("ddns sem aviso");
+    if (!/É um formulário online/.test(t("https://forms.gle/aB3dE5fG7hJ9kL1m2"))) throw new Error("formulário comum sem lembrete");
+  } },
+  { nome: "lumi-guias-novos-com-telinhas", fn: () => {
+    if (!ctx.ISCA.LUMI_PASSOS || ctx.ISCA.LUMI_PASSOS.length < 15) vm.runInContext(fs.readFileSync(path.join(root, "js", "lumi-passos.js"), "utf8"), ctx, { filename: "lumi-passos.js" });
+    ["lumi-kb.js", "chat.js"].forEach(f => vm.runInContext(fs.readFileSync(path.join(root, "js", f), "utf8"), ctx, { filename: f }));
+    const C = ctx.ISCA.chat, tit = q => ((C.localAnswer(q, null).match(/lumi-tit"><b>([^<]*)/) || [])[1] || "");
+    [
+      ["como bloqueio meu cartão passo a passo", /Bloquear o cartão/],
+      ["me mostra como ver se abriram conta no meu nome", /Registrato/],
+      ["como vejo o remetente de verdade no gmail, passo a passo", /Mostrar original/],
+      ["como ativo duas etapas no telegram", /Telegram/],
+      ["como denunciar sms de golpe", /SMS de golpe/],
+      ["me ensina a denunciar perfil falso no instagram", /perfil falso no Instagram/],
+      ["passo a passo pra ativar duas etapas no gov.br", /gov\.br/],
+      ["clonaram meu cartão e agora", /Informei dados do cartão/]
+    ].forEach(([q, re]) => { const x = tit(q); if (!re.test(x)) throw new Error(`"${q}" foi para: ${x}`); });
+    if (ctx.ISCA.LUMI_PASSOS.length < 15) throw new Error("faltam guias: " + ctx.ISCA.LUMI_PASSOS.length);
+    ctx.ISCA.LUMI_PASSOS.forEach(p => { if (!ctx.ISCA.LUMI_KB.some(k => k.id === p.card)) throw new Error("guia ligado a cartão inexistente: " + p.id); p.passos.forEach(s => { if (!(s.toque >= 0 && s.toque < s.itens.length)) throw new Error("toque fora da tela: " + p.id); }); });
+  } },
   { nome: "dinheiro-fora-da-realidade", fn: () => {
     // golpe ≥50; legítimo <25, exceto dois avisos que ficam em Médio (cobrança de cartão e acesso novo da Netflix) e nunca ≥50
     const CASOS = [
@@ -291,7 +381,7 @@ const NOMEADOS = [
     const C = ctx.ISCA.chat, tit = q => { const a = C.localAnswer(q, null); return ((a.match(/lumi-tit"><b>([^<]*)/) || [])[1] || a.replace(/<[^>]+>/g, " ")).trim(); };
     const ESPERA = [
       ["mano cai num golpi do pix oq eu faço", /Pix: o que fazer/],
-      ["vc sabe como denunciar perfil fake no insta", /Como denunciar/],
+      ["vc sabe como denunciar perfil fake no insta", /Como denunciar|Denunciar um perfil falso/],
       ["clonaram meu zap e agr?", /WhatsApp clonado/],
       ["cobraram taxa de embarque pelo whatsapp sabendo meu voo", /dados vazados/],
       ["como funciona o golpe do tigrinho", /tigrinho/],

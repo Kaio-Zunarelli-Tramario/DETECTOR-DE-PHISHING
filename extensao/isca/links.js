@@ -186,6 +186,26 @@
       add(esc2.length ? "bad" : "warn", "Endereço cheio de códigos (%xx)", `O endereço tem ${pct} códigos como “%2F”, que escondem o texto do link${esc2.length ? `. Traduzido, ele diz ${esc2.slice(0, 3).map(w => "“" + w + "”").join(", ")}` : ""}. Sites comuns não precisam disso.`, esc2.length ? 22 : 12);
       if (esc2.length) pisos.push(55);
     }
+    // ".com-br", "gov-br", "govbr" no meio do nome sem o site terminar em .br: imita endereço brasileiro oficial
+    const marcaNoNome = K.BRANDS.some(b => b.re.test(" " + E.fold(u.host).toLowerCase().replace(/[^a-z0-9]+/g, " ") + " "));
+    if (!conhecidoOuProprio && !/\.br$/.test(reg) && /(?:^|[.-])(?:com|gov|org|jus|leg|net)-?br(?:[.-]|$)/.test(u.host.toLowerCase())) {
+      const pedaco = u.host.toLowerCase().match(/(?:com|gov|org|jus|leg|net)-?br/)[0];
+      add("bad", "Finge terminar em .br", `O nome tem “${pedaco}” para parecer um endereço brasileiro oficial (.${pedaco.replace(/-?br$/, "")}.br), mas o site de verdade é ${reg}.`, 22); pisos.push(hits.length || marcaNoNome ? 60 : 50);
+    }
+    // DNS dinâmico (duckdns, no-ip, ddns.net…): nome grátis que aponta para o computador de qualquer um
+    const DDNS = /(?:^|\.)(?:duckdns\.org|ddns\.net|no-ip\.(?:org|biz|info)|hopto\.org|zapto\.org|sytes\.net|servehttp\.com|serveftp\.com|myftp\.(?:org|biz)|redirectme\.net|dynu\.net|freeddns\.org|ddnsfree\.com|dynv6\.net|mooo\.com|chickenkiller\.com|publicvm\.com|kozow\.com|accesscam\.org|camdvr\.org)$/;
+    if (DDNS.test(u.host.toLowerCase()) && !/^(?:www\.)?[a-z0-9-]+\.[a-z]+$/.test(u.host.toLowerCase().replace(/^www\./, "www.")) && !/^www\.[^.]+\.[a-z]+$/.test(u.host.toLowerCase())) {
+      add("bad", "Endereço de DNS dinâmico", "O site usa um nome grátis de DNS dinâmico, que aponta para o computador de qualquer pessoa. Banco, loja e governo não usam isso.", 18); pisos.push(hits.length || marcaNoNome ? 60 : 50);
+    }
+    // Formulário online (Google Forms, Jotform, Typeform…) que fala em banco, senha ou cartão: empresa não pede isso em formulário
+    const FORM = /(?:^|\.)(?:forms\.gle|forms\.office\.com|forms\.microsoft\.com|jotform\.com|jotform\.co|typeform\.com|tally\.so|wufoo\.com|formstack\.com|123formbuilder\.com|zfrmz\.com|forms\.zohopublic\.com|surveymonkey\.com)$/.test(u.host.toLowerCase()) || (/(?:^|\.)docs\.google\.com$/.test(u.host.toLowerCase()) && /^\/forms\//.test(caminho));
+    if (FORM && caminho.length > 3 && !/^\/(?:templates?|pricing|blog|help|features?|about|signup|login)\b/i.test(caminho)) {
+      const t2 = " " + E.fold(caminho + " " + buscaDec).toLowerCase().replace(/[^a-z0-9]+/g, " ") + " ";
+      const marcaF = K.BRANDS.find(b => b.re.test(t2));
+      const isca = WORDS.filter(w => t2.includes(" " + w));
+      if (marcaF || isca.length) { add("bad", "Formulário online pedindo login ou dados", `É um formulário comum${marcaF ? ` usando o nome ${marcaF.name}` : ""}${isca.length ? ` e fala em ${isca.slice(0, 2).map(w => "“" + w + "”").join(" e ")}` : ""}. Banco e empresa nunca pedem senha, cartão ou código em formulário.`, 20); pisos.push(55); }
+      else add("warn", "É um formulário online", "Qualquer pessoa cria um formulário desses. Responda só se você sabe quem mandou, e nunca coloque senha, cartão ou código.", 0);
+    }
     // Porta fora do padrão (…com:8443): site comum não precisa disso
     const porta = (raw.match(/^https?:\/\/[^/?#]+:(\d{2,5})(?=[/?#]|$)/i) || [])[1];
     if (porta && !["80", "443"].includes(porta) && !conhecidoOuProprio) add("warn", "Porta fora do padrão", `O link usa a porta ${porta}. Sites comuns não precisam disso; é mais visto em servidor improvisado.`, 10);
