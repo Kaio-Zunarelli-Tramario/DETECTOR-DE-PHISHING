@@ -173,7 +173,7 @@
     resetInputExtras(); updateCount();
     $("form-error").classList.add("hidden");
     $("result").classList.add("hidden"); $("result-empty").classList.remove("hidden");
-    state.last = null;
+    state.last = null; $("boleto-box").innerHTML = "";
     $("siba-home").classList.remove("hide");
     setMood(null);
   });
@@ -237,6 +237,10 @@
     state.last = r;
     if (K.lumiImg) K.lumiImg.usar({ tipo: "msg", r });
     render(r);
+    // Boleto no texto ou no print: banco, valor, vencimento e se os dígitos conferem (só informa)
+    const bol = K.boleto ? K.boleto.ler([input.subject, input.body, state.ocrText].join("\n")) : null;
+    $("boleto-box").innerHTML = bol ? K.boleto.cartao(bol, r) : "";
+    if (bol && window.lucide) window.lucide.createIcons();
     if (save) document.dispatchEvent(new Event("isca:analisou"));
     if (save) {
       state.history.unshift({ input, percent: r.percent, level: r.level, time: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) });
@@ -450,6 +454,7 @@
     try { const id = K.pdf.generate(state.last, { date: new Date() }); toast("Laudo " + id + " baixado"); }
     catch (err) { console.error(err); toast("Erro ao gerar o PDF — tente copiar o resumo."); }
   });
+  $("btn-vovo").addEventListener("click", () => { if (state.last && K.vovo) K.vovo.abrir(state.last); });
   $("btn-copy").addEventListener("click", async () => {
     const r = state.last; if (!r) return;
     const txt = [

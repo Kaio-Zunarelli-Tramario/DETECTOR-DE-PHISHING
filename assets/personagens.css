@@ -237,10 +237,13 @@
 .team-card .concha-casa .casca { position: relative; transform-origin: 40% 90%; }
 .team-card:hover .mascot-concha.concha-casa img.corpo { animation: m-concha-entra 2.2s ease-in-out 1 both; }
 .team-card:hover .mascot-concha.concha-casa img.casca { animation: m-concha-casa 2.2s ease-in-out 1 both; }
+/* Entra inteira na concha: encolhe para dentro e some (nenhuma patinha fica de fora), depois sai */
 @keyframes m-concha-entra {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  28%, 64% { transform: translate(-30%, 4%) scale(.55); }
-  82% { transform: translate(3%, -2%) scale(1.04); }
+  0%, 100% { transform: translate(0, 0) scale(1); opacity: 1; }
+  20% { transform: translate(-24%, 3%) scale(.62); opacity: .7; }
+  28%, 64% { transform: translate(-32%, 6%) scale(.4); opacity: 0; }
+  72% { transform: translate(-20%, 3%) scale(.7); opacity: .8; }
+  82% { transform: translate(3%, -2%) scale(1.04); opacity: 1; }
 }
 @keyframes m-concha-casa {
   0%, 30%, 64%, 100% { transform: rotate(0); }
@@ -815,3 +818,66 @@ details.tecnico[open] > summary { margin-bottom: 16px; }
 .verdict .gauge-arco .gauge-cap, .ld-gauge .gauge-cap { margin-top: 8px; font-size: 13px; letter-spacing: .12em; font-weight: 700; }
 .gauge-arco .gp-marca { fill: #f4f8ff; stroke: rgba(150, 175, 205, .9); stroke-width: .8; stroke-linejoin: round; filter: drop-shadow(0 2px 2px rgba(0, 22, 61, .6)); }
 @media (max-width: 760px) { .verdict .gauge.gauge-arco, .ld-gauge { width: 280px; } .verdict .gauge-arco .gauge-val .num, .ld-gauge .gauge-val .num { font-size: 56px; } }
+/* Escala do medidor: tracinhos a cada 5% e números 0–25–50–75–100; traço branco na porcentagem exata */
+.gp-escala line { stroke: rgba(220, 240, 255, .38); stroke-width: .8; }
+.gp-escala line.m { stroke: rgba(235, 248, 255, .8); stroke-width: 1.4; }
+.gp-num text { fill: rgba(220, 240, 255, .7); font: 700 8.5px "Segoe UI", system-ui, sans-serif; }
+.gp-traco { stroke: #fff; stroke-width: 2.4; stroke-linecap: round; filter: drop-shadow(0 0 2px rgba(0, 22, 61, .9)); }
+[data-theme="light"] .gp-escala line { stroke: rgba(10, 50, 110, .35); }
+[data-theme="light"] .gp-escala line.m { stroke: rgba(10, 50, 110, .7); }
+[data-theme="light"] .gp-num text { fill: rgba(10, 50, 110, .7); }
+[data-theme="light"] .gp-traco { stroke: #052a73; }
+
+/* Detector de links igual à Análise: depois de conferir, o resultado ocupa a tela; "Entrada" e "Nova" no canto */
+#ld-out { position: relative; }
+.ld-foco { display: none; }
+@media (min-width: 1021px) {
+  .links-wrap.recolhida { grid-template-columns: 1fr; }
+  .links-wrap.recolhida .ld-side { display: none; }
+  .links-wrap.recolhida #ld-out { animation: foco-in .35s ease; }
+  .links-wrap.recolhida .ld-foco { display: flex; gap: 14px; position: absolute; top: 22px; left: 22px; z-index: 3; }
+}
+@media (min-width: 1021px) and (max-width: 1240px) { .links-wrap.recolhida .ld-foco { top: 16px; left: 16px; gap: 10px; } }
+@media (prefers-reduced-motion: reduce) { .links-wrap.recolhida #ld-out { animation: none; } }
+
+/* Janela do golpe: vidro quase sem desfoque, para o cenário (plantas, pedras) aparecer inteiro atrás das caixas */
+.lm-box, .lm-ex, .lm-fala, .lm-foot { background: linear-gradient(180deg, rgba(28, 98, 160, .46), rgba(14, 70, 130, .42)); backdrop-filter: blur(1.5px) saturate(1.05); -webkit-backdrop-filter: blur(1.5px) saturate(1.05); }
+.lm-box *, .lm-ex *, .lm-fala *, .lm-foot * { text-shadow: 0 1px 3px rgba(0, 30, 70, .55); }
+
+/* Modo "explica pra minha avó": letra grande, três frases, botão de ouvir */
+.vovo-bg { position: fixed; inset: 0; z-index: 230; display: grid; place-items: center; padding: 20px; background: rgba(1, 12, 34, .78); animation: lm-in .2s ease; }
+.vovo { position: relative; width: min(760px, 100%); max-height: calc(100vh - 40px); overflow: auto; padding: 34px 38px 30px; border-radius: 26px;
+  background: #f6fbff; color: #062044; border: 4px solid var(--vv, #0a9a68); box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .7); }
+.vovo-golpe { --vv: #e8264f; } .vovo-duvida { --vv: #d99a06; } .vovo-ok { --vv: #0a9a68; }
+.vovo-topo { display: flex; align-items: center; gap: 16px; margin: 0 40px 18px 0; }
+.vovo-topo .i { width: 54px; height: 54px; flex: none; color: var(--vv); }
+.vovo-topo h2 { margin: 0; font-size: clamp(28px, 4.4vw, 40px); line-height: 1.15; color: var(--vv); }
+.vovo-f { font-size: clamp(22px, 3.2vw, 29px); line-height: 1.45; margin: 0 0 16px; font-weight: 600; }
+.vovo-faca { padding: 14px 18px; border-radius: 16px; background: color-mix(in srgb, var(--vv) 12%, #fff); border-left: 6px solid var(--vv); }
+.vovo-acoes { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 22px; }
+.vovo-acoes .btn { font-size: 21px; padding: 15px 26px; border-radius: 16px; gap: 10px; }
+.vovo-acoes .btn .i { width: 26px; height: 26px; }
+.vovo-fechar { background: #e4eef8 !important; color: #062044 !important; border: 2px solid #9db8d4 !important; }
+.vovo-nota { margin: 14px 0 0; font-size: 17px; color: #5a6b80; }
+.vovo-x { position: absolute; top: 14px; right: 14px; width: 46px; height: 46px; border-radius: 50%; border: 2px solid #9db8d4; background: #fff; color: #062044; display: grid; place-items: center; cursor: pointer; }
+.vovo-x .i { width: 24px; height: 24px; }
+@media (max-width: 560px) { .vovo { padding: 26px 20px 22px; } .vovo-topo .i { width: 40px; height: 40px; } }
+
+/* Boleto encontrado na mensagem ou no print */
+#boleto-box:empty { display: none; }
+.boleto-card { width: min(640px, 100%); margin: 6px auto 14px; padding: 16px 20px; border-radius: 18px; text-align: left;
+  background: rgba(10, 60, 110, .45); border: 1.5px solid rgba(125, 211, 252, .5); }
+.boleto-card.ruim { border-color: rgba(255, 110, 130, .7); }
+.boleto-h { display: flex; align-items: center; gap: 10px; font-size: 16px; color: #fff; }
+.boleto-h .i { width: 22px; height: 22px; color: #7dd3fc; }
+.boleto-dv { margin-left: auto; font-size: 12.5px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: rgba(22, 184, 134, .22); color: #8ff0c4; }
+.boleto-card.ruim .boleto-dv { background: rgba(255, 77, 106, .22); color: #ffb3c0; }
+.boleto-card dl { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 12px 0 8px; }
+.boleto-card dt { font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: #9fd4f5; }
+.boleto-card dd { margin: 2px 0 0; font-size: 17px; font-weight: 700; color: #fff; }
+.boleto-aviso { margin: 8px 0 0; padding: 8px 12px; border-radius: 10px; background: rgba(255, 77, 106, .16); color: #ffd6dd; font-size: 14px; }
+.boleto-dica { margin: 10px 0 0; font-size: 13.5px; color: #cfe8f8; }
+[data-theme="light"] .boleto-card { background: #eef7ff; border-color: #9cc9ec; }
+[data-theme="light"] .boleto-h, [data-theme="light"] .boleto-card dd { color: #062044; }
+[data-theme="light"] .boleto-card dt, [data-theme="light"] .boleto-dica { color: #2f5a80; }
+[data-theme="light"] .boleto-aviso { color: #8a1830; }

@@ -63,6 +63,10 @@ Quando o link repassa para outro endereço (`?url=https://…` ou uma página do
 
 **Prévia sem abrir (opcional, online).** Para ver a tela da página sem abri-la, o botão **Ver a página sem abrir** pede confirmação e, só depois, manda o endereço do site para o [WordPress mShots](https://s0.wp.com/mshots/v1/), que abre a página no servidor dele e devolve uma foto. Vai só o endereço, sem o que vem depois do `?` e do `#` (onde às vezes há dados da pessoa). É a única função do site que usa a internet. Ela fica liberada na política de segurança (CSP) só para imagens desse endereço, e a verificação automática falha se outro domínio aparecer. Na extensão, a prévia abre numa aba da própria extensão, com o mesmo aviso.
 
+**Explica pra minha avó (19/12/2026):** depois da análise, um botão mostra o resultado em três frases com letra grande e lê em voz alta com a voz do próprio aparelho.
+
+**Leitura de boleto (19/12/2026):** se a mensagem ou o print tem linha digitável, o ISCA mostra banco, valor e vencimento, confere os dígitos e avisa quando o banco do boleto não bate com quem a mensagem diz ser.
+
 **Compartilhar com o ISCA (19/12/2026):** no Android, com o ISCA instalado, a mensagem suspeita vai do WhatsApp ou do SMS direto para a análise pelo botão Compartilhar, sem sair do celular.
 
 **Medidor (19/12/2026, noite):** arco contínuo em degradê, do verde ao vermelho, com a seta branca marcando a porcentagem.

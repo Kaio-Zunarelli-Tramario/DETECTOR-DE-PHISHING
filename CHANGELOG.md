@@ -1,5 +1,17 @@
 # Mudanças do ISCA
 
+## 19/12/2026 — Explica pra minha avó, leitura de boleto e ajustes visuais
+
+- **Medidor mais preciso:** tracinhos a cada 5%, números 0–25–50–75–100 e um traço branco exatamente na porcentagem (91% agora aparece no 91, não “uns 80 e poucos”). Igual na análise e no detector de links.
+- **Imagens da Lumi:** o mapa do ataque e o aviso para o grupo agora têm a Lumi desenhada ao lado do “O que fazer” e, discreto no rodapé, o endereço do ISCA para quem receber conferir também.
+- **Detector de links em tela cheia:** igual à análise, depois de conferir o resultado ocupa a tela; **Entrada** volta para o campo com o link e **Nova** limpa para conferir outro.
+- **Biblioteca de golpes:** as caixas da janela do golpe ficaram quase sem desfoque, então dá para ver o cenário atrás (plantas, pedras, corais).
+- **Concha:** no Sobre, quando entra na concha, entra inteira (antes ficava uma patinha de fora).
+- **Explica pra minha avó:** botão novo no resultado. Mostra o veredito em três frases curtas com letra grande (o que é, o que querem, o que fazer) e **lê em voz alta** com a voz em português instalada no aparelho. Nada sai do computador; se não houver voz em português, o botão avisa como instalar.
+- **Boleto:** quando a mensagem ou o print tem uma linha digitável, o ISCA mostra o banco que emitiu, o valor, o vencimento e se os dígitos conferem. Lê mesmo com ruído de foto (O no lugar de 0, l no lugar de 1) e avisa quando a mensagem fala de um banco e o boleto é de outro. Só informa, não muda a porcentagem.
+- **Mais variedade:** 18 golpes e 10 mensagens normais novas (acordo de dívida, consórcio contemplado, aluguel de temporada, revenda de ingresso, central falsa do cartão, boleto de condomínio trocado, entre outros). As medidas ficaram iguais: 0 falsos positivos e 0 golpes perdidos no conjunto principal, conjuntos cegos sem mudança.
+- **Extensão 1.5.9.**
+
 ## 19/12/2026 (noite) — Medidor igual nos dois lugares e “Compartilhar com o ISCA”
 
 - **Medidor:** a análise e o detector de links usam exatamente o mesmo desenho (um teste confere): arco em degradê do verde ao vermelho, cortado em 4 partes por retas, com a seta branca por fora. Mesmo tamanho de número nos dois.

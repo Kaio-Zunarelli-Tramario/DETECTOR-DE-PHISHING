@@ -55,6 +55,7 @@ e refaz o .zip), troque a pasta e clique em **Recarregar** na página de extens�
 .zip publicado ficar diferente da extensão.
 
 Nota (19/12/2026, versão 1.5.8): medidor do detector de links em arco contínuo.
+Nota (19/12/2026, versão 1.5.9): mais exemplos de golpe no treino (acordo de dívida, consórcio, aluguel de temporada, ingresso, boleto trocado).
 
 Nota (19/12/2026, versão 1.5.7): detector de links atualizado junto com o site.
 

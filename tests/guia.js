@@ -34,6 +34,60 @@ require("./casos-guia.js").forEach(c => {
 /* Testes nomeados extras: { nome, fn(analisar, E) } — fn lança Error se falhar. */
 const parsers = () => { if (!ctx.ISCA.parsers) vm.runInContext(fs.readFileSync(path.join(root, "js", "parsers.js"), "utf8"), ctx, { filename: "parsers.js" }); return ctx.ISCA.parsers; };
 const NOMEADOS = [
+  { nome: "medidor-com-escala-e-marca-exata", fn: () => {
+    const idx = fs.readFileSync(path.join(root, "index.html"), "utf8"), lk = fs.readFileSync(path.join(root, "js", "links.js"), "utf8");
+    for (const [nome, s] of [["análise", idx], ["detector de links", lk]]) {
+      const esc = (s.match(/<g class="gp-escala">([\s\S]*?)<\/g>/) || [])[1] || "";
+      if ((esc.match(/<line /g) || []).length !== 21) throw new Error(nome + ": escala sem os 21 tracinhos (de 5 em 5%)");
+      const nums = (s.match(/<g class="gp-num">([\s\S]*?)<\/g>/) || [])[1] || "";
+      if (["0", "25", "50", "75", "100"].some(n => !new RegExp(">" + n + "<").test(nums))) throw new Error(nome + ": faltam os números 0-25-50-75-100");
+      if (!/class="gp-traco"/.test(s)) throw new Error(nome + ": sem o traço que marca a porcentagem exata");
+    }
+    const e1 = idx.match(/<g class="gp-escala">[\s\S]*?<\/g><g class="gp-num">[\s\S]*?<\/g>/)[0], e2 = lk.match(/<g class="gp-escala">[\s\S]*?<\/g><g class="gp-num">[\s\S]*?<\/g>/)[0];
+    if (e1 !== e2) throw new Error("a escala dos dois medidores é diferente");
+  } },
+  { nome: "boleto-lido-do-texto-ou-da-foto", fn: () => {
+    if (!ctx.ISCA.boleto) vm.runInContext(fs.readFileSync(path.join(root, "js", "boleto.js"), "utf8"), ctx, { filename: "boleto.js" });
+    const B = ctx.ISCA.boleto;
+    const montar = (banco, fator, cent, livre) => { const v = String(cent).padStart(10, "0"), f = String(fator), dvg = B.dv11Banco(banco + "9" + f + v + livre), c1 = banco + "9" + livre.slice(0, 5), c2 = livre.slice(5, 15), c3 = livre.slice(15, 25); return c1 + B.dv10(c1) + " " + c2 + B.dv10(c2) + " " + c3 + B.dv10(c3) + " " + dvg + " " + f + v; };
+    const linha = montar("341", 1500, 9990, "1090000012345678901234567");
+    const a = B.ler("Pague o boleto: " + linha);
+    if (!a || !a.ok || a.bancoNome !== "Itaú" || a.valorTxt !== "R$ 99,90") throw new Error("não leu um boleto válido: " + JSON.stringify(a));
+    const foto = B.ler("Linha digitável " + linha.replace(/0/g, "O").replace(/1/g, "l"));
+    if (!foto || !foto.ok || foto.trocas < 5) throw new Error("não leu a linha com ruído de foto (O no lugar de 0, l no lugar de 1)");
+    const troca = B.ler("Boleto: " + linha.replace(/^341/, "260"));
+    if (!troca || troca.ok) throw new Error("boleto com banco trocado passou como válido");
+    if (B.ler("Protocolo 12345678901234567890123456789012345678901234567 registrado")) throw new Error("número de protocolo virou boleto");
+    if (B.ler("conta de luz 83640000001 1 12345000112 3 94567890123 4 45567890123 4")) { /* pode ou não ser válido, mas não pode quebrar */ }
+    const d = B.vencimento(1000, new Date(Date.UTC(2026, 0, 1)));
+    if (d.toISOString().slice(0, 10) !== "2025-02-22") throw new Error("vencimento depois da virada do fator (fev/2025) errado: " + d.toISOString());
+    const card = B.cartao(troca, { impersonated: [{ name: "Itaú" }] });
+    if (!/não conferem/.test(card) || !/Nubank/.test(card) || !/nome de quem recebe/.test(card)) throw new Error("cartão do boleto não avisa banco trocado/dígitos/beneficiário");
+  } },
+  { nome: "explica-pra-minha-avo", fn: () => {
+    if (!ctx.ISCA.vovo) vm.runInContext(fs.readFileSync(path.join(root, "js", "vovo.js"), "utf8"), ctx, { filename: "vovo.js" });
+    const V = ctx.ISCA.vovo;
+    const g = V.frases(analisar({ sender: "Itaú <seguranca@itau-atendimento.com>", subject: "iToken expirado", body: "Seu iToken expirou. Atualize hoje em https://itau-atendimento.com/login com sua senha ou sua conta será bloqueada." }));
+    if (!g || g.tom !== "golpe" || g.frases.length !== 3) throw new Error("golpe não vira 3 frases de golpe");
+    if (!/senha/.test(g.frases[1]) || !/Itaú/.test(g.frases[1])) throw new Error("não diz quem finge ser nem o que quer: " + g.frases[1]);
+    if (g.frases.some(f => /https?:|\.com/.test(f))) throw new Error("frase da avó com link");
+    if (g.frases.some(f => f.length > 200)) throw new Error("frase longa demais para a avó");
+    const ok = V.frases(analisar({ sender: "Ana <ana@gmail.com>", subject: "Almoço", body: "Oi! Vamos almoçar domingo? Levo a sobremesa." }));
+    if (ok.tom !== "ok") throw new Error("mensagem normal não ficou tranquila");
+    const src = fs.readFileSync(path.join(root, "js", "vovo.js"), "utf8");
+    if (!/localService/.test(src) || /fetch\(|XMLHttpRequest/.test(src)) throw new Error("a voz tem que ser só do aparelho");
+  } },
+  { nome: "imagens-da-lumi-com-personagem-e-endereco", fn: () => {
+    const s = fs.readFileSync(path.join(root, "js", "lumi-imagem.js"), "utf8");
+    if (!/assets\/personagens\/lumi-/.test(s)) throw new Error("imagens sem a Lumi desenhada");
+    if (!/kaio-zunarelli-tramario\.github\.io\/DETECTOR-DE-PHISHING/.test(s)) throw new Error("imagens sem o endereço do ISCA no rodapé");
+  } },
+  { nome: "detector-de-links-em-tela-cheia-e-concha-inteira", fn: () => {
+    const lk = fs.readFileSync(path.join(root, "js", "links.js"), "utf8"), css = fs.readFileSync(path.join(root, "assets", "personagens.css"), "utf8");
+    if (!/id="ld-entrada"/.test(lk) || !/id="ld-nova"/.test(lk) || !/\.links-wrap\.recolhida \.ld-side \{ display: none/.test(css)) throw new Error("detector de links sem tela cheia com Entrada/Nova");
+    const kf = (css.match(/@keyframes m-concha-entra \{[\s\S]*?\n\}/) || [""])[0];
+    if (!/opacity: 0/.test(kf)) throw new Error("a Concha fica com perna de fora quando entra na concha");
+  } },
   { nome: "compartilhar-do-celular-fica-no-aparelho", fn: () => {
     const m = JSON.parse(fs.readFileSync(path.join(root, "manifest.webmanifest"), "utf8")), st = m.share_target;
     if (!st || st.method !== "POST" || st.enctype !== "multipart/form-data" || !/compartilhar$/.test(st.action)) throw new Error("app instalado não aparece no Compartilhar (ou usa GET, que mandaria a mensagem no endereço)");
