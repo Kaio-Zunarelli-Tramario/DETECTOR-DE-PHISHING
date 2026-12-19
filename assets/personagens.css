@@ -807,3 +807,11 @@ details.tecnico[open] > summary { margin-bottom: 16px; }
 .lumi-img-form input:not([type=checkbox]), .lumi-img-form select, .lumi-img-form textarea { font: inherit; font-weight: 400; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text-strong); resize: vertical; }
 .lumi-img-form .lumi-img-check { display: flex; align-items: center; gap: 8px; font-weight: 500; }
 .lumi-img-form .btn { justify-self: start; }
+
+/* Os dois medidores (análise e detector de links) com o mesmo tamanho, número e seta */
+.verdict .gauge.gauge-arco, .ld-gauge { width: 360px; max-width: 86vw; }
+.verdict .gauge-arco .gauge-val .num, .ld-gauge .gauge-val .num { font-family: "Segoe UI", system-ui, sans-serif; font-weight: 900; font-size: 72px; line-height: .95; letter-spacing: -.02em; }
+.verdict .gauge-arco .gauge-val .num small, .ld-gauge .gauge-val .num small { font-size: 28px; }
+.verdict .gauge-arco .gauge-cap, .ld-gauge .gauge-cap { margin-top: 8px; font-size: 13px; letter-spacing: .12em; font-weight: 700; }
+.gauge-arco .gp-marca { fill: #f4f8ff; stroke: rgba(150, 175, 205, .9); stroke-width: .8; stroke-linejoin: round; filter: drop-shadow(0 2px 2px rgba(0, 22, 61, .6)); }
+@media (max-width: 760px) { .verdict .gauge.gauge-arco, .ld-gauge { width: 280px; } .verdict .gauge-arco .gauge-val .num, .ld-gauge .gauge-val .num { font-size: 56px; } }

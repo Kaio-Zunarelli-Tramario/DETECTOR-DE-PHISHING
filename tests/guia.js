@@ -66,17 +66,19 @@ const NOMEADOS = [
     const cit = bec.passos[2].d.map(x => (x.match(/“(.*)”/) || [])[1]).filter(Boolean);
     if (new Set(cit).size !== cit.length) throw new Error("mapa repete a mesma frase em gatilhos diferentes");
   } },
-  { nome: "medidor-em-arco-continuo-sem-buracos", fn: () => {
-    for (const f of ["index.html", path.join("js", "links.js")]) {
-      const t = fs.readFileSync(path.join(root, f), "utf8"), g = (t.match(/<g class="gp-arco"[^>]*>([\s\S]*?)<\/g>/) || [])[1];
-      if (!g || !/class="gp-arco"[^>]*stroke-linecap="butt"/.test(t)) throw new Error("medidor sem o arco contínuo: " + f);
-      const ps = [...g.matchAll(/d="M ([\d.]+) ([\d.]+) A 104 104 0 0 1 ([\d.]+) ([\d.]+)" stroke="(#[0-9a-f]{6})"/g)].map(m => [+m[1], +m[2], +m[3], +m[4], m[5]]);
-      if (ps.length < 20) throw new Error("arco com poucas fatias (degradê em degraus): " + f);
-      const ang = (x, y) => Math.atan2(128 - y, 120 - x) * 180 / Math.PI;
-      if (Math.abs(ang(ps[0][0], ps[0][1])) > 0.5 || Math.abs(ang(ps.at(-1)[2], ps.at(-1)[3]) - 180) > 0.5) throw new Error("arco não vai de 0% a 100%: " + f);
-      for (let k = 1; k < ps.length; k++) if (ang(ps[k][0], ps[k][1]) > ang(ps[k - 1][2], ps[k - 1][3]) + 0.01) throw new Error(`buraco entre as fatias ${k} e ${k + 1} em ${f}`);
-      if (!/^#1[0-9a-f]b/.test(ps[0][4]) || !/^#e/.test(ps.at(-1)[4])) throw new Error("degradê não começa verde e termina vermelho: " + f);
-    }
+  { nome: "medidor-igual-nos-dois-lugares-em-4-partes", fn: () => {
+    const arco = f => (fs.readFileSync(path.join(root, f), "utf8").match(/<g class="gp-arco"[^>]*>[\s\S]*?<\/g>/) || [])[0];
+    const a = arco("index.html"), b = arco(path.join("js", "links.js"));
+    if (!a || a !== b) throw new Error("o medidor da análise e o do detector de links estão diferentes");
+    const ps = [...a.matchAll(/d="M ([\d.]+) ([\d.]+) A 104 104 0 0 1 ([\d.]+) ([\d.]+)" stroke="(#[0-9a-f]{6})"/g)].map(m => [+m[1], +m[2], +m[3], +m[4], m[5]]);
+    const ang = (x, y) => Math.atan2(128 - y, 120 - x) * 180 / Math.PI;
+    const cortes = [];
+    for (let k = 1; k < ps.length; k++) { const g = ang(ps[k][0], ps[k][1]) - ang(ps[k - 1][2], ps[k - 1][3]); if (g > 0.01) cortes.push([ang(ps[k - 1][2], ps[k - 1][3]) + g / 2, g]); }
+    if (cortes.length !== 3) throw new Error(`o arco tem que ter 3 divisões (tem ${cortes.length})`);
+    cortes.forEach(([meio, g], k) => { if (Math.abs(meio - 45 * (k + 1)) > 0.5 || g < 1.5 || g > 4) throw new Error(`divisão ${k + 1} fora do lugar ou larga demais (${meio.toFixed(1)}°, ${g.toFixed(1)}°)`); });
+    if (!/stroke-linecap="butt"/.test(a)) throw new Error("as divisões têm que ser retas (pontas sem arredondar)");
+    if (Math.abs(ang(ps[0][0], ps[0][1])) > 0.5 || Math.abs(ang(ps.at(-1)[2], ps.at(-1)[3]) - 180) > 0.5) throw new Error("arco não vai de 0% a 100%");
+    if (!/^#1[0-9a-f]b/.test(ps[0][4]) || !/^#e/.test(ps.at(-1)[4])) throw new Error("degradê não começa verde e termina vermelho");
   } },
   { nome: "golpes-de-fim-de-ano-2026", fn: () => {
     const g = b => E.analyze({ body: b }).percent;
