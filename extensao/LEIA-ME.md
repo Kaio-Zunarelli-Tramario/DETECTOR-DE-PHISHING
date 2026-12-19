@@ -55,6 +55,8 @@ e refaz o .zip), troque a pasta e clique em **Recarregar** na página de extens�
 .zip publicado ficar diferente da extensão.
 
 Nota (19/12/2026, versão 1.5.8): medidor do detector de links em arco contínuo.
+Nota (19/12/2026, versão 1.6.1): reconhece o falso motoboy que vai “buscar o cartão” e o falso advogado com número novo; base com mais golpes frequentes.
+
 Nota (19/12/2026, versão 1.6.0): reconhece golpes feitos com IA (voz clonada que “não pode atender”, robô de investimento com IA, chamada de vídeo para pagamento, assistente virtual pedindo senha).
 Nota (19/12/2026, versão 1.5.9): mais exemplos de golpe no treino (acordo de dívida, consórcio, aluguel de temporada, ingresso, boleto trocado).
 

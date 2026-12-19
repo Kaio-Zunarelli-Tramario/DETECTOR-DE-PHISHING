@@ -1396,6 +1396,27 @@
     L("A nota do fornecedor chegou, lancei no sistema e o pagamento segue o calendário normal da empresa", "Contas a pagar — rotina"),
     // Lote 23: sinal por Pix para "garantir horário" (clínica, salão)
     P("Studio de estética: para garantir seu horário de amanhã, envie agora o Pix de R$ 120 de sinal. Sem o sinal a vaga é liberada para outra cliente", "Sinal por Pix para segurar horário", "social_engineering"),
-    P("Oi! Seu horário no salão só fica reservado com o sinal de 50% no Pix hoje. Te passo a chave, confirma rapidinho", "Sinal por Pix para reservar horário", "social_engineering")
+    P("Oi! Seu horário no salão só fica reservado com o sinal de 50% no Pix hoje. Te passo a chave, confirma rapidinho", "Sinal por Pix para reservar horário", "social_engineering"),
+    // Lote 24: golpes mais frequentes no Brasil em 2026 (relatos de vítimas e processos), escritos com palavras próprias
+    P("Central de segurança do seu cartão: identificamos compra suspeita. Para cancelar, um portador nosso vai buscar o seu cartão em casa hoje. Corte ao meio sem estragar o chip e entregue ao motoboy", "Falso motoboy recolhe o cartão", "vishing"),
+    P("Sr. cliente, seu cartão foi clonado. Já bloqueamos, mas precisamos recolher o plástico para perícia. Nosso entregador passa aí em 1 hora, deixe o cartão num envelope com a portaria", "Falso motoboy: cartão em envelope", "vishing"),
+    P("Aqui é do escritório do seu advogado. Saiu a liberação do seu processo de R$ 18.450,00. Para o alvará ser expedido hoje é preciso pagar as custas de R$ 890 no Pix abaixo", "Falso advogado cobra custas para liberar processo", "social_engineering"),
+    P("Dr. Henrique informa: seu precatório foi liberado pelo tribunal. Para receber, quite a taxa de antecipação por Pix ainda hoje. Não comente com ninguém até o crédito cair", "Falso advogado: taxa de precatório", "social_engineering"),
+    P("Novo número do Dr. Rafael, seu advogado. O outro celular quebrou. Tem um valor do seu processo para receber, me chama aqui que te explico", "Falso advogado troca de número", "social_engineering"),
+    P("Oi, sou eu, troquei de número. Pode salvar esse? Tô precisando de um favor urgente, consegue fazer um Pix pra mim que amanhã te devolvo", "Falso amigo com número novo", "social_engineering"),
+    P("Banco informa: transação de R$ 2.480,00 não reconhecida. Se não foi você, ligue já para a central 0800 999 1234 e informe o código recebido", "Falsa central por SMS com 0800", "callback"),
+    P("Aqui é do setor de fraudes do seu banco. Para proteger seu dinheiro, faça um Pix de teste para a conta segura que vou te passar. O valor volta em 24 horas", "Falsa central pede Pix para conta segura", "vishing"),
+    P("Você recebeu um Pix de R$ 450 por engano na sua conta. Por favor devolva para esta outra chave, senão vou abrir contestação e sua conta será bloqueada", "Pix por engano: devolução para outra chave", "social_engineering"),
+    P("Vaga home office: ganhe de R$ 80 a R$ 300 por dia curtindo vídeos e avaliando lojas. Para liberar o saque das tarefas premium, faça um depósito inicial de R$ 50", "Trabalho de tarefas pede depósito", "social_engineering"),
+    P("Sua encomenda está retida por endereço incompleto. Atualize os dados e pague a taxa de reentrega de R$ 2,99 em até 24h ou o pacote volta ao remetente", "Entrega falsa com taxa de reentrega", "smishing"),
+    P("Seu CPF tem pendência na Receita e será bloqueado amanhã. Regularize agora pagando a DARF com desconto pelo link", "Falsa pendência no CPF", "smishing"),
+    P("Recebemos seu pedido de empréstimo consignado. Para liberar o crédito de R$ 12 mil, pague antes o seguro obrigatório de R$ 690", "Empréstimo com taxa antecipada", "social_engineering"),
+    P("Parabéns, você foi sorteado na promoção de aniversário da loja! Para receber o prêmio, pague só o frete de R$ 19,90 no link", "Prêmio falso com frete", "smishing"),
+    L("Olá, aqui é do escritório. Sua audiência foi marcada para dia 12, às 14h, no fórum. Qualquer dúvida ligue no número fixo que está no seu contrato", "Escritório avisa audiência sem pedir pagamento"),
+    L("Seu cartão novo foi enviado pelos Correios. Ao receber, desbloqueie pelo app do banco. Nunca pedimos o cartão de volta nem mandamos alguém buscar", "Aviso real de cartão novo"),
+    L("Compra aprovada no cartão final 4421: R$ 89,90 em Farmácia Central. Se não reconhecer, bloqueie pelo app", "Aviso de compra que manda usar o app"),
+    L("Oi mãe, cheguei bem na casa da vó. Amanhã te ligo, beijo", "Mensagem de família sem pedido"),
+    L("Seu pedido saiu para entrega e chega hoje até as 18h. Acompanhe no app da loja", "Aviso de entrega sem taxa"),
+    L("Pagamento do seu processo foi depositado na conta informada. O extrato está disponível no portal do tribunal", "Aviso de depósito sem cobrança")
   );
 })();

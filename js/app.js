@@ -520,7 +520,8 @@
       if (!raw && !state.qrUrls.length) { dzError("Não encontrei texto legível. Tente um print mais nítido ou cole o texto."); $("ocr-status").textContent = "Nenhum texto encontrado"; return; }
       // Só vira análise o que parece mensagem (e-mail, SMS, chat, ligação, anúncio). Uma imagem qualquer não ganha porcentagem.
       const pm = P.pareceMensagem(raw, state.ocrConfidence);
-      if (!state.qrUrls.length && !pm.ok) { naoMensagem(raw, prep, pm.motivo); return; }
+      // Foto de boleto também vale (não é "mensagem", mas o ISCA confere a linha digitável)
+      if (!state.qrUrls.length && !pm.ok && !(K.boleto && K.boleto.ler(raw))) { naoMensagem(raw, prep, pm.motivo); return; }
       aplicarOcr(raw, prep);
     } catch (err) {
       console.error(err);
@@ -529,6 +530,17 @@
     }
     } finally { busy(false); }
   }
+  // Usados pela leitura da tela e pela câmera (js/capturar.js)
+  K.analisarArquivo = f => handleFile(f);
+  K.toast = toast;
+  $("btn-tela").addEventListener("click", () => K.capturar && K.capturar.tela());
+  $("btn-camera").addEventListener("click", () => K.capturar && K.capturar.camera());
+  if (!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia)) $("btn-tela").hidden = true; // celular não tem
+  if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) $("btn-camera").hidden = true;
+  K.analisarTexto = (texto, fonte) => {
+    resetInputExtras(); $("sender").value = ""; $("subject").value = ""; $("headers").value = "";
+    $("body").value = texto; state.source = fonte || "câmera"; updateCount(); run(); toast("Lido pela câmera e analisado");
+  };
   function aplicarOcr(raw, prep) {
     $("ocr-error").classList.add("hidden");
     state.ocrText = raw; state.source = "print (OCR)";

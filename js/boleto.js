@@ -80,13 +80,16 @@
     let fraco = null;
     for (const c of candidatos(texto)) {
       const d = c.dig;
-      let r = null;
-      if (d.length >= 48 && d[0] === "8") r = lerArrecadacao(d.slice(0, 48));
-      else if (d.length >= 47) r = lerBancario(d.slice(0, 47));
-      if (!r) continue;
-      r.trocas = c.trocas;
-      if (r.ok) return r;
-      if (!fraco) fraco = r;
+      // tenta cada ponto de partida: o OCR às vezes gruda números da linha de cima (ex.: o valor) no começo
+      for (let i = 0; i + 47 <= d.length; i++) {
+        const t = d.slice(i);
+        let r = null;
+        if (t[0] === "8" && t.length >= 48) { r = lerArrecadacao(t.slice(0, 48)); if (!r.ok) r = null; }
+        if (!r) r = lerBancario(t.slice(0, 47));
+        r.trocas = c.trocas;
+        if (r.ok) return r;
+        if (!fraco && i === 0) fraco = r;
+      }
     }
     return fraco && ctx ? fraco : null;
   }
@@ -115,5 +118,17 @@
       </div>`;
   }
 
-  K.boleto = { ler, cartao, dv10, dv11Banco, dv11Arrec, vencimento, BANCOS };
+  // Código de barras (44 dígitos, lido pela câmera) → linha digitável, para usar o mesmo leitor
+  function deCodigoDeBarras(cb) {
+    cb = String(cb || "").replace(/\D/g, "");
+    if (cb.length !== 44) return "";
+    if (cb[0] === "8") {
+      const f = cb[2] === "6" || cb[2] === "7" ? dv10 : dv11Arrec;
+      return [0, 1, 2, 3].map(i => { const b = cb.slice(i * 11, i * 11 + 11); return b + f(b); }).join(" ");
+    }
+    const livre = cb.slice(19), c1 = cb.slice(0, 4) + livre.slice(0, 5), c2 = livre.slice(5, 15), c3 = livre.slice(15, 25);
+    return `${c1}${dv10(c1)} ${c2}${dv10(c2)} ${c3}${dv10(c3)} ${cb[4]} ${cb.slice(5, 19)}`;
+  }
+
+  K.boleto = { ler, cartao, dv10, dv11Banco, dv11Arrec, vencimento, BANCOS, deCodigoDeBarras };
 })(typeof window !== "undefined" ? (window.ISCA = window.ISCA || {}) : (globalThis.ISCA = globalThis.ISCA || {}));

@@ -1,7 +1,8 @@
 /* ISCA · Modo "explica pra minha avó"
    Depois de uma análise, mostra o resultado em três frases curtas, com letra grande,
-   e pode ler em voz alta. A voz usa só as vozes instaladas no aparelho
-   (speechSynthesis com localService): nada é enviado para fora. */
+   e pode ler em voz alta. Lê com as vozes do aparelho; no Edge também aparecem as vozes
+   naturais da Microsoft (Thalita, Francisca), que falam pela internet: nesse caso só as três
+   frases do ISCA vão para o serviço de voz, e a janela avisa. A mensagem analisada nunca sai. */
 (function (K) {
   "use strict";
   const $ = id => document.getElementById(id);
@@ -46,30 +47,43 @@
 
   // ---------- Voz: só vozes do próprio aparelho ----------
   const temVoz = () => typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance === "function";
-  // Preferência: vozes naturais instaladas, depois vozes femininas mais suaves (Francisca, Thalita, Luciana, Maria...), depois qualquer pt-BR.
-  // Só vozes do próprio aparelho (localService): as "Online" mandariam o texto para a internet.
-  const GOSTO = [/natural|neural/i, /francisca/i, /thalita/i, /luciana/i, /maria/i, /joana|fernanda|vit[oó]ria|camila|leticia|helo[ií]sa/i];
+  // Preferência: Thalita e as outras vozes "Natural" da Microsoft (soam humanas), depois Francisca, Maria e as demais.
+  // As vozes "Online (Natural)" existem no Edge e falam pela internet: só as 3 frases do ISCA vão para o serviço de voz,
+  // nunca a mensagem analisada (as frases não copiam o texto do e-mail). As vozes locais continuam disponíveis.
+  const GOSTO = [/thalita/i, /francisca/i, /natural|neural/i, /luciana/i, /maria/i, /joana|fernanda|vit[oó]ria|camila|leticia|helo[ií]sa/i];
   const nota = v => { const i = GOSTO.findIndex(re => re.test(v.name)); return (i < 0 ? 50 : i) + (/^pt-BR/i.test(v.lang) ? 0 : 100); };
+  const online = v => v.localService === false || /online/i.test(v.name);
   function vozes() {
     if (!temVoz()) return [];
-    return speechSynthesis.getVoices().filter(v => v.localService !== false && /^pt/i.test(v.lang) && !/online/i.test(v.name)).sort((a, b) => nota(a) - nota(b));
+    return speechSynthesis.getVoices().filter(v => /^pt/i.test(v.lang)).sort((a, b) => nota(a) - nota(b));
   }
   let escolhida = ""; // só enquanto a página está aberta (nada é salvo)
   function vozLocal() { const vs = vozes(); return vs.find(v => v.name === escolhida) || vs[0] || null; }
-  const nomeCurto = v => v.name.replace(/^Microsoft\s+|^Google\s+/i, "").replace(/\s*-\s*Portuguese.*$/i, "").replace(/\s*\(.*\)\s*$/, "");
-  function falar(texto, fim) {
+  const nomeCurto = v => v.name.replace(/^Microsoft\s+|^Google\s+/i, "").replace(/\s*-\s*Portuguese.*$/i, "").replace(/\s*Online\s*/i, " ").replace(/\s*\((Natural)\)\s*/i, " natural ").replace(/\s*\(.*\)\s*$/, "").trim() + (online(v) ? " (online)" : "");
+  // Fala frase por frase (o Chrome corta falas longas, principalmente nas vozes online).
+  // Cada fala tem um número: ao trocar de voz ou parar, os avisos da fala antiga são ignorados.
+  let falaAtual = 0;
+  function falar(frasesOuTexto, fim) {
     if (!temVoz()) return false;
-    speechSynthesis.cancel();
     const v = vozLocal();
     if (!v) return false;
-    const u = new SpeechSynthesisUtterance(texto);
-    u.voice = v; u.lang = v.lang; u.rate = 0.92; u.pitch = 1;
-    u.onend = u.onerror = () => fim && fim();
+    const minha = ++falaAtual, partes = [].concat(frasesOuTexto).filter(Boolean);
+    speechSynthesis.cancel();
+    let k = 0;
+    const proxima = () => {
+      if (minha !== falaAtual) return;
+      if (k >= partes.length) { fim && fim(); return; }
+      const u = new SpeechSynthesisUtterance(partes[k++]);
+      u.voice = v; u.lang = v.lang; u.rate = online(v) ? 1 : 0.92; u.pitch = 1;
+      u.onend = proxima;
+      u.onerror = e => { if (minha !== falaAtual) return; if (e && e.error === "interrupted") return; proxima(); };
+      speechSynthesis.speak(u);
+    };
     // o Chrome às vezes ignora um speak() logo depois de cancel(): espera um instante
-    setTimeout(() => { speechSynthesis.resume(); speechSynthesis.speak(u); }, 80);
+    setTimeout(() => { if (minha === falaAtual) { speechSynthesis.resume(); proxima(); } }, 120);
     return true;
   }
-  const parar = () => { if (temVoz()) speechSynthesis.cancel(); };
+  const parar = () => { falaAtual++; if (temVoz()) speechSynthesis.cancel(); };
 
   // ---------- Janela ----------
   function abrir(r) {
@@ -89,6 +103,7 @@
           <button class="btn vovo-fechar" type="button">Entendi</button>
           <label class="vovo-voz" hidden>Voz <select></select></label>
         </div>
+        <p class="vovo-online" hidden>Voz natural da Microsoft: só estas três frases vão para o serviço de voz; a sua mensagem não sai do computador.</p>
         <p class="vovo-nota" hidden>Este aparelho não tem voz em português instalada. Dá para instalar nas configurações de fala do sistema.</p>
       </div>`;
     document.body.appendChild(el);
@@ -98,7 +113,7 @@
     const pronto = () => { falando = false; rot.textContent = "Ouvir em voz alta"; };
     ouvir.addEventListener("click", () => {
       if (falando) { parar(); pronto(); return; }
-      const ok = falar(d.frases.join(" "), pronto);
+      const ok = falar(d.frases, pronto);
       if (!ok) { el.querySelector(".vovo-nota").hidden = false; ouvir.disabled = true; return; }
       falando = true; rot.textContent = "Parar";
     });
@@ -108,10 +123,16 @@
     const montarVozes = () => {
       const vs = vozes(); lbl.hidden = vs.length < 2; const atual = vozLocal();
       sel.innerHTML = vs.map(v => `<option value="${esc(v.name)}"${atual && v.name === atual.name ? " selected" : ""}>${esc(nomeCurto(v))}</option>`).join("");
+      el.querySelector(".vovo-online").hidden = !(atual && online(atual));
     };
     montarVozes();
     if (temVoz()) speechSynthesis.onvoiceschanged = montarVozes;
-    sel.addEventListener("change", () => { escolhida = sel.value; if (falando) { parar(); pronto(); } falar(d.frases[0], pronto); falando = true; rot.textContent = "Parar"; });
+    // Trocar a voz lê de novo a explicação inteira, já com a voz nova
+    sel.addEventListener("change", () => {
+      escolhida = sel.value; parar();
+      const v = vozLocal(); el.querySelector(".vovo-online").hidden = !(v && online(v));
+      if (falar(d.frases, pronto)) { falando = true; rot.textContent = "Parar"; }
+    });
     el.addEventListener("click", e => { if (e.target === el || e.target.closest(".vovo-x, .vovo-fechar")) fechar(); });
     el.addEventListener("keydown", e => { if (e.key === "Escape") fechar(); });
     el.querySelector(".vovo-ouvir").focus();
@@ -120,5 +141,5 @@
   // As vozes chegam depois do carregamento em alguns navegadores
   if (temVoz()) speechSynthesis.onvoiceschanged = () => {};
 
-  K.vovo = { frases, abrir, fechar, vozLocal, vozes };
+  K.vovo = { frases, abrir, fechar, vozLocal, vozes, nomeCurto };
 })(typeof window !== "undefined" ? (window.ISCA = window.ISCA || {}) : (globalThis.ISCA = globalThis.ISCA || {}));

@@ -50,16 +50,22 @@ const NOMEADOS = [
     const r = analisar({ body: golpes[0] });
     if (!(r.signals || []).some(x => x.id === "evita_ao_vivo")) throw new Error("não aponta o truque de não atender");
   } },
-  { nome: "medidor-com-tracinhos-sem-numeros-e-marca-exata", fn: () => {
+  { nome: "medidor-limpo-igual-a-referencia", fn: () => {
     const idx = fs.readFileSync(path.join(root, "index.html"), "utf8"), lk = fs.readFileSync(path.join(root, "js", "links.js"), "utf8");
-    for (const [nome, s] of [["análise", idx], ["detector de links", lk]]) {
-      const esc = (s.match(/<g class="gp-escala">([\s\S]*?)<\/g>/) || [])[1] || "";
-      if ((esc.match(/<line /g) || []).length !== 21) throw new Error(nome + ": escala sem os 21 tracinhos (de 5 em 5%)");
-      if (/class="gp-num"/.test(s)) throw new Error(nome + ": a escala não leva números (só os tracinhos)");
-      if (!/class="gp-traco"/.test(s)) throw new Error(nome + ": sem o traço que marca a porcentagem exata");
-    }
-    const e1 = idx.match(/<g class="gp-escala">[\s\S]*?<\/g>/)[0], e2 = lk.match(/<g class="gp-escala">[\s\S]*?<\/g>/)[0];
-    if (e1 !== e2) throw new Error("a escala dos dois medidores é diferente");
+    for (const [nome, s] of [["análise", idx], ["detector de links", lk]]) if (/gp-escala|gp-num|gp-traco/.test(s)) throw new Error(nome + ": o medidor não leva tracinhos, números nem traço extra (só o arco em 4 partes e a seta)");
+  } },
+  { nome: "ler-da-tela-e-camera-sem-extensao", fn: () => {
+    if (!ctx.ISCA.boleto) vm.runInContext(fs.readFileSync(path.join(root, "js", "boleto.js"), "utf8"), ctx, { filename: "boleto.js" });
+    const B = ctx.ISCA.boleto, linha = "34191090080001234567489012345677720000000123456";
+    const cb = linha.slice(0, 4) + linha[32] + linha.slice(33, 47) + linha.slice(4, 9) + linha.slice(10, 20) + linha.slice(21, 31);
+    const r = B.ler("Linha digitável: " + B.deCodigoDeBarras(cb));
+    if (!r || !r.ok || r.bancoNome !== "Itaú") throw new Error("código de barras da câmera não vira linha digitável válida");
+    const g = B.ler("Valor do documento: R$ 1.234,56\n34191.09008 00012.345674 89012.345677 7 20000000123456");
+    if (!g || !g.ok) throw new Error("número grudado no começo da linha (OCR) derruba a leitura do boleto");
+    const cap = fs.readFileSync(path.join(root, "js", "capturar.js"), "utf8"), idx = fs.readFileSync(path.join(root, "index.html"), "utf8");
+    if (/fetch\(|XMLHttpRequest|MediaRecorder|localStorage/.test(cap)) throw new Error("a captura não pode gravar nem enviar nada");
+    if (!/getTracks\(\)\.forEach\(t => t\.stop\(\)\)/.test(cap)) throw new Error("a tela/câmera tem que ser desligada logo depois da foto");
+    if (!/id="btn-tela"/.test(idx) || !/id="btn-camera"/.test(idx) || !/js\/capturar\.js/.test(idx)) throw new Error("faltam os botões Ler da tela / Escanear com a câmera");
   } },
   { nome: "boleto-lido-do-texto-ou-da-foto", fn: () => {
     if (!ctx.ISCA.boleto) vm.runInContext(fs.readFileSync(path.join(root, "js", "boleto.js"), "utf8"), ctx, { filename: "boleto.js" });
@@ -90,7 +96,9 @@ const NOMEADOS = [
     const ok = V.frases(analisar({ sender: "Ana <ana@gmail.com>", subject: "Almoço", body: "Oi! Vamos almoçar domingo? Levo a sobremesa." }));
     if (ok.tom !== "ok") throw new Error("mensagem normal não ficou tranquila");
     const src = fs.readFileSync(path.join(root, "js", "vovo.js"), "utf8");
-    if (!/localService/.test(src) || /fetch\(|XMLHttpRequest/.test(src)) throw new Error("a voz tem que ser só do aparelho");
+    if (!/localService/.test(src) || /fetch\(|XMLHttpRequest/.test(src) || !/vovo-online/.test(src)) throw new Error("voz online sem aviso, ou o modo avó mandando algo pela rede");
+    if (/falar\(d\.frases\[0\]/.test(src)) throw new Error("trocar a voz só lê o título");
+    if (g.frases.some(f => /iToken expirou|Atualize hoje/.test(f))) throw new Error("as frases da avó não podem copiar a mensagem (podem ir para a voz online)");
   } },
   { nome: "aviso-do-grupo-fala-golpe-so-quando-e-golpe-e-tem-endereco", fn: () => {
     const s = fs.readFileSync(path.join(root, "js", "lumi-imagem.js"), "utf8");

@@ -1,5 +1,15 @@
 # Mudanças do ISCA
 
+## 19/12/2026 (noite) — Ler da tela, câmera no boleto, voz da avó e medidor limpo
+
+- **Ler da tela (sem extensão):** botão na Análise. Você escolhe a aba com o e-mail aberto, o ISCA tira uma única foto, para de compartilhar na hora e lê a foto no próprio navegador. Nada é gravado nem enviado.
+- **Escanear com a câmera:** aponte para o boleto. Onde o navegador sabe ler código de barras (Chrome/Edge no Android), o código é lido sozinho; em qualquer aparelho dá para tirar a foto e ler. Foto de boleto agora é aceita mesmo sem parecer “mensagem”, e a leitura ignora números que o OCR gruda no começo da linha.
+- **Explica pra minha avó:** lê as três frases inteiras, inclusive quando você troca de voz (antes só lia o título). No Edge aparecem as vozes naturais da Microsoft, como Thalita e Francisca, e a Thalita vem primeiro. Essas vozes falam pela internet: só as três frases do ISCA vão para o serviço de voz, nunca a mensagem, e a janela avisa.
+- **Medidor:** igual à referência, só o arco em 4 partes e a seta. Sem tracinhos nem traço extra, na Análise e no Detector de links.
+- **Concha:** tirei o pedaço de fundo branco entre o chapéu e os olhos e o contorno claro em volta do desenho.
+- **Golpes mais frequentes:** 14 golpes e 6 mensagens legítimas novas na base (falso motoboy que busca o cartão, falso advogado com custas e precatório, falso amigo com número novo, falsa central, Pix por engano, tarefas pagas, entrega com taxa, CPF “bloqueado”, empréstimo com taxa antecipada, prêmio com frete), mais 2 sinais novos: alguém vai buscar o seu cartão, e advogado com número novo.
+- **Extensão 1.6.1.**
+
 ## 19/12/2026 — Golpes feitos com IA, aviso certo para link seguro e ajustes
 
 - **Golpes feitos com IA:** 6 tipos novos na Biblioteca (agora 38), cada um com exemplo ilustrado: spear phishing escrito por IA, voz clonada, vídeo falso de famoso, reunião por vídeo com chefe falso, atendente-robô falso e perfil falso de recrutador ou romance. Sinais novos no detector: “não pode atender, só áudio” junto com pedido de dinheiro, detalhes seus citados antes de um pedido, robô de investimento com IA, chamada de vídeo para tratar de pagamento e “assistente virtual” pedindo senha. Dois cards novos da Lumi: tipos de golpe com IA e palavra de segurança da família (107 cards). Fontes: alertas do FBI, da ESET e do Itaú.
