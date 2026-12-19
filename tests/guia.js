@@ -54,6 +54,17 @@ const NOMEADOS = [
     const idx = fs.readFileSync(path.join(root, "index.html"), "utf8"), lk = fs.readFileSync(path.join(root, "js", "links.js"), "utf8");
     for (const [nome, s] of [["análise", idx], ["detector de links", lk]]) if (/gp-escala|gp-num|gp-traco/.test(s)) throw new Error(nome + ": o medidor não leva tracinhos, números nem traço extra (só o arco em 4 partes e a seta)");
   } },
+  { nome: "idioma-pt-en-es-e-aguas-rasas", fn: () => {
+    const i = fs.readFileSync(path.join(root, "js", "i18n.js"), "utf8"), idx = fs.readFileSync(path.join(root, "index.html"), "utf8");
+    if (!/id="lang-seg"/.test(idx) || !/data-l="en"/.test(idx) || !/data-l="es"/.test(idx)) throw new Error("faltam PT/EN/ES nas configurações");
+    if (/localStorage|fetch\(/.test(i)) throw new Error("o idioma não pode salvar nem buscar nada");
+    const linhas = i.match(/^\s*\["[^\n]*\],?$/gm) || [];
+    for (const l of linhas) { const a = JSON.parse(l.trim().replace(/,$/, "")); if (a.length !== 3 || a.some(x => !x)) throw new Error("tradução incompleta: " + l.trim().slice(0, 60)); }
+    if (linhas.length < 250) throw new Error("dicionário pequeno demais: " + linhas.length);
+    const oc = fs.readFileSync(path.join(root, "assets", "oceano.css"), "utf8");
+    if (/^:root, \[data-theme="dark"\] \{/m.test(oc)) throw new Error("o --panel escuro vaza para Águas rasas");
+    if (!/\[data-theme="light"\] select\.select \{[^}]*no-repeat/.test(oc)) throw new Error("a setinha do seletor repete em Águas rasas");
+  } },
   { nome: "tela-marcada-link-vivo-csp-e-direitos", fn: () => {
     const cap = fs.readFileSync(path.join(root, "js", "capturar.js"), "utf8"), app = fs.readFileSync(path.join(root, "js", "app.js"), "utf8");
     const lk = fs.readFileSync(path.join(root, "js", "links.js"), "utf8"), idx = fs.readFileSync(path.join(root, "index.html"), "utf8"), tour = fs.readFileSync(path.join(root, "js", "tour.js"), "utf8");

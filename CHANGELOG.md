@@ -1,5 +1,11 @@
 # Mudanças do ISCA
 
+## 19/12/2026 (tarde) — Águas rasas legível e idioma PT / EN / ES
+
+- **Idioma nas Configurações:** Português, English e Español. Troca menus, botões, títulos, resultado, janelas e o passo a passo, na hora. Começa no idioma do navegador e não salva nada. O texto colado nunca é traduzido. Os textos longos da Biblioteca e as explicações de cada sinal continuam em português por enquanto.
+- **Águas rasas:** o seletor "Onde você recebeu?" mostra uma setinha só; a janela 100% Local ficou legível no tema claro; a barra "Análise técnica detalhada" ficou clara (o fundo escuro vazava para o tema claro); títulos que ficam direto sobre o mar (Biblioteca e Academia) ficaram brancos; filtros da Biblioteca e botão Nova com contraste.
+- **Passo a passo:** na Academia, destaca o botão "Começar trilha" em vez da página inteira.
+
 ## 19/12/2026 (manhã, ajuste) — Janela 100% Local mais caprichada
 
 - **Selos** com mais respiro entre o ícone, o título e a explicação.

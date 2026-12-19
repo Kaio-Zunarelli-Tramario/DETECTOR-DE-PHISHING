@@ -989,3 +989,38 @@ details.tecnico[open] > summary { margin-bottom: 16px; }
 @media (max-width: 640px) { .priv-selos, .priv-regras { grid-template-columns: 1fr 1fr; } .priv-regras { grid-template-columns: 1fr; } .priv-concha { width: 72px; } }
 .priv-oficial { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 12px; padding: 0 2px; font-size: 13px; line-height: 1.5; color: #cfe6fb; }
 .priv-oficial .i { width: 18px; height: 18px; flex: none; color: #6fdcff; }
+
+/* ===== Águas rasas (tema claro): janela 100% Local ===== */
+[data-theme="light"] .modal.priv { background: #f6fbff; }
+[data-theme="light"] .priv-selo { background: #fff; border-color: #c7dcef; }
+[data-theme="light"] .priv-selo .i { color: #0a6fc2; }
+[data-theme="light"] .priv-selo b { color: #062044; }
+[data-theme="light"] .priv-selo span { color: #45688a; }
+[data-theme="light"] .priv-csp { background: linear-gradient(160deg, #e9fbf3, #f6fbff); border-color: #7fd8b2; }
+[data-theme="light"] .priv-csp-h { color: #062044; }
+[data-theme="light"] .priv-csp-h .i, [data-theme="light"] .priv-regras li .i, [data-theme="light"] .priv-nota .i { color: #0f9f6e; }
+[data-theme="light"] .priv-csp-txt { color: #2f5a80; }
+[data-theme="light"] .priv-regras li { background: #fff; border-color: #bfe8d6; }
+[data-theme="light"] .priv-regras li.av { border-color: #f3d58a; }
+[data-theme="light"] .priv-regras li.av .i { color: #b7791f; }
+[data-theme="light"] .priv-regras li b { color: #062044; }
+[data-theme="light"] .priv-regras li span, [data-theme="light"] .priv-nota { color: #45688a; }
+[data-theme="light"] .priv-oficial { color: #2f5a80; }
+[data-theme="light"] .priv-oficial .i, [data-theme="light"] .priv-mais summary > .i { color: #0a6fc2; }
+[data-theme="light"] .priv-mais { background: #fff; border-color: #c7dcef; }
+[data-theme="light"] .priv-mais summary b, [data-theme="light"] .priv-mais li b { color: #062044; }
+[data-theme="light"] .priv-mais summary small { color: #45688a; }
+[data-theme="light"] .priv-mais li { background: #f1f7fd; color: #2f5a80; }
+[data-theme="light"] .priv-mais li::before { background: #0a6fc2; box-shadow: none; }
+[data-theme="light"] .priv-corpo::-webkit-scrollbar-thumb { background: #9fc0de; }
+/* detector de links e captura no claro */
+[data-theme="light"] .ld-chip .i { color: #0a6fc2; }
+[data-theme="light"] .ld-desarmado-rot { color: #45688a; }
+[data-theme="light"] .captura-btn > .i { color: #0a6fc2; }
+[data-theme="light"] .captura-btn small, [data-theme="light"] .captura-nota { color: #45688a; }
+/* Águas rasas: títulos que ficam direto sobre o mar (fora dos painéis) ficam brancos, como no tema escuro */
+[data-theme="light"] .lib-dicas-titulo, [data-theme="light"] .ac-mods-tit, [data-theme="light"] .lib-count { color: #fff; text-shadow: 0 2px 8px rgba(2, 18, 44, .55); }
+[data-theme="light"] .lib-filtro:not(.on):not([aria-pressed="true"]) { color: #062044; background: rgba(255, 255, 255, .9); border-color: rgba(6, 74, 145, .25); }
+[data-theme="light"] .lib-filtro .n { color: inherit; opacity: .75; }
+[data-theme="light"] .foco-btn { color: #062044; background: rgba(255, 255, 255, .92); border-color: rgba(6, 74, 145, .25); }
+[data-theme="light"] .foco-btn.foco-nova { color: #fff; background: linear-gradient(90deg, #0a8fd8, #0a6fc2); border-color: transparent; }
