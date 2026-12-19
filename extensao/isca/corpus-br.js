@@ -1356,6 +1356,46 @@
     L("Seu pedido saiu para entrega e chega amanhã entre 8h e 18h. Acompanhe pelo app da loja", "Loja — aviso de entrega sem taxa"),
     L("Reunião de condomínio na segunda às 19h no salão de festas. A pauta é a obra da fachada", "Síndico — aviso de reunião"),
     L("Lembrete: a consulta com a dentista é amanhã às 9h. Se precisar remarcar, responda esta mensagem", "Clínica — lembrete de consulta"),
-    L("Fechei o orçamento da reforma, te mando o PDF pelo e-mail. Pagamento só depois que a obra começar", "Pedreiro — orçamento sem adiantamento")
+    L("Fechei o orçamento da reforma, te mando o PDF pelo e-mail. Pagamento só depois que a obra começar", "Pedreiro — orçamento sem adiantamento"),
+    // Lote 20: golpes feitos com IA (voz clonada, deepfake de famoso, chefe falso em vídeo, robô atendente, spear sob medida, perfil falso)
+    P("Mãe, sou eu, mandei áudio. Não consigo atender agora, o celular tá ruim. Preciso de um Pix de 1.500 pro conserto do carro, te devolvo amanhã", "Voz clonada do filho pedindo Pix", "ai_voice"),
+    P("Vô, é o Pedro. Tô numa situação chata, não posso falar, só por mensagem. Faz um Pix pra essa chave que depois eu explico tudo", "Voz clonada do neto, sem atender", "ai_voice"),
+    P("Oi, é a sua irmã. Gravei esse áudio porque tô sem sinal pra ligar. Preciso de 800 reais agora pra pagar o hospital, manda na conta da minha amiga", "Áudio falso de irmã com Pix para terceiro", "ai_voice"),
+    P("Assisti ao vídeo do apresentador explicando como ganha R$ 1.000 por dia com um robô de inteligência artificial que investe sozinho. Cadastre-se com R$ 250 e comece hoje", "Deepfake de famoso com robô de investimento", "ai_video_famoso"),
+    P("Plataforma com IA que multiplica seu dinheiro: o ministro revelou em entrevista o app que rende 3% ao dia. Vagas limitadas, faça seu primeiro depósito", "Deepfake de autoridade com app que rende por dia", "ai_video_famoso"),
+    P("Preciso de você numa videochamada em 10 minutos sobre uma aquisição sigilosa. Na call eu explico a transferência que precisa sair hoje. Não comente com ninguém", "Chamada de vídeo com chefe falso", "ai_reuniao"),
+    P("O diretor vai entrar na chamada de vídeo com o jurídico. Depois da call, faça o pagamento ao novo fornecedor ainda hoje, é confidencial", "Deepfake em reunião + pagamento", "ai_reuniao"),
+    P("Olá! Sou a Clara, assistente virtual com IA do seu cartão. Para cancelar a compra não reconhecida, digite aqui a senha do cartão e o código que chegou por SMS", "Robô atendente falso pedindo senha", "ai_chatbot"),
+    P("Atendente digital inteligente: sua conta será bloqueada. Para manter o acesso, informe o token e os dados do cartão nesta conversa", "Chatbot falso de banco", "ai_chatbot"),
+    P("Oi Camila! Vi seu post sobre a promoção a coordenadora, parabéns! Estamos montando um painel e queremos você. Preencha o formulário de palestrante com seu login corporativo até amanhã", "Spear por IA com dados públicos e pedido de login", "ai_spear"),
+    P("Assisti à sua palestra no congresso e adorei. Segue em anexo a proposta de parceria, abra com a senha do seu e-mail da empresa para visualizar", "Spear por IA com anexo e pedido de senha", "ai_spear"),
+    P("Parabéns pela nova posição! Como novo gestor, você precisa validar seu acesso ao portal de benefícios da equipe pelo link antes de sexta", "Spear por IA usando promoção do LinkedIn", "ai_spear"),
+    P("Vi seu perfil e achei você incrível. Tenho uma vaga remota de R$ 9 mil. Para seguir, baixe o programa do teste técnico pelo link e rode no seu computador. Responde só por aqui", "Recrutador falso feito por IA", "ai_perfil"),
+    P("Amor, sei que a gente só se fala por mensagem, minha câmera tá estragada. Descobri uma plataforma de cripto com IA que meu tio usa, coloca 500 que em uma semana vira 5 mil", "Golpe do romance com IA e investimento", "ai_perfil"),
+    L("Mãe, mandei áudio explicando, mas resumindo: cheguei bem e amanhã te ligo", "Filho — áudio sem pedido"),
+    L("Não consigo atender agora, tô em reunião. Te ligo em meia hora", "Colega — não pode atender, sem pedido"),
+    L("Vi seu post sobre a promoção, parabéns! Vamos almoçar semana que vem para comemorar?", "Amigo — parabéns pelo LinkedIn"),
+    L("Assisti à sua palestra no congresso e gostei muito da parte de métricas. Pode me mandar os slides quando puder?", "Participante — pedido de slides"),
+    L("A reunião de planejamento vai ser por videochamada amanhã às 10h, o convite está na agenda da empresa", "Empresa — reunião por vídeo sem pagamento"),
+    L("A assistente virtual do app do banco resolveu meu problema da fatura, foi rápido", "Cliente — comentário sobre atendimento"),
+    L("Li uma reportagem sobre golpes com voz clonada. Vamos combinar uma palavra de segurança aqui em casa?", "Família — combinando palavra de segurança"),
+    L("O app da corretora usa inteligência artificial para sugerir carteira, mas o rendimento não é garantido, li nos termos", "Investidor — comentário sobre app autorizado"),
+    // Lote 21: golpes relatados em alertas públicos de 2026 (Receita/PGFN, Celular Seguro, gov.br), reescritos com marcas e dados inventados
+    P("Receita Federal: seu CPF será cancelado por dívida ativa da União. Regularize hoje pelo link e evite bloqueio de contas e do Pix", "CPF cancelado / dívida ativa falsa por mensagem", "smishing"),
+    P("PGFN informa: existe débito inscrito em seu nome. Emita a guia com desconto de 70% até amanhã neste WhatsApp oficial", "Cobrança falsa da PGFN por WhatsApp", "smishing"),
+    P("Malha fina IRPF 2026: sua declaração tem pendência. Acesse o portal e confirme seus dados bancários para liberar a restituição", "Pendência falsa do IRPF", "credential_harvest"),
+    P("Programa Celular Seguro: seu aparelho foi bloqueado por registro de roubo. Para desbloquear, confirme seu login gov.br no link enviado", "Celular Seguro falso", "credential_harvest"),
+    P("gov.br: sua conta precisa de validação facial. Envie uma selfie segurando o documento por este link para não perder o nível ouro", "Validação facial falsa do gov.br", "credential_harvest"),
+    P("Seu benefício do INSS foi suspenso por falta de prova de vida. Faça a prova de vida online pelo link com foto do rosto e do documento", "Prova de vida falsa do INSS", "credential_harvest"),
+    L("A Receita não envia cobrança por WhatsApp. Consulte sua situação fiscal só pelo e-CAC, com sua conta gov.br", "Aviso educativo da Receita"),
+    L("Fiz a prova de vida pelo app Meu INSS, foi tranquilo, o próprio app pediu a foto", "Aposentado — prova de vida no app oficial"),
+    L("Cadastrei meu celular no Celular Seguro pelo app oficial, se for roubado é só avisar lá", "Cidadão — cadastro no app oficial"),
+    // Lote 22: rotina financeira normal (equilíbrio dos exemplos de chefe falso em vídeo)
+    L("O pagamento dos fornecedores de dezembro está no fluxo de aprovação do ERP. Aprova quando puder, o financeiro processa pelo sistema", "Financeiro — aprovação no sistema"),
+    L("Reunião por vídeo com o financeiro amanhã para revisar os pagamentos do mês. A pauta está no convite da agenda", "Financeiro — reunião de rotina"),
+    L("A nota do fornecedor chegou, lancei no sistema e o pagamento segue o calendário normal da empresa", "Contas a pagar — rotina"),
+    // Lote 23: sinal por Pix para "garantir horário" (clínica, salão)
+    P("Studio de estética: para garantir seu horário de amanhã, envie agora o Pix de R$ 120 de sinal. Sem o sinal a vaga é liberada para outra cliente", "Sinal por Pix para segurar horário", "social_engineering"),
+    P("Oi! Seu horário no salão só fica reservado com o sinal de 50% no Pix hoje. Te passo a chave, confirma rapidinho", "Sinal por Pix para reservar horário", "social_engineering")
   );
 })();

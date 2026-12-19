@@ -46,17 +46,24 @@
 
   // ---------- Voz: só vozes do próprio aparelho ----------
   const temVoz = () => typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance === "function";
-  function vozLocal() {
-    const vs = speechSynthesis.getVoices().filter(v => v.localService !== false);
-    return vs.find(v => /^pt-BR/i.test(v.lang)) || vs.find(v => /^pt/i.test(v.lang)) || null;
+  // Preferência: vozes naturais instaladas, depois vozes femininas mais suaves (Francisca, Thalita, Luciana, Maria...), depois qualquer pt-BR.
+  // Só vozes do próprio aparelho (localService): as "Online" mandariam o texto para a internet.
+  const GOSTO = [/natural|neural/i, /francisca/i, /thalita/i, /luciana/i, /maria/i, /joana|fernanda|vit[oó]ria|camila|leticia|helo[ií]sa/i];
+  const nota = v => { const i = GOSTO.findIndex(re => re.test(v.name)); return (i < 0 ? 50 : i) + (/^pt-BR/i.test(v.lang) ? 0 : 100); };
+  function vozes() {
+    if (!temVoz()) return [];
+    return speechSynthesis.getVoices().filter(v => v.localService !== false && /^pt/i.test(v.lang) && !/online/i.test(v.name)).sort((a, b) => nota(a) - nota(b));
   }
+  let escolhida = ""; // só enquanto a página está aberta (nada é salvo)
+  function vozLocal() { const vs = vozes(); return vs.find(v => v.name === escolhida) || vs[0] || null; }
+  const nomeCurto = v => v.name.replace(/^Microsoft\s+|^Google\s+/i, "").replace(/\s*-\s*Portuguese.*$/i, "").replace(/\s*\(.*\)\s*$/, "");
   function falar(texto, fim) {
     if (!temVoz()) return false;
     speechSynthesis.cancel();
     const v = vozLocal();
     if (!v) return false;
     const u = new SpeechSynthesisUtterance(texto);
-    u.voice = v; u.lang = v.lang; u.rate = 0.88; u.pitch = 1;
+    u.voice = v; u.lang = v.lang; u.rate = 0.92; u.pitch = 1;
     u.onend = u.onerror = () => fim && fim();
     // o Chrome às vezes ignora um speak() logo depois de cancel(): espera um instante
     setTimeout(() => { speechSynthesis.resume(); speechSynthesis.speak(u); }, 80);
@@ -80,6 +87,7 @@
         <div class="vovo-acoes">
           <button class="btn primary vovo-ouvir" type="button"><i data-lucide="volume-2" class="i"></i><span>Ouvir em voz alta</span></button>
           <button class="btn vovo-fechar" type="button">Entendi</button>
+          <label class="vovo-voz" hidden>Voz <select></select></label>
         </div>
         <p class="vovo-nota" hidden>Este aparelho não tem voz em português instalada. Dá para instalar nas configurações de fala do sistema.</p>
       </div>`;
@@ -95,6 +103,15 @@
       falando = true; rot.textContent = "Parar";
     });
     if (!temVoz()) { ouvir.disabled = true; el.querySelector(".vovo-nota").hidden = false; }
+    // Escolher a voz, quando o aparelho tem mais de uma em português
+    const lbl = el.querySelector(".vovo-voz"), sel = lbl.querySelector("select");
+    const montarVozes = () => {
+      const vs = vozes(); lbl.hidden = vs.length < 2; const atual = vozLocal();
+      sel.innerHTML = vs.map(v => `<option value="${esc(v.name)}"${atual && v.name === atual.name ? " selected" : ""}>${esc(nomeCurto(v))}</option>`).join("");
+    };
+    montarVozes();
+    if (temVoz()) speechSynthesis.onvoiceschanged = montarVozes;
+    sel.addEventListener("change", () => { escolhida = sel.value; if (falando) { parar(); pronto(); } falar(d.frases[0], pronto); falando = true; rot.textContent = "Parar"; });
     el.addEventListener("click", e => { if (e.target === el || e.target.closest(".vovo-x, .vovo-fechar")) fechar(); });
     el.addEventListener("keydown", e => { if (e.key === "Escape") fechar(); });
     el.querySelector(".vovo-ouvir").focus();
@@ -103,5 +120,5 @@
   // As vozes chegam depois do carregamento em alguns navegadores
   if (temVoz()) speechSynthesis.onvoiceschanged = () => {};
 
-  K.vovo = { frases, abrir, fechar, vozLocal };
+  K.vovo = { frases, abrir, fechar, vozLocal, vozes };
 })(typeof window !== "undefined" ? (window.ISCA = window.ISCA || {}) : (globalThis.ISCA = globalThis.ISCA || {}));

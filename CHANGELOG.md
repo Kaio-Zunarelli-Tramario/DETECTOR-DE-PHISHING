@@ -1,5 +1,16 @@
 # Mudanças do ISCA
 
+## 19/12/2026 — Golpes feitos com IA, aviso certo para link seguro e ajustes
+
+- **Golpes feitos com IA:** 6 tipos novos na Biblioteca (agora 38), cada um com exemplo ilustrado: spear phishing escrito por IA, voz clonada, vídeo falso de famoso, reunião por vídeo com chefe falso, atendente-robô falso e perfil falso de recrutador ou romance. Sinais novos no detector: “não pode atender, só áudio” junto com pedido de dinheiro, detalhes seus citados antes de um pedido, robô de investimento com IA, chamada de vídeo para tratar de pagamento e “assistente virtual” pedindo senha. Dois cards novos da Lumi: tipos de golpe com IA e palavra de segurança da família (107 cards). Fontes: alertas do FBI, da ESET e do Itaú.
+- **Exemplos de golpes reais:** CPF cancelado e dívida ativa por mensagem, cobrança falsa da PGFN, pendência do IRPF, Celular Seguro falso, validação facial do gov.br e prova de vida do INSS, com dados inventados. As medidas continuam iguais (0 falsos positivos e 0 golpes perdidos no conjunto principal; conjuntos cegos sem mudança).
+- **Aviso para o grupo:** o recado pronto agora segue o risco. Link seguro diz “conferi e parece seguro”, link médio pede para confirmar antes; “é golpe” só quando é golpe. Para link seguro o quadro vira “Pontos de atenção”.
+- **Imagens da Lumi:** sem a Lumi desenhada embaixo; rodapé redesenhado, com o selo ISCA, uma divisória e duas linhas com espaço (o aviso e, menor, onde conferir).
+- **Medidor:** só os tracinhos e a marca na porcentagem, sem os números 0–25–50–75–100.
+- **Explica pra minha avó:** a voz padrão passa a ser a mais suave instalada (Maria; se houver, uma voz “Natural” ou Francisca), com escolha de voz na própria janela. Continua só com vozes do aparelho.
+- **Biblioteca:** tirei do fundo da janela a folha e a pedra que ficavam “flutuando” em cima.
+- **Extensão 1.6.0.**
+
 ## 19/12/2026 — Explica pra minha avó, leitura de boleto e ajustes visuais
 
 - **Medidor mais preciso:** tracinhos a cada 5%, números 0–25–50–75–100 e um traço branco exatamente na porcentagem (91% agora aparece no 91, não “uns 80 e poucos”). Igual na análise e no detector de links.

@@ -805,8 +805,8 @@
     }
     const f = I.fonteAtual();
     if (!f) return "<p>Para fazer o <b>aviso para o grupo</b>, analise uma mensagem ou um link primeiro. Aí eu monto uma imagem pronta para mandar no WhatsApp, com o link desarmado para ninguém clicar sem querer.</p>";
-    const opts = I.opcoesAviso({});
-    const url = await I.avisoGrupo(f, opts); IMGS.push({ url, nome: "isca-aviso-para-o-grupo.png", txt: I.textoAviso(f, opts), fonte: f, opts });
+    const tom = I.tomFonte(f), opts = I.opcoesAviso({}, tom);
+    const url = await I.avisoGrupo(f, opts); IMGS.push({ url, nome: "isca-aviso-para-o-grupo.png", txt: I.textoAviso(f, opts), fonte: f, opts, tom });
     return `<p>Pronto! Um <b>aviso para mandar no grupo</b> ${f.tipo === "link" ? "sobre o link que você conferiu" : "sobre a mensagem que você analisou"}. O link vai desarmado (hxxp e [.]), então ninguém abre sem querer. Toque em <b>Personalizar</b> para mudar o título, o recado ou para quem é.</p>${imgHtml(IMGS.length - 1)}<p class="faint">Sem nomes nem dados seus na imagem. Confira antes de mandar.</p>`;
   }
   const imgHtml = i => { const it = IMGS[i], P = K.lumiImg.PUBLICOS; return `<figure class="lumi-img"><img src="${it.url}" alt="Imagem feita pela Lumi" data-img="${i}" title="Clique para ampliar" /></figure><div class="lumi-img-acoes"><a class="btn sm" href="${it.url}" download="${it.nome}" data-img-dl="${i}"><i data-lucide="download" class="i"></i>Baixar</a><button class="btn sm" type="button" data-img-share="${i}"><i data-lucide="share-2" class="i"></i>Compartilhar</button>${it.txt ? `<button class="btn sm" type="button" data-img-txt="${i}"><i data-lucide="copy" class="i"></i>Copiar texto</button>` : ""}${it.opts ? `<button class="btn sm" type="button" data-img-edit="${i}" aria-expanded="false"><i data-lucide="pencil" class="i"></i>Personalizar</button>` : ""}</div>${it.opts ? `<form class="lumi-img-form hidden" data-img-form="${i}">
@@ -819,14 +819,14 @@
   // Trocar "Para quem" troca o recado pronto (se a pessoa ainda não escreveu o dela)
   $("chat-body").addEventListener("change", e => {
     const sel = e.target.closest("select[name=publico]"); if (!sel) return;
-    const f = sel.form, it = IMGS[+f.dataset.imgForm], P = K.lumiImg.PUBLICOS;
-    if (!f.recado.value.trim() || Object.values(P).some(v => v.recado === f.recado.value.trim())) f.recado.value = P[sel.value].recado;
+    const f = sel.form, it = IMGS[+f.dataset.imgForm], I = K.lumiImg;
+    if (!f.recado.value.trim() || I.ehPadrao(f.recado.value)) f.recado.value = I.recadoPadrao(sel.value, it.tom);
   });
   $("chat-body").addEventListener("submit", async e => {
     const f = e.target.closest("[data-img-form]"); if (!f) return;
     e.preventDefault();
     const i = +f.dataset.imgForm, it = IMGS[i], I = K.lumiImg;
-    it.opts = I.opcoesAviso({ publico: f.publico.value, titulo: f.titulo.value, recado: f.recado.value, link: f.link.checked });
+    it.opts = I.opcoesAviso({ publico: f.publico.value, titulo: f.titulo.value, recado: f.recado.value, link: f.link.checked }, it.tom);
     it.url = await I.avisoGrupo(it.fonte, it.opts); it.txt = I.textoAviso(it.fonte, it.opts);
     const box = f.parentElement; box.querySelector(`img[data-img="${i}"]`).src = it.url; box.querySelector(`[data-img-dl="${i}"]`).href = it.url;
     toast("Aviso atualizado");

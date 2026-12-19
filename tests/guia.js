@@ -34,16 +34,31 @@ require("./casos-guia.js").forEach(c => {
 /* Testes nomeados extras: { nome, fn(analisar, E) } — fn lança Error se falhar. */
 const parsers = () => { if (!ctx.ISCA.parsers) vm.runInContext(fs.readFileSync(path.join(root, "js", "parsers.js"), "utf8"), ctx, { filename: "parsers.js" }); return ctx.ISCA.parsers; };
 const NOMEADOS = [
-  { nome: "medidor-com-escala-e-marca-exata", fn: () => {
+  { nome: "golpes-feitos-por-ia", fn: () => {
+    const tipos = ["ai_spear", "ai_voice", "ai_video_famoso", "ai_reuniao", "ai_chatbot", "ai_perfil"];
+    for (const t of tipos) { const k = ctx.ISCA.TYPE_BY_ID[t]; if (!k || !k.indicators.length || !k.prevention.length) throw new Error("tipo sem ficha na biblioteca: " + t); }
+    const bib = fs.readFileSync(path.join(root, "js", "biblioteca.js"), "utf8");
+    for (const t of tipos) if (!new RegExp("\\b" + t + ": \\{ who:").test(bib)) throw new Error("tipo sem exemplo ilustrado: " + t);
+    const golpes = [
+      "Pai, é o Lucas. Tô sem conseguir atender, o microfone tá com problema. Me ajuda com um Pix de 2 mil agora? Amanhã te devolvo",
+      "Olá, sou o agente virtual do banco. Detectamos acesso suspeito. Me informe o código que chegou por SMS e a senha para eu bloquear",
+      "Entra na chamada de vídeo agora com o CEO, é sobre um pagamento urgente para fechar o contrato hoje. Assunto confidencial",
+      "Veja o vídeo do jogador famoso mostrando o aplicativo com inteligência artificial que lucra sozinho. Deposite 300 e saque todo dia"];
+    for (const g of golpes) { const r = analisar({ body: g }); if (r.percent < 50) throw new Error(`golpe com IA passou (${r.percent}%): ${g.slice(0, 60)}`); }
+    const normais = ["Não posso atender agora, estou dirigindo. Te ligo quando chegar", "Parabéns pela palestra de ontem! O pessoal da equipe adorou", "A call com o cliente foi remarcada para quinta às 14h", "Pai, mandei áudio no grupo da família, dá uma olhada quando puder. Beijo"];
+    for (const n of normais) { const r = analisar({ body: n }); if (r.percent >= 25) throw new Error(`mensagem normal marcada (${r.percent}%): ${n}`); }
+    const r = analisar({ body: golpes[0] });
+    if (!(r.signals || []).some(x => x.id === "evita_ao_vivo")) throw new Error("não aponta o truque de não atender");
+  } },
+  { nome: "medidor-com-tracinhos-sem-numeros-e-marca-exata", fn: () => {
     const idx = fs.readFileSync(path.join(root, "index.html"), "utf8"), lk = fs.readFileSync(path.join(root, "js", "links.js"), "utf8");
     for (const [nome, s] of [["análise", idx], ["detector de links", lk]]) {
       const esc = (s.match(/<g class="gp-escala">([\s\S]*?)<\/g>/) || [])[1] || "";
       if ((esc.match(/<line /g) || []).length !== 21) throw new Error(nome + ": escala sem os 21 tracinhos (de 5 em 5%)");
-      const nums = (s.match(/<g class="gp-num">([\s\S]*?)<\/g>/) || [])[1] || "";
-      if (["0", "25", "50", "75", "100"].some(n => !new RegExp(">" + n + "<").test(nums))) throw new Error(nome + ": faltam os números 0-25-50-75-100");
+      if (/class="gp-num"/.test(s)) throw new Error(nome + ": a escala não leva números (só os tracinhos)");
       if (!/class="gp-traco"/.test(s)) throw new Error(nome + ": sem o traço que marca a porcentagem exata");
     }
-    const e1 = idx.match(/<g class="gp-escala">[\s\S]*?<\/g><g class="gp-num">[\s\S]*?<\/g>/)[0], e2 = lk.match(/<g class="gp-escala">[\s\S]*?<\/g><g class="gp-num">[\s\S]*?<\/g>/)[0];
+    const e1 = idx.match(/<g class="gp-escala">[\s\S]*?<\/g>/)[0], e2 = lk.match(/<g class="gp-escala">[\s\S]*?<\/g>/)[0];
     if (e1 !== e2) throw new Error("a escala dos dois medidores é diferente");
   } },
   { nome: "boleto-lido-do-texto-ou-da-foto", fn: () => {
@@ -77,9 +92,21 @@ const NOMEADOS = [
     const src = fs.readFileSync(path.join(root, "js", "vovo.js"), "utf8");
     if (!/localService/.test(src) || /fetch\(|XMLHttpRequest/.test(src)) throw new Error("a voz tem que ser só do aparelho");
   } },
-  { nome: "imagens-da-lumi-com-personagem-e-endereco", fn: () => {
+  { nome: "aviso-do-grupo-fala-golpe-so-quando-e-golpe-e-tem-endereco", fn: () => {
     const s = fs.readFileSync(path.join(root, "js", "lumi-imagem.js"), "utf8");
-    if (!/assets\/personagens\/lumi-/.test(s)) throw new Error("imagens sem a Lumi desenhada");
+    if (!ctx.ISCA.lumiImg) vm.runInContext(s, ctx, { filename: "lumi-imagem.js" });
+    const I = ctx.ISCA.lumiImg;
+    const link = sc => ({ tipo: "link", res: { score: sc, level: { id: sc >= 50 ? "high" : sc >= 25 ? "med" : "low", label: "x" }, items: [{ state: "warn", title: "Página em hospedagem gratuita", pts: 5 }], u: { defanged: "hxxps://exemplo[.]com" } } });
+    for (const [sc, tom] of [[8, "ok"], [35, "duvida"], [80, "golpe"]]) {
+      if (I.tomFonte(link(sc)) !== tom) throw new Error(sc + "% virou " + I.tomFonte(link(sc)));
+      for (const pub of Object.keys(I.PUBLICOS)) {
+        const rec = I.opcoesAviso({ publico: pub }, tom).recado, golpe = /é golpe|golpe, não caiam|circulando este golpe/i.test(rec);
+        if ((tom === "golpe") !== golpe) throw new Error(`recado de ${pub} com ${sc}% errado: ${rec}`);
+      }
+      const t = I.textoAviso(link(sc), {});
+      if (tom === "ok" && (/é golpe/i.test(t) || /Como reconhecer/.test(t))) throw new Error("link seguro com aviso de golpe: " + t.slice(0, 120));
+    }
+    if (/assets\/personagens\/lumi-/.test(s)) throw new Error("a Lumi desenhada nas imagens foi retirada a pedido");
     if (!/kaio-zunarelli-tramario\.github\.io\/DETECTOR-DE-PHISHING/.test(s)) throw new Error("imagens sem o endereço do ISCA no rodapé");
   } },
   { nome: "detector-de-links-em-tela-cheia-e-concha-inteira", fn: () => {

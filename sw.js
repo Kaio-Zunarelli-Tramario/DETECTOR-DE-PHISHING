@@ -5,7 +5,7 @@
    quando você compartilha uma mensagem com o app instalado (WhatsApp, SMS…),
    ela é entregue à página por aqui, sem sair do aparelho, e apagada na hora. */
 const COMPARTILHADO = "isca-compartilhado";
-const VERSION = "isca-v139";
+const VERSION = "isca-v140";
 const CORE = [
   "./", "index.html", "manifest.webmanifest",
   "assets/styles.css", "assets/oceano.css", "assets/intro.css", "assets/personagens.css", "assets/academia.css",

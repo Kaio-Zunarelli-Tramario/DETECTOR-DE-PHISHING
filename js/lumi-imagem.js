@@ -89,21 +89,38 @@
     };
   }
   // ---------- Opções do aviso (o usuário pode personalizar) ----------
+  // O recado pronto depende do risco: só diz "é golpe" quando é golpe
   const PUBLICOS = {
-    familia: { nome: "Família", recado: "Gente, chegou isso aqui e é golpe. Não cliquem e não façam Pix!" },
-    trabalho: { nome: "Trabalho", recado: "Pessoal, atenção: esta mensagem está circulando e é golpe. Não cliquem nem respondam." },
-    amigos: { nome: "Amigos", recado: "Galera, cuidado com essa! É golpe, não caiam." },
-    condominio: { nome: "Condomínio", recado: "Vizinhos, está circulando este golpe. Não cliquem e avisem os mais velhos." }
+    familia: { nome: "Família", recado: {
+      golpe: "Gente, chegou isso aqui e é golpe. Não cliquem e não façam Pix!",
+      duvida: "Gente, chegou isso aqui e está com cara de golpe. Não cliquem até confirmar por outro caminho.",
+      ok: "Gente, conferi isso aqui no ISCA e parece seguro. Mesmo assim, na dúvida, usem o app oficial." } },
+    trabalho: { nome: "Trabalho", recado: {
+      golpe: "Pessoal, atenção: esta mensagem está circulando e é golpe. Não cliquem nem respondam.",
+      duvida: "Pessoal, esta mensagem tem sinais de golpe. Antes de clicar, confirmem com a área responsável.",
+      ok: "Pessoal, conferi este link e ele parece seguro. Qualquer dúvida, confirmem pelo canal oficial." } },
+    amigos: { nome: "Amigos", recado: {
+      golpe: "Galera, cuidado com essa! É golpe, não caiam.",
+      duvida: "Galera, essa aqui está estranha. Não cliquem antes de confirmar.",
+      ok: "Galera, conferi e parece tranquilo. Mas fiquem espertos mesmo assim." } },
+    condominio: { nome: "Condomínio", recado: {
+      golpe: "Vizinhos, está circulando este golpe. Não cliquem e avisem os mais velhos.",
+      duvida: "Vizinhos, esta mensagem tem cara de golpe. Confirmem com a administração antes de qualquer pagamento.",
+      ok: "Vizinhos, conferi este link e ele parece seguro. Pagamentos, sempre pelo canal da administradora." } }
   };
-  function opcoesAviso(o) {
+  const tomDe = pct => pct >= 50 ? "golpe" : pct >= 25 ? "duvida" : "ok";
+  const tomFonte = f => { const d = dadosAviso(f); return d ? tomDe(d.pct) : "golpe"; };
+  const recadoPadrao = (pub, tom) => (PUBLICOS[pub] || PUBLICOS.familia).recado[tom || "golpe"];
+  const ehPadrao = t => Object.values(PUBLICOS).some(p => Object.values(p.recado).includes(String(t || "").trim()));
+  function opcoesAviso(o, tom) {
     o = o || {}; const pub = PUBLICOS[o.publico] ? o.publico : "familia";
-    return { publico: pub, titulo: String(o.titulo || "").trim().slice(0, 90), recado: o.recado === undefined ? PUBLICOS[pub].recado : String(o.recado).trim().slice(0, 220), link: o.link !== false };
+    return { publico: pub, titulo: String(o.titulo || "").trim().slice(0, 90), recado: o.recado === undefined ? recadoPadrao(pub, tom) : String(o.recado).trim().slice(0, 220), link: o.link !== false };
   }
   function textoAviso(fonte, o) {
     const d = dadosAviso(fonte); if (!d) return "";
-    o = opcoesAviso(o);
+    o = opcoesAviso(o, tomDe(d.pct));
     const tit = o.titulo || d.titulo;
-    return (o.recado ? o.recado + "\n\n" : "") + `⚠️ *${tit}* (${d.pct}% · ${d.nivel})\n\n` + (o.link ? d.alvo + "\n\n" : "") + (d.sinais.length ? "*Como reconhecer:*\n" + d.sinais.map(x => "• " + x).join("\n") + "\n\n" : "") + "*O que fazer:*\n" + d.fazer.map(x => "• " + x).join("\n") + "\n\n_Conferido com o ISCA, detector de golpes que roda no próprio computador._";
+    return (o.recado ? o.recado + "\n\n" : "") + `⚠️ *${tit}* (${d.pct}% · ${d.nivel})\n\n` + (o.link ? d.alvo + "\n\n" : "") + (d.sinais.length ? (d.golpe ? "*Como reconhecer:*\n" : "*Pontos de atenção:*\n") + d.sinais.map(x => "• " + x).join("\n") + "\n\n" : "") + "*O que fazer:*\n" + d.fazer.map(x => "• " + x).join("\n") + "\n\n_Conferido com o ISCA, detector de golpes que roda no próprio computador._";
   }
 
   // ---------- Desenho no estilo do laudo em PDF ----------
@@ -116,11 +133,10 @@
     if (!IMGS[src]) IMGS[src] = new Promise(ok => { if (typeof Image === "undefined") return ok(null); const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
     return IMGS[src];
   }
-  const recursos = golpe => Promise.all([carrega("assets/oceano/fundo.webp"), carrega("assets/personagens/logo.webp"), carrega("assets/personagens/lumi-" + (golpe ? "alerta" : "feliz") + ".webp")]);
+  const recursos = () => Promise.all([carrega("assets/oceano/fundo.webp"), carrega("assets/personagens/logo.webp")]);
   // Endereço do ISCA, discreto no rodapé, para quem recebe a imagem saber onde conferir
   const SITE = "kaio-zunarelli-tramario.github.io/DETECTOR-DE-PHISHING";
-  // Lumi ao lado do último quadro (o "o que fazer"), com o pé no chão do quadro
-  function lumi(c, im, x, yBase, alt) { if (!im) return; const h = alt, w = h * im.naturalWidth / im.naturalHeight; c.drawImage(im, x - w / 2, yBase - h, w, h); }
+  const RODAPE = 112; // altura reservada para o rodapé
 
   function caixa(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
   function linhas(c, txt, larg) {
@@ -167,14 +183,18 @@
     return Math.max(300, 222 + nt * 58 + ns * 36 + 34);
   }
   // Rodapé do laudo: faixa azul-tinta, selo neon "ISCA" e o aviso de que nada saiu do computador
+  // Faixa azul com onda; à esquerda o selo, à direita duas linhas com respiro: o aviso e, abaixo, onde conferir
   function rodape(c, W, H, txt) {
-    c.fillStyle = P.ink; c.beginPath(); c.moveTo(0, H - 66);
-    for (let x = 0; x <= W; x += 20) c.lineTo(x, H - 66 + Math.sin(x / 60) * 5);
+    const topo = H - 92;
+    c.fillStyle = P.ink; c.beginPath(); c.moveTo(0, topo);
+    for (let x = 0; x <= W; x += 20) c.lineTo(x, topo + Math.sin(x / 60) * 5);
     c.lineTo(W, H); c.lineTo(0, H); c.closePath(); c.fill();
-    caixa(c, 22, H - 50, 112, 34, 17); c.fillStyle = P.neon; c.fill();
-    c.fillStyle = P.ink; fnt(c, 19, 900); c.textAlign = "center"; c.fillText("ISCA", 78, H - 26);
-    c.textAlign = "left"; c.fillStyle = "#bee1fa"; fnt(c, 18, 500); c.fillText(txt, 152, H - 34);
-    c.fillStyle = "rgba(111, 220, 255, .75)"; fnt(c, 15, 600); c.fillText("Confira você também: " + SITE, 152, H - 13);
+    const meio = topo + 48;
+    caixa(c, 44, meio - 20, 118, 40, 20); c.fillStyle = P.neon; c.fill();
+    c.fillStyle = P.ink; fnt(c, 21, 900); c.textAlign = "center"; c.fillText("ISCA", 103, meio + 8);
+    c.fillStyle = "rgba(111, 220, 255, .35)"; c.fillRect(186, meio - 24, 2, 48);
+    c.textAlign = "left"; c.fillStyle = "#e6f4ff"; fnt(c, 19, 600); c.fillText(txt, 212, meio - 6);
+    c.fillStyle = "rgba(160, 225, 255, .8)"; fnt(c, 16, 500); c.fillText("Confira você também em " + SITE, 212, meio + 22);
   }
   // Quadro colorido com título em pílula e itens com marcador (o "box" do laudo)
   function medeQuadro(c, itens, L) { fnt(c, 27, 400); return 76 + itens.reduce((a, t) => a + Math.min(4, linhas(c, t, L - 70).length) * 36 + 10, 0); }
@@ -191,20 +211,19 @@
   async function mapaAtaque(r) {
     const d = dadosMapa(r); if (!d) return null;
     d.cor = COR_LAUDO[r.level.id] || d.cor;
-    const res = await recursos(r.percent >= 50);
+    const res = await recursos();
     const W = 1080, M = 64, L = W - 2 * M;
     const [, med] = tela(10, 10);
     const HH = alturaCabecalho(W, "Do golpista até você", d.titulo);
     const cores = [P.cyan, P.cyan, P.cyan, d.cor, d.cor, P.ok];
-    const LUMI = 210, alturas = d.passos.map((p, i) => medeQuadro(med, p.d, i === 5 ? L - LUMI : L));
-    const H = HH + 50 + alturas.reduce((a, h) => a + h + 52, 0) - 52 + 50 + 80;
+    const alturas = d.passos.map(p => medeQuadro(med, p.d, L));
+    const H = HH + 50 + alturas.reduce((a, h) => a + h + 52, 0) - 52 + 56 + RODAPE;
     const [cv, c] = tela(W, H);
     c.fillStyle = "#fff"; c.fillRect(0, 0, W, H);
     cabecalho(c, W, HH, res, d, "MAPA DO ATAQUE", "Do golpista até você", d.titulo);
     let y = HH + 50;
     d.passos.forEach((p, i) => {
-      const h = quadro(c, M, y, i === 5 ? L - LUMI : L, `${i + 1} · ${p.t}`, p.d, cores[i]);
-      if (i === 5) lumi(c, res[2], W - M - LUMI / 2 + 8, y + h, Math.min(230, Math.max(170, h + 40)));
+      const h = quadro(c, M, y, L, `${i + 1} · ${p.t}`, p.d, cores[i]);
       y += h;
       if (i < d.passos.length - 1) {
         c.strokeStyle = P.cyan; c.lineWidth = 4; c.beginPath(); c.moveTo(W / 2, y + 8); c.lineTo(W / 2, y + 34); c.stroke();
@@ -212,25 +231,25 @@
         y += 52;
       }
     });
-    rodape(c, W, H, "Mapa feito pela Lumi · processado no seu navegador, nada foi enviado");
+    rodape(c, W, H, "Mapa feito pela Lumi, no seu navegador · nada foi enviado");
     return cv.toDataURL("image/png");
   }
 
   async function avisoGrupo(fonteDados, o) {
     const d = dadosAviso(fonteDados); if (!d) return null;
-    o = opcoesAviso(o);
+    o = opcoesAviso(o, tomDe(d.pct));
     d.cor = d.pct >= 75 ? COR_LAUDO.extreme : d.pct >= 50 ? COR_LAUDO.high : d.pct >= 25 ? COR_LAUDO.med : COR_LAUDO.low;
     d.alvoRisco = fonteDados.tipo === "link" ? "RISCO DO LINK" : "CHANCE DE GOLPE";
-    const res = await recursos(d.golpe);
-    const W = 1080, M = 64, L = W - 2 * M, LUMI = 210;
+    const res = await recursos();
+    const W = 1080, M = 64, L = W - 2 * M;
     const titulo = o.titulo || d.titulo, kicker = d.golpe ? "ALERTA DE GOLPE" : d.pct >= 25 ? "ATENÇÃO" : "CONFERIDO";
     const HH = alturaCabecalho(W, titulo, "");
     const [, med] = tela(10, 10);
     fnt(med, 30, 500); const rl = o.recado ? linhas(med, "“" + o.recado + "”", L - 60).slice(0, 4) : [];
     fnt(med, 28, 400); const alvo = d.alvo.replace(/^Link: /, ""); const al = o.link ? linhas(med, alvo, L - 60).slice(0, 4) : [];
     const blocoRecado = rl.length ? 40 + rl.length * 40 + 40 : 0, blocoAlvo = al.length ? 50 + al.length * 38 + 40 : 0;
-    const qs = d.sinais.length ? medeQuadro(med, d.sinais, L) + 30 : 0, qf = Math.max(medeQuadro(med, d.fazer, L - LUMI), 150);
-    const H = Math.max(1080, HH + 46 + blocoRecado + blocoAlvo + qs + qf + 50 + 80);
+    const qs = d.sinais.length ? medeQuadro(med, d.sinais, L) + 30 : 0, qf = medeQuadro(med, d.fazer, L);
+    const H = Math.max(1080, HH + 46 + blocoRecado + blocoAlvo + qs + qf + 56 + RODAPE);
     const [cv, c] = tela(W, H);
     c.fillStyle = "#fff"; c.fillRect(0, 0, W, H);
     cabecalho(c, W, HH, res, d, kicker, titulo, "");
@@ -250,9 +269,8 @@
       c.fillStyle = P.text; fnt(c, 28, 400); al.forEach((l, k) => c.fillText(l, M + 30, y + 68 + k * 38));
       y += h + 40;
     }
-    if (d.sinais.length) { y += quadro(c, M, y, L, "Como reconhecer", d.sinais, d.cor) + 30; }
-    const hf = quadro(c, M, y, L - LUMI, "O que fazer", d.fazer, P.ok);
-    lumi(c, res[2], W - M - LUMI / 2 + 8, y + hf, Math.min(240, Math.max(180, hf + 50)));
+    if (d.sinais.length) { y += quadro(c, M, y, L, d.golpe ? "Como reconhecer" : "Pontos de atenção", d.sinais, d.cor) + 30; }
+    quadro(c, M, y, L, "O que fazer", d.fazer, P.ok);
     rodape(c, W, H, "Conferido com o ISCA, no próprio computador · não clique em links de mensagens");
     return cv.toDataURL("image/png");
   }
@@ -264,5 +282,5 @@
   const RE_MAPA = /mapa (do |de )?(ataque|golpe)|mapa mental|(desenh|diagrama|fluxo|esquema|linha do tempo).{0,25}(ataque|golpe)|como (o )?(golpista|golpe|ataque|criminoso).{0,20}(chegou|atac|funcion|fez)|caminho do (golpe|ataque)/;
   const RE_AVISO = /(imagem|figura|card|cartaz|cartao|arte|alerta|aviso|print).{0,40}(grupo|familia|whats|zap|compartilh|mandar|enviar|postar)|(mandar|enviar|avisar|alertar).{0,25}(grupo|familia|parentes|amigos)|aviso (pro|para o) grupo/;
   function intencao(q) { const t = sa(q); return RE_MAPA.test(t) ? "mapa" : RE_AVISO.test(t) ? "aviso" : null; }
-  K.lumiImg = { dadosMapa, dadosAviso, textoAviso, mapaAtaque, avisoGrupo, opcoesAviso, PUBLICOS, desarma, usar, fonteAtual: () => fonte, intencao };
+  K.lumiImg = { dadosMapa, dadosAviso, textoAviso, mapaAtaque, avisoGrupo, opcoesAviso, PUBLICOS, tomFonte, recadoPadrao, ehPadrao, desarma, usar, fonteAtual: () => fonte, intencao };
 })();
