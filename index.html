@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="vendor/fonts.css" />
   <link rel="stylesheet" href="assets/styles.css" />
   <link rel="stylesheet" href="assets/oceano.css?v=4" />
-  <link rel="stylesheet" href="assets/personagens.css?v=74" />
+  <link rel="stylesheet" href="assets/personagens.css?v=75" />
   <link rel="stylesheet" href="assets/intro.css?v=7" />
   <link rel="stylesheet" href="assets/academia.css?v=8" />
   <script src="vendor/lucide.min.js"></script>
@@ -598,8 +598,30 @@
   </div>
 
   <div class="modal-bg hidden" id="privacy-modal">
-    <div class="panel modal">
-      <div class="panel-head"><h3><i data-lucide="lock" class="i"></i> Como o ISCA trata seus dados</h3><button class="btn ghost sm" data-close>&times;</button></div>
+    <div class="panel modal priv">
+      <div class="priv-topo">
+        <img class="priv-concha" src="assets/personagens/concha-feliz.webp" alt="" />
+        <div>
+          <span class="priv-kicker">Concha · guardiã da privacidade</span>
+          <h3>Seus dados ficam com você</h3>
+          <p>O ISCA roda inteiro no seu navegador. Veja abaixo o que protege você, conferido agora, nesta página.</p>
+        </div>
+        <button class="btn ghost sm priv-x" data-close aria-label="Fechar">&times;</button>
+      </div>
+      <div class="priv-selos">
+        <div class="priv-selo"><i data-lucide="send-horizontal" class="i"></i><b>Nada é enviado</b><span>sem servidor do ISCA</span></div>
+        <div class="priv-selo"><i data-lucide="database-zap" class="i"></i><b>Nada é salvo</b><span>sem cookies nem histórico</span></div>
+        <div class="priv-selo"><i data-lucide="shield-check" class="i"></i><b>Escudo CSP</b><span id="csp-estado">conferindo…</span></div>
+        <div class="priv-selo"><i data-lucide="unlink" class="i"></i><b>Links desarmados</b><span>nada é clicável</span></div>
+      </div>
+      <div class="priv-csp">
+        <div class="priv-csp-h"><i data-lucide="shield-half" class="i"></i><b>Escudo de segurança (CSP)</b><span class="priv-tag" id="csp-tag">ativo</span></div>
+        <p>A <b>Política de Segurança de Conteúdo</b> é uma regra que fica dentro do próprio arquivo do site. O navegador obedece essa regra e bloqueia qualquer tentativa de mandar dados para outro lugar, até se alguém tentasse colocar um código estranho na página. Abaixo, a regra lida agora:</p>
+        <ul class="priv-regras" id="csp-regras"></ul>
+        <p class="priv-nota">A cada mudança no código, os testes automáticos no GitHub conferem de novo esta regra antes de o site ser publicado.</p>
+      </div>
+      <p class="priv-oficial"><i data-lucide="badge-check" class="i"></i><span>O ISCA oficial só existe em <b>kaio-zunarelli-tramario.github.io/DETECTOR-DE-PHISHING</b> e na extensão oficial. Todos os direitos reservados: desconfie de cópias em outros endereços.</span></p>
+      <details class="priv-mais"><summary>Todos os detalhes</summary>
       <ul>
         <li><b>Nada é enviado.</b> Texto, prints e arquivos .eml são processados só no seu navegador. Não existe servidor do ISCA.</li>
         <li><b>Nada é salvo.</b> Sem cookies, sem localStorage, sem banco de dados. O histórico vive na memória da aba e some ao fechar.</li>
@@ -612,7 +634,10 @@
         <li><b>Navegador isolado (opcional):</b> dentro da prévia, “Quero clicar nos botões” mostra um segundo aviso e só então abre o site no Browserling, numa aba nova. O site roda no computador deles, não no seu. Vai só o endereço. Não digite dados lá.</li>
         <li><b>Imagem para a Lumi:</b> o print que você manda no chat é lido aqui, pelo mesmo leitor da tela Análise. A imagem não sai do computador.</li>
         <li><b>PDF</b> é gerado no seu PC e baixado direto para a sua pasta de Downloads.</li>
+        <li><b>Ler da tela e câmera:</b> a imagem da janela compartilhada ou da câmera é lida aqui mesmo e descartada. Nada é gravado, e o compartilhamento desliga assim que a foto é tirada.</li>
+        <li><b>Voz natural (opcional):</b> no Edge, as vozes Thalita e Francisca falam pela internet. Só as três frases do “Explica pra minha avó” vão para o serviço de voz da Microsoft, nunca a mensagem. As vozes do próprio computador não usam internet.</li>
       </ul>
+      </details>
     </div>
   </div>
 

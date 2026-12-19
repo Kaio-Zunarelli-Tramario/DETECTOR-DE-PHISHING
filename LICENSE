@@ -1,0 +1,30 @@
+ISCA — Detector Local de Phishing
+Copyright (c) 2026 Kaio-Zunarelli-Tramario (github.com/Kaio-Zunarelli-Tramario). Todos os direitos reservados.
+
+Este repositório é público para transparência: qualquer pessoa pode ler o código e
+conferir que o ISCA roda 100% no navegador e não envia dados para lugar nenhum.
+
+Ser público NÃO dá licença de uso do código. Sem autorização por escrito do autor,
+é proibido:
+
+  1. copiar, clonar ou baixar o código para redistribuir, no todo ou em parte;
+  2. modificar o código e publicar ou distribuir a versão modificada;
+  3. hospedar o ISCA, ou um derivado dele, em outro site, app ou extensão;
+  4. usar o nome ISCA, os personagens (Concha, Lumi, Tico, Doutor Siba e os demais),
+     as ilustrações ou a identidade visual em outro projeto;
+  5. usar o código, a base de exemplos ou as regras de detecção para treinar
+     ou montar outro produto.
+
+É permitido:
+
+  - usar o ISCA pelo site oficial
+    (https://kaio-zunarelli-tramario.github.io/DETECTOR-DE-PHISHING/)
+    e pela extensão oficial;
+  - ler o código para conferir a segurança e a privacidade;
+  - dar estrela, sugerir melhorias e relatar erros pelas Issues do GitHub.
+
+As bibliotecas de terceiros na pasta vendor/ (Tesseract.js, jsQR, jsPDF, Lucide e
+as fontes) continuam com as licenças originais de cada uma.
+
+O SOFTWARE É FORNECIDO "COMO ESTÁ", SEM GARANTIA DE QUALQUER TIPO. O ISCA ajuda a
+reconhecer golpes, mas não substitui o cuidado de conferir pelo canal oficial.

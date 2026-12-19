@@ -388,6 +388,20 @@
       <div class="ld-dono">Quem controla o site de verdade: <b>${esc(dono)}</b>${sub && sub !== "www" ? ` <span class="faint">(o “${esc(sub)}” antes dele é só um rótulo)</span>` : ""}</div>`;
   }
 
+  // Cartão de destaque, como o da Análise: a frase que resume e os números do link em chips
+  function destaque(res, c) {
+    const ruins = res.items.filter(i => i.state === "bad"), atencao = res.items.filter(i => i.state === "warn"), oks = res.items.filter(i => i.state === "ok");
+    const principal = ruins[0] || atencao[0];
+    const golpe = res.score >= 50, ic = golpe ? "shield-x" : res.score >= 25 ? "shield-alert" : "shield-check";
+    const frase = principal
+      ? (golpe ? "Não abra: " : "Atenção: ") + principal.title.replace(/\.$/, "") + "."
+      : "Nada de grave no endereço. Mesmo assim, prefira digitar o site oficial ou usar o app.";
+    const https = /^https:/i.test(res.u.url) ? "HTTPS" : /^http:/i.test(res.u.url) ? "Sem HTTPS" : "Sem protocolo";
+    const chip = (ic2, t) => `<span class="ld-chip"><i data-lucide="${ic2}" class="i"></i>${t}</span>`;
+    return `<div class="ld-headline" style="--lv:${c}"><i data-lucide="${ic}" class="i"></i><span>${esc(frase)}</span></div>
+      <div class="ld-chips">${chip("building-2", "Dono: <b>" + esc(res.u.reg || res.u.host) + "</b>")}${chip("lock", esc(https))}${chip("alert-triangle", (ruins.length + atencao.length) + " ponto(s) de atenção")}${chip("check-circle-2", oks.length + " ok")}</div>`;
+  }
+
   // Para onde o link leva: cada parada, do clique ao destino
   const ROTA_IC = { inicio: "mouse-pointer-click", passa: "corner-down-right", escondido: "eye-off", fim: "flag" };
   function rotaHtml(res) {
@@ -553,7 +567,13 @@
             <span class="lv-badge" style="--lv:${c}"><span class="dot"></span>${esc(res.level.label)}</span>
             <div class="ld-verdict" style="--lv:${c}">${esc(E.veredictoLink(res.level.id, res.u && res.u.reescrito))}</div>
             ${anatomia(res.u)}
-            <div class="ld-defang"><span class="faint mono">${esc(res.u.defanged)}</span><button type="button" class="chip" id="ld-copiar" title="Copia o link desarmado (hxxp e [.]), que ninguém clica sem querer">Copiar desarmado</button><button type="button" class="chip" id="ld-aviso" title="A Lumi faz uma imagem pronta para mandar no grupo, com o link desarmado"><i data-lucide="megaphone" class="i"></i>Aviso para o grupo</button></div>
+            ${destaque(res, c)}
+            <div class="ld-desarmado"><span class="ld-desarmado-rot">Link desarmado (seguro para colar)</span><span class="mono" id="ld-txt">${esc(res.u.defanged)}</span></div>
+            <div class="ld-acoes">
+              <button type="button" class="btn primary" id="ld-aviso" title="A Lumi faz uma imagem pronta para mandar no grupo, com o link desarmado"><i data-lucide="megaphone" class="i"></i>Aviso para o grupo</button>
+              <button type="button" class="btn" id="ld-copiar" title="Copia o link desarmado (hxxp e [.]), que ninguém clica sem querer"><i data-lucide="copy" class="i"></i><span>Copiar desarmado</span></button>
+              <button type="button" class="btn" id="ld-perguntar" title="Pergunte à Lumi sobre este link"><i data-lucide="message-circle-question" class="i"></i>Perguntar à Lumi</button>
+            </div>
           </div>
         </div>
         ${rotaHtml(res)}
@@ -588,9 +608,10 @@
       if (e.target.closest("#ld-entrada")) { focoLink(false); $("ld-url").focus(); $("ld-url").select(); return; }
       if (e.target.closest("#ld-nova")) { focoLink(false); $("ld-url").value = ""; render(null); window.scrollTo({ top: 0, behavior: "smooth" }); $("ld-url").focus({ preventScroll: true }); return; }
       const av = e.target.closest("#ld-aviso"); if (av && ultimo && K.lumiPedir) { K.lumiImg.usar({ tipo: "link", res: ultimo }); K.lumiPedir("Lumi, faz um aviso desse link para mandar no grupo"); return; }
+      if (e.target.closest("#ld-perguntar") && ultimo && K.lumiPedir) { K.lumiPedir("Lumi, esse link é seguro? " + ultimo.u.defanged); return; }
       const b = e.target.closest("#ld-copiar"); if (!b) return;
-      const t = b.previousElementSibling.textContent;
-      (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { b.textContent = "Copiado!"; setTimeout(() => { b.textContent = "Copiar desarmado"; }, 1500); }, () => { b.textContent = "Selecione e copie"; });
+      const t = $("ld-txt").textContent, rot = b.querySelector("span");
+      (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { rot.textContent = "Copiado!"; setTimeout(() => { rot.textContent = "Copiar desarmado"; }, 1500); }, () => { rot.textContent = "Selecione e copie"; });
     });
     // isca/#link=<endereço>: o que vem depois do # nunca sai do navegador (não vai nem para o servidor do site)
     const h = location.hash.match(/^#link=(.+)$/);
@@ -601,6 +622,12 @@
       $("ld-url").value = v; render(analyzeLink(v));
     }
   }
-  K.links = { analyzeLink, abrirZoom };
+  // Usado pela Análise: abre a aba do Detector de links já com o link conferido
+  function abrir(url) {
+    const bt = document.querySelector('[data-view="links"]'); if (bt) bt.click();
+    $("ld-url").value = url; render(analyzeLink(url));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  K.links = { analyzeLink, abrirZoom, abrir };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();

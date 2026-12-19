@@ -1,5 +1,15 @@
 # Mudanças do ISCA
 
+## 19/12/2026 (manhã) — Tela marcada, link vivo, escudo CSP e direitos reservados
+
+- **Ler da tela:** arraste sobre a prévia para marcar só a mensagem. As pastas e os menus do lado do e-mail ficam de fora da leitura. A marcação fica lembrada enquanto a página está aberta, e “Usar a tela inteira” desfaz.
+- **Da Análise para o Detector de links:** cada link em “05 · Links” tem o botão “Conferir no Detector de links”, que abre o link já analisado.
+- **Detector de links mais vivo:** o resultado ganhou um cartão de destaque com a frase principal na cor do risco, chips (dono do site, HTTPS, pontos de atenção) e botões de verdade: Aviso para o grupo, Copiar desarmado e Perguntar à Lumi.
+- **Passo a passo:** novos passos para Ler da tela e câmera e para Explica pra minha avó (com boleto e imagens da Lumi), mais o botão que leva o link ao Detector.
+- **Janela 100% Local:** nova identidade, com a Concha, quatro selos e o **escudo CSP** lido ao vivo da própria página, explicado em português. Também passa a explicar a voz natural opcional e a leitura da tela e da câmera.
+- **Porcentagem:** a animação podia mostrar “-1%” no primeiro instante. Corrigido.
+- **Direitos reservados:** arquivo LICENSE novo. O código está aberto para conferência, não para cópia, modificação ou redistribuição. O uso é pelo site e pela extensão oficiais.
+
 ## 19/12/2026 (madrugada) — Ler da tela no seu tempo
 
 - **Ler da tela:** agora a janela compartilhada aparece ao vivo numa prévia. Você abre o e-mail com calma e clica em **Analisar agora**. Só nesse momento o ISCA tira a foto, para de compartilhar e lê. Antes a foto era tirada sozinha, logo de cara, e pegava a caixa de entrada.

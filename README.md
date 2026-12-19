@@ -194,3 +194,10 @@ Se você tiver o [Ollama](https://ollama.com) instalado com algum modelo (ex.: `
 - `.github/ISSUE_TEMPLATE/` — formulários de sugestão e erro
 
 O resultado é indicativo: não comprova fraude nem garante segurança absoluta.
+
+## Uso e direitos
+
+O código está aberto **para você conferir** que o ISCA não envia nada para fora, não para ser copiado. **Todos os direitos são reservados** (veja o arquivo [LICENSE](LICENSE)): não é permitido clonar, baixar para redistribuir, modificar ou publicar outra versão do ISCA, nem usar o nome, os personagens ou a identidade visual.
+
+Pode usar à vontade pelo [site oficial](https://kaio-zunarelli-tramario.github.io/DETECTOR-DE-PHISHING/) e pela extensão oficial. Gostou? Deixe uma ⭐. Ideia ou erro? Abra uma [sugestão ou um relato de erro](../../issues/new/choose).
+

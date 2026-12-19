@@ -14,11 +14,13 @@
     { view: "analyze", title: "Oi! Eu sou a Concha", text: "Vou te mostrar como o ISCA funciona, tela por tela. Pode ficar tranquilo: daqui não sai nada, tudo roda no seu computador." },
     { view: "analyze", sel: "#dropzone", title: "1. Mande o e-mail", text: "Arraste um arquivo .eml ou um print do e-mail, ou aperte Ctrl+V com o print copiado. O print é lido aqui mesmo." },
     { view: "analyze", sel: "#body", title: "2. Ou cole o texto", text: "Cole o texto do e-mail aqui. Se colar o e-mail inteiro, o remetente e o assunto se preenchem sozinhos." },
-    { view: "analyze", sel: "#platform", title: "3. Onde você recebeu?", text: "Escolha Gmail, Outlook e outros. Se não souber, deixe no automático." },
-    { view: "analyze", sel: "#email-form button[type=submit]", title: "4. Escaneie", text: "Clique em Escanear e-mail. Em segundos o resultado aparece na tela." },
-    { view: "analyze", sel: "#verdict", demo: true, title: "5. Leia o resultado", text: "Aqui você vê a chance de ser golpe, o nível de risco e o porquê de cada sinal. Dá para baixar um laudo em PDF e ensinar a IA com “Era golpe” ou “Era legítimo”.",
+    { view: "analyze", sel: "#captura-acoes", title: "3. Ou leia da tela e do papel", text: "Sem extensão: em Ler da tela, compartilhe a janela do e-mail, arraste para marcar só a mensagem e clique em Analisar agora. Em Escanear com a câmera, aponte para o boleto ou para a mensagem impressa. Nada é gravado." },
+    { view: "analyze", sel: "#platform", title: "4. Onde você recebeu?", text: "Escolha Gmail, Outlook e outros. Se não souber, deixe no automático." },
+    { view: "analyze", sel: "#email-form button[type=submit]", title: "5. Escaneie", text: "Clique em Escanear e-mail. Em segundos o resultado aparece na tela." },
+    { view: "analyze", sel: "#verdict", demo: true, title: "6. Leia o resultado", text: "Aqui você vê a chance de ser golpe, o nível de risco e o porquê de cada sinal. Dá para baixar um laudo em PDF e ensinar a IA com “Era golpe” ou “Era legítimo”.",
       textDemo: "Usei o exemplo do banco falso para te mostrar. Aqui você vê a chance de ser golpe, o nível de risco e o porquê de cada sinal. Dá para baixar um laudo em PDF e ensinar a IA com “Era golpe” ou “Era legítimo”." },
-    { view: "links", sel: "#ld-form", title: "Detector de links", text: "Recebeu um link solto por SMS ou WhatsApp? Cole aqui e clique em Analisar. O site não é aberto: o ISCA só olha o endereço." },
+    { view: "analyze", sel: "#btn-vovo", demo: true, title: "7. Explica pra minha avó", text: "O resultado em três frases, com letra grande, lido em voz alta. Se a mensagem tiver boleto, o ISCA confere o banco, o valor e os dígitos. E a Lumi desenha o Mapa do ataque e um Aviso pronto para o grupo da família." },
+    { view: "links", sel: "#ld-form", title: "Detector de links", text: "Recebeu um link solto por SMS ou WhatsApp? Cole aqui e clique em Analisar. O site não é aberto: o ISCA só olha o endereço. Na Análise, cada link do e-mail tem o botão Conferir no Detector de links, que traz ele direto para cá." },
     { view: "links", sel: "#ld-presets", title: "Testar com exemplos", text: "Sem link agora? Clique num exemplo para ver como o Doutor Siba desmascara um endereço falso." },
     { view: "library", sel: "#lib-search", title: "Biblioteca de golpes", text: "Busque um tipo de golpe (BEC, QR Code, SMS…) e veja os sinais e como se proteger." },
     { view: "academia", sel: "#ac-inicio", title: "Academia ISCA", text: "Quer aprender de verdade? Faça a trilha: investigue e-mails, inspecione links e decida o que fazer. Com 70% ou mais, você ganha o certificado do ISCA. Nada é salvo." },
@@ -115,7 +117,7 @@
     showT = setTimeout(() => requestAnimationFrame(() => {
       if (!root) return;
       root.querySelector(".tour-title").textContent = st.title;
-      root.querySelector(".tour-text").textContent = st.demo && demoFeito ? st.textDemo : st.text;
+      root.querySelector(".tour-text").textContent = (st.demo && demoFeito && st.textDemo) || st.text;
       root.querySelector(".tour-count").textContent = (i + 1) + " de " + STEPS.length;
       root.querySelector('[data-t="prev"]').disabled = i === 0;
       root.querySelector('[data-t="next"]').textContent = i === STEPS.length - 1 ? "Concluir" : "Próximo";

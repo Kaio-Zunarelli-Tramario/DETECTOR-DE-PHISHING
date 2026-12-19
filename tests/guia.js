@@ -54,6 +54,18 @@ const NOMEADOS = [
     const idx = fs.readFileSync(path.join(root, "index.html"), "utf8"), lk = fs.readFileSync(path.join(root, "js", "links.js"), "utf8");
     for (const [nome, s] of [["análise", idx], ["detector de links", lk]]) if (/gp-escala|gp-num|gp-traco/.test(s)) throw new Error(nome + ": o medidor não leva tracinhos, números nem traço extra (só o arco em 4 partes e a seta)");
   } },
+  { nome: "tela-marcada-link-vivo-csp-e-direitos", fn: () => {
+    const cap = fs.readFileSync(path.join(root, "js", "capturar.js"), "utf8"), app = fs.readFileSync(path.join(root, "js", "app.js"), "utf8");
+    const lk = fs.readFileSync(path.join(root, "js", "links.js"), "utf8"), idx = fs.readFileSync(path.join(root, "index.html"), "utf8"), tour = fs.readFileSync(path.join(root, "js", "tour.js"), "utf8");
+    if (!/quadroDoVideo\(video, marcaTela\)/.test(cap)) throw new Error("ler da tela tem que ler só a área marcada (sem as pastas do lado)");
+    if (!/data-ir-link/.test(app) || !/abrir\s*\}/.test(lk)) throw new Error("falta o botão da Análise que leva o link ao Detector de links");
+    if (!/ld-headline/.test(lk) || !/id="ld-copiar"/.test(lk) || /class="chip" id="ld-copiar"/.test(lk)) throw new Error("o resultado do link deve ter cartão de destaque e botões de verdade");
+    if (!/function cspAoVivo/.test(app) || !/id="csp-regras"/.test(idx)) throw new Error("a janela 100% Local deve mostrar o escudo CSP lido da página");
+    if (!/captura-acoes/.test(tour) || !/btn-vovo/.test(tour)) throw new Error("o passo a passo deve mostrar ler da tela/câmera e o modo avó");
+    if (!/Math\.max\(0, \(now - t0\)/.test(app)) throw new Error("a animação da porcentagem pode mostrar -1%");
+    const lic = fs.readFileSync(path.join(root, "LICENSE"), "utf8");
+    if (!/Todos os direitos reservados/.test(lic)) throw new Error("LICENSE deve reservar os direitos");
+  } },
   { nome: "ler-da-tela-e-camera-sem-extensao", fn: () => {
     if (!ctx.ISCA.boleto) vm.runInContext(fs.readFileSync(path.join(root, "js", "boleto.js"), "utf8"), ctx, { filename: "boleto.js" });
     const B = ctx.ISCA.boleto, linha = "34191090080001234567489012345677720000000123456";

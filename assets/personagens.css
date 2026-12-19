@@ -913,3 +913,53 @@ details.tecnico[open] > summary { margin-bottom: 16px; }
 .cam-acoes .cam-fechar:hover, .cam-acoes .cam-parar:hover { background: #d2e4f6; }
 .cam-tela video { object-fit: contain; }
 .cam-tela .cam-mira { display: none; }
+.tela-vid { cursor: crosshair; touch-action: none; user-select: none; }
+.tela-sel { position: absolute; border: 3px solid #6fdcff; border-radius: 6px; box-shadow: 0 0 0 9999px rgba(0, 10, 30, .55); pointer-events: none; }
+.link-ir { margin-top: 10px; display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; color: #062044; background: linear-gradient(90deg, #6fdcff, #4aa8ff); border: 0; box-shadow: 0 4px 14px rgba(74, 168, 255, .35); }
+.link-ir:hover { filter: brightness(1.08); }
+.link-ir .i { width: 16px; height: 16px; }
+
+/* Detector de links: resultado “vivo”, no mesmo jeito da Análise */
+.ld-headline { display: flex; align-items: center; gap: 12px; margin: 14px 0 10px; padding: 14px 16px; border-radius: 14px; font-size: 16px; font-weight: 700; color: #fff; background: color-mix(in srgb, var(--lv) 16%, rgba(4, 22, 52, .7)); border: 1.5px solid color-mix(in srgb, var(--lv) 70%, transparent); box-shadow: 0 0 22px color-mix(in srgb, var(--lv) 25%, transparent); text-align: left; }
+.ld-headline > .i { width: 24px; height: 24px; flex: none; color: var(--lv); }
+.ld-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 12px; }
+.ld-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; font-size: 13px; color: var(--muted, #b9d6ee); background: rgba(10, 40, 84, .6); border: 1px solid rgba(120, 190, 255, .22); }
+.ld-chip .i { width: 14px; height: 14px; color: #6fdcff; }
+.ld-chip b { color: #e6f4ff; }
+.ld-desarmado { display: flex; flex-direction: column; gap: 4px; padding: 10px 14px; border-radius: 12px; background: rgba(2, 14, 36, .55); border: 1px dashed rgba(120, 190, 255, .35); text-align: left; }
+.ld-desarmado-rot { font-size: 11.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted, #9fc3df); }
+.ld-desarmado .mono { word-break: break-all; color: #cfe6fb; font-size: 14px; }
+.ld-acoes { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 14px; }
+[data-theme="light"] .ld-headline { color: #062044; background: color-mix(in srgb, var(--lv) 10%, #fff); }
+[data-theme="light"] .ld-chip { background: #fff; color: #2f5a80; }
+[data-theme="light"] .ld-chip b, [data-theme="light"] .ld-desarmado .mono { color: #062044; }
+[data-theme="light"] .ld-desarmado { background: #f3f8fd; }
+
+/* Janela "100% Local": identidade da Concha + escudo CSP */
+.modal.priv { max-width: 760px; padding: 0; overflow: hidden auto; }
+.priv-topo { position: relative; display: flex; align-items: center; gap: 18px; padding: 22px 56px 18px 22px; background: linear-gradient(120deg, rgba(10, 60, 130, .9), rgba(6, 30, 70, .9)), url("oceano/fundo-golpe.webp?v=3") center / cover; border-bottom: 1px solid rgba(111, 220, 255, .25); }
+.priv-concha { width: 110px; height: auto; flex: none; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .4)); }
+.priv-kicker { font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #6fdcff; }
+.priv-topo h3 { margin: 4px 0 6px; font-size: 24px; color: #fff; }
+.priv-topo p { margin: 0; font-size: 14.5px; color: #cfe6fb; }
+.priv-x { position: absolute; top: 12px; right: 12px; }
+.priv-selos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 16px 22px 4px; }
+.priv-selo { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 8px; text-align: center; border-radius: 14px; background: rgba(10, 44, 92, .55); border: 1px solid rgba(111, 220, 255, .25); }
+.priv-selo .i { width: 26px; height: 26px; color: #6fdcff; }
+.priv-selo b { font-size: 14px; color: #fff; }
+.priv-selo span { font-size: 12px; color: #9fc3df; }
+.priv-csp { margin: 14px 22px; padding: 14px 16px; border-radius: 14px; background: rgba(16, 185, 129, .08); border: 1px solid rgba(52, 211, 153, .45); }
+.priv-csp-h { display: flex; align-items: center; gap: 8px; font-size: 16px; color: #fff; }
+.priv-csp-h .i { color: #34d399; width: 22px; height: 22px; }
+.priv-tag { margin-left: auto; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; text-transform: uppercase; color: #052e1f; background: #34d399; }
+.priv-csp p { margin: 8px 0; font-size: 14px; color: #cfe6fb; }
+.priv-regras { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
+.priv-regras li { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; color: #e6f4ff; }
+.priv-regras li .i { width: 18px; height: 18px; flex: none; margin-top: 1px; color: #34d399; }
+.priv-regras li.av .i { color: #fbbf24; }
+.priv-nota { font-size: 12.5px !important; color: #9fc3df !important; }
+.priv-mais { margin: 0 22px 20px; }
+.priv-mais summary { cursor: pointer; font-weight: 700; color: #6fdcff; padding: 6px 0; }
+@media (max-width: 640px) { .priv-selos { grid-template-columns: 1fr 1fr; } .priv-concha { width: 72px; } }
+.priv-oficial { display: flex; gap: 8px; align-items: flex-start; margin: 0 22px 10px; font-size: 13px; color: #cfe6fb; }
+.priv-oficial .i { width: 18px; height: 18px; flex: none; color: #6fdcff; }

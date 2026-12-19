@@ -50,7 +50,29 @@
   });
   // Logo do ISCA: volta para a tela principal (Análise) sem recarregar a página
   $("brand-home").addEventListener("click", e => { e.preventDefault(); document.querySelector('#nav [data-view="analyze"]').click(); });
-  $("btn-privacy").addEventListener("click", () => $("privacy-modal").classList.remove("hidden"));
+  $("btn-privacy").addEventListener("click", () => { cspAoVivo(); $("privacy-modal").classList.remove("hidden"); });
+  // Lê a regra CSP desta própria página e mostra, em português, o que ela bloqueia
+  function cspAoVivo() {
+    const m = document.querySelector('meta[http-equiv="Content-Security-Policy"]'), lista = $("csp-regras");
+    if (!m) { $("csp-estado").textContent = "não encontrado"; $("csp-tag").textContent = "ausente"; lista.innerHTML = ""; return; }
+    const d = {};
+    m.content.split(";").forEach(p => { const [k, ...v] = p.trim().split(/\s+/); if (k) d[k] = v; });
+    const fora = k => (d[k] || []).filter(v => /^https?:/.test(v));
+    const locais = h => /localhost|127\.0\.0\.1/.test(h);
+    const conexoes = fora("connect-src"), imgs = fora("img-src");
+    const reg = (ok, t) => `<li class="${ok ? "ok" : "av"}"><i data-lucide="${ok ? "check-circle-2" : "info"}" class="i"></i><span>${t}</span></li>`;
+    const nada = k => (d[k] || []).join(" ") === "'none'";
+    lista.innerHTML = [
+      reg(conexoes.every(locais), conexoes.every(locais) ? "<b>Conexões:</b> só com o próprio ISCA" + (conexoes.length ? " e com o Ollama no seu computador (opcional)" : "") + ". Nenhum site de fora." : "<b>Conexões:</b> " + esc(conexoes.join(", "))),
+      reg(nada("form-action"), "<b>Formulários:</b> não conseguem enviar nada para fora."),
+      reg(nada("frame-src"), "<b>Sites embutidos:</b> bloqueados (nenhuma página de fora aparece dentro do ISCA)."),
+      reg(nada("object-src"), "<b>Plugins:</b> bloqueados."),
+      reg(nada("base-uri"), "<b>Endereço base:</b> travado, ninguém redireciona os arquivos do ISCA."),
+      reg(!imgs.length, imgs.length ? "<b>Imagens de fora:</b> só " + esc(imgs.join(", ")) + ", usado na prévia de link opcional, e só quando você pede." : "<b>Imagens de fora:</b> nenhuma.")
+    ].join("");
+    $("csp-estado").textContent = "ativo nesta página"; $("csp-tag").textContent = "ativo";
+    if (window.lucide) window.lucide.createIcons();
+  }
   // Extensão: baixa o .zip do próprio site e abre o passo a passo certo para o navegador da pessoa
   {
     const ua = navigator.userAgent, celular = /Android|iPhone|iPad|Mobile/i.test(ua) || matchMedia("(hover: none) and (pointer: coarse)").matches;
@@ -344,6 +366,7 @@
         <div class="raw">${esc(u.defanged)}</div>
         ${u.reescrito ? `<div class="faint" style="margin:4px 0">${esc(E.notaReescrito(u.reescrito, u.defanged))}</div>` : ""}
         <div class="flags">${u.flags.length ? u.flags.map(f => `<span class="flag" style="--c:${(SEVC[f.sev] || SEVC.low)[1]}">${esc(f.label)}</span>`).join("") : `<span class="faint">Sem alertas extras na URL</span>`}</div>
+        ${u.url ? `<button type="button" class="link-ir" data-ir-link="${esc(u.url)}" title="Abre este link no Detector de links, com o medidor e a explicação item por item (sem abrir o site)"><i data-lucide="scan-search" class="i"></i>Conferir no Detector de links<i data-lucide="arrow-right" class="i"></i></button>` : ""}
       </div>`).join("") : `<p class="faint" style="margin:0">Nenhum link encontrado. ${r.signals.some(x => x.id === "callback") ? "Golpes sem link costumam pedir para você ligar (callback)." : ""}</p>`;
 
     // Campanhas
@@ -375,8 +398,9 @@
   }
 
   function animateNumber(el, to) {
+    // o 1º quadro pode vir com hora anterior a t0: sem o Math.max aparecia "-1%"
     const t0 = performance.now(), dur = 800;
-    const step = now => { const k = Math.min(1, (now - t0) / dur); el.innerHTML = Math.round(to * (1 - Math.pow(1 - k, 3))) + "<small>%</small>"; if (k < 1) requestAnimationFrame(step); };
+    const step = now => { const k = Math.min(1, Math.max(0, (now - t0) / dur)); el.innerHTML = Math.round(to * (1 - Math.pow(1 - k, 3))) + "<small>%</small>"; if (k < 1) requestAnimationFrame(step); };
     requestAnimationFrame(step);
   }
 
@@ -532,6 +556,8 @@
   }
   // Usados pela leitura da tela e pela câmera (js/capturar.js)
   K.analisarArquivo = f => handleFile(f);
+  // Da análise técnica (05 · Links) direto para o Detector de links
+  $("links").addEventListener("click", e => { const b = e.target.closest("[data-ir-link]"); if (b && K.links && K.links.abrir) K.links.abrir(b.dataset.irLink); });
   K.toast = toast;
   $("btn-tela").addEventListener("click", () => K.capturar && K.capturar.tela());
   $("btn-camera").addEventListener("click", () => K.capturar && K.capturar.camera());
