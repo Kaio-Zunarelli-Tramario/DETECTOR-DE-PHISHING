@@ -60,7 +60,8 @@
     const fora = k => (d[k] || []).filter(v => /^https?:/.test(v));
     const locais = h => /localhost|127\.0\.0\.1/.test(h);
     const conexoes = fora("connect-src"), imgs = fora("img-src");
-    const reg = (ok, t) => `<li class="${ok ? "ok" : "av"}"><i data-lucide="${ok ? "check-circle-2" : "info"}" class="i"></i><span>${t}</span></li>`;
+    // "<b>Título:</b> texto" vira um cartãozinho: ícone, título e texto em linhas separadas
+    const reg = (ok, t) => { const m = t.match(/^<b>(.*?):<\/b>\s*(.*)$/); return `<li class="${ok ? "ok" : "av"}"><i data-lucide="${ok ? "check-circle-2" : "info"}" class="i"></i><div><b>${m ? m[1] : ""}</b><span>${m ? m[2] : t}</span></div></li>`; };
     const nada = k => (d[k] || []).join(" ") === "'none'";
     lista.innerHTML = [
       reg(conexoes.every(locais), conexoes.every(locais) ? "<b>Conexões:</b> só com o próprio ISCA" + (conexoes.length ? " e com o Ollama no seu computador (opcional)" : "") + ". Nenhum site de fora." : "<b>Conexões:</b> " + esc(conexoes.join(", "))),

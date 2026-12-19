@@ -1,5 +1,13 @@
 # Mudanças do ISCA
 
+## 19/12/2026 (manhã, ajuste) — Janela 100% Local mais caprichada
+
+- **Selos** com mais respiro entre o ícone, o título e a explicação.
+- **Botão de fechar** maior e redondo.
+- **Rolagem:** só o conteúdo rola, com uma barra fina que fica dentro da borda arredondada (sem as setinhas).
+- **Escudo CSP:** cada regra virou um cartãozinho, em duas colunas, com título e explicação.
+- **Todos os detalhes:** virou uma barra com ícone, subtítulo e seta. Aberta, mostra cada item num cartão.
+
 ## 19/12/2026 (manhã) — Tela marcada, link vivo, escudo CSP e direitos reservados
 
 - **Ler da tela:** arraste sobre a prévia para marcar só a mensagem. As pastas e os menus do lado do e-mail ficam de fora da leitura. A marcação fica lembrada enquanto a página está aberta, e “Usar a tela inteira” desfaz.

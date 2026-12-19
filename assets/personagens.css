@@ -936,30 +936,56 @@ details.tecnico[open] > summary { margin-bottom: 16px; }
 [data-theme="light"] .ld-desarmado { background: #f3f8fd; }
 
 /* Janela "100% Local": identidade da Concha + escudo CSP */
-.modal.priv { max-width: 760px; padding: 0; overflow: hidden auto; }
-.priv-topo { position: relative; display: flex; align-items: center; gap: 18px; padding: 22px 56px 18px 22px; background: linear-gradient(120deg, rgba(10, 60, 130, .9), rgba(6, 30, 70, .9)), url("oceano/fundo-golpe.webp?v=3") center / cover; border-bottom: 1px solid rgba(111, 220, 255, .25); }
-.priv-concha { width: 110px; height: auto; flex: none; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .4)); }
+.modal.priv { max-width: 780px; padding: 0; display: flex; flex-direction: column; overflow: hidden; max-height: 88vh; }
+.priv-topo { position: relative; flex: none; display: flex; align-items: center; gap: 20px; padding: 22px 70px 20px 24px; background: linear-gradient(120deg, rgba(10, 60, 130, .92), rgba(6, 30, 70, .92)), url("oceano/fundo-golpe.webp?v=3") center / cover; border-bottom: 1px solid rgba(111, 220, 255, .25); }
+.priv-concha { width: 112px; height: auto; flex: none; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .4)); }
 .priv-kicker { font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #6fdcff; }
-.priv-topo h3 { margin: 4px 0 6px; font-size: 24px; color: #fff; }
-.priv-topo p { margin: 0; font-size: 14.5px; color: #cfe6fb; }
-.priv-x { position: absolute; top: 12px; right: 12px; }
-.priv-selos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 16px 22px 4px; }
-.priv-selo { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 8px; text-align: center; border-radius: 14px; background: rgba(10, 44, 92, .55); border: 1px solid rgba(111, 220, 255, .25); }
-.priv-selo .i { width: 26px; height: 26px; color: #6fdcff; }
-.priv-selo b { font-size: 14px; color: #fff; }
-.priv-selo span { font-size: 12px; color: #9fc3df; }
-.priv-csp { margin: 14px 22px; padding: 14px 16px; border-radius: 14px; background: rgba(16, 185, 129, .08); border: 1px solid rgba(52, 211, 153, .45); }
-.priv-csp-h { display: flex; align-items: center; gap: 8px; font-size: 16px; color: #fff; }
-.priv-csp-h .i { color: #34d399; width: 22px; height: 22px; }
-.priv-tag { margin-left: auto; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; text-transform: uppercase; color: #052e1f; background: #34d399; }
-.priv-csp p { margin: 8px 0; font-size: 14px; color: #cfe6fb; }
-.priv-regras { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
-.priv-regras li { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; color: #e6f4ff; }
-.priv-regras li .i { width: 18px; height: 18px; flex: none; margin-top: 1px; color: #34d399; }
+.priv-topo h3 { margin: 6px 0 8px; font-size: 25px; color: #fff; }
+.priv-topo p { margin: 0; font-size: 14.5px; line-height: 1.5; color: #cfe6fb; }
+.priv-x { position: absolute; top: 16px; right: 16px; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; cursor: pointer; color: #fff; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .28); transition: background .15s; }
+.priv-x:hover, .priv-x:focus-visible { background: rgba(255, 255, 255, .22); outline: none; }
+.priv-x .i { width: 22px; height: 22px; }
+/* só o corpo rola, com a barra fina e dentro da borda arredondada */
+.priv-corpo { overflow-y: auto; padding: 18px 24px 22px; }
+@supports not selector(::-webkit-scrollbar) { .priv-corpo { scrollbar-width: thin; scrollbar-color: rgba(111, 220, 255, .45) transparent; } }
+.priv-corpo::-webkit-scrollbar-button { display: none; height: 0; }
+.priv-corpo::-webkit-scrollbar { width: 8px; }
+.priv-corpo::-webkit-scrollbar-track { background: transparent; margin: 10px; }
+.priv-corpo::-webkit-scrollbar-thumb { background: rgba(111, 220, 255, .4); border-radius: 8px; }
+.priv-selos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.priv-selo { display: flex; flex-direction: column; align-items: center; padding: 16px 10px; text-align: center; border-radius: 14px; background: rgba(10, 44, 92, .55); border: 1px solid rgba(111, 220, 255, .25); }
+.priv-selo .i { width: 28px; height: 28px; color: #6fdcff; margin-bottom: 12px; }
+.priv-selo b { font-size: 14.5px; color: #fff; margin-bottom: 6px; }
+.priv-selo span { font-size: 12.5px; line-height: 1.45; color: #9fc3df; }
+.priv-csp { margin: 16px 0; padding: 18px; border-radius: 16px; background: linear-gradient(160deg, rgba(16, 185, 129, .14), rgba(6, 30, 70, .35)); border: 1px solid rgba(52, 211, 153, .45); }
+.priv-csp-h { display: flex; align-items: center; gap: 10px; font-size: 17px; color: #fff; }
+.priv-csp-h .i { color: #34d399; width: 24px; height: 24px; }
+.priv-tag { margin-left: auto; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #052e1f; background: #34d399; box-shadow: 0 0 14px rgba(52, 211, 153, .5); }
+.priv-csp-txt { margin: 10px 0 14px; font-size: 14px; line-height: 1.55; color: #cfe6fb; }
+.priv-regras { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.priv-regras li { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: 12px; background: rgba(4, 22, 52, .55); border: 1px solid rgba(52, 211, 153, .22); }
+.priv-regras li.av { border-color: rgba(251, 191, 36, .35); }
+.priv-regras li .i { width: 20px; height: 20px; flex: none; color: #34d399; }
 .priv-regras li.av .i { color: #fbbf24; }
-.priv-nota { font-size: 12.5px !important; color: #9fc3df !important; }
-.priv-mais { margin: 0 22px 20px; }
-.priv-mais summary { cursor: pointer; font-weight: 700; color: #6fdcff; padding: 6px 0; }
-@media (max-width: 640px) { .priv-selos { grid-template-columns: 1fr 1fr; } .priv-concha { width: 72px; } }
-.priv-oficial { display: flex; gap: 8px; align-items: flex-start; margin: 0 22px 10px; font-size: 13px; color: #cfe6fb; }
+.priv-regras li div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.priv-regras li b { font-size: 14px; color: #fff; }
+.priv-regras li span { font-size: 13px; line-height: 1.45; color: #b9d6ee; overflow-wrap: anywhere; }
+.priv-nota { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; font-size: 12.5px; color: #9fc3df; }
+.priv-nota .i { width: 15px; height: 15px; flex: none; color: #34d399; }
+.priv-mais { margin-top: 6px; border-radius: 14px; background: rgba(10, 44, 92, .45); border: 1px solid rgba(111, 220, 255, .25); overflow: hidden; }
+.priv-mais summary { list-style: none; display: flex; align-items: center; gap: 12px; padding: 14px 16px; cursor: pointer; }
+.priv-mais summary::-webkit-details-marker { display: none; }
+.priv-mais summary:hover { background: rgba(111, 220, 255, .08); }
+.priv-mais summary > .i { width: 24px; height: 24px; flex: none; color: #6fdcff; }
+.priv-mais summary span { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+.priv-mais summary b { color: #fff; font-size: 15px; }
+.priv-mais summary small { color: #9fc3df; font-size: 12.5px; }
+.priv-mais .priv-seta { transition: transform .2s; }
+.priv-mais[open] .priv-seta { transform: rotate(180deg); }
+.priv-mais ul { list-style: none; margin: 0; padding: 4px 16px 16px; display: grid; gap: 8px; }
+.priv-mais li { position: relative; padding: 10px 12px 10px 30px; border-radius: 10px; font-size: 13.5px; line-height: 1.5; color: #cfe6fb; background: rgba(4, 22, 52, .5); }
+.priv-mais li::before { content: ""; position: absolute; left: 13px; top: 17px; width: 7px; height: 7px; border-radius: 50%; background: #6fdcff; box-shadow: 0 0 8px #6fdcff; }
+.priv-mais li b { color: #fff; }
+@media (max-width: 640px) { .priv-selos, .priv-regras { grid-template-columns: 1fr 1fr; } .priv-regras { grid-template-columns: 1fr; } .priv-concha { width: 72px; } }
+.priv-oficial { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 12px; padding: 0 2px; font-size: 13px; line-height: 1.5; color: #cfe6fb; }
 .priv-oficial .i { width: 18px; height: 18px; flex: none; color: #6fdcff; }
