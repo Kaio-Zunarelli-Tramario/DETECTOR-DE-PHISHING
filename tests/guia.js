@@ -66,11 +66,16 @@ const NOMEADOS = [
     const cit = bec.passos[2].d.map(x => (x.match(/“(.*)”/) || [])[1]).filter(Boolean);
     if (new Set(cit).size !== cit.length) throw new Error("mapa repete a mesma frase em gatilhos diferentes");
   } },
-  { nome: "faixas-do-medidor-nao-se-encostam", fn: () => {
+  { nome: "medidor-em-arco-continuo-sem-buracos", fn: () => {
     for (const f of ["index.html", path.join("js", "links.js")]) {
-      const t = fs.readFileSync(path.join(root, f), "utf8"), ps = [...t.matchAll(/d="M ([\d.]+) ([\d.]+) A 104 104 0 0 1 ([\d.]+) ([\d.]+)"/g)].map(m => m.slice(1).map(Number));
-      if (ps.length !== 4) throw new Error("medidor sem as 4 faixas: " + f);
-      for (let i = 0; i < 3; i++) { const gap = Math.hypot(ps[i + 1][0] - ps[i][2], ps[i + 1][1] - ps[i][3]); if (gap < 13 + 8) throw new Error(`faixas ${i + 1} e ${i + 2} quase se encostam em ${f} (${gap.toFixed(1)})`); }
+      const t = fs.readFileSync(path.join(root, f), "utf8"), g = (t.match(/<g class="gp-arco"[^>]*>([\s\S]*?)<\/g>/) || [])[1];
+      if (!g || !/class="gp-arco"[^>]*stroke-linecap="butt"/.test(t)) throw new Error("medidor sem o arco contínuo: " + f);
+      const ps = [...g.matchAll(/d="M ([\d.]+) ([\d.]+) A 104 104 0 0 1 ([\d.]+) ([\d.]+)" stroke="(#[0-9a-f]{6})"/g)].map(m => [+m[1], +m[2], +m[3], +m[4], m[5]]);
+      if (ps.length < 20) throw new Error("arco com poucas fatias (degradê em degraus): " + f);
+      const ang = (x, y) => Math.atan2(128 - y, 120 - x) * 180 / Math.PI;
+      if (Math.abs(ang(ps[0][0], ps[0][1])) > 0.5 || Math.abs(ang(ps.at(-1)[2], ps.at(-1)[3]) - 180) > 0.5) throw new Error("arco não vai de 0% a 100%: " + f);
+      for (let k = 1; k < ps.length; k++) if (ang(ps[k][0], ps[k][1]) > ang(ps[k - 1][2], ps[k - 1][3]) + 0.01) throw new Error(`buraco entre as fatias ${k} e ${k + 1} em ${f}`);
+      if (!/^#1[0-9a-f]b/.test(ps[0][4]) || !/^#e/.test(ps.at(-1)[4])) throw new Error("degradê não começa verde e termina vermelho: " + f);
     }
   } },
   { nome: "golpes-de-fim-de-ano-2026", fn: () => {

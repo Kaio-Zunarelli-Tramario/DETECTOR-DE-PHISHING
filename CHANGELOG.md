@@ -1,5 +1,10 @@
 # Mudanças do ISCA
 
+## 19/12/2026 (noite) — Medidor em arco contínuo
+
+- O medidor da análise e o do detector de links viraram **um arco só, em degradê** (verde → amarelo → laranja → vermelho), mais fino, sem as faixas separadas; o número grande e a seta branca por fora ficaram iguais.
+- **Extensão 1.5.8.**
+
 ## 19/12/2026 (noite) — Imagens da Lumi no estilo do laudo e aviso personalizável
 
 - **Mapa do ataque e aviso para o grupo** agora têm a cara do laudo em PDF: faixa com a foto do mar e a marca do ISCA, cartão com a porcentagem e o nível, linha na cor do risco, quadros claros com título em pílula e o rodapé azul com o selo ISCA.
