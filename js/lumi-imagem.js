@@ -18,9 +18,9 @@
   // ---------- O que cada imagem diz (sem desenho) ----------
   const PEDIDOS = [
     [["credentials", "mfa", "credential_harvest", "login_terceiro", "hosted_login"], "Sua senha, código ou token"],
+    [["bec", "pay_first", "job_fee", "loan_fee", "money_gift", "sinal_pix", "conta_pix", "pix_terceiro", "bank_change", "pix_key", "financial", "advance_fee", "boleto"], "Dinheiro: Pix, boleto ou transferência"],
     [["personal_data"], "Seus dados pessoais (CPF, documento, endereço)"],
     [["card", "card_data"], "Os dados do seu cartão"],
-    [["pay_first", "job_fee", "loan_fee", "money_gift", "sinal_pix", "conta_pix", "bank_change", "pix_key", "financial", "advance_fee", "boleto"], "Dinheiro: Pix, boleto ou depósito"],
     [["familiar_emergencia", "emotional"], "Um Pix urgente para “ajudar” alguém"],
     [["money_multiplier", "money_return", "get_rich", "crypto", "easy_job", "money_salary"], "Que você “invista” para ganhar muito"],
     [["attachment", "risky_file", "install"], "Que você abra um anexo ou instale um app"],
@@ -35,7 +35,12 @@
     const disfarce = imp ? `${imp.name} (o oficial é ${imp.site})` : s.display ? `“${s.display}”` : (r.campaigns && r.campaigns[0] && r.campaigns[0].similarity > 0.3 ? r.campaigns[0].campaign : "Alguém que você conhece ou uma empresa");
     const tipo = (r.attackTypes || [])[0];
     const canal = s.email ? `E-mail de ${desarma(s.email)}` : (tipo && tipo.channel && tipo.channel !== "E-mail" ? tipo.channel : "Mensagem (SMS, WhatsApp ou e-mail)");
-    const iscas = (r.gatilhos || []).filter(g => g.ativo).slice(0, 3).map(g => g.nome + (g.frases && g.frases[0] ? `: “${desarmaTexto(corta(g.frases[0], 42))}”` : ""));
+    // cada gatilho com uma frase diferente da mensagem (sem repetir a mesma citação)
+    const usadas = new Set();
+    const iscas = (r.gatilhos || []).filter(g => g.ativo).slice(0, 3).map(g => {
+      const fr = (g.frases || []).find(f => !usadas.has(f)); if (fr) usadas.add(fr);
+      return g.nome + (fr ? `: “${desarmaTexto(corta(fr, 42))}”` : "");
+    });
     if (!iscas.length) (r.signals || []).slice(0, 2).forEach(x => iscas.push(desarmaTexto(corta(x.label, 60))));
     const pedidos = PEDIDOS.filter(([lista]) => lista.some(id => ids.has(id) || [...ids].some(i => i.startsWith(id)))).map(p => p[1]).slice(0, 2);
     const urls = (r.urls || []).map(u => desarma(u.display || u.host)).filter(Boolean);
@@ -83,98 +88,165 @@
       fazer: r.percent >= 25 ? ["Não clique, não responda e não faça Pix.", imp ? `Confira no app oficial (${imp.site}).` : "Confirme por outro caminho (ligue para a pessoa ou use o app oficial)."] : ["Na dúvida, confirme pelo app oficial."]
     };
   }
-  function textoAviso(fonte) {
+  // ---------- Opções do aviso (o usuário pode personalizar) ----------
+  const PUBLICOS = {
+    familia: { nome: "Família", recado: "Gente, chegou isso aqui e é golpe. Não cliquem e não façam Pix!" },
+    trabalho: { nome: "Trabalho", recado: "Pessoal, atenção: esta mensagem está circulando e é golpe. Não cliquem nem respondam." },
+    amigos: { nome: "Amigos", recado: "Galera, cuidado com essa! É golpe, não caiam." },
+    condominio: { nome: "Condomínio", recado: "Vizinhos, está circulando este golpe. Não cliquem e avisem os mais velhos." }
+  };
+  function opcoesAviso(o) {
+    o = o || {}; const pub = PUBLICOS[o.publico] ? o.publico : "familia";
+    return { publico: pub, titulo: String(o.titulo || "").trim().slice(0, 90), recado: o.recado === undefined ? PUBLICOS[pub].recado : String(o.recado).trim().slice(0, 220), link: o.link !== false };
+  }
+  function textoAviso(fonte, o) {
     const d = dadosAviso(fonte); if (!d) return "";
-    return `⚠️ *${d.titulo}* (${d.pct}% · ${d.nivel})\n\n${d.alvo}\n\n` + (d.sinais.length ? "*Sinais:*\n" + d.sinais.map(x => "• " + x).join("\n") + "\n\n" : "") + "*O que fazer:*\n" + d.fazer.map(x => "• " + x).join("\n") + "\n\n_Conferido com o ISCA, detector de golpes que roda no próprio computador._";
+    o = opcoesAviso(o);
+    const tit = o.titulo || d.titulo;
+    return (o.recado ? o.recado + "\n\n" : "") + `⚠️ *${tit}* (${d.pct}% · ${d.nivel})\n\n` + (o.link ? d.alvo + "\n\n" : "") + (d.sinais.length ? "*Como reconhecer:*\n" + d.sinais.map(x => "• " + x).join("\n") + "\n\n" : "") + "*O que fazer:*\n" + d.fazer.map(x => "• " + x).join("\n") + "\n\n_Conferido com o ISCA, detector de golpes que roda no próprio computador._";
   }
 
-  // ---------- Desenho ----------
+  // ---------- Desenho no estilo do laudo em PDF ----------
+  // Paleta do laudo: azul-tinta, neon, ciano, texto escuro sobre fundo claro
+  const P = { ink: "#052a73", noite: "#031b43", neon: "#6fdcff", cyan: "#0a86da", text: "#082846", muted: "#46647f", line: "#c8e4f5", soft: "#ecf8ff", ok: "#0a9a68", bad: "#d81d52" };
+  const COR_LAUDO = { low: "#0c9a6c", med: "#d99a06", high: "#fb7a3c", extreme: "#ff3d6e" };
+  const mistura = (hex, t) => { const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.round(v + (255 - v) * t)); return `rgb(${c.join(",")})`; };
+  const IMGS = {};
+  function carrega(src) {
+    if (!IMGS[src]) IMGS[src] = new Promise(ok => { if (typeof Image === "undefined") return ok(null); const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
+    return IMGS[src];
+  }
+  const recursos = () => Promise.all([carrega("assets/oceano/fundo.webp"), carrega("assets/personagens/logo.webp")]);
+
   function caixa(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
   function linhas(c, txt, larg) {
     const out = []; let l = "";
     String(txt).split(/\s+/).forEach(p => { const t = l ? l + " " + p : p; if (c.measureText(t).width > larg && l) { out.push(l); l = p; } else l = t; });
     if (l) out.push(l); return out;
   }
-  function fundo(c, W, H) {
-    const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#0b3a6e"); g.addColorStop(1, "#04142b");
-    c.fillStyle = g; c.fillRect(0, 0, W, H);
-    c.fillStyle = "rgba(120, 200, 255, .07)"; [[90, 140, 60], [W - 120, 260, 90], [160, H - 220, 110], [W - 80, H - 120, 50]].forEach(([x, y, r]) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); });
-  }
-  function rodape(c, W, H, txt) {
-    c.fillStyle = "rgba(200, 230, 255, .75)"; c.font = `500 24px ${FONTE}`; c.textAlign = "center";
-    c.fillText(txt, W / 2, H - 34); c.textAlign = "left";
-  }
-  function selo(c, x, y, d, esq) {
-    c.font = `800 30px ${FONTE}`; const t = `${d.pct}% · ${d.nivel}`, w = c.measureText(t).width + 44, x0 = esq ? x : x - w;
-    caixa(c, x0, y, w, 52, 26); c.fillStyle = d.cor; c.globalAlpha = .18; c.fill(); c.globalAlpha = 1; c.strokeStyle = d.cor; c.lineWidth = 2; c.stroke();
-    c.fillStyle = d.cor; c.fillText(t, x0 + 22, y + 37);
-  }
   function tela(W, H) { const cv = document.createElement("canvas"); cv.width = W; cv.height = H; return [cv, cv.getContext("2d")]; }
+  const fnt = (c, px, peso) => { c.font = `${peso || 400} ${px}px ${FONTE}`; };
+  function espaco(c, t, x, y, ls) { for (const ch of t) { c.fillText(ch, x, y); x += c.measureText(ch).width + ls; } }
 
-  function mapaAtaque(r) {
+  // Faixa de cima: a foto do mar do site com véu azul, marca do ISCA, título e cartão do risco
+  function cabecalho(c, W, H, [mar, logo], d, kicker, titulo, sub) {
+    if (mar) { const ratio = W / H, iw = mar.naturalWidth, ih = mar.naturalHeight; let sw = iw, sh = iw / ratio; if (sh > ih) { sh = ih; sw = ih * ratio; } c.drawImage(mar, (iw - sw) / 2, (ih - sh) * 0.3, sw, sh, 0, 0, W, H); }
+    else { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#1a8cdc"); g.addColorStop(1, "#083c8c"); c.fillStyle = g; c.fillRect(0, 0, W, H); }
+    c.fillStyle = "rgba(3, 27, 67, .34)"; c.fillRect(0, 0, W, H);
+    const v = c.createLinearGradient(0, 0, W * 0.7, 0); v.addColorStop(0, "rgba(3, 27, 67, .62)"); v.addColorStop(1, "rgba(3, 27, 67, 0)"); c.fillStyle = v; c.fillRect(0, 0, W, H);
+    const M = 64;
+    if (logo) c.drawImage(logo, M, 40, 58, 58 * logo.naturalHeight / logo.naturalWidth);
+    c.fillStyle = "#fff"; fnt(c, 38, 800); c.fillText("ISCA", M + 74, 76);
+    c.fillStyle = P.neon; fnt(c, 17, 800); espaco(c, "DETECTOR LOCAL DE PHISHING", M + 75, 100, 1.6);
+    // cartão do risco à direita
+    const cw = 250, ch = 200, cx = W - M - cw, cy = 40;
+    caixa(c, cx, cy, cw, ch, 24); c.fillStyle = "rgba(3, 27, 67, .8)"; c.fill(); c.strokeStyle = P.neon; c.lineWidth = 1.6; c.stroke();
+    c.textAlign = "center"; c.fillStyle = P.neon; fnt(c, 16, 800); espacoCentro(c, d.alvoRisco || "CHANCE DE PHISHING", cx + cw / 2, cy + 40, 1.4);
+    c.fillStyle = "#fff"; fnt(c, 86, 900); c.fillText(d.pct + "%", cx + cw / 2, cy + 128);
+    fnt(c, 22, 800); const pw = c.measureText(d.nivel).width + 46;
+    caixa(c, cx + (cw - pw) / 2, cy + 146, pw, 38, 19); c.fillStyle = d.cor; c.fill(); c.fillStyle = "#fff"; c.fillText(d.nivel, cx + cw / 2, cy + 173);
+    c.textAlign = "left";
+    // título
+    const tl = W - 2 * M - cw - 30;
+    c.fillStyle = P.neon; fnt(c, 20, 800); espaco(c, kicker, M, 168, 1.6);
+    c.fillStyle = "#fff"; fnt(c, 50, 800); let y = 222;
+    linhas(c, titulo, tl).slice(0, 2).forEach(l => { c.fillText(l, M, y); y += 58; });
+    c.fillStyle = P.neon; c.fillRect(M, y - 38, 84, 4);
+    if (sub) { c.fillStyle = "#dcefff"; fnt(c, 24, 500); linhas(c, sub, W - 2 * M).slice(0, 3).forEach(l => { y += 6; c.fillText(l, M, y); y += 30; }); }
+    // linha da cor do nível, como no laudo
+    c.fillStyle = d.cor; c.fillRect(0, H - 6, W, 6);
+  }
+  function espacoCentro(c, t, x, y, ls) { c.textAlign = "left"; let w = 0; for (const ch of t) w += c.measureText(ch).width + ls; espaco(c, t, x - (w - ls) / 2, y, ls); c.textAlign = "center"; }
+  function alturaCabecalho(W, titulo, sub) {
+    const [, c] = tela(10, 10); fnt(c, 50, 800); const nt = Math.min(2, linhas(c, titulo, W - 128 - 280).length);
+    fnt(c, 24, 500); const ns = sub ? Math.min(3, linhas(c, sub, W - 128).length) : 0;
+    return Math.max(300, 222 + nt * 58 + ns * 36 + 34);
+  }
+  // Rodapé do laudo: faixa azul-tinta, selo neon "ISCA" e o aviso de que nada saiu do computador
+  function rodape(c, W, H, txt) {
+    c.fillStyle = P.ink; c.beginPath(); c.moveTo(0, H - 66);
+    for (let x = 0; x <= W; x += 20) c.lineTo(x, H - 66 + Math.sin(x / 60) * 5);
+    c.lineTo(W, H); c.lineTo(0, H); c.closePath(); c.fill();
+    caixa(c, 22, H - 50, 112, 34, 17); c.fillStyle = P.neon; c.fill();
+    c.fillStyle = P.ink; fnt(c, 19, 900); c.textAlign = "center"; c.fillText("ISCA", 78, H - 26);
+    c.textAlign = "left"; c.fillStyle = "#bee1fa"; fnt(c, 18, 500); c.fillText(txt, 152, H - 26);
+  }
+  // Quadro colorido com título em pílula e itens com marcador (o "box" do laudo)
+  function medeQuadro(c, itens, L) { fnt(c, 27, 400); return 76 + itens.reduce((a, t) => a + Math.min(4, linhas(c, t, L - 70).length) * 36 + 10, 0); }
+  function quadro(c, x, y, L, titulo, itens, cor) {
+    const h = medeQuadro(c, itens, L);
+    caixa(c, x, y, L, h, 18); c.fillStyle = mistura(cor, 0.92); c.fill(); c.strokeStyle = cor; c.lineWidth = 2.4; c.stroke();
+    fnt(c, 21, 800); const tw = c.measureText(titulo.toUpperCase()).width + 44;
+    caixa(c, x + 16, y + 16, tw, 36, 18); c.fillStyle = cor; c.fill(); c.fillStyle = "#fff"; c.fillText(titulo.toUpperCase(), x + 38, y + 41);
+    let yy = y + 92;
+    itens.forEach(t => { fnt(c, 27, 400); linhas(c, t, L - 70).slice(0, 4).forEach((l, k) => { if (!k) { c.fillStyle = cor; c.beginPath(); c.arc(x + 34, yy - 9, 6, 0, 7); c.fill(); } c.fillStyle = P.text; c.fillText(l, x + 54, yy); yy += 36; }); yy += 10; });
+    return h;
+  }
+
+  async function mapaAtaque(r) {
     const d = dadosMapa(r); if (!d) return null;
-    const W = 1080, M = 60, LW = W - 2 * M - 120;
-    // mede a altura de cada passo antes de desenhar
-    const [, med] = tela(10, 10); med.font = `400 27px ${FONTE}`;
-    const blocos = d.passos.map(p => { const ls = p.d.flatMap(t => linhas(med, t, LW)).slice(0, 4); return { ...p, ls, h: 74 + ls.length * 36 }; });
-    med.font = `700 34px ${FONTE}`; const tl = linhas(med, d.titulo, W - 2 * M).slice(0, 3);
-    const H = 250 + tl.length * 44 + blocos.reduce((s, b) => s + b.h + 46, 0) + 70;
-    const [cv, c] = tela(W, H); fundo(c, W, H);
-    c.fillStyle = "#8debff"; c.font = `800 28px ${FONTE}`; c.fillText("MAPA DO ATAQUE", M, 92);
-    c.fillStyle = "#fff"; c.font = `900 50px ${FONTE}`; c.fillText("Do golpista até você", M, 152);
-    selo(c, W - M, 56, d);
-    c.fillStyle = "#d7ecff"; c.font = `700 34px ${FONTE}`; tl.forEach((l, i) => c.fillText(l, M, 220 + i * 44));
-    let y = 250 + tl.length * 44;
-    blocos.forEach((b, i) => {
-      const ultimo = i === blocos.length - 1;
-      caixa(c, M, y, W - 2 * M, b.h, 22);
-      c.fillStyle = ultimo ? "rgba(34, 197, 94, .14)" : "rgba(255, 255, 255, .07)"; c.fill();
-      c.strokeStyle = ultimo ? "rgba(34, 197, 94, .7)" : i === 3 || i === 4 ? d.cor : "rgba(140, 200, 255, .35)"; c.lineWidth = 2.5; c.stroke();
-      c.fillStyle = "#fff"; c.font = `44px ${FONTE}`; c.fillText(b.ic, M + 28, y + 62);
-      c.fillStyle = "#8debff"; c.font = `800 24px ${FONTE}`; c.fillText(`${i + 1}. ${b.t.toUpperCase()}`, M + 106, y + 46);
-      c.fillStyle = "#fff"; c.font = `400 27px ${FONTE}`; b.ls.forEach((l, k) => c.fillText(l, M + 106, y + 86 + k * 36));
-      y += b.h;
-      if (!ultimo) { // seta para o próximo passo
-        c.strokeStyle = "rgba(140, 220, 255, .8)"; c.lineWidth = 4; c.beginPath(); c.moveTo(W / 2, y + 6); c.lineTo(W / 2, y + 38); c.stroke();
-        c.fillStyle = "rgba(140, 220, 255, .9)"; c.beginPath(); c.moveTo(W / 2 - 12, y + 28); c.lineTo(W / 2 + 12, y + 28); c.lineTo(W / 2, y + 44); c.closePath(); c.fill();
+    d.cor = COR_LAUDO[r.level.id] || d.cor;
+    const res = await recursos();
+    const W = 1080, M = 64, L = W - 2 * M;
+    const [, med] = tela(10, 10);
+    const HH = alturaCabecalho(W, "Do golpista até você", d.titulo);
+    const cores = [P.cyan, P.cyan, P.cyan, d.cor, d.cor, P.ok];
+    const alturas = d.passos.map(p => medeQuadro(med, p.d, L));
+    const H = HH + 50 + alturas.reduce((a, h) => a + h + 52, 0) - 52 + 50 + 80;
+    const [cv, c] = tela(W, H);
+    c.fillStyle = "#fff"; c.fillRect(0, 0, W, H);
+    cabecalho(c, W, HH, res, d, "MAPA DO ATAQUE", "Do golpista até você", d.titulo);
+    let y = HH + 50;
+    d.passos.forEach((p, i) => {
+      const h = quadro(c, M, y, L, `${i + 1} · ${p.t}`, p.d, cores[i]);
+      y += h;
+      if (i < d.passos.length - 1) {
+        c.strokeStyle = P.cyan; c.lineWidth = 4; c.beginPath(); c.moveTo(W / 2, y + 8); c.lineTo(W / 2, y + 34); c.stroke();
+        c.fillStyle = P.cyan; c.beginPath(); c.moveTo(W / 2 - 12, y + 30); c.lineTo(W / 2 + 12, y + 30); c.lineTo(W / 2, y + 46); c.closePath(); c.fill();
+        y += 52;
       }
-      y += 46;
     });
-    rodape(c, W, H, "Feito pela Lumi, do ISCA, no seu computador · nada foi enviado");
+    rodape(c, W, H, "Mapa feito pela Lumi · processado no seu navegador, nada foi enviado");
     return cv.toDataURL("image/png");
   }
 
-  function avisoGrupo(fonte) {
-    const d = dadosAviso(fonte); if (!d) return null;
-    const W = 1080, H = 1080, M = 64, L = W - 2 * M;
-    const [cv, c] = tela(W, H); fundo(c, W, H);
-    // faixa de alerta
-    const cor = d.golpe ? "#ff3d6e" : d.pct >= 25 ? "#f5c542" : "#22c55e";
-    c.fillStyle = cor; caixa(c, 0, 0, W, 150, 0); c.fill();
-    c.fillStyle = d.golpe || d.pct < 25 ? "#fff" : "#1d1300"; c.font = `900 58px ${FONTE}`; c.textAlign = "center";
-    c.fillText(d.golpe ? "⚠️ ALERTA DE GOLPE" : d.pct >= 25 ? "⚠️ ATENÇÃO" : "✅ PARECE SEGURO", W / 2, 98); c.textAlign = "left";
-    // desenha o corpo duas vezes: a primeira só mede, a segunda centraliza na altura que sobra
-    const corpo = (c, y) => {
-      c.textAlign = "left";
-      c.fillStyle = "#fff"; c.font = `900 50px ${FONTE}`; linhas(c, d.titulo, L).slice(0, 2).forEach(l => { c.fillText(l, M, y + 44); y += 60; });
-      selo(c, M, y + 16, d, true); y += 100;
-      c.font = `400 31px ${FONTE}`; const al = linhas(c, d.alvo, L - 60).slice(0, 4);
-      const ah = 44 + al.length * 40; caixa(c, M, y, L, ah, 18); c.fillStyle = "rgba(255, 255, 255, .08)"; c.fill(); c.strokeStyle = "rgba(255, 255, 255, .25)"; c.lineWidth = 2; c.stroke();
-      c.fillStyle = "#e6f4ff"; al.forEach((l, k) => c.fillText(l, M + 30, y + 52 + k * 40)); y += ah + 56;
-      const lista = (tit, itens, ic) => {
-        if (!itens.length) return;
-        c.fillStyle = "#8debff"; c.font = `800 27px ${FONTE}`; c.fillText(tit, M, y); y += 50;
-        itens.forEach(t => { c.font = `400 32px ${FONTE}`; linhas(c, t, L - 56).slice(0, 2).forEach((l, k) => { c.fillStyle = "#fff"; if (!k) c.fillText(ic, M, y); c.fillText(l, M + 52, y); y += 42; }); y += 8; });
-        y += 22;
-      };
-      lista("COMO RECONHECER", d.sinais, "🚩");
-      lista("O QUE FAZER", d.fazer, "✅");
-      return y;
-    };
-    const [, med] = tela(W, H), topo = 190, fim = H - 90;
-    const alt = corpo(med, 0);
-    corpo(c, topo + Math.max(0, (fim - topo - alt) / 2));
-    rodape(c, W, H, "Conferido com o ISCA, que roda no próprio computador · não clique em links de mensagens");
+  async function avisoGrupo(fonteDados, o) {
+    const d = dadosAviso(fonteDados); if (!d) return null;
+    o = opcoesAviso(o);
+    d.cor = d.pct >= 75 ? COR_LAUDO.extreme : d.pct >= 50 ? COR_LAUDO.high : d.pct >= 25 ? COR_LAUDO.med : COR_LAUDO.low;
+    d.alvoRisco = fonteDados.tipo === "link" ? "RISCO DO LINK" : "CHANCE DE GOLPE";
+    const res = await recursos();
+    const W = 1080, M = 64, L = W - 2 * M;
+    const titulo = o.titulo || d.titulo, kicker = d.golpe ? "ALERTA DE GOLPE" : d.pct >= 25 ? "ATENÇÃO" : "CONFERIDO";
+    const HH = alturaCabecalho(W, titulo, "");
+    const [, med] = tela(10, 10);
+    fnt(med, 30, 500); const rl = o.recado ? linhas(med, "“" + o.recado + "”", L - 60).slice(0, 4) : [];
+    fnt(med, 28, 400); const alvo = d.alvo.replace(/^Link: /, ""); const al = o.link ? linhas(med, alvo, L - 60).slice(0, 4) : [];
+    const blocoRecado = rl.length ? 40 + rl.length * 40 + 40 : 0, blocoAlvo = al.length ? 50 + al.length * 38 + 40 : 0;
+    const qs = d.sinais.length ? medeQuadro(med, d.sinais, L) + 30 : 0, qf = medeQuadro(med, d.fazer, L);
+    const H = Math.max(1080, HH + 46 + blocoRecado + blocoAlvo + qs + qf + 50 + 80);
+    const [cv, c] = tela(W, H);
+    c.fillStyle = "#fff"; c.fillRect(0, 0, W, H);
+    cabecalho(c, W, HH, res, d, kicker, titulo, "");
+    let y = HH + 46;
+    if (rl.length) { // recado de quem manda, num balão como o do Tico no laudo
+      const h = rl.length * 40 + 34;
+      caixa(c, M + 22, y, L - 22, h, 20); c.fillStyle = P.soft; c.fill(); c.strokeStyle = P.cyan; c.lineWidth = 2; c.stroke();
+      c.fillStyle = P.soft; c.beginPath(); c.moveTo(M + 24, y + h / 2 - 14); c.lineTo(M, y + h / 2); c.lineTo(M + 24, y + h / 2 + 14); c.closePath(); c.fill();
+      c.strokeStyle = P.cyan; c.beginPath(); c.moveTo(M + 22, y + h / 2 - 14); c.lineTo(M, y + h / 2); c.lineTo(M + 22, y + h / 2 + 14); c.stroke();
+      c.fillStyle = P.ink; fnt(c, 30, 600); rl.forEach((l, k) => c.fillText(l, M + 54, y + 46 + k * 40));
+      y += h + 40;
+    }
+    if (al.length) { // a mensagem ou o link, desarmado, com a faixa lateral da cor do risco
+      const h = al.length * 38 + 50;
+      c.fillStyle = P.soft; c.fillRect(M, y, L, h); c.fillStyle = d.cor; c.fillRect(M, y, 8, h);
+      c.fillStyle = P.muted; fnt(c, 17, 800); espaco(c, fonteDados.tipo === "link" ? "O LINK (DESARMADO)" : "A MENSAGEM", M + 30, y + 30, 1.4);
+      c.fillStyle = P.text; fnt(c, 28, 400); al.forEach((l, k) => c.fillText(l, M + 30, y + 68 + k * 38));
+      y += h + 40;
+    }
+    if (d.sinais.length) { y += quadro(c, M, y, L, "Como reconhecer", d.sinais, d.cor) + 30; }
+    quadro(c, M, y, L, "O que fazer", d.fazer, P.ok);
+    rodape(c, W, H, "Conferido com o ISCA, no próprio computador · não clique em links de mensagens");
     return cv.toDataURL("image/png");
   }
 
@@ -185,5 +257,5 @@
   const RE_MAPA = /mapa (do |de )?(ataque|golpe)|mapa mental|(desenh|diagrama|fluxo|esquema|linha do tempo).{0,25}(ataque|golpe)|como (o )?(golpista|golpe|ataque|criminoso).{0,20}(chegou|atac|funcion|fez)|caminho do (golpe|ataque)/;
   const RE_AVISO = /(imagem|figura|card|cartaz|cartao|arte|alerta|aviso|print).{0,40}(grupo|familia|whats|zap|compartilh|mandar|enviar|postar)|(mandar|enviar|avisar|alertar).{0,25}(grupo|familia|parentes|amigos)|aviso (pro|para o) grupo/;
   function intencao(q) { const t = sa(q); return RE_MAPA.test(t) ? "mapa" : RE_AVISO.test(t) ? "aviso" : null; }
-  K.lumiImg = { dadosMapa, dadosAviso, textoAviso, mapaAtaque, avisoGrupo, desarma, usar, fonteAtual: () => fonte, intencao };
+  K.lumiImg = { dadosMapa, dadosAviso, textoAviso, mapaAtaque, avisoGrupo, opcoesAviso, PUBLICOS, desarma, usar, fonteAtual: () => fonte, intencao };
 })();

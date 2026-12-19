@@ -1,5 +1,13 @@
 # Mudanças do ISCA
 
+## 19/12/2026 (noite) — Imagens da Lumi no estilo do laudo e aviso personalizável
+
+- **Mapa do ataque e aviso para o grupo** agora têm a cara do laudo em PDF: faixa com a foto do mar e a marca do ISCA, cartão com a porcentagem e o nível, linha na cor do risco, quadros claros com título em pílula e o rodapé azul com o selo ISCA.
+- **Aviso personalizável:** botão **Personalizar** embaixo da imagem para escolher para quem é (família, trabalho, amigos, condomínio: muda o recado pronto), escrever o título e o seu recado, e mostrar ou esconder o link desarmado. “Copiar texto” acompanha o que você escolheu.
+- **Mapa mais certo:** golpe do falso diretor mostra que querem dinheiro (antes dizia “dados pessoais”) e cada gatilho cita uma frase diferente.
+- **Medidores:** as 4 faixas tinham pontas arredondadas que encostavam na vizinha; agora há um espaço claro entre elas (análise e detector de links).
+- **Extensão 1.5.7.**
+
 ## 19/12/2026 (tarde) — A Lumi desenha: mapa do ataque e aviso para o grupo
 
 - **Mapa do ataque:** depois de analisar uma mensagem, o botão **Mapa do ataque** (ou pedir à Lumi “como o golpista chegou até mim?”) gera uma imagem em 6 passos: quem o golpe finge ser, por onde chegou, a isca, o que querem de você, para onde leva (link, QR code, telefone, anexo ou Pix) e o que fazer agora.

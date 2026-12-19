@@ -55,6 +55,23 @@ const NOMEADOS = [
     const html = fs.readFileSync(path.join(root, "index.html"), "utf8"), sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
     if (!/js\/lumi-imagem\.js/.test(html) || !/js\/lumi-imagem\.js/.test(sw) || !/id="btn-mapa"/.test(html) || !/id="btn-aviso"/.test(html)) throw new Error("imagens da Lumi fora da página ou do modo sem internet");
     if (!/id="ld-aviso"/.test(fs.readFileSync(path.join(root, "js", "links.js"), "utf8"))) throw new Error("detector de links sem o botão de aviso para o grupo");
+    // aviso personalizado: público, título próprio, recado e link opcional
+    const o = I.opcoesAviso({ publico: "trabalho", titulo: "Golpe do falso iToken", link: false });
+    if (o.publico !== "trabalho" || !/Pessoal/.test(o.recado)) throw new Error("recado pronto não segue o público escolhido");
+    const tp = I.textoAviso({ tipo: "msg", r }, o);
+    if (!/^Pessoal/.test(tp) || !/\*Golpe do falso iToken\*/.test(tp) || /itau-atendimento/.test(tp)) throw new Error("texto do aviso personalizado errado: " + tp.slice(0, 160));
+    if (I.opcoesAviso({ publico: "xyz" }).publico !== "familia" || I.opcoesAviso({ titulo: "x".repeat(300) }).titulo.length > 90) throw new Error("opções do aviso sem limite ou sem padrão");
+    const bec = I.dadosMapa(E.analyze({ sender: "Roberto - Diretor <diretoria.r@outlook.com>", subject: "Urgente e confidencial", body: "Preciso que você faça uma transferência urgente de R$ 48.000 para um fornecedor hoje. Pedido confidencial, não comente com ninguém." }));
+    if (!/^Dinheiro/.test(bec.passos[3].d[0])) throw new Error("golpe do falso diretor não diz que querem dinheiro: " + bec.passos[3].d.join(" | "));
+    const cit = bec.passos[2].d.map(x => (x.match(/“(.*)”/) || [])[1]).filter(Boolean);
+    if (new Set(cit).size !== cit.length) throw new Error("mapa repete a mesma frase em gatilhos diferentes");
+  } },
+  { nome: "faixas-do-medidor-nao-se-encostam", fn: () => {
+    for (const f of ["index.html", path.join("js", "links.js")]) {
+      const t = fs.readFileSync(path.join(root, f), "utf8"), ps = [...t.matchAll(/d="M ([\d.]+) ([\d.]+) A 104 104 0 0 1 ([\d.]+) ([\d.]+)"/g)].map(m => m.slice(1).map(Number));
+      if (ps.length !== 4) throw new Error("medidor sem as 4 faixas: " + f);
+      for (let i = 0; i < 3; i++) { const gap = Math.hypot(ps[i + 1][0] - ps[i][2], ps[i + 1][1] - ps[i][3]); if (gap < 13 + 8) throw new Error(`faixas ${i + 1} e ${i + 2} quase se encostam em ${f} (${gap.toFixed(1)})`); }
+    }
   } },
   { nome: "golpes-de-fim-de-ano-2026", fn: () => {
     const g = b => E.analyze({ body: b }).percent;

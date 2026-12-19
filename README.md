@@ -63,6 +63,8 @@ Quando o link repassa para outro endereço (`?url=https://…` ou uma página do
 
 **Prévia sem abrir (opcional, online).** Para ver a tela da página sem abri-la, o botão **Ver a página sem abrir** pede confirmação e, só depois, manda o endereço do site para o [WordPress mShots](https://s0.wp.com/mshots/v1/), que abre a página no servidor dele e devolve uma foto. Vai só o endereço, sem o que vem depois do `?` e do `#` (onde às vezes há dados da pessoa). É a única função do site que usa a internet. Ela fica liberada na política de segurança (CSP) só para imagens desse endereço, e a verificação automática falha se outro domínio aparecer. Na extensão, a prévia abre numa aba da própria extensão, com o mesmo aviso.
 
+**Imagens no estilo do laudo (19/12/2026, noite):** o mapa do ataque e o aviso para o grupo seguem o visual do laudo em PDF, e o aviso pode ser personalizado (para quem é, título, recado e se mostra o link).
+
 **A Lumi desenha (19/12/2026):** o **Mapa do ataque** mostra, numa imagem, o caminho do golpe do golpista até você; o **Aviso para o grupo** gera uma imagem pronta para mandar no WhatsApp, com os links desarmados. Tudo é desenhado no próprio navegador, sem IA online. Base com 1.268 amostras.
 
 **Zoom e medidor (19/12/2026):** a foto da prévia amplia numa janela com **X** (Esc e clique fora também fecham) e “Tamanho real”; o medidor da análise virou um arco em 4 faixas com a porcentagem grande dentro. O navegador isolado do Browserling tem limite grátis por pessoa (contado pela conexão de cada um); quando aparece “Upgrade to continue”, acabou o grátis do dia, e o ISCA avisa isso antes de abrir.

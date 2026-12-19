@@ -54,6 +54,8 @@ Baixe o .zip de novo pelo site (ou rode `python tools/montar-extensao.py`, que c
 e refaz o .zip), troque a pasta e clique em **Recarregar** na página de extensões. A verificação automática do GitHub falha se o
 .zip publicado ficar diferente da extensão.
 
+Nota (19/12/2026, versão 1.5.7): detector de links atualizado junto com o site.
+
 Nota (19/12/2026, versão 1.5.6): motor com as amostras e regras dos golpes de fim de ano (Pix na conta de “um amigo”, sinal de casa de praia, código do WhatsApp “por engano”).
 
 Nota (19/12/2026, versão 1.5.5): zoom da prévia com botão X (Esc e clique fora também fecham) e aviso do limite grátis do navegador isolado.

@@ -801,3 +801,9 @@ details.tecnico[open] > summary { margin-bottom: 16px; }
 .lumi-img img { display: block; width: 100%; border-radius: 12px; border: 1px solid var(--border); cursor: zoom-in; box-shadow: 0 6px 18px rgba(0, 12, 40, .35); }
 .lumi-img-acoes { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
 .lumi-img-acoes .btn { text-decoration: none; }
+.lumi-img-form { display: grid; gap: 8px; margin: 4px 0 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); }
+.lumi-img-form.hidden { display: none; }
+.lumi-img-form label { display: grid; gap: 4px; font-size: 12.5px; font-weight: 600; }
+.lumi-img-form input:not([type=checkbox]), .lumi-img-form select, .lumi-img-form textarea { font: inherit; font-weight: 400; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text-strong); resize: vertical; }
+.lumi-img-form .lumi-img-check { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+.lumi-img-form .btn { justify-self: start; }

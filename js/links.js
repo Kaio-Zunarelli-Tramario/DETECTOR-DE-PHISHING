@@ -355,10 +355,10 @@
     return `<div class="gauge-arco ld-gauge" role="img" aria-label="Risco do link: ${score}%">
       <svg viewBox="0 0 240 140" aria-hidden="true">
         <g stroke-width="13" fill="none" stroke-linecap="round">
-          <path d="M 16.0 128.0 A 104 104 0 0 1 41.0 60.5" stroke="#22c55e"/>
-          <path d="M 48.6 52.6 A 104 104 0 0 1 112.0 24.3" stroke="#f5c542"/>
-          <path d="M 128.0 24.3 A 104 104 0 0 1 191.4 52.6" stroke="#fb7a3c"/>
-          <path d="M 199.0 60.5 A 104 104 0 0 1 224.0 128.0" stroke="#ff3d6e"/>
+          <path d="M 16.0 128.0 A 104 104 0 0 1 34.3 69.1" stroke="#22c55e"/>
+          <path d="M 51.1 50.1 A 104 104 0 0 1 107.3 24.8" stroke="#f5c542"/>
+          <path d="M 132.7 24.8 A 104 104 0 0 1 188.9 50.1" stroke="#fb7a3c"/>
+          <path d="M 205.7 69.1 A 104 104 0 0 1 224.0 128.0" stroke="#ff3d6e"/>
         </g>
         <path class="gp-marca" transform="rotate(${g.toFixed(1)} 120 128)" d="M 120 13 L 110.5 -3 Q 120 1.5 129.5 -3 Z"/>
       </svg>

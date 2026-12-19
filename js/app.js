@@ -769,21 +769,44 @@
 
   // Imagens que a Lumi desenha (mapa do ataque e aviso para o grupo), sem internet
   const IMGS = [];
-  function respImagemLumi(tipo) {
+  async function respImagemLumi(tipo) {
     const I = K.lumiImg; if (!I) return null;
     if (tipo === "mapa") {
       if (!state.last) return "<p>Para desenhar o <b>mapa do ataque</b>, analise uma mensagem primeiro (aba Análise). Aí eu mostro, em 6 passos, do golpista até você.</p>";
-      const url = I.mapaAtaque(state.last); IMGS.push({ url, nome: "isca-mapa-do-ataque.png", txt: "" });
-      return `<p>Aqui está o <b>mapa do ataque</b>: quem o golpista finge ser, por onde chegou, a isca, o que ele quer, para onde leva e o que você faz agora.</p>${imgHtml(IMGS.length - 1)}<p class="faint">Desenhei no seu computador; nada foi enviado. Quer avisar alguém? Peça “aviso para o grupo”.</p>`;
+      const url = await I.mapaAtaque(state.last); IMGS.push({ url, nome: "isca-mapa-do-ataque.png", txt: "" });
+      return `<p>Aqui está o <b>mapa do ataque</b>, no mesmo estilo do laudo: quem o golpista finge ser, por onde chegou, a isca, o que ele quer, para onde leva e o que você faz agora.</p>${imgHtml(IMGS.length - 1)}<p class="faint">Desenhei no seu computador; nada foi enviado. Quer avisar alguém? Peça “aviso para o grupo”.</p>`;
     }
     const f = I.fonteAtual();
     if (!f) return "<p>Para fazer o <b>aviso para o grupo</b>, analise uma mensagem ou um link primeiro. Aí eu monto uma imagem pronta para mandar no WhatsApp, com o link desarmado para ninguém clicar sem querer.</p>";
-    const url = I.avisoGrupo(f); IMGS.push({ url, nome: "isca-aviso-para-o-grupo.png", txt: I.textoAviso(f) });
-    return `<p>Pronto! Um <b>aviso para mandar no grupo</b> ${f.tipo === "link" ? "sobre o link que você conferiu" : "sobre a mensagem que você analisou"}. O link vai desarmado (hxxp e [.]), então ninguém abre sem querer.</p>${imgHtml(IMGS.length - 1)}<p class="faint">Sem nomes nem dados seus na imagem. Confira antes de mandar.</p>`;
+    const opts = I.opcoesAviso({});
+    const url = await I.avisoGrupo(f, opts); IMGS.push({ url, nome: "isca-aviso-para-o-grupo.png", txt: I.textoAviso(f, opts), fonte: f, opts });
+    return `<p>Pronto! Um <b>aviso para mandar no grupo</b> ${f.tipo === "link" ? "sobre o link que você conferiu" : "sobre a mensagem que você analisou"}. O link vai desarmado (hxxp e [.]), então ninguém abre sem querer. Toque em <b>Personalizar</b> para mudar o título, o recado ou para quem é.</p>${imgHtml(IMGS.length - 1)}<p class="faint">Sem nomes nem dados seus na imagem. Confira antes de mandar.</p>`;
   }
-  const imgHtml = i => `<figure class="lumi-img"><img src="${IMGS[i].url}" alt="Imagem feita pela Lumi" data-img="${i}" title="Clique para ampliar" /></figure><div class="lumi-img-acoes"><a class="btn sm" href="${IMGS[i].url}" download="${IMGS[i].nome}"><i data-lucide="download" class="i"></i>Baixar</a><button class="btn sm" type="button" data-img-share="${i}"><i data-lucide="share-2" class="i"></i>Compartilhar</button>${IMGS[i].txt ? `<button class="btn sm" type="button" data-img-txt="${i}"><i data-lucide="copy" class="i"></i>Copiar texto</button>` : ""}</div>`;
+  const imgHtml = i => { const it = IMGS[i], P = K.lumiImg.PUBLICOS; return `<figure class="lumi-img"><img src="${it.url}" alt="Imagem feita pela Lumi" data-img="${i}" title="Clique para ampliar" /></figure><div class="lumi-img-acoes"><a class="btn sm" href="${it.url}" download="${it.nome}" data-img-dl="${i}"><i data-lucide="download" class="i"></i>Baixar</a><button class="btn sm" type="button" data-img-share="${i}"><i data-lucide="share-2" class="i"></i>Compartilhar</button>${it.txt ? `<button class="btn sm" type="button" data-img-txt="${i}"><i data-lucide="copy" class="i"></i>Copiar texto</button>` : ""}${it.opts ? `<button class="btn sm" type="button" data-img-edit="${i}" aria-expanded="false"><i data-lucide="pencil" class="i"></i>Personalizar</button>` : ""}</div>${it.opts ? `<form class="lumi-img-form hidden" data-img-form="${i}">
+      <label>Para quem<select name="publico">${Object.entries(P).map(([k, v]) => `<option value="${k}"${k === it.opts.publico ? " selected" : ""}>${esc(v.nome)}</option>`).join("")}</select></label>
+      <label>Título <span class="faint">(vazio = automático)</span><input name="titulo" maxlength="90" value="${esc(it.opts.titulo)}" placeholder="Ex.: Golpe do falso Pix do sobrinho" /></label>
+      <label>Seu recado<textarea name="recado" maxlength="220" rows="2">${esc(it.opts.recado)}</textarea></label>
+      <label class="lumi-img-check"><input type="checkbox" name="link"${it.opts.link ? " checked" : ""} /> Mostrar o link/mensagem desarmado</label>
+      <button class="btn sm primary" type="submit"><i data-lucide="refresh-cw" class="i"></i>Atualizar imagem</button>
+    </form>` : ""}`; };
+  // Trocar "Para quem" troca o recado pronto (se a pessoa ainda não escreveu o dela)
+  $("chat-body").addEventListener("change", e => {
+    const sel = e.target.closest("select[name=publico]"); if (!sel) return;
+    const f = sel.form, it = IMGS[+f.dataset.imgForm], P = K.lumiImg.PUBLICOS;
+    if (!f.recado.value.trim() || Object.values(P).some(v => v.recado === f.recado.value.trim())) f.recado.value = P[sel.value].recado;
+  });
+  $("chat-body").addEventListener("submit", async e => {
+    const f = e.target.closest("[data-img-form]"); if (!f) return;
+    e.preventDefault();
+    const i = +f.dataset.imgForm, it = IMGS[i], I = K.lumiImg;
+    it.opts = I.opcoesAviso({ publico: f.publico.value, titulo: f.titulo.value, recado: f.recado.value, link: f.link.checked });
+    it.url = await I.avisoGrupo(it.fonte, it.opts); it.txt = I.textoAviso(it.fonte, it.opts);
+    const box = f.parentElement; box.querySelector(`img[data-img="${i}"]`).src = it.url; box.querySelector(`[data-img-dl="${i}"]`).href = it.url;
+    toast("Aviso atualizado");
+  });
   $("chat-body").addEventListener("click", async e => {
     const z = e.target.closest("img[data-img]"); if (z && K.links && K.links.abrirZoom) { K.links.abrirZoom(z.src, z.alt, z); return; }
+    const ed = e.target.closest("[data-img-edit]"); if (ed) { const f = ed.closest(".lumi-img-acoes").nextElementSibling; const ab = f.classList.toggle("hidden") === false; ed.setAttribute("aria-expanded", ab); if (ab) f.titulo.focus(); return; }
     const t = e.target.closest("[data-img-txt]"); if (t) { try { await navigator.clipboard.writeText(IMGS[+t.dataset.imgTxt].txt); toast("Texto copiado: cole no grupo junto com a imagem"); } catch (_) { toast("Não consegui copiar"); } return; }
     const s = e.target.closest("[data-img-share]"); if (!s) return;
     const it = IMGS[+s.dataset.imgShare];
@@ -803,7 +826,7 @@
     const typing = botMsg(`<span class="typing"><span></span><span></span><span></span></span>`);
     const tipoImg = K.lumiImg && K.lumiImg.intencao(q);
     if (tipoImg) {
-      setTimeout(() => { typing.innerHTML = respImagemLumi(tipoImg); state.chat.push({ role: "assistant", content: typing.textContent }); icons(); $("chat-body").scrollTop = 1e9; }, 380);
+      respImagemLumi(tipoImg).then(html => { typing.innerHTML = html; state.chat.push({ role: "assistant", content: typing.textContent }); icons(); const im = typing.querySelector("img"); const desce = () => { $("chat-body").scrollTop = 1e9; }; desce(); if (im) im.addEventListener("load", desce, { once: true }); });
       return;
     }
     if (state.ollamaModel) {
