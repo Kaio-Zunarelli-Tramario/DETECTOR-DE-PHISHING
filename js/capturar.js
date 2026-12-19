@@ -1,13 +1,12 @@
 /* ISCA · Ler da tela e escanear com a câmera (sem extensão)
-   - Ler da tela: você escolhe a aba ou janela com o e-mail aberto; o ISCA tira UMA foto dela,
-     para de compartilhar na hora e lê a foto aqui mesmo (mesmo OCR dos prints).
+   - Ler da tela: você compartilha a janela do e-mail, vê a prévia, abre o e-mail com calma e
+     clica em "Analisar agora": só então o ISCA tira UMA foto, para de compartilhar e lê aqui mesmo.
    - Câmera: aponte para o boleto. Se o navegador sabe ler código de barras (Chrome/Edge no
      Android e em alguns computadores), o ISCA lê o código direto; senão, use "Tirar foto".
    Nada é gravado nem enviado: a imagem só passa pela leitura local e é descartada. */
 (function (K) {
   "use strict";
   const $ = id => document.getElementById(id);
-  const espera = ms => new Promise(r => setTimeout(r, ms));
   const podeTela = () => !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
   const podeCamera = () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
 
@@ -20,28 +19,49 @@
   const pararTudo = stream => { if (stream) stream.getTracks().forEach(t => t.stop()); };
 
   // ---------- Ler da tela ----------
+  // A janela compartilhada aparece ao vivo numa prévia. Você abre o e-mail com calma e só quando
+  // clicar em "Analisar agora" o ISCA tira a foto. Dá para analisar várias vezes; "Parar" desliga.
+  let telaStream = null;
   async function tela() {
     if (!podeTela()) { K.toast && K.toast("Este navegador não deixa ler a tela. Use um print (Ctrl+V)."); return; }
-    let stream = null;
+    fecharTela();
     try {
-      const opcoes = { video: { displaySurface: "browser" }, audio: false, selfBrowserSurface: "exclude", preferCurrentTab: false };
-      // No Chrome/Edge dá para continuar no ISCA enquanto a outra aba é compartilhada
-      if (window.CaptureController) { const cc = new CaptureController(); opcoes.controller = cc; try { cc.setFocusBehavior("no-focus-change"); } catch (e) { /* navegador antigo */ } }
-      stream = await navigator.mediaDevices.getDisplayMedia(opcoes);
-      const video = document.createElement("video");
-      video.muted = true; video.playsInline = true; video.srcObject = stream;
-      await video.play();
-      await espera(700); // deixa a imagem estabilizar
-      const blob = await quadroDoVideo(video);
-      pararTudo(stream); stream = null;
-      if (!blob) throw new Error("sem imagem");
-      K.analisarArquivo(new File([blob], "tela.png", { type: "image/png" }));
+      const opcoes = { video: { displaySurface: "window" }, audio: false, selfBrowserSurface: "exclude", preferCurrentTab: false };
+      telaStream = await navigator.mediaDevices.getDisplayMedia(opcoes);
     } catch (e) {
-      pararTudo(stream);
+      telaStream = null;
       if (e && e.name === "NotAllowedError") return; // a pessoa cancelou
-      K.toast && K.toast("Não consegui ler a tela. Tente de novo ou use um print.");
+      K.toast && K.toast("Não consegui ler a tela. Tente de novo ou use um print."); return;
     }
+    const el = document.createElement("div");
+    el.id = "tela"; el.className = "cam-bg"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Ler da tela");
+    el.innerHTML = `
+      <div class="cam cam-tela">
+        <button class="vovo-x cam-x" type="button" aria-label="Parar de compartilhar"><i data-lucide="x" class="i"></i></button>
+        <h2>Ler da tela</h2>
+        <p class="cam-dica">Abra o e-mail na janela compartilhada. Quando ele estiver aparecendo aqui, clique em <b>Analisar agora</b>. Nada é gravado: só a imagem desse momento é lida, aqui no computador.</p>
+        <div class="cam-vid"><video playsinline muted></video></div>
+        <p class="cam-status" role="status">Compartilhando. Abra o e-mail e volte aqui.</p>
+        <div class="cam-acoes"><button class="btn primary cam-foto" type="button"><i data-lucide="scan-search" class="i"></i>Analisar agora</button><button class="btn cam-parar" type="button"><i data-lucide="square" class="i"></i>Parar de compartilhar</button></div>
+      </div>`;
+    document.body.appendChild(el);
+    if (window.lucide) window.lucide.createIcons();
+    const video = el.querySelector("video");
+    video.srcObject = telaStream;
+    try { await video.play(); } catch (e) { /* segue: o quadro chega em seguida */ }
+    // Se a pessoa parar pelo aviso do navegador, fecha a janela também
+    telaStream.getVideoTracks().forEach(t => t.addEventListener("ended", fecharTela));
+    el.addEventListener("click", e => { if (e.target.closest(".cam-x, .cam-parar")) fecharTela(); });
+    el.addEventListener("keydown", e => { if (e.key === "Escape") fecharTela(); });
+    el.querySelector(".cam-foto").addEventListener("click", async () => {
+      if (!video.videoWidth) { el.querySelector(".cam-status").textContent = "A imagem ainda não chegou. Espere um instante e clique de novo."; return; }
+      const blob = await quadroDoVideo(video);
+      fecharTela(); // desliga o compartilhamento assim que a foto é tirada
+      if (blob) K.analisarArquivo(new File([blob], "tela.png", { type: "image/png" }));
+    });
+    el.querySelector(".cam-foto").focus();
   }
+  function fecharTela() { pararTudo(telaStream); telaStream = null; const el = $("tela"); if (el) el.remove(); }
 
   // ---------- Câmera (boleto e prints em papel) ----------
   let camStream = null, loop = 0;
@@ -100,5 +120,5 @@
   }
   function fecharCamera() { loop++; pararTudo(camStream); camStream = null; const el = $("cam"); if (el) el.remove(); }
 
-  K.capturar = { tela, camera, podeTela, podeCamera, fecharCamera };
+  K.capturar = { tela, camera, podeTela, podeCamera, fecharCamera, fecharTela };
 })(window.ISCA = window.ISCA || {});

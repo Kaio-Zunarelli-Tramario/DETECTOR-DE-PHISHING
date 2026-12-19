@@ -141,7 +141,16 @@
   function caixa(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
   function linhas(c, txt, larg) {
     const out = []; let l = "";
-    String(txt).split(/\s+/).forEach(p => { const t = l ? l + " " + p : p; if (c.measureText(t).width > larg && l) { out.push(l); l = p; } else l = t; });
+    // Palavra maior que a caixa (link comprido) é quebrada letra a letra, para não vazar da caixa
+    const partir = p => { const r = []; let q = ""; for (const ch of p) { if (q && c.measureText(q + ch).width > larg) { r.push(q); q = ch; } else q += ch; } if (q) r.push(q); return r; };
+    String(txt).split(/\s+/).filter(Boolean).forEach(p0 => {
+      const pedacos = c.measureText(p0).width > larg ? partir(p0) : [p0];
+      pedacos.forEach((p, k) => {
+        const t = l && k === 0 ? l + " " + p : (k === 0 ? p : null);
+        if (t !== null && !(c.measureText(t).width > larg && l)) { l = t; return; }
+        if (l) out.push(l); l = p;
+      });
+    });
     if (l) out.push(l); return out;
   }
   function tela(W, H) { const cv = document.createElement("canvas"); cv.width = W; cv.height = H; return [cv, cv.getContext("2d")]; }
@@ -246,7 +255,7 @@
     const HH = alturaCabecalho(W, titulo, "");
     const [, med] = tela(10, 10);
     fnt(med, 30, 500); const rl = o.recado ? linhas(med, "“" + o.recado + "”", L - 60).slice(0, 4) : [];
-    fnt(med, 28, 400); const alvo = d.alvo.replace(/^Link: /, ""); const al = o.link ? linhas(med, alvo, L - 60).slice(0, 4) : [];
+    fnt(med, 28, 400); const alvo = d.alvo.replace(/^Link: /, ""); const tudo = o.link ? linhas(med, alvo, L - 60) : [], al = tudo.slice(0, 4); if (tudo.length > 4) al[3] = al[3].slice(0, -1) + "…";
     const blocoRecado = rl.length ? 40 + rl.length * 40 + 40 : 0, blocoAlvo = al.length ? 50 + al.length * 38 + 40 : 0;
     const qs = d.sinais.length ? medeQuadro(med, d.sinais, L) + 30 : 0, qf = medeQuadro(med, d.fazer, L);
     const H = Math.max(1080, HH + 46 + blocoRecado + blocoAlvo + qs + qf + 56 + RODAPE);

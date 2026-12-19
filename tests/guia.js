@@ -65,6 +65,8 @@ const NOMEADOS = [
     const cap = fs.readFileSync(path.join(root, "js", "capturar.js"), "utf8"), idx = fs.readFileSync(path.join(root, "index.html"), "utf8");
     if (/fetch\(|XMLHttpRequest|MediaRecorder|localStorage/.test(cap)) throw new Error("a captura não pode gravar nem enviar nada");
     if (!/getTracks\(\)\.forEach\(t => t\.stop\(\)\)/.test(cap)) throw new Error("a tela/câmera tem que ser desligada logo depois da foto");
+    if (!/Analisar agora/.test(cap) || /await espera\(/.test(cap)) throw new Error("ler da tela tem que esperar o clique em Analisar agora, não tirar a foto sozinho");
+    if (!/class="captura-btn"/.test(idx)) throw new Error("os botões de tela e câmera devem ser largos, dividindo a linha");
     if (!/id="btn-tela"/.test(idx) || !/id="btn-camera"/.test(idx) || !/js\/capturar\.js/.test(idx)) throw new Error("faltam os botões Ler da tela / Escanear com a câmera");
   } },
   { nome: "boleto-lido-do-texto-ou-da-foto", fn: () => {

@@ -1,5 +1,12 @@
 # Mudanças do ISCA
 
+## 19/12/2026 (madrugada) — Ler da tela no seu tempo
+
+- **Ler da tela:** agora a janela compartilhada aparece ao vivo numa prévia. Você abre o e-mail com calma e clica em **Analisar agora**. Só nesse momento o ISCA tira a foto, para de compartilhar e lê. Antes a foto era tirada sozinha, logo de cara, e pegava a caixa de entrada.
+- **Botões largos:** “Ler da tela” e “Escanear com a câmera” dividem a linha, no mesmo estilo dos campos.
+- **Câmera:** o botão “Cancelar” aparecia em branco no fundo claro. Agora dá para ver.
+- **Aviso para o grupo:** link comprido (sem espaços) quebra dentro da caixa e, se passar de 4 linhas, termina em “…”. Antes ele saía da caixa e da imagem.
+
 ## 19/12/2026 (noite) — Ler da tela, câmera no boleto, voz da avó e medidor limpo
 
 - **Ler da tela (sem extensão):** botão na Análise. Você escolhe a aba com o e-mail aberto, o ISCA tira uma única foto, para de compartilhar na hora e lê a foto no próprio navegador. Nada é gravado nem enviado.
