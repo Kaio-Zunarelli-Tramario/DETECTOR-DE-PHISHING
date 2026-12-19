@@ -199,6 +199,28 @@
   };
 
   $("email-form").addEventListener("submit", e => { e.preventDefault(); run(); });
+  // Chegou algo pelo "Compartilhar" do celular (app instalado): lê, apaga e analisa na hora
+  async function receberCompartilhado() {
+    if (location.hash !== "#compartilhado" || !("caches" in window)) return;
+    history.replaceState(null, "", location.pathname + location.search);
+    const c = await caches.open("isca-compartilhado");
+    const rj = await c.match("compartilhado.json"), rb = await c.match("compartilhado.bin");
+    await c.delete("compartilhado.json"); await c.delete("compartilhado.bin");
+    if (rb) { const blob = await rb.blob(); handleFile(new File([blob], decodeURIComponent(rb.headers.get("x-nome") || "print"), { type: blob.type })); toast("Recebi o que você compartilhou. Analisando aqui no aparelho"); return; }
+    if (!rj) return;
+    const d = await rj.json(), t = [d.title, d.text].filter(Boolean).join("\n").trim(), u = (d.url || "").trim();
+    const soLink = (!t || t === u || /^\S+$/.test(t)) && /^(https?:\/\/|www\.)\S+$|^\S+\.\S+\/?\S*$/i.test(u || t);
+    if (soLink) {
+      const bt = document.querySelector('[data-view="links"]'); if (bt) bt.click();
+      $("ld-url").value = u || t; $("ld-form").requestSubmit();
+    } else {
+      $("body").value = t + (u && !t.includes(u) ? "\n" + u : ""); $("body").dispatchEvent(new Event("input", { bubbles: true }));
+      run();
+    }
+    toast("Recebi o que você compartilhou. Analisando aqui no aparelho");
+  }
+  window.addEventListener("load", () => setTimeout(receberCompartilhado, 300));
+  window.addEventListener("hashchange", receberCompartilhado);
   $("toggle-ml").addEventListener("change", () => { if (state.last) run(false); });
   $("platform").addEventListener("change", () => { if (state.last) run(false); });
 

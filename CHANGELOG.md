@@ -1,5 +1,11 @@
 # Mudanças do ISCA
 
+## 19/12/2026 (noite) — Medidor igual nos dois lugares e “Compartilhar com o ISCA”
+
+- **Medidor:** a análise e o detector de links usam exatamente o mesmo desenho (um teste confere): arco em degradê do verde ao vermelho, cortado em 4 partes por retas, com a seta branca por fora. Mesmo tamanho de número nos dois.
+- **Compartilhar com o ISCA (Android):** com o ISCA instalado, no WhatsApp ou no SMS é só segurar a mensagem → Compartilhar → ISCA. Texto vai para a análise, link sozinho vai para o detector de links, print é lido como imagem. A mensagem não sai do celular: o próprio app a recebe e apaga logo depois. No iPhone o Safari ainda não permite; lá continua o copiar e colar.
+- **Lumi:** card novo explicando o Compartilhar (105 cards) e “recebi uma mensagem estranha, é golpe?” agora vai para “como reconhecer um golpe” (ia para “Pix errado”).
+
 ## 19/12/2026 (noite) — Medidor em arco contínuo
 
 - O medidor da análise e o do detector de links viraram **um arco só, em degradê** (verde → amarelo → laranja → vermelho), mais fino, sem as faixas separadas; o número grande e a seta branca por fora ficaram iguais.

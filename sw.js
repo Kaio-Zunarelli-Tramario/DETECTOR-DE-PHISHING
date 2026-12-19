@@ -1,7 +1,10 @@
 /* ISCA — Service Worker
    Guarda os arquivos do próprio app no aparelho para abrir sem internet.
    Só armazena arquivos do ISCA (código, fontes, modelo de OCR). Nunca guarda
-   e-mails, prints ou resultados de análise. */
+   e-mails, prints ou resultados de análise. A única exceção dura um instante:
+   quando você compartilha uma mensagem com o app instalado (WhatsApp, SMS…),
+   ela é entregue à página por aqui, sem sair do aparelho, e apagada na hora. */
+const COMPARTILHADO = "isca-compartilhado";
 const VERSION = "isca-v138";
 const CORE = [
   "./", "index.html", "manifest.webmanifest",
@@ -21,12 +24,28 @@ self.addEventListener("install", e => {
 });
 
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== COMPARTILHADO).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
 self.addEventListener("fetch", e => {
   const req = e.request;
   const url = new URL(req.url);
+  // "Compartilhar com o ISCA": o celular manda a mensagem para cá; ela fica só no aparelho
+  if (req.method === "POST" && url.origin === self.location.origin && /\/compartilhar$/.test(url.pathname)) {
+    e.respondWith((async () => {
+      const c = await caches.open(COMPARTILHADO);
+      try {
+        const f = await req.formData();
+        const dados = { title: String(f.get("title") || ""), text: String(f.get("text") || ""), url: String(f.get("url") || "") };
+        await c.put("compartilhado.json", new Response(JSON.stringify(dados), { headers: { "content-type": "application/json" } }));
+        const arq = f.get("arquivo");
+        if (arq && typeof arq === "object" && arq.size) await c.put("compartilhado.bin", new Response(arq, { headers: { "content-type": arq.type || "application/octet-stream", "x-nome": encodeURIComponent(arq.name || "arquivo") } }));
+        else await c.delete("compartilhado.bin");
+      } catch (_) { /* nada legível: a página abre normal */ }
+      return Response.redirect(new URL("index.html#compartilhado", self.registration.scope).href, 303);
+    })());
+    return;
+  }
   if (req.method !== "GET" || url.origin !== self.location.origin) return; // nada de terceiros
   const immutable = /\/vendor\//.test(url.pathname); // bibliotecas e modelo de OCR: não mudam
   e.respondWith((async () => {

@@ -34,6 +34,17 @@ require("./casos-guia.js").forEach(c => {
 /* Testes nomeados extras: { nome, fn(analisar, E) } — fn lança Error se falhar. */
 const parsers = () => { if (!ctx.ISCA.parsers) vm.runInContext(fs.readFileSync(path.join(root, "js", "parsers.js"), "utf8"), ctx, { filename: "parsers.js" }); return ctx.ISCA.parsers; };
 const NOMEADOS = [
+  { nome: "compartilhar-do-celular-fica-no-aparelho", fn: () => {
+    const m = JSON.parse(fs.readFileSync(path.join(root, "manifest.webmanifest"), "utf8")), st = m.share_target;
+    if (!st || st.method !== "POST" || st.enctype !== "multipart/form-data" || !/compartilhar$/.test(st.action)) throw new Error("app instalado não aparece no Compartilhar (ou usa GET, que mandaria a mensagem no endereço)");
+    if (!st.params.text || !st.params.url || !(st.params.files || []).some(f => f.accept.includes("image/*"))) throw new Error("Compartilhar sem texto, link ou print");
+    const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8"), app = fs.readFileSync(path.join(root, "js", "app.js"), "utf8");
+    if (!/req\.method === "POST"[^\n]*\/compartilhar/.test(sw) || !/Response\.redirect\([^)]*#compartilhado/.test(sw)) throw new Error("o service worker não recebe o que foi compartilhado");
+    if (/fetch\(req\)[^\n]*compartilh|compartilh[^\n]*fetch\(req/.test(sw)) throw new Error("o compartilhado não pode ir para a internet");
+    if (!/k !== COMPARTILHADO/.test(sw)) throw new Error("atualizar o app apagaria uma mensagem recém-compartilhada");
+    if (!/c\.delete\("compartilhado\.json"\)/.test(app) || !/c\.delete\("compartilhado\.bin"\)/.test(app)) throw new Error("a página não apaga o que recebeu");
+    if (!/hashchange", receberCompartilhado/.test(app)) throw new Error("compartilhar com o ISCA já aberto não funciona");
+  } },
   { nome: "lumi-desenha-mapa-do-ataque-e-aviso-para-o-grupo", fn: () => {
     if (!ctx.ISCA.lumiImg) vm.runInContext(fs.readFileSync(path.join(root, "js", "lumi-imagem.js"), "utf8"), ctx, { filename: "lumi-imagem.js" });
     const I = ctx.ISCA.lumiImg;

@@ -32,5 +32,5 @@
       : "No Chrome: menu ⋮ → Transmitir, salvar e compartilhar → Instalar página como app. Se já estiver instalado, abra o ISCA pelo menu Iniciar e clique com o botão direito no ícone da barra de tarefas → Fixar na barra de tarefas.";
     const T = (window.ISCA || {}).toast; if (T) T(msg, 12000); else alert(msg);
   });
-  window.addEventListener("appinstalled", () => { if (K.toast) K.toast("ISCA instalado. Ele abre mesmo sem internet."); });
+  window.addEventListener("appinstalled", () => { if (K.toast) K.toast("ISCA instalado. Ele abre sem internet e, no Android, aparece no Compartilhar do WhatsApp e do SMS."); });
 })();
