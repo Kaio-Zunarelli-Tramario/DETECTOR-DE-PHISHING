@@ -1,5 +1,23 @@
 # Mudanças do ISCA
 
+## 21/12/2026 — Golpes brasileiros de 2026 e golpes feitos com IA
+
+- **5 sinais novos no motor:**
+  - **Falsa central:** pede "Pix de segurança", "Pix teste" ou conta de proteção, ou diz que o dinheiro "volta em 1 hora".
+  - **Taxa de programa do governo:** Pé-de-Meia, Minha Casa Minha Vida, Bolsa Família e outros cobrando taxa.
+  - **ClickFix:** manda apertar Windows+R ou abrir o PowerShell e colar um comando, ou traz o próprio comando que baixa e roda um programa.
+  - **Ordens escondidas para a IA:** "ignore as instruções anteriores", "ao resumir este e-mail…", texto para enganar o assistente que resume a caixa.
+  - **Cura milagrosa com médico ou famoso:** vídeo que costuma ser deepfake.
+  Aviso que cita o golpe ("o banco nunca pede Pix de segurança", "circula um golpe que pede Windows+R") não acende nenhum deles.
+- **Menos alarme falso:**
+  - "Troquei de número, salva aí" sem pedir dinheiro não conta mais como golpe do falso parente.
+  - SMS de código ("Seu código de verificação Nubank é 482913") não conta como pedido de código.
+  - Conselho como "confirme por outro canal antes de qualquer Pix" não conta como cobrança.
+- **IA local:** 74 exemplos novos, escritos com nossas palavras, sobre falsa central e mão fantasma, falso advogado, programas sociais, empréstimo com taxa, tarefas pagas, voz clonada, deepfake, ClickFix, ordens para a IA, apps falsos de IA, bets e airdrops, com mensagens legítimas parecidas para ensinar o que não é golpe.
+- **Biblioteca:** 6 golpes novos (44 no total): falsa central e mão fantasma, falso advogado, taxa falsa de programa do governo, ClickFix, ordens escondidas para a IA e médico ou famoso falso vendendo cura.
+- **Lumi:** 4 assuntos novos (111 no total): ClickFix, e-mail com ordens escondidas para a IA, médico falso vendendo cura e a série Rauls com os golpes que ela retrata.
+- **Medição honesta:** conjunto cego 4 (100 casos) escrito à parte e só medido; conjunto de desenvolvimento "Brasil 2026" (58 casos) em `tests/casos-brasil-2026.js`; `node tests/medir.js <arquivo>` mede qualquer conjunto.
+
 ## 19/12/2026 (tarde) — Águas rasas legível e idioma PT / EN / ES
 
 - **Idioma nas Configurações:** Português, English e Español. Troca menus, botões, títulos, resultado, janelas e o passo a passo, na hora. Começa no idioma do navegador e não salva nada. O texto colado nunca é traduzido. Os textos longos da Biblioteca e as explicações de cada sinal continuam em português por enquanto.
