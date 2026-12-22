@@ -302,8 +302,9 @@
         <div class="lp-app">${esc(p.app)}</div><div class="lp-tit">${esc(p.tela)}</div>
         ${p.itens.map((it, j) => `<div class="lp-it${j === p.toque ? " on" : ""}">${esc(it)}${j === p.toque ? `<span class="lp-dedo" aria-hidden="true">👆</span>` : ""}</div>`).join("")}</div>`;
     return `<p class="lumi-tit"><b>${esc(g.t)}</b></p><p class="faint">Telinhas desenhadas pelo ISCA, não são prints do app. Os nomes dos menus podem mudar um pouco entre versões e entre Android e iPhone.</p>
-      <ol class="lumi-passos">${g.passos.map((p, i) => `<li class="lp">${tel(p, i)}<div class="lp-txt"><b>${i + 1}.</b> ${p.txt}</div></li>`).join("")}</ol>
-      <p>${g.fim}</p>` + (g.card && KBI.get(g.card) ? chips([g.card]) : "");
+      <div class="lp-guia" role="group" aria-label="Passo a passo em telinhas"><ol class="lumi-passos">${g.passos.map((p, i) => `<li class="lp${i ? "" : " ativo"}">${tel(p, i)}<div class="lp-txt"><b>${i + 1}.</b> ${p.txt}</div></li>`).join("")}</ol>
+      <div class="lp-nav"><button type="button" class="btn ghost sm" data-lp="-1" disabled>Voltar</button><span class="lp-n" aria-live="polite">1 de ${g.passos.length}</span><button type="button" class="btn primary sm" data-lp="1">Avançar</button></div>
+      <p class="lp-fim hidden">${g.fim}</p></div>` + (g.card && KBI.get(g.card) ? chips([g.card]) : "");
   }
   // Cartão da base com guia ilustrado: oferece o passo a passo logo abaixo
 

@@ -768,6 +768,17 @@
   $("chat-sugs").innerHTML = SUGS.map(s => `<button class="chip" type="button">${esc(s)}</button>`).join("");
   $("chat-sugs").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) ask(b.textContent); });
   $("chat-body").addEventListener("click", e => { const b = e.target.closest("[data-q]"); if (b) ask(b.dataset.q); });
+  // Telinhas da Lumi: um passo por vez, com Voltar e Avançar (o recado final aparece no último passo)
+  $("chat-body").addEventListener("click", e => {
+    const b = e.target.closest("[data-lp]"); if (!b) return;
+    const g = b.closest(".lp-guia"), ls = [...g.querySelectorAll(".lp")], n = Math.max(0, Math.min(ls.length - 1, ls.findIndex(l => l.classList.contains("ativo")) + Number(b.dataset.lp)));
+    ls.forEach((l, i) => l.classList.toggle("ativo", i === n));
+    const [volta, avanca] = g.querySelectorAll("[data-lp]"), fim = n === ls.length - 1;
+    volta.disabled = n === 0; avanca.disabled = fim; g.querySelector(".lp-n").textContent = `${n + 1} de ${ls.length}`;
+    g.querySelector(".lp-fim").classList.toggle("hidden", !fim);
+    if (b.disabled) (fim ? volta : avanca).focus({ preventScroll: true });
+    g.scrollIntoView({ block: "nearest" });
+  });
   // Botão dentro da resposta da Lumi que leva a outra parte do site (ex.: a Academia)
   $("chat-body").addEventListener("click", e => { const g = e.target.closest("[data-go]"); if (!g) return; const abrir = g.dataset.go === "academia" ? K.abrirAcademia : null; if (abrir) { abrir(); $("chat-panel").classList.add("hidden"); $("chat-fab").classList.remove("hidden"); } });
   let chatOpened = false;

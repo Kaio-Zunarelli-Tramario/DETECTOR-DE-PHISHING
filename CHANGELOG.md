@@ -1,5 +1,10 @@
 # Mudanças do ISCA
 
+## 22/12/2026 — Quiz "Treine o olho" e telinhas uma por vez
+
+- **Treine o olho:** quiz rápido no alto da Academia. São 5 mensagens por rodada, sorteadas entre 12, sempre com golpes e legítimas misturados. Você clica em "É golpe" ou "É legítimo" e vê na hora se acertou e qual detalhe entregava (ou inocentava) a mensagem. Não pede nome e não salva nada. As perguntas estão só em português.
+- **Telinhas da Lumi:** o passo a passo mostra uma tela por vez, com **Voltar** e **Avançar**. O recado final aparece no último passo.
+
 ## 21/12/2026 — Golpes brasileiros de 2026 e golpes feitos com IA
 
 - **5 sinais novos no motor:**

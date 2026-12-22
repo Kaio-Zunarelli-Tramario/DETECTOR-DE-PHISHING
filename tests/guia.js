@@ -1658,6 +1658,26 @@ const NOMEADOS = [
     const ids = ctx.ISCA.ATTACK_TYPES.map(t => t.id);
     ["falsa_central", "falso_advogado", "beneficio_falso", "clickfix", "ai_prompt_injection", "ai_deepfake_saude"].forEach(id => { if (!ids.includes(id)) throw new Error("falta na biblioteca: " + id); });
   } },
+  { nome: "v147-quiz-treine-o-olho", fn: () => {
+    if (!ctx.ISCA.quiz) vm.runInContext(fs.readFileSync(path.join(root, "js", "quiz.js"), "utf8"), ctx, { filename: "quiz.js" });
+    const Q = ctx.ISCA.quiz, C = Q.CASOS;
+    if (new Set(C.map(c => c.id)).size !== C.length) throw new Error("id repetido");
+    C.forEach(c => { if ((c.texto.match(/\[\[.+?\]\]/g) || []).length !== 1 || !c.porque || typeof c.golpe !== "boolean") throw new Error("caso incompleto: " + c.id); });
+    for (let k = 0; k < 200; k++) { const r = Q._sortear(Math.random), g = r.filter(c => c.golpe).length;
+      if (r.length !== Q.POR_RODADA || new Set(r).size !== r.length || g < 2 || r.length - g < 2) throw new Error("rodada desequilibrada"); }
+    const st = { fase: "jogo", rodada: C.slice(0, 5), i: 0, pontos: 0, resp: null }, antes = Q._html(st);
+    if (/<mark>|\[\[/.test(antes) || antes.includes(C[0].porque.slice(0, 20))) throw new Error("mostra a resposta antes do clique");
+    const certo = Q._html(Object.assign({}, st, { resp: C[0].golpe })), errado = Q._html(Object.assign({}, st, { resp: !C[0].golpe }));
+    if (!/Acertou!/.test(certo) || !/<mark>/.test(certo) || !/Não foi dessa vez/.test(errado) || !/errada/.test(errado)) throw new Error("resposta sem explicação");
+    if (!/4 de 5/.test(Q._html({ fase: "fim", rodada: C.slice(0, 5), pontos: 4 }))) throw new Error("placar errado");
+    const html = fs.readFileSync(path.join(root, "index.html"), "utf8"), sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
+    if (!/id="olho"/.test(html) || !/js\/quiz\.js/.test(html) || !/js\/quiz\.js/.test(sw)) throw new Error("quiz não está ligado ao site ou ao modo sem internet");
+  } },
+  { nome: "v147-telinhas-uma-por-vez", fn: () => {
+    if (!ctx.ISCA.LUMI_PASSOS) vm.runInContext(fs.readFileSync(path.join(root, "js", "lumi-passos.js"), "utf8"), ctx, { filename: "lumi-passos.js" });
+    const g = ctx.ISCA.chat.localAnswer("como ativo a verificação em duas etapas no zap", null);
+    if ((g.match(/class="lp ativo"/g) || []).length !== 1 || !/>Avançar</.test(g) || !/1 de 5/.test(g) || !/lp-fim hidden/.test(g)) throw new Error("telinhas sem Avançar");
+  } }
 ];
 NOMEADOS.forEach(t => {
   try { t.fn(analisar, E); console.log("✓ " + t.nome); }
