@@ -112,9 +112,12 @@ const mf = JSON.parse(fs.readFileSync(path.join(root, "extensao", "manifest.json
 const PERM_OK = ["alarms", "storage"], HOST_OK = ["https://raw.githubusercontent.com/openphish/*", "https://rdap.org/*", "https://rdap.registro.br/*"];
 const igual = (x, y) => JSON.stringify((x || []).slice().sort()) === JSON.stringify(y.slice().sort());
 igual(mf.permissions, PERM_OK) && igual(mf.host_permissions, HOST_OK) ? ok("extensão pede só storage, alarms e os 3 endereços públicos") : fail("permissões da extensão mudaram: " + JSON.stringify([mf.permissions, mf.host_permissions]));
-// Quem lê o e-mail nunca usa a rede: só o background.js (lista pública e RDAP com clique)
-const usaRede = ["content.js", "isca/engine.js", "isca/links.js"].filter(f => /(?<![\w.])(fetch|XMLHttpRequest|sendBeacon|WebSocket|EventSource)\s*\(/.test(fs.readFileSync(path.join(root, "extensao", f), "utf8")));
-usaRede.length ? fail("código que lê o e-mail acessa a rede: " + usaRede.join(", ")) : ok("código que lê o e-mail não acessa a rede");
+// Rede: todo arquivo do site e da extensão é conferido; só as exceções escritas em tests/seg-infra.js podem usar
+{
+  const { usoDeRede, arquivosConferidos } = require("./seg-infra.js");
+  const lista = arquivosConferidos(root), achados = lista.flatMap(f => usoDeRede(f, fs.readFileSync(path.join(root, f), "utf8")).map(a => f + ": " + a));
+  achados.length ? fail("uso de rede fora das exceções: " + achados.join(" | ")) : ok(`rede: ${lista.length} arquivos conferidos, nada além das exceções declaradas`);
+}
 
 // 6b) O .zip que o site oferece para baixar (Configurações → Extensão) tem exatamente os arquivos da extensão
 {
@@ -156,6 +159,12 @@ ctrl.length ? fail("caracteres de controle invisíveis em: " + ctrl.join(", ")) 
   r.status === 0 ? ok("tests/guia.js: casos do guia passam") : fail("tests/guia.js falhou:\n" + r.stdout);
   const ev = require("child_process").spawnSync(process.execPath, [path.join(__dirname, "evasao.js")], { encoding: "utf8" });
   ev.status === 0 ? ok("tests/evasao.js: disfarces de texto não derrubam a detecção") : fail("tests/evasao.js falhou:\n" + ev.stdout);
+}
+
+// 9) Testes de segurança (tests/seg-*.js), no máximo 90 s cada
+for (const f of fs.readdirSync(__dirname).filter(f => /^seg-[\w-]+\.js$/.test(f)).sort()) {
+  const r = require("child_process").spawnSync(process.execPath, ["--max-old-space-size=1024", path.join(__dirname, f)], { encoding: "utf8", timeout: 90000, killSignal: "SIGKILL", maxBuffer: 16 * 1024 * 1024 });
+  r.status === 0 ? ok(`tests/${f}: passa`) : fail(`tests/${f} ${r.error && r.error.code === "ETIMEDOUT" ? "passou de 90 s" : "falhou"}:\n` + String(r.stdout || "").slice(-3000) + String(r.stderr || "").slice(-1000));
 }
 
 if (fails.length) { console.log(`\n${fails.length} verificação(ões) falharam.`); process.exit(1); }

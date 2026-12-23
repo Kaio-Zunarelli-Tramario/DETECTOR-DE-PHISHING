@@ -5,14 +5,24 @@ on:
     - cron: "0 9 3 * *"   # dia 3 de cada mês, 06:00 em Brasília
   workflow_dispatch:
 
-permissions:
-  contents: write
+# Nada é publicado sozinho: o robô abre um pull request e uma pessoa confere e aprova.
+# Precisa estar ligado em Settings → Actions → General: "Allow GitHub Actions to create and approve pull requests".
+permissions: {}
+
+concurrency:
+  group: atualizar-listas
 
 jobs:
   atualizar:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write        # enviar o ramo com as listas (nunca o main)
+      pull-requests: write   # abrir o pull request
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false   # o token não fica no disco; só o último passo o recebe
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 20
@@ -27,17 +37,33 @@ jobs:
           curl -sSfL -o confusables.txt https://www.unicode.org/Public/security/latest/confusables.txt
           curl -sSfL -o tranco.zip https://tranco-list.eu/top-1m.csv.zip
           unzip -o -q tranco.zip
-      - name: Gerar js/datasets.js
-        run: python -I tools/gerar-listas.py "$RUNNER_TEMP/listas" js/datasets.js
+      - name: Gerar js/datasets.js (para se a mudança for estranha)
+        run: |
+          set -o pipefail
+          python -I tools/gerar-listas.py "$RUNNER_TEMP/listas" js/datasets.js | tee "$RUNNER_TEMP/resumo.txt"
       - name: Atualizar a extensão com as listas novas
         run: python -I tools/montar-extensao.py
       - name: Testar antes de publicar
         run: node tests/ci.js
-      - name: Publicar se mudou (o site atualiza sozinho)
+      - name: Abrir pull request para uma pessoa aprovar
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if git diff --quiet js/datasets.js; then echo "Sem mudanças."; exit 0; fi
+          # A linha com a data muda sempre; sozinha, não conta como mudança
+          if [ -z "$(git diff -I'gerado em ' -- js/datasets.js)" ]; then echo "Sem mudanças."; exit 0; fi
+          ramo="listas-$(date +%Y-%m)-$GITHUB_RUN_ID"
+          titulo="Atualiza listas públicas (PSL, Tranco, Unicode) - $(date +%Y-%m)"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$ramo"
           git add js/datasets.js extensao/isca/datasets.js extensao/isca-extensao.zip
-          git commit -m "Atualiza listas públicas (PSL, Tranco, Unicode) — $(date +%Y-%m)"
-          git push
+          git commit -m "$titulo"
+          gh auth setup-git
+          git push origin "HEAD:refs/heads/$ramo"
+          {
+            echo "Listas novas baixadas pelo robô. Os testes passaram nesta execução. Confira o resumo antes de aprovar."
+            echo '```'
+            cat "$RUNNER_TEMP/resumo.txt"
+            echo '```'
+          } > "$RUNNER_TEMP/corpo.md"
+          gh pr create --base "$GITHUB_REF_NAME" --head "$ramo" --title "$titulo" --body-file "$RUNNER_TEMP/corpo.md"

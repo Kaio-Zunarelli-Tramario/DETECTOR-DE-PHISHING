@@ -1,6 +1,10 @@
 # Gera js/datasets.js a partir das listas públicas baixadas.
 # Uso: python tools/gerar-listas.py <pasta-com-psl.dat-confusables.txt-top-1m.csv> js/datasets.js
-import sys, json, csv, io
+# Antes de gravar, compara com o arquivo que já existe e PARA (saída 1, sem gravar) se a mudança for estranha:
+# uma lista de fora adulterada poderia dar nota boa a um site de golpe. Mudança verdadeira e já conferida por
+# uma pessoa: rode no seu computador com --aceitar dominio1,dominio2 (só para domínio novo no topo).
+import sys, json, csv, io, os, re
+for saida in (sys.stdout, sys.stderr): saida.reconfigure(encoding="utf-8", errors="replace")
 dl, out = sys.argv[1], sys.argv[2]
 # --- PSL ---
 icann, priv = [], []
@@ -46,6 +50,39 @@ for line in open(dl + "/confusables.txt", encoding="utf-8-sig"):
     if ord(s) < 128: continue
     if len(t2) in (1, 2) and all(c in "abcdefghijklmnopqrstuvwxyz0123456789" for c in t2):
         conf[s] = t2
+# --- Conferência contra lista adulterada ---
+MAX_MUDANCA, TOPO = 0.15, 1000
+AMOSTRA = ["itau.com.br", "bb.com.br", "bradesco.com.br", "santander.com.br", "caixa.gov.br", "nubank.com.br", "mercadopago.com.br", "www.gov.br", "acesso.gov.br", "fazenda.gov.br", "paypal.com", "chase.com", "bankofamerica.com", "irs.gov"]
+SUFIXOS = ["com", "br", "com.br", "gov.br", "org.br", "net.br", "jus.br", "leg.br", "mp.br", "b.br", "gov", "gov.uk", "co.uk", "github.io"]
+def anterior(caminho):
+    if not os.path.exists(caminho): return None
+    s = open(caminho, encoding="utf-8").read()
+    pega = lambda k, fim: json.loads(re.search(r"K\." + k + "=(.+)" + fim + "\n", s).group(1))
+    return {"sufixos": pega("PSL_RULES", r"\.split\(' '\);").split(" "), "sites": pega("TOP_DOMAINS", r"\.split\(' '\);").split(" "), "letras": pega("CONFUSABLES", ";")}
+def conferir(antes, rules, top, conf, aceitos):
+    erros = []
+    ruins = [d for d in rules + top if not re.fullmatch(r"[!*a-z0-9_.-]{1,253}", d)]
+    if ruins: erros.append("há %d linhas que não são domínio (ex.: %r)" % (len(ruins), ruins[0][:60]))
+    faltam = [d for d in AMOSTRA if d not in set(top)]
+    if faltam: erros.append("sumiram bancos ou governos conhecidos da lista de sites: " + ", ".join(faltam))
+    faltam = [d for d in SUFIXOS if d not in set(rules)]
+    if faltam: erros.append("sumiram finais de domínio conhecidos: " + ", ".join(faltam))
+    if antes is None: return erros
+    pares = lambda d: {k + "=" + v for k, v in d.items()}
+    for nome, a, b in [("finais de domínio", set(antes["sufixos"]), set(rules)), ("sites mais acessados", set(antes["sites"]), set(top)), ("letras parecidas", pares(antes["letras"]), pares(conf))]:
+        mudou = max(len(a - b), len(b - a)) / max(1, len(a))
+        print("%s: entraram %d, saíram %d (%.1f%%)" % (nome, len(b - a), len(a - b), mudou * 100))
+        if nome == "sites mais acessados" and b - a: print("  sites que entraram: " + " ".join([d for d in top if d in b - a][:1500]))
+        if mudou > MAX_MUDANCA: erros.append("%s: mudou %.0f%% da lista (o máximo é %.0f%%)" % (nome, mudou * 100, MAX_MUDANCA * 100))
+    conhecidos = set(antes["sites"]) | aceitos
+    novos = [d for d in top[:TOPO] if d not in conhecidos]
+    if novos: erros.append("entraram direto entre os %d mais acessados sites que não estavam na lista anterior: %s" % (TOPO, ", ".join(d[:80] for d in novos[:20])))
+    return erros
+aceitos = set(sys.argv[sys.argv.index("--aceitar") + 1].lower().split(",")) if "--aceitar" in sys.argv[3:-1] else set()
+erros = conferir(anterior(out), rules, top, conf, aceitos)
+if erros:
+    print("PAREI: a lista nova parece adulterada ou com defeito. Nada foi gravado.\n- " + "\n- ".join(erros))
+    sys.exit(1)
 js = "/* Gerado automaticamente — listas públicas embutidas (offline).\n" \
      " * Public Suffix List (publicsuffix.org, MPL-2.0) — regras ICANN + hospedagens gratuitas\n" \
      " * Tranco top 10.000 (tranco-list.eu) — domínios populares, gerado em " + __import__("datetime").date.today().isoformat() + "\n" \
