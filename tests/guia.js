@@ -1773,12 +1773,93 @@ const NOMEADOS = [
     ["voto_whatsapp", "reserva_hotel", "inss_devolucao", "email_retido", "anuidade_falsa", "audiencia_falsa", "emprestimo_devolva", "medico_uti"].forEach(id => { if (!ids.includes(id)) throw new Error("falta na biblioteca: " + id); if (!kb.includes(`{ id: "${id}"`)) throw new Error("falta na Lumi: " + id); if (!bib.includes(`    ${id}: {`)) throw new Error("falta o exemplo: " + id); });
     const kbIds = new Set([...kb.matchAll(/\{ id: "(\w+)"/g)].map(m => m[1])); for (const m of kb.matchAll(/rel: \[([^\]]*)\]/g)) for (const r of m[1].matchAll(/"(\w+)"/g)) if (!kbIds.has(r[1])) throw new Error("assunto relacionado que não existe: " + r[1]);
     const soltos = [...new Set(Array.from(K.CORPUS, r => r[3]).filter(t => t && !ids.includes(t)))]; if (soltos.length) throw new Error("amostras com tipo que não existe: " + soltos.join(", "));
+  } },
+  // ---- v150: pendências (arquivo com erro, links que rodam código, HTML colado, nome de marca) ----
+  { nome: "v150-arquivo-com-erro-avisa-e-destrava", fn: async () => {
+    const app = fs.readFileSync(path.join(root, "js/app.js"), "utf8"), ini = app.indexOf("async function handleFile(file)"), fim = app.indexOf("// Usados pela leitura da tela", ini);
+    if (ini < 0 || fim < 0) throw new Error("não achei handleFile");
+    const tentar = async (file, P) => {
+      const log = { ocupado: [], erro: "", analisou: 0, limpou: 0 }, el = {};
+      const c = { console: { error() {} }, state: {}, P, $: id => el[id] || (el[id] = { value: "x", classList: { add() {}, remove() {} } }), busy: v => log.ocupado.push(v), dzError: m => { log.erro = m; }, resetDrop: () => { log.limpou++; log.erro = ""; }, resetInputExtras() {}, fillFields() {}, run: () => log.analisou++, toast() {} };
+      vm.createContext(c); await vm.runInContext("(" + app.slice(ini, fim).trim() + ")", c)(file); log.campos = (el.sender || {}).value; return log;
+    };
+    const P = parsers(), nome = { name: "aviso.eml", type: "", size: 10 };
+    const a = await tentar(Object.assign({ text: () => Promise.reject(new Error("NotReadableError")) }, nome), P);
+    if (!/Não consegui abrir este arquivo/.test(a.erro) || a.ocupado.join() !== "true,false" || a.analisou || !a.limpou) throw new Error("leitura: " + JSON.stringify(a));
+    const b = await tentar(Object.assign({ text: async () => "Received: x\nFrom: a@b.com\n\noi" }, nome), Object.assign({}, P, { parseRawEmail() { throw new Error("quebrou"); } }));
+    if (!/parece danificado/.test(b.erro) || b.ocupado.join() !== "true,false" || b.analisou) throw new Error("conteúdo: " + JSON.stringify(b));
+    const c = await tentar(Object.assign({ text: async () => "Received: x\nFrom: a@b.com\nSubject: oi\n\noi" }, nome), P);
+    if (c.erro || c.analisou !== 1 || c.ocupado.join() !== "true,false") throw new Error("arquivo bom: " + JSON.stringify(c));
+  } },
+  { nome: "v150-acoes-do-github-fixadas", fn: () => {
+    const dir = path.join(root, ".github/workflows");
+    fs.readdirSync(dir).filter(f => /\.ya?ml$/.test(f)).forEach(f => {
+      const t = fs.readFileSync(path.join(dir, f), "utf8");
+      (t.match(/uses:.*/g) || []).forEach(u => { if (!/^uses: [\w./-]+@[0-9a-f]{40} # v\d/.test(u)) throw new Error(`${f}: ação sem SHA completo: ${u}`); });
+      if (!/^permissions:/m.test(t)) throw new Error(f + ": sem permissões declaradas");
+    });
+  } },
+  { nome: "v150-jspdf-sem-falha-conhecida", fn: () => {
+    const lib = fs.readFileSync(path.join(root, "vendor/jspdf.umd.min.js"), "utf8"), v = (lib.match(/Version (\d+)\.(\d+)\.(\d+)/) || []).slice(1).map(Number);
+    if (v[0] * 1e6 + v[1] * 1e3 + v[2] < 4002001) throw new Error("jsPDF " + v.join(".") + " tem falhas conhecidas (corrigidas na 4.2.1)");
+    // Gera o laudo de verdade, com eval proibido como na CSP do site
+    const c = { console, URL, atob, btoa, TextDecoder, TextEncoder, Uint8Array, ArrayBuffer, setTimeout, clearTimeout, navigator: { userAgent: "" }, ISCA: ctx.ISCA }; c.window = c; c.self = c;
+    vm.createContext(c, { codeGeneration: { strings: false, wasm: false } });
+    vm.runInContext(lib, c); vm.runInContext(fs.readFileSync(path.join(root, "js/pdf.js"), "utf8"), c);
+    let pdf = ""; c.jspdf.jsPDF.API.save = function () { pdf = this.output(); };
+    c.ISCA.pdf.generate(analisar({ sender: "Itaú <a@itau-seguro.top>", subject: "Conta", body: "Confirme sua senha em https://itau-seguro.top/login" }), { date: new Date("2026-12-23T12:00:00Z") });
+    if (!pdf.startsWith("%PDF-") || !/%%EOF\s*$/.test(pdf) || (pdf.match(/\/Type \/Page\b/g) || []).length < 4) throw new Error("laudo não saiu inteiro");
+    if (/\/(?:JavaScript|JS|OpenAction \[?<<)/.test(pdf)) throw new Error("laudo com código dentro");
+  } },
+  { nome: "v150-links-que-rodam-codigo", fn: () => {
+    parsers(); if (!ctx.ISCA.links) { ctx.document = ctx.document || { readyState: "loading", addEventListener() {}, getElementById: () => null }; vm.runInContext(fs.readFileSync(path.join(root, "js/links.js"), "utf8"), ctx, { filename: "links.js" }); }
+    const L = ctx.ISCA.links, tem = r => r.signals.some(s => /^link_(?:codigo|arquivo)$/.test(s.id));
+    const ruins = ["javascript:alert(document.cookie)", "JavaScript:location='https://evil.example'", "vbscript:msgbox(1)", "data:text/html;base64,PHNjcmlwdD4=", "data:text/html,<script>alert(1)</script>", "data:;base64,PGgxPg==", "data:image/svg+xml;base64,PHN2Zz4=", "blob:https://itau.com.br/5b1c-77", "file:///C:/Users/Public/a.exe", "file://servidor.example/nota.lnk"];
+    ruins.forEach(u => {
+      const r = analisar({ body: "Abra este endereço no navegador: " + u + " para continuar" }); if (!tem(r)) throw new Error("texto: não viu " + u);
+      if (r.urls.some(x => /itau\.com\.br$/.test(x.host || ""))) throw new Error("blob: passou por site do banco");
+      if (!tem(analisar({ body: "Clique em Ver documento", anchors: [{ text: "Ver documento", href: u }] }))) throw new Error("href: não viu " + u);
+      if (L.analyzeLink(u).score < 50 || L.analyzeLink("Veja: " + u).score < 50) throw new Error("detector de links: " + u);
+      if (/^(?:javascript|vbscript|data|blob|file):/i.test(L.analyzeLink(u).u.defanged)) throw new Error("não desarmou " + u);
+    });
+    if (!tem(analisar({ body: "oi", anchors: [{ text: "Ver", href: " java\tscript:alert(1)" }] }))) throw new Error("não viu o disfarce com tabulação");
+    if (L.analyzeLink("&#106;avascript:alert(1)").score < 50) throw new Error("não viu o disfarce com entidade");
+    ["Data: 12/12/2026 às 10h", "data:12/12/2026", "Curso de JavaScript: aprenda do zero", "Linguagens: Java, JavaScript:ES6 e TypeScript", "Nunca abra links que começam com javascript: ou data: no navegador.", "Segue o file: relatorio.pdf", "metadata:text/plain,teste"].forEach(t => { if (tem(analisar({ body: t }))) throw new Error("alarme falso: " + t); });
+    if (tem(analisar({ body: "oi", anchors: [{ text: "Menu", href: "javascript:void(0)" }, { text: "", href: "data:image/png;base64,iVBORw0=" }] }))) throw new Error("alarme falso com void(0) ou imagem comum");
+    // nunca vira link clicável: nenhuma tela monta href com endereço que veio da mensagem
+    ["app.js", "chat.js", "links.js", "vovo.js"].forEach(f => { if (/href="\$\{(?:esc\()?(?:u|a|x|l|p)\.(?:url|href|raw)\b/.test(fs.readFileSync(path.join(root, "js", f), "utf8"))) throw new Error(f + " monta link clicável com endereço da mensagem"); });
+  } },
+  { nome: "v150-html-colado-le-o-texto", fn: () => {
+    const H = E.lerHtml, golpe = '<html><head><title>x</title><style>.a{color:red}</style></head><body><table><tr><td>Prezado cliente, sua conta foi blo<b></b>queada.</td></tr><tr><td><a title=" href=&quot;https://itau.com.br&quot; " href="&#104;ttps://itau-desbloqueio.top/login">https://itau.com.br</a></td></tr></table><p>Confirme sua senha&nbsp;hoje &aacute; tarde</p><div style="display:none">texto escondido</div><script>var t="segredo"</script></body></html>';
+    const h = H(golpe); if (/[<>]|color:red|segredo|escondido/.test(h.texto) || !/bloqueada/.test(h.texto) || !/senha hoje á tarde/.test(h.texto)) throw new Error("texto: " + h.texto);
+    if (h.anchors.length !== 1 || h.anchors[0].href !== "https://itau-desbloqueio.top/login") throw new Error("href: " + JSON.stringify(h.anchors));
+    const r = analisar({ body: golpe }), ids = r.signals.map(s => s.id); if (r.percent < 75 || !ids.includes("anchor_mismatch") || !ids.includes("url_lookalike")) throw new Error(r.percent + "% " + ids);
+    if (analisar({ body: "Entre em &#104;ttps&#58;//itau-desbloqueio&#46;top/login" }).urls.map(u => u.host).join() !== "itau-desbloqueio.top") throw new Error("entidades sem etiquetas");
+    if (!/itau-desbloqueio\.top/.test(H("&lt;a href=&quot;https://itau-desbloqueio.top&quot;&gt;Entrar&lt;/a&gt;").texto)) throw new Error("código escapado");
+    if (!analisar({ body: '<p>Oi</p><a href="java&#9;script:alert(1)">Ver nota</a>' }).signals.some(s => s.id === "link_codigo")) throw new Error("javascript: em HTML colado");
+    if (!H('<form action="https://x.example/p"><input type="password"></form>').formSenha) throw new Error("formulário de senha");
+    // truques para esconder o golpe do leitor: etiqueta que nunca fecha, comentário aberto, <p> escondido sem fim
+    ['<p>Oi</p><a title="', "<p>Oi</p><!-- ", "<p>Oi</p><style>", '<p style="display:none">x<p>'].forEach(t => { if (!/bloqueada/.test(H(t + "Sua conta foi bloqueada").texto)) throw new Error("escondeu com " + t); });
+    ["Se a < b e c > d, então a & b", "Fulano <fulano@exemplo.com> escreveu", "P&D, M&M e Tom & Jerry", "preço <b>", "use &lt; para menor", "https://exemplo.com/?a=1&copy=2&lt=3", "<3 te amo <3", "if (a<b && c>d) return;"].forEach(t => { if (H(t).texto !== t) throw new Error("mexeu em texto comum: " + t + " → " + H(t).texto); });
+    if (analisar({ body: '<p>Oi, pessoal!</p><p>A ata da reunião está <a href="https://www.exemplo.com.br/ata">aqui</a>.</p><p>Abraços, Ana</p>' }).percent >= 25) throw new Error("alarme falso em HTML inocente");
+    const n = 60000; ['<a b="', "<a ", "<p hidden>", "<!--", "<style>", "<b>x</b>", "&#104", '<a href="', "<a b='\">", "= ", "data:text/html", "javascript:"].forEach(p => ["<p>x</p>" + p.repeat(n), "<p>x</p>" + p.repeat(n) + '">'].forEach(t => { const t0 = Date.now(); E.linksPerigosos(H(t).texto, []); if (Date.now() - t0 > 1500) throw new Error(`lento com ${p}: ${Date.now() - t0} ms`); }));
+  } },
+  { nome: "v150-nome-imita-marca-ou-outro-email", fn: () => {
+    const ids = sender => analisar({ sender, subject: "Aviso", body: "Segue o informativo do mês." }).signals.map(s => s.id);
+    ["Itaú <aviso@xpto.com>", "Banco Itaú Segurança <aviso@xpto.com>", "Nubank <contato@empresa-x.com.br>", "ltaú <a@xpto.com>", "Bradesc0 <a@xpto.com>", "itau.com.br <x@xpto.com>", "Itaú [mailto:aviso@xpto.com]"].forEach(s => { if (!ids(s).includes("nome_marca")) throw new Error("não viu " + s); });
+    ["seguranca@itau.com.br <x@xpto.com>", "Itaú <seguranca@itau.com.br> <x@xpto.com>", "seguranca@itaú.com.br <x@xpto.com>", "seguranca (at) itau.com.br <x@xpto.com>"].forEach(s => { if (!ids(s).includes("display_email")) throw new Error("não viu o e-mail no nome: " + s); });
+    ["Itaú <aviso@itau.com.br>", "Clara Nunes <clara@xpto.com>", "Clube Santander Aliados <news@clube.com.br>", "Paula Vivo <paula@xpto.com>", "Itaú via DocuSign <dse@docusign.net>", "joao@empresa.com <joao.silva@empresa.com>", "ana@exemplo.com via Google Forms <forms-receipts-noreply@google.com>"].forEach(s => { const i = ids(s); if (i.includes("nome_marca") || i.includes("display_email")) throw new Error("alarme falso: " + s + " " + i); });
+    // Outlook (extensão): o nome escolhido pelo golpista não pode tomar o lugar do endereço
+    const src = fs.readFileSync(path.join(root, "extensao/content.js"), "utf8"), fn = src.match(/function remetenteOutlook\(textos\) \{[\s\S]*?\n {2}\}/); if (!fn) throw new Error("não achei remetenteOutlook");
+    const out = vm.runInNewContext("(" + fn[0] + ")");
+    [[["Itaú <seguranca@itau.com.br><x@xpto.com>", "Itaú <seguranca@itau.com.br>"], "display_email"], [["seguranca@itau.com.br", "seguranca@itau.com.br<x@xpto.com>"], "display_email"], [["Itaú Segurança<x@xpto.com>", "Itaú Segurança"], "nome_marca"]].forEach(([t, id]) => { const s = out(t); if (E.parseAddress(s).email !== "x@xpto.com" || !ids(s).includes(id)) throw new Error("Outlook: " + s + " " + ids(s)); });
   } }
 ];
-NOMEADOS.forEach(t => {
-  try { t.fn(analisar, E); console.log("✓ " + t.nome); }
-  catch (err) { falhas.push(t.nome); console.log(`✗ ${t.nome} — ${err.message}`); }
-});
-
-if (falhas.length) { console.log(`\n${falhas.length} falha(s): ${falhas.join(", ")}`); process.exit(1); }
-console.log("\nGuia: tudo certo.");
+(async () => {
+  for (const t of NOMEADOS) {
+    try { await t.fn(analisar, E); console.log("✓ " + t.nome); }
+    catch (err) { falhas.push(t.nome); console.log(`✗ ${t.nome} — ${err.message}`); }
+  }
+  if (falhas.length) { console.log(`\n${falhas.length} falha(s): ${falhas.join(", ")}`); process.exitCode = 1; return; }
+  console.log("\nGuia: tudo certo.");
+})();

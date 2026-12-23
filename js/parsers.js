@@ -123,6 +123,7 @@
     const resolver = h => {
       h = String(h || "").replace(/[\u0000-\u001f\u007f]/g, "").trim();
       if (/^(?:https?:|www\.)/i.test(h)) return h;
+      if (/^(?:javascript|vbscript|data|blob|file):/i.test(h)) return h; // não é site: só vira sinal (E.linksPerigosos), nunca link
       if (/^\/\/[^/]/.test(h)) return "https:" + h;
       if (/^https?:\/\//i.test(base) && h && !/^(?:[a-z][a-z0-9+.-]*:|#)/i.test(h)) { try { return new URL(h, base).href; } catch { return ""; } }
       return "";
@@ -145,7 +146,7 @@
       const txt = (a.textContent || a.getAttribute("alt") || "").trim();
       if (href) {
         anchors.push({ text: txt, href });
-        if (a.tagName === "A") a.textContent = txt && !txt.includes(href) ? `${txt} ( ${href} )` : href;
+        if (a.tagName === "A" && /^(?:https?:|www\.)/i.test(href)) a.textContent = txt && !txt.includes(href) ? `${txt} ( ${href} )` : href;
       }
     });
     doc.querySelectorAll("img").forEach(img => { const alt = img.getAttribute("alt"); img.replaceWith(doc.createTextNode(alt ? `[imagem: ${alt}]` : "")); });
@@ -261,7 +262,7 @@
     let text = body.trim();
     if (info.attachments.length) text += "\n\n[Anexos: " + info.attachments.join(", ") + "]";
     // Links que não aparecem no texto (atrás de imagem, mapa ou formulário)
-    const fora = [...new Set(anchors.map(a => a.href))].filter(h => !text.includes(h)).slice(0, 30);
+    const fora = [...new Set(anchors.map(a => a.href))].filter(h => /^(?:https?:|www\.)/i.test(h) && !text.includes(h)).slice(0, 30);
     if (fora.length) text += "\n\n[Links do e-mail: " + fora.join(" ") + "]";
     return {
       sender: decodeWords((h["from"] || [""])[0]),

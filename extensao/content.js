@@ -59,6 +59,14 @@
     return false;
   }
 
+  // Escolhe o remetente entre os textos do cabeçalho. O nome é escrito por quem envia e pode imitar um remetente
+  // ("Itaú <seguranca@itau.com.br>" ou só "seguranca@itau.com.br"): o endereço de verdade é sempre o último <…>
+  function remetenteOutlook(textos) {
+    const FORMAS = [/^[^<>\n]{0,200}<[^<>\s]+@[^<>\s]+>\s*<[^<>\s]+@[^<>\s]+>$/, /^[^<>\n]{0,200}<[^<>\s]+@[^<>\s]+>$/, /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i];
+    for (const re of FORMAS) { const t = textos.find(x => re.test(x)); if (t) return t; }
+    return "";
+  }
+
   function readOutlook() {
     const body = lastVisible('[id^="UniqueMessageBody"], div[aria-label="Corpo da mensagem"], div[aria-label="Message body"]');
     if (!body) return null;
@@ -66,9 +74,8 @@
     const subjEl = pane.querySelector('[role="heading"][aria-level="2"], .allowTextSelection[role="heading"]') || lastVisible('span[title][class*="subject" i]');
     // O remetente aparece como "Nome <email>" no cabeçalho da mensagem
     let sender = "";
-    const cand = [...pane.querySelectorAll('span, div, button')].map(e => (e.getAttribute("title") || e.textContent || "").trim())
-      .find(t => /^[^<>\n]{0,80}<[^<>\s]+@[^<>\s]+>$/.test(t) || /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(t));
-    if (cand) sender = cand;
+    // (nada de dentro do corpo conta: ali quem escreve é o remetente)
+    sender = remetenteOutlook([...pane.querySelectorAll('span, div, button')].filter(e => !body.contains(e)).map(e => (e.getAttribute("title") || e.textContent || "").trim()));
     return { sender, subject: subjEl ? subjEl.textContent.trim() : "", bodyEl: body };
   }
 

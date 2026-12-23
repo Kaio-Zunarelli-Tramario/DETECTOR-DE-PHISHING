@@ -76,6 +76,108 @@
     });
   }
 
+  /* ---- HTML colado como texto: lê o que a pessoa veria (não o código) e o endereço real de cada link.
+     Um leitor simples e linear, sem DOM: nada é executado nem carregado, e texto gigante não trava. ---- */
+  const ENT = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", colon: ":", sol: "/", bsol: "\\", period: ".", commat: "@", lpar: "(", rpar: ")", equals: "=", num: "#", quest: "?", lowbar: "_", tab: "\t", newline: "\n",
+    shy: "\u00ad", zwnj: "\u200c", zwj: "\u200d", ensp: " ", emsp: " ", thinsp: " ", ndash: "–", mdash: "—", hellip: "…", bull: "•", middot: "·", laquo: "«", raquo: "»", ldquo: "“", rdquo: "”", lsquo: "‘", rsquo: "’", ordf: "ª", ordm: "º", deg: "°", euro: "€", copy: "©", reg: "®", trade: "™" };
+  const ACENTO = { acute: "\u0301", grave: "\u0300", circ: "\u0302", tilde: "\u0303", uml: "\u0308", cedil: "\u0327" };
+  // soLink: em texto comum só desfaz o que serve para disfarçar um endereço; "&lt;" escrito por alguém continua como está
+  function lerEntidades(t, soLink) {
+    if (!t.includes("&")) return t;
+    return t.replace(/&(?:#x([0-9a-f]{1,6})|#(\d{1,7})|([a-z]{2,8})(?=;));?/gi, (tudo, hx, dec, nome) => {
+      if (!nome) { const n = hx ? parseInt(hx, 16) : +dec; return n === 9 || n === 10 || n === 13 || (n >= 32 && n < 0xd800) || (n > 0xdfff && n <= 0x10ffff) ? String.fromCodePoint(n) : ""; }
+      const k = nome.toLowerCase();
+      if (soLink) return /^(?:amp|nbsp|colon|sol|bsol|period|commat|tab|newline)$/.test(k) ? ENT[k] : tudo;
+      if (ENT[k] !== undefined) return ENT[k];
+      const m = nome.match(/^([a-z])(acute|grave|circ|tilde|uml|cedil)$/i);
+      return m ? (m[1] + ACENTO[m[2].toLowerCase()]).normalize("NFC") : tudo;
+    });
+  }
+  const TAG_HTML = /<(\/?)(?:html|head|body|div|span|p|a|br|hr|table|tbody|thead|tr|td|th|img|font|b|strong|i|em|u|style|script|center|h[1-6]|ul|ol|li|button|form|input|label|section|small|blockquote|pre)(?=[\s\/>])[^<>]*>/gi;
+  function pareceHtml(t) {
+    if (/<!doctype html|<(?:html|body)[\s>]|<a\s[^<>]{0,2000}\bhref\s*=|<\/a\s*>|<form\s[^<>]{0,2000}\baction\s*=|<meta\s[^<>]{0,2000}\bhttp-equiv/i.test(t)) return true;
+    const tags = t.match(TAG_HTML) || []; // "a < b", "Nome <x@y.com>" e uma etiqueta solta não são HTML colado
+    return tags.length >= 2 && tags.some(x => /^<(?:\/|br)/i.test(x));
+  }
+  function atributos(tag) {
+    const out = {}, re = /([^\s"'>\/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g; let m;
+    while ((m = re.exec(tag))) { const k = m[1].toLowerCase(); if (!(k in out)) out[k] = lerEntidades(m[2] !== undefined ? m[2] : m[3] !== undefined ? m[3] : m[4] || ""); }
+    return out;
+  }
+  // Tira espaços e controles que o navegador ignora dentro do endereço ("java\tscript:")
+  const limparHref = h => { h = String(h || "").replace(/[\u0000-\u001f\u007f]/g, "").trim(); return /^[\\/]{2}[^\\/]/.test(h) ? "https:" + h : h; };
+  function lerHtml(t) {
+    if (!/[<&]/.test(t)) return { texto: t, anchors: [], formSenha: false, html: false };
+    if (!pareceHtml(t)) {
+      const d = /&lt;/i.test(t) ? lerEntidades(t) : ""; // o código veio com as etiquetas escapadas
+      if (!d || !pareceHtml(d)) return { texto: lerEntidades(t, true), anchors: [], formSenha: false, html: false };
+      t = d;
+    }
+    const BLOCO = /^(?:p|div|tr|li|h[1-6]|table|ul|ol|section|article|center|blockquote|form|br|hr|title)$/;
+    const VAZIA = /^(?:br|hr|img|input|meta|link|base|area|col|wbr|source)$/;
+    const FECHA_SO = /^(?:p|li|td|th|tr|option)$/; // o navegador fecha sozinho no próximo bloco
+    const ESCONDE = /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden|opacity\s*:\s*0(?:\.0+)?\s*(?:;|!|$))/i;
+    const blocos = /<(?:p|div|br|tr|td|table|li)[\s\/>]/i.test(t);
+    const saida = [], anchors = [], baixo = t.toLowerCase(), semFim = {};
+    let i = 0, link = null, oculto = null, form = "", senha = false;
+    const texto = s => { if (!s || oculto) return; s = lerEntidades(blocos ? s.replace(/\s+/g, " ") : s); saida.push(s); if (link) link.t.push(s); };
+    const guardar = (txt, href) => { if (href && anchors.length < 80 && (/^(?:https?:|www\.)/i.test(href) || LINK_PERIGOSO.test(href))) anchors.push({ text: txt, href }); };
+    const fecharLink = () => {
+      if (!link) return; const txt = link.t.join("").replace(/\s+/g, " ").trim(), h = link.h; link = null;
+      guardar(txt, h); if (/^(?:https?:|www\.)/i.test(h) && !txt.includes(h)) saida.push(txt ? " ( " + h + " ) " : h);
+    };
+    while (i < t.length) {
+      const a = t.indexOf("<", i); if (a < 0) { texto(t.slice(i)); break; }
+      texto(t.slice(i, a));
+      if (t.startsWith("<!--", a)) { const f = semFim.c ? -1 : t.indexOf("-->", a + 4); if (f < 0) { semFim.c = 1; i = a + 4; } else i = f + 3; continue; }
+      const m = /^<([\/!?]?)([a-z][a-z0-9:]*|doctype|\[)(?=[\s\/>\[a-z])/i.exec(t.slice(a, a + 40));
+      if (!m) { texto("<"); i = a + 1; continue; }
+      // fim da etiqueta: um ">" dentro de um valor entre aspas não conta
+      let j = a + m[0].length, fim = -1; const re = />|=\s*(["'])/g; re.lastIndex = j;
+      for (let x; (x = re.exec(t));) { if (!x[1]) { fim = x.index; break; } const q = t.indexOf(x[1], re.lastIndex); if (q < 0) break; re.lastIndex = q + 1; }
+      if (fim < 0) { oculto = null; texto(t.slice(a)); break; } // etiqueta que nunca fecha: mostra o resto como veio, para nada ficar escondido
+      const nome = m[2].toLowerCase(), fecha = m[1] === "/", bruto = t.slice(j, fim); i = fim + 1;
+      if (m[1] === "!" || m[1] === "?") continue;
+      if (!fecha && /^(?:script|style|template|noscript|title)$/.test(nome)) { // o conteúdo não é texto da mensagem
+        const f = semFim[nome] ? -1 : baixo.indexOf("</" + nome, i); if (f < 0) semFim[nome] = 1; else { const g = t.indexOf(">", f); i = g < 0 ? t.length : g + 1; } continue;
+      }
+      if (oculto) {
+        if (nome === oculto.nome) { oculto.n += fecha ? -1 : 1; if (oculto.n < 1 || FECHA_SO.test(nome)) oculto = null; }
+        else if (FECHA_SO.test(oculto.nome) && BLOCO.test(nome) && nome !== "br") oculto = null;
+        if (oculto || fecha) continue;
+      }
+      if (fecha) { if (nome === "a") fecharLink(); if (nome === "form") form = ""; if (BLOCO.test(nome)) saida.push("\n"); else if (/^t[dh]$/.test(nome)) saida.push(" "); continue; }
+      const at = bruto ? atributos(bruto) : {};
+      if (BLOCO.test(nome)) { saida.push("\n"); if (link) link.t.push(" "); }
+      if (!VAZIA.test(nome) && ("hidden" in at || ESCONDE.test(at.style || ""))) { oculto = { nome, n: 1 }; continue; }
+      if (nome === "a") { fecharLink(); if (at.href) link = { h: limparHref(at.href), t: [] }; }
+      else if (nome === "area") guardar(at.alt || "", limparHref(at.href));
+      else if (nome === "img") { if (at.alt) texto("[imagem: " + at.alt + "]"); }
+      else if (nome === "form") { form = limparHref(at.action); guardar("[formulário]", form); }
+      else if (nome === "input" && /^password$/i.test(at.type || "") && /^https?:/i.test(form)) senha = form;
+      else if (nome === "meta" && /^refresh$/i.test(at["http-equiv"] || "")) guardar("[redirecionamento automático]", limparHref((String(at.content || "").match(/url\s*=\s*['"]?([^'"]+)/i) || [])[1]));
+    }
+    fecharLink();
+    let texto2 = saida.join("").replace(/[ \t]+/g, " ").replace(/ ?\n[ \n]*\n ?/g, "\n\n").trim();
+    const fora = [...new Set(anchors.map(x => x.href))].filter(h => /^(?:https?:|www\.)/i.test(h) && !texto2.includes(h)).slice(0, 30);
+    if (fora.length) texto2 += "\n\n[Links do e-mail: " + fora.join(" ") + "]";
+    return { texto: texto2, anchors, formSenha: senha, html: true };
+  }
+
+  /* ---- Links que não levam a um site: rodam código (javascript:, vbscript:) ou abrem uma página ou um arquivo montado
+     dentro do próprio link (data:, blob:, file:). "Data: 12/12" e "JavaScript: aprenda" não são links. ---- */
+  const LINK_PERIGOSO = /^(?:javascript|vbscript|data|blob|file):/i;
+  const LINK_INOCENTE = /^(?:javascript:(?:\s*void\s*\(?\s*0?\s*\)?\s*;?|\s*;?|\s*return false;?)$|data:image\/(?:png|jpe?g|gif|webp|bmp);|blob:https:\/\/(?:outlook\.(?:office|live|office365|cloud)\.|mail\.google\.com\/))/i;
+  const RE_ESQUEMA = /(?<![\w-])(?:javascript:(?=[^\s]{0,200}[(=;%+])[^\s<>"]{2,}|vbscript:(?=[^\s]{0,200}[(=;%+"])[^\s<>]{2,}|data:(?:(?:text|application|image|audio|video|multipart)\/[\w.+-]{1,60})?(?:;[\w=.+-]{1,60}){0,5},[^\s<>"]+|blob:(?:https?:\/\/|null\/)[^\s<>"]+|file:\/{2,5}[^\s<>"]+)/gi;
+  function linksPerigosos(texto, anchors) {
+    const out = [], vistos = new Set();
+    const por = (h, txt) => { h = limparHref(h); if (!LINK_PERIGOSO.test(h) || LINK_INOCENTE.test(h) || vistos.has(h) || out.length >= 20) return; vistos.add(h);
+      out.push({ url: h, esquema: h.slice(0, h.indexOf(":")).toLowerCase(), text: txt || "", defanged: defang(h.slice(0, 60).replace(":", "[:]")) + (h.length > 60 ? "…" : "") }); };
+    (anchors || []).forEach(a => por(a && a.href, a && a.text));
+    (String(texto || "").match(RE_ESQUEMA) || []).slice(0, 50).forEach(h => por(h.replace(/[.,!?]+$/, "")));
+    return out;
+  }
+
   function escapeHtml(str) {
     return String(str ?? "")
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
@@ -992,7 +1094,7 @@
     const all = s.match(/[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.[\p{L}]{2,}/gu) || [];
     const angle = s.match(/<\s*([^>]+@[^>]+)\s*>\s*$/);
     const email = (angle ? angle[1] : all[all.length - 1] || "").trim().toLowerCase();
-    let display = s.replace(/<[^>]*>\s*$/, "").replace(/^["'\s]+|["'\s]+$/g, "").trim();
+    let display = s.replace(angle ? /<[^>]*>\s*$/ : /\s*[\[(<]\s*(?:mailto:)?[^\s\[\]()<>]{1,64}@[^\s\[\]()<>]{1,253}\s*[\])>]\s*$/i, "").replace(/^["'\s]+|["'\s]+$/g, "").trim();
     if (display.toLowerCase() === email) display = "";
     return { display, email, allEmails: all.map(e => e.toLowerCase()) };
   }
@@ -1239,7 +1341,7 @@
   const GATILHOS = [
     { id: "urgencia", nome: "Urgência", sinais: ["urgency", "mailbox", "points", "bill_discount", "seasonal"],
       explica: "Cria pressa para você agir antes de pensar: com o relógio correndo, a gente pula as conferências que faria com calma." },
-    { id: "autoridade", nome: "Autoridade", sinais: ["audiencia_video", "tela_banco", "senha_ligacao", "authority", "recolhe_cartao", "advogado_novo_numero", "authority_name", "bec", "self_spoof", "sender_lookalike", "tax_doc", "never_but"], prefixo: "brand_",
+    { id: "autoridade", nome: "Autoridade", sinais: ["audiencia_video", "tela_banco", "senha_ligacao", "authority", "recolhe_cartao", "advogado_novo_numero", "authority_name", "bec", "self_spoof", "sender_lookalike", "nome_marca", "tax_doc", "never_but"], prefixo: "brand_",
       explica: "Fala como chefe, banco ou órgão público para que você obedeça sem questionar." },
     { id: "medo", nome: "Medo", sinais: ["uti_medico", "extorsao_ameaca", "anuidade_conselho", "ligue_celular", "threat", "account_alert", "scareware", "sextortion", "extortion_password", "toll", "callback", "familiar_emergencia"],
       explica: "Ameaça com bloqueio, multa ou exposição para que o susto fale mais alto que a prudência." },
@@ -1411,9 +1513,14 @@
   const PEDE_ALGO = /https?:|www\.|\b[a-z0-9-]+\.(?:com|net|org|online|site|xyz|top|info|br)\b|\blink\b|\b0800\b|\(?\d{2}\)? ?9?\d{4}-?\d{4}\b|\bpix\b|\bchave\b|\b(?:clique|acesse o|responda|informe|digite|envie|mande|ligue|confirme seus|atualize seus|regularize)\b/;
   function SO_CANAL_OFICIAL(f) { return CANAL_OFICIAL.test(f) && !PEDE_ALGO.test(f); }
 
+  // Palavras que acompanham o nome da marca sem mudar quem diz estar falando
+  const NOME_GENERICO = /^(?:o|a|e|de|do|da|dos|das|no|na|em|com|para|the|of|br|brasil|sa|s|ltda|banco|bank|central|equipe|time|suporte|support|atendimento|sac|seguranca|security|alertas?|avisos?|notificac(?:ao|oes)|notifications?|informa|oficial|cartao|cartoes|contas?|account|clientes?|servicos?|service|cobrancas?|faturas?|pix|app|online|digital|noreply|no|reply|naoresponda|nao|responda|financeiro|relacionamento|cadastro|entregas?|rastreamento|rastreio|encomendas?|team|teams|help|desk|billing|protocolo|antifraude|prevencao|fraudes?)$/;
+  const MARCAS_NOME = ["itau", "bradesco", "santander", "nubank", "netflix", "paypal", "picpay", "serasa", "correios", "microsoft", "amazon", "binance", "shopee", "spotify", "sicredi", "sicoob"];
   function analyze(input) {
     limparMemo();
-    const lim = [String(input.sender || "").slice(0, 2000), String(input.subject || "").slice(0, 4000), String(input.body || "").slice(0, 2000000)].map(limparTexto);
+    // HTML colado no corpo: vale o texto que a pessoa veria e o endereço real dos links
+    const colado = lerHtml(String(input.body || "").slice(0, 2000000)), anchors = (input.anchors || []).concat(colado.anchors);
+    const lim = [String(input.sender || "").slice(0, 2000), lerEntidades(String(input.subject || "").slice(0, 4000), true), colado.texto].map(limparTexto);
     const sender = lim[0].texto.trim(), subject = lim[1].texto.trim().slice(0, 2000);
     // Texto gigante: começo e fim (é onde fica o pedido), para nunca travar o navegador
     let body = lim[2].texto.trim(); const cortado = body.length > 120000;
@@ -1584,9 +1691,13 @@
         addSignal({ id: "sender_tld", label: "Remetente usa extensão de domínio comum em golpes", pts: 12, sev: "high", types: ["domain_spoofing"], ms: 3, matches: [senderDomain] });
       }
       // E-mail escondido dentro do nome de exibição
-      if (addr.display && /@/.test(addr.display)) {
-        const inner = (addr.display.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/) || [""])[0].toLowerCase();
-        if (inner && inner !== senderEmail) addSignal({ id: "display_email", label: "Nome de exibição contém outro e-mail (disfarce)", pts: 20, sev: "critical", types: ["domain_spoofing"], ms: 7, matches: [inner + " ≠ " + senderEmail] });
+      const mostrado = (addr.display || "").replace(/\s*[\[(]\s*(?:at|arroba)\s*[\])]\s*/gi, "@");
+      if (/@/.test(mostrado)) {
+        const inner = (mostrado.match(/[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.\p{L}{2,}/u) || [""])[0].toLowerCase();
+        const regIn = registeredDomain(inner.split("@").pop());
+        // mesmo domínio próprio (joao@empresa e joao.silva@empresa) ou "fulano@x via Google Forms" mandado pelo próprio serviço: normal
+        const normal = (regIn === senderReg && !provider.free) || (/\bvia\b/i.test(mostrado) && !senderLook && isKnownOfficial(senderDomain));
+        if (inner && inner !== senderEmail && !normal) addSignal({ id: "display_email", label: "Nome de exibição contém outro e-mail (disfarce)", pts: 20, sev: "critical", types: ["domain_spoofing"], ms: 7, matches: [inner + " ≠ " + senderEmail] });
       }
     }
 
@@ -1655,10 +1766,33 @@
       addSignal({ id: "free_org", label: "Empresa/órgão escrevendo de e-mail gratuito pessoal", pts: 18, sev: "high", types: ["deceptive", "bec"], ms: 7, matches: [senderReg] });
     }
 
+    // O nome mostrado É a marca ("Itaú Segurança", "Nubank"), mas o endereço é de outro dono, mesmo sem pedir nada ainda.
+    // "Clube Santander Aliados" ou "Paula, do Itaú" têm outras palavras: não contam aqui
+    if (senderDomain && addr.display && !senderLook && !provider.free && !remetenteDeOutraMarca && !PLATAFORMAS.has(senderReg) && !impersonated.length && !has0("display_email")) {
+      const sobra = foldDisplay.replace(/[^a-z0-9.@\s]+/g, " ");
+      const marca = K.BRANDS.find(b => b.re.test(sobra) && !sobra.replace(new RegExp(b.re.source, "g"), " ").split(/[\s.@]+/).some(w => w && !NOME_GENERICO.test(w)));
+      const site = (foldDisplay.match(/(?:^|[\s(])((?:[a-z0-9-]{1,63}\.){1,4}[a-z]{2,10})(?=$|[\s)])/) || [])[1];
+      const letras = s => s.replace(/[l1|!]/g, "i").replace(/0/g, "o").replace(/3/g, "e").replace(/4|@/g, "a").replace(/5|\$/g, "s");
+      const trocada = foldDisplay.split(/[\s.,;:()\[\]"'-]+/).map(w => MARCAS_NOME.find(x => x !== w && letras(w) === letras(x))).find(Boolean);
+      // a marca aparece no próprio domínio (marca-parceira.com.br): o detector de domínio parecido já avaliou
+      const noDominio = marca && fold(marca.name).split(/[^a-z0-9]+/).some(w => w.length >= 3 && senderLabel.includes(w));
+      if (trocada) addSignal({ id: "nome_marca", label: "Nome do remetente com letras trocadas para parecer uma marca (" + trocada + ")", pts: 28, sev: "critical", types: ["domain_spoofing", "deceptive"], ms: 7, matches: [addr.display.slice(0, 60) + " ≠ " + senderDomain] });
+      else if (marca && !noDominio) addSignal({ id: "nome_marca", label: `O nome mostrado é ${marca.name}, mas o endereço não é do domínio oficial`, pts: 20, sev: "high", types: ["domain_spoofing", "deceptive"], ms: 7, matches: [senderDomain + " ≠ " + marca.domains[0]] });
+      else if (site && registeredDomain(site) !== senderReg && isKnownOfficial(site)) addSignal({ id: "nome_marca", label: "O nome mostrado é um site oficial, mas o endereço é de outro domínio", pts: 20, sev: "high", types: ["domain_spoofing", "deceptive"], ms: 7, matches: [site + " ≠ " + senderDomain] });
+    }
+
     // 5) Links
-    const urlSources = extractUrls(semPix).map(u => ({ u, qr: false }));
+    // data:, javascript:, vbscript:, blob: e file: não são sites. Saem do texto antes de procurar links: o "https://banco" de
+    // dentro de um blob: ou data: não pode passar por link do banco
+    // (uma página inteira dentro do link traz etiquetas, que a leitura do HTML colado tira: essa forma é procurada no texto cru)
+    const paginaNoLink = colado.html ? (String(input.body).slice(0, 2000000).match(/\bdata:text\/html[^,\s"']{0,60},[^\s"']{1,200}/gi) || []).slice(0, 5).map(href => ({ text: "", href })) : [];
+    const perigosos = linksPerigosos(semPix, anchors.concat(paginaNoLink));
+    const PESO_ESQ = { file: 16 };
+    perigosos.forEach(p => addSignal({ id: "link_" + (p.esquema === "file" ? "arquivo" : "codigo"), label: p.esquema === "file" ? "Link que abre um arquivo do computador ou da rede (file:), não um site" : "Link que roda código ou abre uma página montada dentro dele (não leva a um site)", pts: PESO_ESQ[p.esquema] || 30, sev: p.esquema === "file" ? "high" : "critical", types: ["website_spoofing", "credential_harvest"], ms: 1, matches: [p.defanged] }));
+    const semEsq = perigosos.length ? semPix.replace(RE_ESQUEMA, m => /^(?:data|blob)/i.test(m) ? " ".repeat(m.length) : m) : semPix;
+    const urlSources = extractUrls(semEsq).map(u => ({ u, qr: false }));
     // Links atrás de botões do .eml/HTML: a pessoa clica neles mesmo sem ver o endereço
-    (input.anchors || []).slice(0, 80).forEach(a => { const u = String(a.href || ""); if (/^(?:https?:\/\/|www\.)/i.test(u) && !urlSources.some(x => x.u === u || u.startsWith(x.u))) urlSources.push({ u, qr: false }); });
+    anchors.slice(0, 80).forEach(a => { const u = String(a.href || ""); if (/^(?:https?:\/\/|www\.)/i.test(u) && !urlSources.some(x => x.u === u || u.startsWith(x.u))) urlSources.push({ u, qr: false }); });
     (input.qrUrls || []).filter(u => !/^000201/.test(u)).forEach(u => { if (!urlSources.some(x => x.u === u)) urlSources.push({ u, qr: true }); });
     const urls = urlSources.slice(0, 300).map(x => inspectUrl(x.u, x.qr)); // mais que isso só serviria para travar a página
     const urlFlagAgg = {};
@@ -1704,8 +1838,8 @@
       addSignal({ id: "short_link", label: "Mensagem curta cujo objetivo é levar você a um link", pts: 8, sev: "med", types: ["https_phishing"], matches: [] });
     }
     // Texto do link mostra um endereço, mas o destino real é outro (só disponível com .eml/HTML)
-    const anchorMis = (input.anchors || []).filter(a => {
-      const shown = (a.text.match(/(?:https?:\/\/)?(?:www\.)?([a-z0-9-]+(?:\.[a-z0-9-]+)+)/i) || [])[1];
+    const anchorMis = anchors.filter(a => {
+      const shown = (String(a.text || "").match(/(?:https?:\/\/)?(?:www\.)?([a-z0-9-]+(?:\.[a-z0-9-]+)+)/i) || [])[1];
       if (!shown || !/\.[a-z]{2,}/i.test(shown)) return false;
       let real = ""; try { real = new URL(/^https?:/i.test(a.href) ? a.href : "http://" + a.href).hostname; } catch { return false; }
       const rs = registeredDomain(shown.toLowerCase()), rr = registeredDomain(real.toLowerCase());
@@ -1721,7 +1855,7 @@
       if (marca && pessoal) addSignal({ id: "pix_pessoa", label: `Fala em nome de ${marca.name}, mas o Pix vai para uma pessoa (chave ${x.tipo})`, pts: 30, sev: "critical", types: ["deceptive", "social_engineering"], matches: [x.nome || x.tipo] });
     });
     // O que só o arquivo original (.eml) mostra
-    const eml = input.eml || {};
+    const eml = Object.assign({}, input.eml, colado.formSenha && !(input.eml || {}).formSenha ? { formSenha: colado.formSenha } : null);
     if (eml.partesDiferentes) addSignal({ id: "partes_diferentes", label: "O e-mail traz duas versões diferentes: uma para os filtros e outra para você", pts: 14, sev: "high", types: ["deceptive"], matches: [] });
     if (eml.formSenha) addSignal({ id: "form_email", label: "Formulário pedindo senha dentro do próprio e-mail", pts: 30, sev: "critical", types: ["credential_harvest"], ms: 2, matches: [eml.formSenha === true ? "" : String(eml.formSenha).slice(0, 80)].filter(Boolean) });
     (input.attachments || []).forEach(n => {
@@ -2527,5 +2661,5 @@
     return `<div class="gat${baixo ? " gat-baixo" : ""}"><ul class="gat-chips" aria-label="Seis gatilhos de engenharia social">${chips}</ul>${det ? `<ul class="gat-det">${det}</ul>` : ""}<p class="gat-foot">${esc(foot)}</p></div>`;
   }
 
-  K.engine = { acharPix, limparTexto, gatilhosHtml, GATILHOS, NOTA_SIMULACAO, carregarAmeacas, setPerfil, chavePerfil, podeBloquear, analyze, scoreFeat, PESOS, PESOS_PADRAO, buildAI, interacaoHtml, fold, escapeHtml, extractUrls, inspectUrl, unwrapUrl, notaReescrito, veredictoLink, tituloLink, parseHeaders, parseAddress, registeredDomain, lookalike, domainMarks, defang, detectPlatform, LEVELS, RULES, AI_INFO, retrain };
+  K.engine = { acharPix, limparTexto, lerHtml, lerEntidades, linksPerigosos, gatilhosHtml, GATILHOS, NOTA_SIMULACAO, carregarAmeacas, setPerfil, chavePerfil, podeBloquear, analyze, scoreFeat, PESOS, PESOS_PADRAO, buildAI, interacaoHtml, fold, escapeHtml, extractUrls, inspectUrl, unwrapUrl, notaReescrito, veredictoLink, tituloLink, parseHeaders, parseAddress, registeredDomain, lookalike, domainMarks, defang, detectPlatform, LEVELS, RULES, AI_INFO, retrain };
 })();

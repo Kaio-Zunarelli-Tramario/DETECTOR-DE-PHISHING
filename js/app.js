@@ -578,9 +578,18 @@
     const isEml = /\.(eml|txt|ics)$/i.test(file.name || "") || file.type === "text/calendar" || file.type === "message/rfc822" || file.type === "text/plain";
     if (isEml) {
       if (file.size > 40 * 1024 * 1024) { dzError("Arquivo grande demais (mais de 40 MB). Cole só o texto da mensagem."); return; }
-      const text = await file.text();
+      let text, parsed;
+      busy(true);
+      try {
+        text = await file.text();
+        parsed = /^\s*BEGIN:VCALENDAR/i.test(text) ? { sender: ((text.replace(/\r?\n[ \t]/g, "").match(/^ORGANIZER[^\n]*?mailto:([^\s;]+)/im) || [])[1] || ""), subject: "", body: P.lerConvite(text) || text } : P.looksLikeRawEmail(text) ? P.parseRawEmail(text) : (P.parsePasted(text) || { sender: "", subject: "", body: text });
+      } catch (err) {
+        console.error(err);
+        resetDrop(); // libera o campo para escolher o mesmo arquivo de novo
+        dzError(text === undefined ? "Não consegui abrir este arquivo. Ele pode ter sido movido, apagado ou estar em uso. Escolha o arquivo de novo ou cole o texto da mensagem." : "Não consegui entender este arquivo: ele parece danificado. Baixe o e-mail de novo ou cole o texto da mensagem.");
+        return;
+      } finally { busy(false); }
       resetInputExtras();
-      const parsed = /^\s*BEGIN:VCALENDAR/i.test(text) ? { sender: ((text.replace(/\r?\n[ \t]/g, "").match(/^ORGANIZER[^\n]*?mailto:([^\s;]+)/im) || [])[1] || ""), subject: "", body: P.lerConvite(text) || text } : P.looksLikeRawEmail(text) ? P.parseRawEmail(text) : (P.parsePasted(text) || { sender: "", subject: "", body: text });
       state.source = "arquivo " + (file.name || ".eml"); state.ocrText = text.slice(0, 20000);
       $("sender").value = ""; $("subject").value = ""; $("headers").value = "";
       fillFields(parsed);

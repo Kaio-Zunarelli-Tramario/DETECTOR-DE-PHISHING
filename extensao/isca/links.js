@@ -20,12 +20,13 @@
   // Só é usado se o link conferido estiver mesmo nesse e-mail; um link colado de outro lugar não herda o remetente.
   function analyzeLink(input, ctx, nivel = 0) {
     const oficialDeVerdade = u => u.official && !u.freeHosting && !u.nomeLink;
-    let raw = String(input || "").trim();
+    let raw = E.lerEntidades(String(input || ""), true).trim();
     // javascript:, data:, blob:, vbscript: não levam a um site: rodam código ou abrem um arquivo montado ali mesmo
-    const esq = raw.match(/^\s*(javascript|data|blob|vbscript|file):/i);
+    let esq = raw.replace(/[\u0000-\u001f\u007f]/g, "").match(/^\s*(javascript|data|blob|vbscript|file):(?!\s*\d)/i);
+    if (!esq) { const p = E.linksPerigosos(raw)[0]; if (p) { raw = p.url; esq = [p.esquema + ":", p.esquema]; } } // no meio de um texto colado
     if (esq) {
       const items = [{ state: "bad", title: `Link do tipo “${esq[1].toLowerCase()}:”`, desc: esq[1].toLowerCase() === "file" ? "Abre um arquivo do computador, não um site. Em e-mail isso não tem uso legítimo." : "Não é um endereço de site: ele roda código ou abre um arquivo montado dentro do próprio link. Em e-mail isso não tem uso legítimo.", pts: 90, extra: "" }];
-      return { raw, u: { url: raw, host: "", display: esq[1].toLowerCase() + ":", reg: "", flags: [], defanged: raw.slice(0, 60), marks: null }, items, score: 90, level: LV.extreme };
+      return { raw, u: { url: raw, host: "", display: esq[1].toLowerCase() + ":", reg: "", flags: [], defanged: E.defang(raw.slice(0, 60).replace(":", "[:]")), marks: null }, items, score: 90, level: LV.extreme };
     }
     const found = E.extractUrls(raw);
     if (found.length) raw = found[0];
