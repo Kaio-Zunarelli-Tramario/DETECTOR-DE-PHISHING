@@ -34,12 +34,14 @@
   function limparTexto(entrada) {
     let t = String(entrada || ""); const info = { invisiveis: 0, misturadas: 0, etiquetas: 0, rtl: false };
     if (!/[^\x00-\x7f]/.test(t)) return { texto: semSeparador(semLeet(t, info), info), info };
+    t = t.replace(BANDEIRA_REGIAO, "\u{1F3F4}"); // Inglaterra, Escócia e Gales: o próprio emoji é feito com essas etiquetas
     info.etiquetas = (t.match(/\udb40[\udc00-\udfff]/g) || []).length;
     if (/\u202e/.test(t)) { info.rtl = true; t = t.replace(/\u202e([^\u202c\n]*)\u202c?/g, (_, x) => Array.from(x).reverse().join("")); }
     if (/[\u034f\u180e\u200b\u200c\u200e\u200f\u2060-\u2064\ufeff\udb40]/.test(t)) t.split(/\s+/).forEach(w => { if (RE_INVIS_DENTRO.test(w)) info.invisiveis++; });
     // emoji de família usa um caractere invisível (200D) entre os desenhos: tirar só separa os desenhos
     t = t.replace(RE_INVIS, "").replace(/[\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/g, " ");
     t = t.replace(/[\u{1d400}-\u{1d7ff}\u{ff01}-\u{ff5e}\u{1f130}-\u{1f149}\u{24b6}-\u{24e9}]/gu, c => c.normalize("NFKC"));
+    t = semEnfeite(t, info);
     t = t.normalize("NFC").replace(/[\u0300-\u036f\u0489\u20d0-\u20f0]/g, "");
     if (OUTRO_ALFABETO.test(t)) {
       const CONF = K.CONFUSABLES || {};
@@ -58,6 +60,28 @@
     }
     return { texto: semSeparador(semLeet(t, info), info), info };
   }
+  const BANDEIRA_REGIAO = /\u{1F3F4}(?:\u{E0067}\u{E0062}(?:\u{E0065}\u{E006E}\u{E0067}|\u{E0073}\u{E0063}\u{E0074}|\u{E0077}\u{E006C}\u{E0073}))\u{E007F}/gu;
+  /* Letras de "fonte bonita": versalete (ᴀʙᴄ), quadradinhos (🅰🅱) e símbolos de fonética (ɑ ɘ ɡ) não existem em nenhuma língua escrita, então
+     palavra com elas é enfeite ou disfarce. Já ł, ø, ı e đ são letras normais de outras línguas: um nome polonês ou turco não conta. */
+  const ENFEITE = new Map(), LETRA_DE_FORA = new Map();
+  [["ᴀʙᴄᴅᴇғɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡʏᴢ", "abcdefghijklmnopqrstuvwyz"], ["ɑɐɒɓɕɖɗɘəɛɜɠɡɢɣɦɨɩɪɭɫɱɲɳɴɵɹɾɼʀʁʂʃʈʉʊʋʌʍʏʐʑ", "aaabcddeeeeggggghiiillmnnnorrrrrsstuuvvwyzz"]]
+    .forEach(([a, b]) => [...a].forEach((c, i) => ENFEITE.set(c, b[i])));
+  [..."łøıđħŧƀȼɇɉ"].forEach((c, i) => LETRA_DE_FORA.set(c, "loidhtbcej"[i]));
+  function semEnfeite(t, info) {
+    // 🅰 sozinho é tipo sanguíneo e 🇧🇷 é bandeira: só vira texto quando forma palavra
+    t = t.replace(/(?:[\u{1f150}-\u{1f169}\u{1f170}-\u{1f189}]\ufe0f?){3,}/gu, w => { info.misturadas++; return Array.from(w.replace(/\ufe0f/g, "")).map(c => { const p = c.codePointAt(0); return String.fromCharCode(97 + p - (p >= 0x1f170 ? 0x1f170 : 0x1f150)); }).join(""); });
+    t = t.replace(/(?:[\u{1f1e6}-\u{1f1ff}][\s\u200b]?){4,}/gu, w => { const n = Array.from(w.replace(/[\s\u200b]/g, "")).map(c => String.fromCharCode(97 + c.codePointAt(0) - 0x1f1e6)).join(""); if (!LEET_ALVO.test(n)) return w; info.misturadas++; return n + (/\s$/.test(w) ? " " : ""); });
+    if (!/[łøıđħŧ\u0180-\u02b8\u1d00-\u1dbf\ua730-\ua7ff]/i.test(t)) return t;
+    return t.replace(/[^\s]+/g, w => {
+      if (!/[łøıđħŧ\u0180-\u02b8\u1d00-\u1dbf\ua730-\ua7ff]/i.test(w) || /:\/\/|@|www\.|[^\s.]\.[^\s.]{2,}/i.test(w)) return w;
+      let enfeite = 0;
+      const n = Array.from(w.replace(/[\u02b0-\u02b8\u1d2c-\u1d6a\u1d9b-\u1dbf]/g, c => { const k = c.normalize("NFKC"); if (k !== c) enfeite++; return k; }))
+        .map(c => { const m = ENFEITE.get(c); if (m) { enfeite++; return m; } const l = LETRA_DE_FORA.get(c); if (l) return l; const g = LETRA_DE_FORA.get(c.toLowerCase()); return g ? g.toUpperCase() : c; }).join("");
+      if (n === w) return w;
+      if (enfeite || LEET_ALVO.test(fold(n).replace(/[^a-z]/g, ""))) info.misturadas++;
+      return n;
+    });
+  }
   // "s3nh4", "c0nta": só vira letra quando o resultado é uma palavra típica de golpe
   function semLeet(t, info) {
     if (!/[a-z][013457@$]|[013457@$][a-z]/i.test(t)) return t;
@@ -70,7 +94,7 @@
   }
   // "s e n h a", "c.l.i.q.u.e": junta letras soltas separadas pelo mesmo sinal
   function semSeparador(t, info) {
-    return t.replace(/(^|[\s"'(])([a-zà-ÿ](?:([ .\-_*·|])[a-zà-ÿ])(?:\3[a-zà-ÿ]){2,})(?![a-zà-ÿ0-9])/gi, (tudo, a, w, sep) => {
+    return t.replace(/(^|[\s"'(])([a-zà-ÿ](?:([ .\-_*·|\n])[a-zà-ÿ])(?:\3[a-zà-ÿ]){2,})(?![a-zà-ÿ0-9])/gi, (tudo, a, w, sep) => {
       const n = w.split(sep).join(""); if (sep === "." && n === n.toUpperCase()) return tudo; // sigla: C.N.P.J.
       if (new Set(fold(n)).size < 3) return tudo; // k k k k
       info.misturadas++; return a + n;
@@ -273,26 +297,29 @@
     docs.forEach((t, d) => { const y = labels[d]; prior[y]++; t.forEach(tok => { cnt[y][vocab.get(tok)]++; tot[y]++; }); });
     const logPrior = prior.map(p => Math.log(p / N));
 
+    // Só a nota do texto (sem procurar o golpe mais parecido, que é a parte cara): usada nas janelas
+    function notaDe(toks, vec) {
+      let z = b; { const [ix, vl] = vetorLR(vec, pedacos(toks)); for (let q = 0; q < ix.length; q++) z += vl[q] * W[ix[q]]; }
+      const lr = sig(z);
+      // NB (temperado para não ficar superconfiante)
+      let l0 = logPrior[0], l1 = logPrior[1], known = 0;
+      toks.forEach(tok => {
+        const j = vocab.get(tok); if (j === undefined) return; known++;
+        l0 += Math.log((cnt[0][j] + 1) / (tot[0] + V));
+        l1 += Math.log((cnt[1][j] + 1) / (tot[1] + V));
+      });
+      const nb = known ? sig((l1 - l0) / Math.max(1, Math.sqrt(known))) : 0.5;
+      return { lr, nb, known, ml: known ? 0.6 * lr + 0.4 * nb : 0.5 };
+    }
     return {
       vocabSize: V, size: N,
+      nota(text) { const toks = tokens(text); return notaDe(toks, vectorize(toks)).ml; },
       phishingCount: labels.filter(l => l === 1).length,
       analyze(text) {
         const toks = tokens(text);
         const vec = vectorize(toks);
-        const known = toks.filter(t => vocab.has(t)).length;
-        // LR
-        let z = b; const contrib = [];
+        const { lr, nb, known, ml } = notaDe(toks, vec), contrib = [];
         vec.forEach((x, j) => { contrib.push([rev[j], x * W[j]]); });
-        { const [ix, vl] = vetorLR(vec, pedacos(toks)); for (let q = 0; q < ix.length; q++) z += vl[q] * W[ix[q]]; }
-        const lr = sig(z);
-        // NB (temperado para não ficar superconfiante)
-        let l0 = logPrior[0], l1 = logPrior[1];
-        toks.forEach(tok => {
-          const j = vocab.get(tok); if (j === undefined) return;
-          l0 += Math.log((cnt[0][j] + 1) / (tot[0] + V));
-          l1 += Math.log((cnt[1][j] + 1) / (tot[1] + V));
-        });
-        const nb = known ? sig((l1 - l0) / Math.max(1, Math.sqrt(known))) : 0.5;
         // kNN / similaridade com campanhas
         const sims = X.map((xv, i) => {
           let s = 0; vec.forEach((w, j) => { const o = xv.get(j); if (o) s += w * o; });
@@ -304,7 +331,6 @@
         const legit = sims.find(o => labels[o.i] === 0);
         const terms = contrib.filter(c => c[1] > 0.02).sort((a, c) => c[1] - a[1]).slice(0, 8).map(c => c[0]);
         const coverage = toks.length ? known / toks.length : 0;
-        const ml = known ? 0.6 * lr + 0.4 * nb : 0.5;
         return { lr, nb, ml, phish, legitSim: legit ? legit.s : 0, legitSample: legit ? corpus[legit.i][2] : null, terms, coverage };
       }
     };
@@ -461,9 +487,12 @@
   function isOfficialFor(host, brand) {
     return !!host && brand.domains.some(d => host === d || host.endsWith("." + d));
   }
+  // Terminações que o Registro.br só entrega a quem prova o que é: governo, Justiça, Legislativo, Ministério Público, Defensoria, Forças Armadas e bancos
+  const SO_ORGAO = /\.(?:gov|jus|leg|mp|def|mil|b)\.br$/;
+  OFFICIAL.add("banco.bradesco"); // ".bradesco" é terminação só do banco
   function isKnownOfficial(host) {
     const reg = registeredDomain(host);
-    return OFFICIAL.has(reg) || OFFICIAL.has(host) || reg.endsWith(".gov.br") || reg === "gov.br";
+    return OFFICIAL.has(reg) || OFFICIAL.has(host) || reg === "gov.br" || SO_ORGAO.test(reg);
   }
 
   // Memória curta: e-mail com 200 links do mesmo site não refaz a conta 200 vezes. Limpa a cada analyze() e passa de 2000 itens.
@@ -620,6 +649,7 @@
       .replace(/(https?):[\\/]{2,}/gi, "$1://")
       .replace(/(^|[\s(])\/\/(?=[a-z0-9-]+(?:\.[a-z0-9-]+)+)/gi, "$1https://")
       .replace(/\[:\]/g, ":")
+      .replace(/\b(https?):\/(?=[a-z0-9])/gi, "$1://") // o navegador conserta "https:/site"
       .replace(/(https?):\s*\/\s*\//gi, "$1://");
   }
 
@@ -692,6 +722,9 @@
       if (!/[a-z]/i.test(cand.split(".")[0])) continue;
       found.push(cand); indexar(cand);
     }
+    // IP sem http: 192.0.2.7/arquivo, ou o mesmo número escrito de uma vez só (3221225991/arquivo.exe)
+    const ips = /(?<![\w./@-])(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3}(?::\d{2,5})?\/[^\s<>"']{2,}|\d{8,10}\/[^\s<>"'/]{1,100}\.(?:exe|apk|zip|rar|html?|php|js|scr|msi|bat|vbs|iso))(?![\w])/gi;
+    while ((m = ips.exec(t))) { if (/^\d+\//.test(m[0]) && !(+m[0].split("/")[0] > 16777216 && +m[0].split("/")[0] < 4294967296)) continue; if (!/^[\d.]+\/\d{1,2}$/.test(m[0])) found.push(m[0]); }
     return [...new Set(found.map(u => u.replace(/[.,;:!?)\]]+$/, "")))].filter(u => u.length > 4);
   }
 
@@ -1380,6 +1413,8 @@
     if (F.soAviso && crit === 0) raw = Math.min(raw, P.tetoZero);
     // Boletim de notícias sem nenhum sinal crítico (link imitando marca, IP, lista de golpes…): fica em Baixo
     if (F.boletim && crit === 0) raw = Math.min(raw, F.boletimCobra ? P.tetoFraco : P.tetoZero);
+    if (F.oficialSemVetor && crit === 0) raw = Math.min(raw, 0.24);
+    if (F.relato) raw = Math.min(raw, 0.24);
     // Remetente que você marcou como confiável, sem nenhum sinal crítico (link imitando marca, IP, lista de golpes…): fica em Baixo
     if (F.perfilOk && crit === 0) raw = Math.min(raw, P.tetoZero);
     // Remetente verificado pelo Gmail: sempre uma % menor (menos da metade sem sinal crítico; 25% a menos com sinal crítico)
@@ -1562,7 +1597,7 @@
   }
 
   const CANAL_OFICIAL = /\b(?:gerencie|acompanhe|consulte|confira|veja) (?:tudo |os detalhes |o valor |o limite )?(?:no|pelo|pela|na) (?:app|aplicativo)\b|\b(?:no|pelo|pela|na) (?:proprio )?(?:app|aplicativo|site|portal) (?:oficial|do seu banco|do banco|da receita|do detran|da administradora)|\bcarteira digital de transito\b|\b(?:internet banking|extrato do seu banco)\b|\bconta (?:que voce )?informad[ao] na declaracao\b|\bconta que voce informou na declaracao\b/;
-  const PEDE_ALGO = /https?:|www\.|\b[a-z0-9-]+\.(?:com|net|org|online|site|xyz|top|info|br)\b|\blink\b|\b0800\b|\(?\d{2}\)? ?9?\d{4}-?\d{4}\b|\bpix\b|\bchave\b|\b(?:clique|acesse o|responda|informe|digite|envie|mande|ligue|confirme seus|atualize seus|regularize)\b/;
+  const PEDE_ALGO = /https?:|www\.|\b[a-z0-9-]+\.(?:com|net|org|online|site|xyz|top|info|br)\b|\blink\b|\b0800\b|\b(?:4\d{3}|3003|3004)[ -]\d{4}\b|\btelefone para\b|\(?\d{2}\)? ?9?\d{4}-?\d{4}\b|\bpix\b|\bchave\b|\b(?:clique|acesse o|responda|informe|digite|envie|mande|ligue|confirme seus|atualize seus|regularize)\b/;
   function SO_CANAL_OFICIAL(f) { return CANAL_OFICIAL.test(f) && !PEDE_ALGO.test(f); }
 
   // Palavras que acompanham o nome da marca sem mudar quem diz estar falando
@@ -1578,6 +1613,49 @@
   const LE_QR = /\b(?:escaneie|escanear|aponte a camera|leia o)\b/;
   const NUNCA_PEDE = /\b(?:nunca|jamais|nao (?:pede|pedimos|cobra|cobramos|solicita|solicitamos|liga|ligamos|envia|faz))\b/;
   const SE_RECEBER = /\bse (?:voce )?(?:receber|alguem|(?:te |lhe )?pedirem)\b/;
+  /* Texto gigante: do miolo entram só os trechos que pedem senha, código ou dinheiro (até 20 mil letras). O resto fica sem ler, e isso é avisado */
+  // Os dados do cartão e os segredos da conta, com o verbo que for ("remeta os números do verso do cartão")
+  const PEDE_SEGREDO = /\b(?:numeros?|codigo|digitos?|combinacao|foto) (?:d[oa]s?|que (?:esta|ficam?) n[oa]) (?:verso|costas|frente|cartao)\b|\b(?:segredo|combinacao|senha) de (?:quatro|seis|4|6) (?:digitos|numeros|algarismos)\b/;
+  function mioloSuspeito(b) {
+    let out = "";
+    for (let i = 90000; i < b.length - 30000 && i < 1500000 && out.length < 20000; i += 1800) {
+      const t = b.slice(i, i + 2000); // os pedaços se sobrepõem: pedido na emenda não escapa
+      if (!/senha|c[oó]digo|token|\bpix\b|cart[aã]o|\bconta\b|\btaxa\b|boleto|password/i.test(t)) continue;
+      const q = pedidos(fold(t)); if (q.includes("dinheiro") || q.includes("codigo")) out += t + "\n";
+    }
+    return out.slice(0, 20000);
+  }
+  // Pedaços de cerca de 60 palavras, sem partir frase. No máximo 400, espalhados pelo texto todo
+  function janelasDe(t) {
+    const out = []; let j = "", n = 0;
+    const fecha = () => { if (n) out.push(j); j = ""; n = 0; };
+    t.split(/(?<=[.!?\n])\s+/).forEach(fr => {
+      const ps = fr.split(/\s+/).filter(Boolean);
+      if (n && n + ps.length > 60) fecha();
+      if (ps.length > 90) { for (let i = 0; i < ps.length; i += 45) out.push(ps.slice(i, i + 60).join(" ")); return; }
+      j += fr + " "; n += ps.length;
+    });
+    fecha();
+    // A frase que pede, só com a anterior: o texto comum ao lado dela não entra na conta
+    const curtas = [];
+    if (out.length > 1 && t.length < 30000) { const frs = t.split(/(?<=[.!?\n])\s+/); frs.forEach((fr, i) => { if (curtas.length < 60 && fr.length < 600 && /pix|r\$|c[oó]digo|senha|token|taxa/i.test(fr)) curtas.push((i ? frs[i - 1].slice(-300) + " " : "") + fr); }); }
+    if (out.length <= 340) return out.concat(curtas);
+    const passo = out.length / 400; return Array.from({ length: 400 }, (_, i) => out[Math.floor(i * passo)]);
+  }
+  /* A mensagem sem as frases de aviso: "nunca pedimos sua senha", "golpistas dizem: faça um Pix", "se alguém pedir, desligue".
+     O que está nelas é o golpe descrito, não um pedido. Frase com virada ("mas", "só aqui", "desta vez") ou com ordem fora do "não" continua valendo. */
+  const VIRADA_AVISO = /\b(?:mas|porem|exceto|so que|entretanto|contudo|todavia|a nao ser|apenas|somente|aqui|abaixo|a seguir|neste|nesta|desta vez|agora|so (?:vale|pelo|pela|no|na|por|para|em)|para (?:se proteger|sua protecao|sua seguranca|evitar|continuar|nao perder))\b/;
+  const AVISO_TERCEIRO = /\b(?:golpistas?|criminosos?|fraudadores?|bandidos?|estelionatarios?|quadrilhas?)\b[^.]{0,60}\b(?:diz|dizem|dizendo|pede|pedem|pedindo|manda|mandam|fala|falam|escreve|escrevem|liga|ligam|finge|fingem|fingindo|se passa|se passam|promete|prometem|usa|usam|envia|enviam|enviando|cria|criam|oferece|oferecem|solicita|solicitam|inventa|inventam)\b/;
+  const NEGA_ORDEM = /\b(?:nunca|jamais|nao|nem)\b(?: [a-z-]+){0,2}? (?:pede|pedimos|pedem|pedira|solicita\w*|liga|ligamos|entra|entramos|envia\w*|cobra\w*|faz|fazemos|compartilhe\w*|informe\w*|passe\w*|clique\w*|pague\w*|faca\w*|responda\w*|forneca\w*|digite\w*|transfira\w*|envie\w*|mande\w*|abra\w*|instale\w*|baixe\w*|aceite\w*|repasse\w*|revele\w*)\b[^.;:]{0,120}/g;
+  const SE_ALGUEM = /\bse (?:alguem|algum\w*|(?:voce )?receber|(?:te |lhe )?pedirem|(?:te |lhe )?ligarem)\b.{0,160}\b(?:desligue|desconfie|nao|denuncie|bloqueie|ignore|apague|e golpe|procure)\b/;
+  const E_GOLPE = /^\s*(?:(?:isso|isto|esse|este|essa|esta)\b.{0,30} )?(?:e|sao|trata-se de) (?:um |uma )?(?:golpes?|fraudes?|tentativa de golpe)\s*$|^\s*(?:desconfie|fique atent[oa]s?|cuidado com)\b/;
+  function ehAviso(fr) {
+    if (VIRADA_AVISO.test(fr) || /https?:|www\.|@/.test(fr)) return false;
+    if (AVISO_TERCEIRO.test(fr) || SE_ALGUEM.test(fr) || E_GOLPE.test(fr)) return true;
+    const resto = fr.replace(NEGA_ORDEM, " ");
+    return resto !== fr && !pedidos(resto).some(k => k !== "acesso") && !PEDIDO_DIRETO_RE.test(resto);
+  }
+  const PEDIDO_DIRETO_RE = /\b(?:envie|informe|clique|acesse|pague|transfira|deposite|responda|confirme|atualize|digite|preencha|baixe|instale|ligue|mande|forneca|valide|regularize|escaneie|remeta|repasse|passe|diga|diga-nos|encaminhe)\b/;
   function analyze(input) {
     limparMemo();
     // HTML colado no corpo: vale o texto que a pessoa veria e o endereço real dos links
@@ -1591,7 +1669,7 @@
     // Texto gigante: começo e fim (é onde fica o pedido), para nunca travar o navegador
     let body = lim[2].texto.trim(); const cortado = body.length > 120000;
     if (cortado) faltou.add("corpo");
-    if (cortado) body = body.slice(0, 90000) + "\n" + body.slice(-30000);
+    if (cortado) body = body.slice(0, 90000) + "\n" + mioloSuspeito(body) + body.slice(-30000);
     const disfarce = lim.reduce((a, x) => ({ invisiveis: a.invisiveis + x.info.invisiveis, misturadas: a.misturadas + x.info.misturadas, etiquetas: a.etiquetas + x.info.etiquetas, rtl: a.rtl || x.info.rtl }), { invisiveis: 0, misturadas: 0, etiquetas: 0, rtl: false });
     // Só o bloco do cabeçalho: tudo depois da primeira linha em branco é corpo
     const headersRaw = blocoCabecalho(input.headers || "");
@@ -1615,6 +1693,14 @@
     // Contas que releem a mensagem inteira são feitas uma vez só, e a frase de cada achado vem de um índice: antes, um texto
     // com a mesma palavra repetida milhares de vezes relia tudo a cada achado e travava a página
     const contas = Object.create(null), umaVez = (k, fn) => k in contas ? contas[k] : (contas[k] = fn());
+    // Frases com o fim: as de aviso saem da conta do que a mensagem PEDE (só do que ela pede; os links e o remetente continuam valendo)
+    const avisos = []; let foraDoAviso = f;
+    if (f.length < 20000 && /\b(?:nunca|jamais|nao|golpistas?|criminosos?|fraudadores?|bandidos?|golpes?|fraudes?|se alguem|desconfie)\b/.test(f)) {
+      const re = /[^.!?\n]+/g; let m, partes = "", k = 0;
+      while ((m = re.exec(f))) if (ehAviso(m[0])) { avisos.push([m.index, m.index + m[0].length]); partes += f.slice(k, m.index) + " ".repeat(m[0].length); k = m.index + m[0].length; }
+      if (avisos.length) foraDoAviso = partes + f.slice(k);
+    }
+    const pedeFora = pedidos(foraDoAviso), pedeForte = pedeFora.includes("dinheiro") || pedeFora.includes("codigo") || PEDE_SEGREDO.test(foraDoAviso);
     const fins = []; { const re = /[.!?\n]/g; let m; while ((m = re.exec(f))) fins.push(m.index); }
     const ateFim = p => { let a = 0, b = fins.length; while (a < b) { const k = (a + b) >> 1; if (fins[k] < p) a = k + 1; else b = k; } return a; }; // 1º fim de frase em p ou depois
     const frases = new Map();
@@ -1694,7 +1780,7 @@
         }
         if ((rule.id === "credentials" || rule.id === "personal_data" || rule.id === "mfa") && (NEGATION.test(f.slice(Math.max(0, start - 60), start)) || /^(?:\s+[a-z0-9-]+){0,3}\s*(?:e|:)\s*\d{4,8}\b/.test(f.slice(end, end + 40)) || (rule.id === "credentials" && /^(?:senha|password)$/.test(f.slice(start, end)) && /^\s*(?:d[ae] (?:reuniao|sala|aula|evento|acesso)\s*)?:\s*[a-z0-9@#$*!._-]{3,20}\s*$/m.test(f.slice(end, end + 40)) && umaVez("sala", () => /\b(webex|zoom|teams|google meet|meet\.google|reuniao|aula|sala|evento|wi-?fi)\b/.test(f))))) continue;
         matches.push(content.slice(start, end));
-        ranges.push({ start, end, sev: rule.sev });
+        ranges.push({ start, end, sev: rule.sev, id: rule.id });
       }
       if (matches.length) {
         const uniq = [...new Set(matches.map(x => x.toLowerCase().trim()))];
@@ -1734,7 +1820,7 @@
     const senderInfo = { raw: sender || fromHeader, display: addr.display, email: senderEmail, domain: senderDomain, reg: senderReg, provider, lookalike: senderLook, marks: domainMarks(senderDomain, senderLook), notes: [], rank: senderReg ? topRank(senderReg) : 0 };
 
     const remSemEmail = (sender || fromHeader || "").trim();
-    const ehTelefoneOuNome = /^\+?[\d\s().-]{8,}$/.test(remSemEmail) || (!/[@<>]/.test(remSemEmail) && remSemEmail.split(/\s+/).length <= 4);
+    const ehTelefoneOuNome = /^(?:[^<>@]{0,80}<)?\+?[\d\s().-]{8,}>?$/.test(remSemEmail) || (!/[@<>]/.test(remSemEmail) && remSemEmail.split(/\s+/).length <= 4);
     if ((sender || fromHeader) && !senderEmail && ehTelefoneOuNome) {
       addSignal({ id: "sender_invalid", label: "Remetente é um número ou um nome (SMS/WhatsApp): não dá para confirmar quem é", pts: 4, sev: "low", types: ["domain_spoofing"], matches: [sender] });
       senderInfo.notes.push("Sem e-mail");
@@ -1916,7 +2002,7 @@
     }
     // Texto do link mostra um endereço, mas o destino real é outro (só disponível com .eml/HTML)
     const anchorMis = anchors.filter(a => {
-      const shown = (String(a.text || "").slice(0, 500).match(/(?:https?:\/\/)?(?:www\.)?([a-z0-9-]+(?:\.[a-z0-9-]+)+)/i) || [])[1];
+      const shown = (String(a.text || "").slice(0, 500).normalize("NFKC").replace(/[。｡]/g, ".").match(/(?:https?:\/\/)?(?:www\.)?([a-z0-9-]+(?:\.[a-z0-9-]+)+)/i) || [])[1];
       if (!shown || !/\.[a-z]{2,}/i.test(shown)) return false;
       let real = ""; try { real = new URL(/^https?:/i.test(a.href) ? a.href : "http://" + a.href).hostname; } catch { return false; }
       const rs = registeredDomain(shown.toLowerCase()), rr = registeredDomain(real.toLowerCase());
@@ -1951,7 +2037,7 @@
     //    (cobrança, compra não reconhecida, bloqueio, recado de voz, protocolo). O golpe acontece na ligação.
     //    Telefone solto na assinatura ou no rodapé ("SAC: 0800…", "Tel. (11)…") não é pedido: sem verbo dirigido
     //    a quem lê, na mesma frase do número, não conta.
-    const phoneRe = /(0800[\s.-]?\d{3}[\s.-]?\d{4}|\(?\+?\d{0,3}\)?\s?\(?\d{2}\)?\s?9?\d{4}[\s.-]?\d{4}|\+1[\s.-]?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4})/;
+    const phoneRe = /(0800[\s.-]?\d{3}[\s.-]?\d{4}|\b(?:400\d|4020|4062|3003|3004)[\s-]\d{4}\b|\(?\+?\d{0,3}\)?\s?\(?\d{2}\)?\s?9?\d{4}[\s.-]?\d{4}|\+1[\s.-]?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4})/;
     // Números dentro de links não são telefone; SAC/Ouvidoria em e-mail do domínio oficial é obrigação legal, não golpe
     const phone = semPix.replace(/https?:\/\/\S+/g, " ").match(phoneRe);
     const remOficialCb = !!(senderDomain && !senderLook && !provider.free && (K.BRANDS.some(b => isOfficialFor(senderDomain, b)) || isKnownOfficial(senderDomain)));
@@ -2346,8 +2432,11 @@
     // Aviso de segurança/vazamento: fala muito de senha e dados, mas manda NÃO usar links e não tem botão de ação.
     // Golpe precisa do seu clique ou resposta; quem diz "abra o app como de costume, sem usar links" não está pescando.
     let conselho = false;
+    // Site citado no texto que não é oficial nem o site conhecido do próprio remetente (golpista cita o próprio domínio). Só roda quando as contas baratas passam
+    const dominioDeFora = () => umaVez("dominioDeFora", () => (f.replace(/https?:\/\/\S+/g, " ").match(/\b(?:[a-z0-9-]{1,63}\.){1,8}(?:com|net|org|br|io|example|info|xyz|top|site|online|app|me|co|shop|store|live|click|link|ru|cn|tk|biz|cc)\b/g) || [])
+      .some(d => { const r = registeredDomain(d); return !(r && (isKnownOfficial(d) || K.BRANDS.some(x => isOfficialFor(d, x)) || (r === senderReg && !provider.free && !senderLook && topRank(senderReg)))); }));
     // Sem botão, ameaça, urgência ou isca: golpe com "não use links" + "confirme sua senha em 24h" não ganha esse desconto
-    if (!["cta", "threat", "urgency", "triple", "short_link", "prize", "br_baits"].some(has) && !hostedLinks.length && /\b(sem (?:usar|clicar em) (?:os )?links|nao (?:traz|contem|tem) links|nao (?:clique|use|utilize) (?:em )?links|abrindo o (?:app|aplicativo)(?: ou o site)?[^.\n]{0,30}como de costume|digitando o endereco)/.test(f)) {
+    if (!pedeForte && !["cta", "threat", "urgency", "triple", "short_link", "prize", "br_baits"].some(has) && !hostedLinks.length && /\b(sem (?:usar|clicar em) (?:os )?links|nao (?:traz|contem|tem) links|nao (?:clique|use|utilize) (?:em )?links|abrindo o (?:app|aplicativo)(?: ou o site)?[^.\n]{0,30}como de costume|digitando o endereco)/.test(f)) {
       conselho = !signals.some(s => s.sev === "critical" || s.id.startsWith("brand_") || ["callback", "reply_to", "auth_fail", "display_email"].includes(s.id));
       signals.forEach(s => { if (["credentials", "personal_data", "cred_reuse", "account_alert", "mfa", "financial"].includes(s.id)) s.pts = Math.round(s.pts * 0.35); });
     }
@@ -2393,10 +2482,6 @@
       // Telefone, domínio citado ou link que não é oficial nem do próprio remetente (descadastro)
       const ehDescadastro = u => /descadastr|unsubscribe|opt-?out|preferenc|\/sair\b|cancelar-?inscricao/i.test((u.url || "").replace(/^https?:\/\/[^/?#]*/i, "").split(/[?#]/)[0]);
       const linksOk = urls.every(u => u.official || (mesmaOrg(u.host) && ehDescadastro(u) && !u.flags.some(fl => fl.sev === "critical" || fl.sev === "high")));
-      // Calculado só se as condições mais baratas passarem (é a parte cara em texto longo)
-      const dominioDeFora = () => (f.replace(/https?:\/\/\S+/g, " ").match(/\b(?:[a-z0-9-]{1,63}\.){1,8}(?:com|net|org|br|io|example|info|xyz|top|site|online|app|me|co|shop|store|live|click|link|ru|cn|tk|biz|cc)\b/g) || [])
-        // Mesma regra dos links: só oficial, ou do próprio remetente quando ele é um domínio estabelecido (golpista cita o próprio domínio)
-        .some(d => { const r = registeredDomain(d); return !(r && (isKnownOfficial(d) || K.BRANDS.some(x => isOfficialFor(d, x)) || (r === senderReg && !provider.free && !senderLook && topRank(senderReg)))); });
       const anexo = ["attachment", "risky_file", "double_ext", "fake_attachment", "macro", "zip_password", "voice_html", "qr", "qr_found"].some(has) || !!(input.attachments && input.attachments.length);
       const outroRisco = ["sender_lookalike", "display_email", "reply_to", "auth_fail", "auth_extra", "self_spoof", "dmarc_unaligned", "thread_hijack", "callback", "provider_warning", "anchor_mismatch", "perfil_bloqueado", "perfil_link", "bank_change", "bec", "mfa", "code_fwd", "pay_first", "advance_fee", "get_rich", "easy_job", "install", "hosted_login", "reply_bait", "never_but", "loan_fee"].some(has) || signals.some(s => s.id.startsWith("brand_"));
       const critico = signals.some(s => s.sev === "critical");
@@ -2416,20 +2501,54 @@
         }
         return true;
       });
-      if (signals.some(s => AMORTECE.includes(s.id)) && !pede && !pedePassivo && !masDestaVez && !virada && !recompensaVoce
+      if (signals.some(s => AMORTECE.includes(s.id)) && !pede && !pedeForte && !pedePassivo && !masDestaVez && !virada && !recompensaVoce
         && !critico && linksOk && !anexo && !outroRisco && !dominioDeFora() && trechosEnquadrados()) {
         conscientizacao = true;
         signals.forEach(s => { if (AMORTECE.includes(s.id)) s.pts = Math.round(s.pts * 0.4); });
       }
     }
 
+    // Aviso de verdade ("nunca pedimos sua senha", "golpistas dizem: faça um Pix"): o que só aparece nessas frases é o golpe descrito.
+    // Não vale se fora delas houver pedido, telefone, anexo ou link que não seja oficial nem do site conhecido de quem enviou.
+    let soAviso2 = false;
+    if (avisos.length && !pedeForte && !pedeFora.includes("dados") && !phone && !(input.attachments || []).length
+      && urls.concat(destinosLinks).every(u => (u.official && !u.deTerceiros || u.rank && mesmaOrg(u.host)) && semFlagGrave(u))
+      && !signals.some(s => s.source !== "conteúdo" && (s.sev === "critical" || s.sev === "high")) && !dominioDeFora()) {
+      // Texto só de alerta, e fora das frases de alerta ninguém fala de senha, dinheiro nem conta
+      soAviso2 = conscientizacao && !foraDoAviso.split(/[.!?\n]+/).some(fr => /\b(?:senhas?|codigos?|token|cartao|cartoes|pix|dados|contas?|digitos?|numeros?|segredo|dinheiro|valor)\b/.test(fr) && !ENQUADRA_FRASE.test(fr));
+      const dentro = r => avisos.some(([a, b]) => r.start >= a && r.end <= b);
+      const some = signals.filter(s => { if (s.source !== "conteúdo") return false; const rs = ranges.filter(r => r.id === s.id); return rs.length && rs.every(dentro); });
+      if (some.length) { signals.splice(0, signals.length, ...signals.filter(s => !some.includes(s))); }
+    }
+    // Lista de discussão escreve "fulano@casa via Grupo" no nome. Vale com a lista assinando pelo próprio domínio
+    {
+      const i = signals.findIndex(s => s.id === "display_email"), lid = ((headers["list-id"] || [])[0] || "").match(/<?([a-z0-9][a-z0-9.-]*\.[a-z]{2,})>?\s*$/i);
+      if (i >= 0 && /\bvia\b/i.test(addr.display) && lid && headerInfo.alinhado === true && !headerInfo.naoConferido && registeredDomain(lid[1].toLowerCase()) === senderReg) signals.splice(i, 1);
+    }
+    // softfail sozinho é o que todo encaminhamento automático causa. Sem pedido, link nem anexo não há golpe a proteger: no máximo Médio
+    {
+      const a = signals.find(s => s.id === "auth_fail"), au = headerInfo.auth || {};
+      if (a && a.sev === "critical" && au.spf === "softfail" && !/fail|permerror/.test((au.dkim || "") + (au.dmarc || "")) && !urls.length && !phone && !(input.attachments || []).length && !pedidos(f).length
+        && !signals.some(s => s !== a && (s.sev === "critical" || s.sev === "high"))) { a.sev = "med"; a.pts = 8; }
+    }
+
     // ---------- Pontuação ----------
     // Os sinais não dependem dos pesos; o cálculo da % fica em scoreFeat() com os pesos de PESOS.
     const H = signals.reduce((s, x) => s + x.pts, 0);
     const ai = (input._ai || AI).analyze((addr.display ? addr.display + " " : "") + semPix);
+    // Texto comum em volta dilui a nota da IA: ela olha também cada trecho. Vale o pior, só se ELE pede dinheiro ou código
+    let trechoGolpe = false;
+    if (useML) {
+      const jan = janelasDe(semPix), nota = t => (input._ai || AI).nota ? (input._ai || AI).nota(t) : (input._ai || AI).analyze(t).ml;
+      if (jan.length > 1) jan.forEach(t => {
+        const ft = fold(t); let q = pedidos(ft); if (!q.includes("dinheiro") && !q.includes("codigo")) return;
+        if (avisos.length) { q = pedidos(ft.replace(/[^.!?\n]+/g, x => ehAviso(x) ? " " : x)); if (!q.includes("dinheiro") && !q.includes("codigo")) return; }
+        const m = nota(t); if (m >= 0.85) { trechoGolpe = true; if (m > ai.ml) ai.ml = m; }
+      });
+    }
     const topSim = ai.phish[0] ? ai.phish[0].similarity : 0;
     // A história parece golpe E ela pede algo: sinal próprio. Não vale para remetente confiável, aviso ou boletim.
-    const pede = pedidos(f), baseConfiavel = trusted || (reputableSender && linksClean) || treino.confiavel || input.senderVerified || boletim || conscientizacao || conselho;
+    const pede = pedidos(f), baseConfiavel = trusted || (reputableSender && linksClean) || treino.confiavel || input.senderVerified || (boletim && !trechoGolpe) || conscientizacao || conselho;
     if (useML && ai.ml >= 0.75 && pede.length && !baseConfiavel && !SO_CANAL_OFICIAL(f) && signals.reduce((s, x) => s + x.pts, 0) < 26) {
       const NOME = { dinheiro: "dinheiro", codigo: "um código", acesso: "que você entre ou instale algo", dados: "seus dados" };
       const quer = pede.map(k => NOME[k]); const lista = quer.length > 1 ? quer.slice(0, -1).join(", ") + " e " + quer[quer.length - 1] : quer[0];
@@ -2443,9 +2562,18 @@
     // Selo azul do Gmail (BIMI): o dono do domínio do remetente foi confirmado. Só a extensão no Gmail informa isso.
     // Não vale se há link para site desconhecido de fora: conta verdadeira invadida manda o golpe por fora (ex.: "PDF" que é link)
     const verificado = !!(input.senderVerified && senderDomain && !senderLook && !provider.free && !has("sender_lookalike") && !linkDeFora && !urls.some(u => u.flags.some(fl => fl.sev === "critical")));
-    const semVetor = !!(urls.length && senderDomain && !provider.free && !senderLook && !has("sender_lookalike") && !linkDeFora);
+    const semVetor = !!(urls.length && !(pedeForte && useML && ai.ml >= 0.85 && !topRank(senderReg)) && senderDomain && !provider.free && !senderLook && !has("sender_lookalike") && !linkDeFora);
     const soAviso = SO_CANAL_OFICIAL(f) && !urls.length && signals.every(s => ["financial", "seasonal", "format", "cta"].includes(s.id));
-    const feat = { sig: signals.map(s => [grupoSinal(s.id), s.pts, s.sev]), soAviso, conselho, conscientizacao, soCtaDaCasa, semVetor, boletim, boletimCobra: boletim && has("threat") && /\b(?:pague|regulariz\w*|quite)\b[^.\n]{0,60}\b(?:pix|boleto|taxa)\b/.test(f), perfilOk: !!treino.confiavel, verificado, ml: ai.ml, topSim, legitSim: ai.legitSim, useML, trustKind, roteiro: has("roteiro_golpe"), semPedido: !pede.length && !linkDeFora && !phone };
+    // Quem responde "isso é golpe, já apaguei" leva a mensagem original citada embaixo: o texto citado não é pedido de quem respondeu
+    const relato = (() => {
+      const m = /(?:^|\n)[^\n]{0,200}\b(?:escreveu|wrote):[ \t]*\n([\s\S]*)$/i.exec(body); if (!m) return false;
+      const topo = fold(body.slice(0, m.index)), cit = m[1].split("\n").filter(l => l.trim());
+      return cit.length > 0 && cit.every(l => /^\s*>/.test(l)) && /\b(?:golpe|phishing|fraude|falso|falsa|fake|spam)\b/.test(topo) && !/\bnao (?:e|eh) (?:golpe|falso|fraude|spam)\b/.test(topo) && !VIRADA_AVISO.test(topo)
+        && !pedidos(topo).length && !PEDIDO_DIRETO_RE.test(topo) && !/https?:|www\./.test(topo) && !urls.length && !(input.attachments || []).length && !signals.some(s => s.source !== "conteúdo" && s.sev === "critical");
+    })();
+    // Remetente oficial e todos os links no site oficial, sem telefone, anexo nem pedido de código ou de resposta: não há por onde o golpista ganhar
+    const oficialSemVetor = !!(trusted && urls.length && !destinosLinks.length && urls.every(u => u.official && !u.deTerceiros && semFlagGrave(u)) && !phone && !(input.attachments || []).length && !pedidos(foraDoAviso).includes("codigo") && !pedidos(foraDoAviso).includes("dados") && !PEDE_SEGREDO.test(f) && !has("reply_bait"));
+    const feat = { sig: signals.map(s => [grupoSinal(s.id), s.pts, s.sev]), soAviso, conselho, conscientizacao, soCtaDaCasa, semVetor, boletim: boletim && !(trechoGolpe && has("threat")), boletimCobra: boletim && has("threat") && /\b(?:pague|regulariz\w*|quite)\b[^.\n]{0,60}\b(?:pix|boleto|taxa)\b/.test(f), perfilOk: !!treino.confiavel, verificado, relato: relato || soAviso2, oficialSemVetor, ml: ai.ml, topSim, legitSim: ai.legitSim, useML, trustKind, roteiro: has("roteiro_golpe"), semPedido: !pede.length && !linkDeFora && !phone };
     const sc = scoreFeat(feat, PESOS);
     const pH = sc.pH, simScore = sc.sim;
     // Evidência a favor: remetente do domínio oficial da própria marca e links só para sites oficiais/estabelecidos
@@ -2594,7 +2722,8 @@
       return `Provável golpe: ${what}.${factTxt} ${act}`;
     }
     if (lv === "med") {
-      const top = r.signals[0] ? r.signals[0].label.toLowerCase() : "sinais de alerta";
+      if (!r.signals.length) return "Parece com golpes conhecidos, mas não achei uma prova clara. Não responda ainda: confirme pelo app ou pelo número do verso do cartão, nunca pelo número ou link da mensagem.";
+      const top = r.signals[0].label.charAt(0).toLowerCase() + r.signals[0].label.slice(1);
       return `Suspeito (${top}). Confirme pelo app ou site oficial antes de agir.`;
     }
     return "Sem sinais fortes de golpe" + (r.trust && r.trust.length ? `: ${r.trust[0].charAt(0).toLowerCase() + r.trust[0].slice(1)}.` : ".") + " Na dúvida, acesse pelo app oficial em vez do link.";
@@ -2680,7 +2809,8 @@
     const cliquei = [
       "Feche a página agora e não digite nada nela.",
       "Se o navegador baixou algum arquivo, não abra: apague.",
-      "Limpe o histórico e os dados recentes do navegador e feche todas as abas.",
+      "Guarde as provas primeiro: tire print da página e da mensagem e copie o endereço do site e o comprovante, se houver.",
+      "Só depois de guardar as provas, limpe o histórico e os dados recentes do navegador.",
       "Passe o antivírus no aparelho para garantir.",
       "Fique atento nos próximos dias a avisos de login e a mensagens estranhas nas suas contas."
     ];
@@ -2705,12 +2835,13 @@
     const paguei = bec ? [
       "Ligue agora para o seu banco, no número que você já tinha (verso do cartão ou app oficial), e peça a contestação ou devolução do valor.",
       "Se é a empresa que pagou, avise o Financeiro e a diretoria antes de qualquer outra coisa.",
-      "Peça ao banco que tente recuperar o valor com o banco que recebeu. Quanto mais rápido, maiores as chances.",
+      "Se foi Pix, peça o MED (a devolução do Pix em caso de golpe). O prazo é de até 80 dias desde o Pix, mas quanto antes, maior a chance. O MED não vale para quem só errou a chave.",
       "Ligue para o fornecedor ou a pessoa real, num número que você já tinha, e confirme a conta correta.",
       "Registre boletim de ocorrência e guarde comprovantes, e-mails e prints. Não apague a mensagem.",
       "Não responda ao golpista nem faça novo pagamento \"para resolver\"."
     ] : [
       "Ligue agora para o seu banco, no número do verso do cartão ou do app oficial, e peça para contestar o Pix ou o pagamento.",
+      "Se foi Pix, peça o MED (a devolução do Pix em caso de golpe). O prazo é de até 80 dias desde o Pix, mas quanto antes, maior a chance. O MED não vale para quem só errou a chave.",
       "Se pagou no cartão, peça o bloqueio do cartão e a contestação da compra.",
       "Guarde comprovante, mensagens e prints. Não apague nada.",
       "Registre boletim de ocorrência (delegacia online do seu estado).",
