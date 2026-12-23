@@ -16,8 +16,8 @@
   <link rel="apple-touch-icon" href="assets/isca-app-192.png" />
   <link rel="stylesheet" href="vendor/fonts.css" />
   <link rel="stylesheet" href="assets/styles.css" />
-  <link rel="stylesheet" href="assets/oceano.css?v=5" />
-  <link rel="stylesheet" href="assets/personagens.css?v=79" />
+  <link rel="stylesheet" href="assets/oceano.css?v=6" />
+  <link rel="stylesheet" href="assets/personagens.css?v=80" />
   <link rel="stylesheet" href="assets/intro.css?v=7" />
   <link rel="stylesheet" href="assets/academia.css?v=8" />
   <script src="vendor/lucide.min.js"></script>
@@ -163,6 +163,7 @@
             <div class="panel-head">
               <h2 class="panel-title"><span class="idx">01</span> Entrada</h2>
               <button class="btn ghost sm btn-recolher" id="btn-recolher" type="button" title="Recolher a entrada para ampliar o resultado" aria-controls="input-col" aria-expanded="true"><i data-lucide="panel-left-close" class="i" style="width:17px;height:17px"></i>Recolher</button>
+              <button class="btn sm btn-ja-cai" id="btn-ja-cai" type="button"><i data-lucide="life-buoy" class="i"></i>Já paguei ou cliquei</button>
               <button class="btn ghost" id="btn-clear" type="button" style="font-size:14px"><i data-lucide="trash-2" class="i" style="width:18px;height:18px"></i>Limpar</button>
             </div>
 
@@ -181,7 +182,7 @@
                   <img id="ocr-thumb" class="ocr-thumb" alt="Prévia do print" />
                   <div style="flex:1;min-width:0">
                     <div class="row" style="justify-content:space-between">
-                      <div id="ocr-status" class="ocr-status">Lendo o print…</div>
+                      <div id="ocr-status" class="ocr-status" role="status">Lendo o print…</div>
                       <button class="btn ghost sm" id="btn-remove-print" type="button" title="Remover" aria-label="Remover o print"><i data-lucide="x" class="i"></i></button>
                     </div>
                     <div class="progress" id="ocr-progress"><div></div></div>
@@ -257,6 +258,15 @@
 
         <!-- Resultado -->
         <div class="col" id="result-col">
+          <!-- Quando a leitura ou a análise falha: sem nota e sem cor de "seguro" -->
+          <div class="panel card-oceano falha hidden" id="falha" role="alert">
+            <i data-lucide="shield-alert" class="i"></i>
+            <h2>Não consegui analisar esta mensagem.</h2>
+            <p>Trate como suspeita: não clique, não pague e confirme pelo canal oficial.</p>
+            <p class="falha-nota">Falhar não quer dizer que ela é segura.</p>
+            <p class="falha-nota" id="falha-motivo"></p>
+            <button class="btn primary" id="btn-falha-print" type="button"><i data-lucide="image-plus" class="i"></i>Mandar um print</button>
+          </div>
           <div id="result" class="col hidden">
             <!-- Veredito -->
             <div class="panel card-oceano verdict" id="verdict">
@@ -291,6 +301,7 @@
                 <span class="lv-badge" id="lv-badge"><span class="dot"></span><span id="lv-text">AGUARDANDO</span></span> <span class="sim-badge hidden" id="sim-badge"><i data-lucide="graduation-cap" class="i"></i><span>Marca de teste de conscientização</span></span>
                 <h2 id="verdict-title" tabindex="-1">—</h2>
                 <div class="headline" id="verdict-sub"></div>
+                <p class="nao-li hidden" id="nao-li"></p>
                 <p class="idioma-nota">Algumas explicações continuam em português.</p>
                 <div class="scale" id="scale">
                   <div style="border-color:var(--low)">BAIXO<br><span class="mono">0–24</span></div>
@@ -530,8 +541,8 @@
         <b>Lumi · Assistente ISCA</b>
         <small><span class="dot"></span><span id="chat-engine">Motor local (offline)</span></small>
       </div>
-      <button class="btn ghost sm" id="chat-clear" title="Limpar conversa"><i data-lucide="trash-2" class="i"></i></button>
-      <button class="btn ghost sm" id="chat-close" title="Fechar"><i data-lucide="x" class="i"></i></button>
+      <button class="btn ghost sm" id="chat-clear" title="Limpar conversa" aria-label="Limpar conversa"><i data-lucide="trash-2" class="i"></i></button>
+      <button class="btn ghost sm" id="chat-close" title="Fechar" aria-label="Fechar"><i data-lucide="x" class="i"></i></button>
     </div>
     <div class="chat-body" id="chat-body" role="log" aria-live="polite"></div>
     <div class="chat-sugs" id="chat-sugs"></div>
@@ -539,7 +550,7 @@
       <button class="btn ghost" type="button" id="chat-anexo" title="Mandar um print para a Lumi ler (a imagem fica no seu computador)" aria-label="Mandar um print para a Lumi ler"><i data-lucide="image-plus" class="i"></i></button>
       <input type="file" id="chat-file" accept="image/*" class="hidden" />
       <input class="input" id="chat-input" placeholder="Pergunte ou mande um print" />
-      <button class="btn primary" type="submit" title="Enviar"><i data-lucide="send" class="i"></i></button>
+      <button class="btn primary" type="submit" title="Enviar" aria-label="Enviar"><i data-lucide="send" class="i"></i></button>
     </form>
     <div class="chat-foot">
       <span>A conversa não é salva.</span>
@@ -560,7 +571,7 @@
 
   <div class="modal-bg hidden" id="ext-modal" role="dialog" aria-modal="true" aria-labelledby="ext-t">
     <div class="panel modal">
-      <div class="panel-head"><h3 id="ext-t"><i data-lucide="puzzle" class="i"></i> Instalar a extensão do ISCA</h3><button class="btn ghost sm" data-close>&times;</button></div>
+      <div class="panel-head"><h3 id="ext-t"><i data-lucide="puzzle" class="i"></i> Instalar a extensão do ISCA</h3><button class="btn ghost sm" data-close aria-label="Fechar">&times;</button></div>
       <p class="ext-aviso" id="ext-aviso">Por segurança, o navegador não deixa nenhum site instalar extensões sozinho. São 4 passos, uma vez só:</p>
       <ol class="ext-passos" id="ext-passos">
         <li><b>Descompacte</b> o arquivo <code>isca-extensao.zip</code> que acabou de baixar (botão direito → <i>Extrair tudo</i>). <a href="extensao/isca-extensao.zip" download="isca-extensao.zip" id="ext-link">Baixar de novo</a></li>
@@ -577,7 +588,7 @@
   <!-- Privacidade -->
   <div class="modal-bg hidden" id="treino-modal" role="dialog" aria-modal="true" aria-labelledby="treino-t">
     <div class="panel modal modal-largo">
-      <div class="panel-head"><h3 id="treino-t"><i data-lucide="graduation-cap" class="i"></i> Meu treino</h3><button class="btn ghost sm" data-close>&times;</button></div>
+      <div class="panel-head"><h3 id="treino-t"><i data-lucide="graduation-cap" class="i"></i> Meu treino</h3><button class="btn ghost sm" data-close aria-label="Fechar">&times;</button></div>
       <div class="tr-passos">
         <div><span>1</span><b>Analise um e-mail</b><small>Na tela Análise, como sempre.</small></div>
         <div><span>2</span><b>O ISCA errou?</b><small>Clique em <b>Era golpe</b> ou <b>Era legítimo</b>, embaixo da %.</small></div>
@@ -641,7 +652,7 @@
         <li><b>Imagem para a Lumi:</b> o print que você manda no chat é lido aqui, pelo mesmo leitor da tela Análise. A imagem não sai do computador.</li>
         <li><b>PDF</b> é gerado no seu PC e baixado direto para a sua pasta de Downloads.</li>
         <li><b>Ler da tela e câmera:</b> a imagem da janela compartilhada ou da câmera é lida aqui mesmo e descartada. Nada é gravado, e o compartilhamento desliga assim que a foto é tirada.</li>
-        <li><b>Voz natural (opcional):</b> no Edge, as vozes Thalita e Francisca falam pela internet. Só as três frases do “Explica pra minha avó” vão para o serviço de voz da Microsoft, nunca a mensagem. As vozes do próprio computador não usam internet.</li>
+        <li><b>Voz online (opcional):</b> o ISCA lê com a voz do aparelho. Se você escolher uma voz online, o texto das três frases do “Explica pra minha avó” sai do computador pelo serviço de voz do navegador, nunca a mensagem analisada.</li>
       </ul>
       </details>
       </div>

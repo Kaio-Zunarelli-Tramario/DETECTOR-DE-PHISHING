@@ -3,8 +3,10 @@
    Só armazena arquivos do ISCA (código, fontes, modelo de OCR). Nunca guarda
    e-mails, prints ou resultados de análise. A única exceção dura um instante:
    quando você compartilha uma mensagem com o app instalado (WhatsApp, SMS…),
-   ela é entregue à página por aqui, sem sair do aparelho, e apagada na hora. */
+   ela é entregue à página por aqui, sem sair do aparelho, e apagada na leitura
+   (ou, se a página não abrir, na próxima abertura depois de 10 minutos ou na atualização). */
 const COMPARTILHADO = "isca-compartilhado";
+const PRAZO = 10 * 60 * 1000, MAX_LETRAS = 500000, MAX_ENDERECO = 4000, MAX_IMAGEM = 20 * 1024 * 1024;
 const VERSION = "isca-v150";
 const CORE = [
   "./", "index.html", "manifest.webmanifest",
@@ -19,12 +21,28 @@ const CORE = [
   "assets/personagens/siba-feliz.webp", "assets/personagens/siba-alerta.webp", "assets/personagens/lumi-feliz.webp", "assets/personagens/lumi-alerta.webp", "assets/personagens/estrela.webp", "assets/video/isca-tour-capa.webp"
 ];
 
+// "reload": sem isso, a versão nova podia guardar a biblioteca velha que estava no cache do navegador
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
 
+async function apagarCompartilhado() {
+  const c = await caches.open(COMPARTILHADO);
+  await c.delete("compartilhado.json"); await c.delete("compartilhado.bin");
+}
+// O navegador pode desligar este arquivo antes do prazo: por isso a idade também é conferida a cada abertura do ISCA
+async function apagarVelho() {
+  const c = await caches.open(COMPARTILHADO), r = await c.match("compartilhado.json");
+  if (r && !(Date.now() - (await r.json().catch(() => ({}))).quando < PRAZO)) await apagarCompartilhado();
+}
+// O compartilhar do sistema chega sem página de origem. Se veio de uma página, só vale a do próprio ISCA.
+function origemPropria(ref) {
+  if (!ref || ref === "about:client") return true;
+  try { return new URL(ref).origin === self.location.origin; } catch (_) { return false; }
+}
+
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => /^isca-/.test(k) && k !== VERSION && k !== COMPARTILHADO).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(apagarCompartilhado().catch(() => {}).then(() => caches.keys()).then(keys => Promise.all(keys.filter(k => /^isca-/.test(k) && k !== VERSION && k !== COMPARTILHADO).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
 self.addEventListener("fetch", e => {
@@ -32,39 +50,46 @@ self.addEventListener("fetch", e => {
   const url = new URL(req.url);
   // "Compartilhar com o ISCA": o celular manda a mensagem para cá; ela fica só no aparelho
   if (req.method === "POST" && url.origin === self.location.origin && /\/compartilhar$/.test(url.pathname)) {
+    const inicio = new URL("index.html", self.registration.scope).href;
+    if (!origemPropria(req.referrer)) { e.respondWith(Response.redirect(inicio, 303)); return; } // outro site tentando pôr uma mensagem aqui
     e.respondWith((async () => {
-      const c = await caches.open(COMPARTILHADO);
       try {
-        const f = await req.formData();
-        const dados = { title: String(f.get("title") || ""), text: String(f.get("text") || ""), url: String(f.get("url") || "") };
+        const c = await caches.open(COMPARTILHADO), f = await req.formData();
+        await apagarCompartilhado();
+        const campo = n => { const v = f.get(n); return typeof v === "string" ? v : ""; }, title = campo("title"), text = campo("text"), link = campo("url");
+        const dados = { title: title.slice(0, MAX_ENDERECO), text: text.slice(0, MAX_LETRAS - 2 * MAX_ENDERECO), url: link.slice(0, MAX_ENDERECO), quando: Date.now() };
+        if (dados.title.length < title.length || dados.text.length < text.length || dados.url.length < link.length) dados.cortado = true;
+        const arq = f.get("arquivo"), temArq = arq && typeof arq === "object" && arq.size;
+        if (temArq && arq.size > MAX_IMAGEM) dados.grande = true;
         await c.put("compartilhado.json", new Response(JSON.stringify(dados), { headers: { "content-type": "application/json" } }));
-        const arq = f.get("arquivo");
-        if (arq && typeof arq === "object" && arq.size) await c.put("compartilhado.bin", new Response(arq, { headers: { "content-type": arq.type || "application/octet-stream", "x-nome": encodeURIComponent(arq.name || "arquivo") } }));
-        else await c.delete("compartilhado.bin");
+        if (temArq && !dados.grande) await c.put("compartilhado.bin", new Response(arq, { headers: { "content-type": arq.type || "application/octet-stream", "x-nome": encodeURIComponent(arq.name || "arquivo") } }));
+        setTimeout(() => apagarVelho().catch(() => {}), PRAZO);
       } catch (_) { /* nada legível: a página abre normal */ }
-      return Response.redirect(new URL("index.html#compartilhado", self.registration.scope).href, 303);
+      return Response.redirect(inicio + "#compartilhado", 303);
     })());
     return;
   }
   if (req.method !== "GET" || url.origin !== self.location.origin) return; // nada de terceiros
   if (/\.mp4$/.test(url.pathname)) return; // o vídeo não é guardado: é grande e vem em pedaços
+  if (req.mode === "navigate") e.waitUntil(apagarVelho().catch(() => {}));
+  const chave = url.origin + url.pathname; // sem o "?...": senão cada endereço inventado viraria uma cópia nova no aparelho
   const immutable = /\/vendor\//.test(url.pathname); // bibliotecas e modelo de OCR: não mudam
   e.respondWith((async () => {
     const cache = await caches.open(VERSION);
     if (immutable) {
-      const hit = await cache.match(req, { ignoreSearch: true });
+      const hit = await cache.match(chave);
       if (hit) return hit;
-      const res = await fetch(req);
-      if (res.ok) cache.put(req, res.clone());
+      const res = await fetch(req, { cache: "no-cache" });
+      if (res.status === 200) cache.put(chave, res.clone()).catch(() => {});
       return res;
     }
     // Código do app: tenta a versão mais nova; sem internet, usa a guardada
     try {
       const res = await fetch(req, { cache: "no-cache" });
-      if (res.ok) cache.put(req, res.clone());
+      if (res.status === 200) cache.put(chave, res.clone()).catch(() => {});
       return res;
     } catch {
-      const hit = await cache.match(req, { ignoreSearch: true }) || (req.mode === "navigate" ? await cache.match("index.html") : null);
+      const hit = await cache.match(chave) || (req.mode === "navigate" ? await cache.match("index.html") : null);
       if (hit) return hit;
       throw new Error("offline");
     }

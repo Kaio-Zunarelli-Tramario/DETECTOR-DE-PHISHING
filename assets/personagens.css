@@ -183,7 +183,7 @@
 .tour-foot { display: flex; align-items: center; gap: 6px; }
 .tour-count { margin-right: auto; font-size: 12px; font-weight: 700; color: #5f7ea3; }
 .tour-bubble .btn { color: #05244f; border-color: rgba(6, 74, 145, .3); background: #fff; }
-.tour-bubble .btn.primary { color: #fff; background: #087ff5; border-color: #087ff5; }
+.tour-bubble .btn.primary { color: #fff; background: #0b62bf; border-color: #0b62bf; }
 .tour-bubble .btn.ghost { background: transparent; }
 .tour-bubble .btn:disabled { opacity: .4; }
 /* celular: balão fixo embaixo, Concha anda por cima */
@@ -1097,3 +1097,17 @@ html:not([lang^="pt"]) .idioma-nota { display: block; }
   .nav button, .tabs button, .chip, .seg button, .btn, .btn.sm { min-height: 44px; }
   .tabs button, .chip { padding-inline: 14px; }
 }
+
+/* Não consegui analisar: cartão neutro, sem nota */
+.falha { text-align: center; padding: 32px 24px; }
+.falha > .i { width: 46px; height: 46px; color: var(--med); }
+.falha h2 { margin: 10px 0 8px; font-size: 24px; }
+.falha p { margin: 0 auto 8px; max-width: 520px; font-size: 17px; line-height: 1.5; }
+.falha .btn { margin-top: 10px; }
+/* Uma linha: o que não foi lido */
+.nao-li { margin: 8px 0 0; font-size: 15px; font-weight: 600; color: var(--med); }
+.falha .falha-nota { font-size: 15px; color: var(--muted); }
+.falha .falha-nota:empty { display: none; }
+.btn-ja-cai { margin-left: auto; }
+.layout:has(#result:not(.hidden)) .btn-ja-cai { display: none; } /* o resultado já tem o botão dele */
+.ajuda-caiu .seg button { flex: 1 1 auto; }

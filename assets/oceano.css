@@ -48,7 +48,7 @@
   --low: #34d399;
   --med: #fbbf24;
   --high: var(--oc-orange);
-  --extreme: #ff5a7a;
+  --extreme: #ff7490;
   --mark-hi: rgba(255, 90, 122, .24);
   --mark-md: rgba(251, 191, 36, .22);
   --mark-ai: rgba(69, 217, 255, .16);
@@ -79,9 +79,9 @@
   --accent-2: #0a6fb0;
   --accent-soft: rgba(8, 127, 245, .12);
   --accent-2-soft: rgba(10, 111, 176, .1);
-  --low: #0a8f62;
-  --med: #a46f00;
-  --high: #c9560f;
+  --low: #08744f;
+  --med: #8a5a00;
+  --high: #ad4708;
   --extreme: #d01f4d;
   --mark-hi: rgba(208, 31, 77, .14);
   --mark-md: rgba(164, 111, 0, .16);
@@ -494,9 +494,10 @@ body { background: var(--oc-deep); }
 .tr-ex li > span { display: block; }
 .tr-ex li small { display: block; margin-top: 2px; }
 .tr-tag { display: inline-block; padding: 1px 7px; border-radius: 6px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; color: #fff; background: var(--low); }
-.tr-tag.golpe { background: var(--extreme); }
+.tr-tag.golpe { background: #d01f4d; }
 .tr-x { flex: none; width: 24px; height: 24px; border: 0; border-radius: 50%; background: var(--field); color: var(--muted); font-size: 16px; line-height: 24px; cursor: pointer; }
-.tr-x:hover { background: var(--extreme); color: #fff; }
+.tr-x:hover { background: #d01f4d; color: #fff; }
+.academia .ac-lig-bts .fim { background: #d01f4d; } /* letra branca: precisa do tom escuro */
 .tr-add { display: flex; gap: 6px; }
 .tr-add input, .tr-ensinar input, .tr-ensinar textarea { flex: 1; width: 100%; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--border); background: var(--panel-solid); color: var(--text); font: inherit; font-size: 13px; }
 .tr-ensinar input { margin-bottom: 6px; }
@@ -642,3 +643,8 @@ select.select { -webkit-appearance: none; appearance: none; padding-right: 44px;
 .rt-zoom-area img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 10px; box-shadow: 0 20px 60px rgba(0, 0, 0, .6); cursor: zoom-in; }
 .rt-zoom-area.real { overflow: auto; align-items: flex-start; justify-content: flex-start; }
 .rt-zoom-area.real img { max-width: none; max-height: none; cursor: zoom-out; margin: 0 auto; }
+
+/* ISCA aberto dentro de outra página: esconde o app para ninguém clicar nele sem ver (js/abertura.js) */
+html.emoldurado body > :not(.moldura) { display: none !important; }
+.moldura { position: fixed; inset: 0; z-index: 9999; display: grid; place-content: center; gap: 14px; padding: 24px; text-align: center; background: #06326f; color: #fff; font-size: 18px; }
+.moldura a { color: #45d9ff; font-size: 22px; font-weight: 700; }

@@ -7,7 +7,8 @@
   const $ = id => document.getElementById(id);
   const icons = () => { if (window.lucide) window.lucide.createIcons(); };
 
-  const state = { ocrText: "", source: "texto", qrUrls: [], anchors: [], last: null, history: [], thumbUrl: null, chat: [], ollamaModel: "" };
+  const VERSAO = "150"; // a mesma do sw.js (tests/seg-tela.js confere)
+  const state = { ocrText: "", source: "texto", incompleto: [], analisado: "", vez: 0, qrUrls: [], anchors: [], last: null, history: [], thumbUrl: null, chat: [], ollamaModel: "" };
 
   /* ------------------------------ Presets ------------------------------ */
   const PRESETS = [
@@ -151,7 +152,29 @@
   function updateCount() { const n = $("body").value.length; $("char-count").textContent = n + (n === 1 ? " caractere" : " caracteres"); }
   $("body").addEventListener("input", updateCount);
 
-  function resetInputExtras() { state.ocrText = ""; state.qrUrls = []; state.anchors = []; state.attachments = []; state.eml = null; state.source = "texto"; resetDrop(); }
+  function resetInputExtras() { state.ocrText = ""; state.qrUrls = []; state.anchors = []; state.attachments = []; state.eml = null; state.incompleto = []; state.source = "texto"; resetDrop(); }
+  // O que está escrito agora e se a pessoa escreveu algo que ainda não foi analisado
+  const campos = () => ["sender", "subject", "body", "headers"].map(id => $(id).value).join("\n\n");
+  const temRascunho = () => !!campos().trim() && campos() !== state.analisado;
+  function limparCampos() { ["sender", "subject", "body", "headers"].forEach(id => { $(id).value = ""; }); }
+
+  /* Toda entrada nova começa por aqui: o resultado anterior nunca fica ao lado de outra mensagem.
+     Se a leitura ou a análise falhar, aparece o aviso neutro, sem nota: falhar não quer dizer "seguro". */
+  function esconderResultado() {
+    state.vez++; state.last = null;
+    recolherEntrada(false); layoutEl.classList.remove("tem-resultado");
+    $("result").classList.add("hidden"); $("falha").classList.add("hidden");
+    $("boleto-box").innerHTML = "";
+    if (K.lumiImg && (K.lumiImg.fonteAtual() || {}).tipo === "msg") K.lumiImg.usar(null);
+    setMood(null);
+  }
+  function mostrarFalha(motivo) {
+    esconderResultado();
+    $("falha-motivo").textContent = motivo || ""; $("ocr-error").classList.add("hidden"); // o motivo aparece uma vez só, no cartão
+    layoutEl.classList.add("tem-resultado"); $("falha").classList.remove("hidden"); // role="alert": o leitor de tela lê sozinho
+    if (window.innerWidth < 1020) irAte($("falha"));
+  }
+  $("btn-falha-print").addEventListener("click", () => $("file-input").click());
 
   function fillFields(p) {
     if (p.sender) $("sender").value = p.sender;
@@ -161,6 +184,7 @@
     if (p.anchors) state.anchors = p.anchors;
     if (p.attachments) state.attachments = p.attachments;
     if (p.eml) state.eml = p.eml;
+    state.incompleto = p.incompleto || [];
     updateCount();
   }
 
@@ -168,10 +192,12 @@
   $("body").addEventListener("paste", e => {
     const t = e.clipboardData && e.clipboardData.getData("text/plain");
     if (!t || [...(e.clipboardData.items || [])].some(i => i.type.startsWith("image/"))) return;
-    const parsed = P.parsePasted(t);
+    esconderResultado();
+    let parsed = null;
+    try { parsed = P.parsePasted(t); } catch (err) { console.error(err); } // não separou os campos: o texto entra como foi colado
     if (parsed) {
       e.preventDefault();
-      resetInputExtras();
+      resetInputExtras(); $("headers").value = ""; // cabeçalho de outra mensagem não vale para esta
       state.source = parsed.kind === "raw" ? "e-mail bruto colado" : "e-mail encaminhado colado";
       state.ocrText = t;
       fillFields(parsed);
@@ -187,7 +213,7 @@
 
   /* ---------- Cena da tela inicial: Tico e Doutor Siba falam ao passar o mouse, focar ou tocar ---------- */
   const FALAS = {
-    tico: ["Oi! Cola o e-mail aqui que a gente confere juntos.", "Dica: copie o print do e-mail e aperte Ctrl+V aqui mesmo.", "Golpista tem pressa. A gente não: lê com calma.", "Sem e-mail agora? Clica num exemplo ali embaixo!"],
+    tico: ["Oi! Cola o e-mail aqui que a gente confere juntos.", "Dica: copie o print da mensagem e cole aqui mesmo.", "Golpista tem pressa. A gente não: lê com calma.", "Sem e-mail agora? Clica num exemplo ali embaixo!"],
     siba: ["Eu sou o Doutor Siba: mostro cada disfarce do golpista.", "Nome de banco no remetente não prova nada. Eu confiro o domínio.", "Link bonito engana. Eu olho para onde ele leva de verdade.", "Pedido de PIX urgente do “chefe”? Confirme por outro canal."]
   };
   const cenaVez = { tico: 0, siba: 0 }, cenaT = {};
@@ -236,21 +262,17 @@
   $("btn-nova").addEventListener("click", () => { $("btn-clear").click(); window.scrollTo({ top: 0, behavior: calmo() ? "auto" : "smooth" }); $("body").focus({ preventScroll: true }); });
 
   $("btn-clear").addEventListener("click", () => {
-    recolherEntrada(false); layoutEl.classList.remove("tem-resultado");
-    ["sender", "subject", "body", "headers"].forEach(id => $(id).value = "");
+    esconderResultado(); limparCampos();
     $("platform").value = "auto";
     resetInputExtras(); updateCount();
     $("form-error").classList.add("hidden");
-    $("result").classList.add("hidden");
-    state.last = null; $("boleto-box").innerHTML = "";
-    setMood(null);
   });
 
   /* ------------------------- Personagens ------------------------- */
   // Tico (guia), Concha (privacidade), Doutor Siba (disfarces) e Lumi (assistente)
   const PERS = n => "assets/personagens/" + n + ".webp";
   // Humor da turma conforme o último resultado: tranquila, desconfiada ou em alerta
-  function mood(r) { return !r ? "ok" : r.level.id === "low" ? "ok" : r.level.id === "med" ? "warn" : "bad"; }
+  function mood(r) { return !r ? "ok" : r.level.id === "low" ? (naoLido(r).length ? "warn" : "ok") : r.level.id === "med" ? "warn" : "bad"; }
   function setMood(r) {
     const m = mood(r), alert = m !== "ok";
     $("concha-pill").src = PERS(alert ? "concha-alerta" : "concha-feliz");
@@ -258,7 +280,8 @@
   }
   const TICO = {
     ok: ["Tico aprovou", "Tudo tranquilo por aqui! Mesmo assim, nunca passe senha ou código por e-mail."],
-    warn: ["Tico ficou desconfiado", "Hmm, tem algo estranho aqui. Confirme com a empresa por outro canal antes de clicar ou responder."],
+    warn: ["Tico ficou desconfiado", "Hmm, tem algo estranho aqui. Não use o telefone nem o link da mensagem: ligue para o número do verso do cartão ou abra o app."],
+    parte: ["Tico não leu tudo", "Uma parte ficou de fora, então não dá para dizer que está tudo bem. Confirme pelo canal oficial antes de clicar ou pagar."],
     bad: ["Tico está em alerta", "Opa! Isso tem cara de golpe. Não clique, não responda e não pague."]
   };
 
@@ -267,21 +290,34 @@
   async function receberCompartilhado() {
     if (location.hash !== "#compartilhado" || !("caches" in window)) return;
     history.replaceState(null, "", location.pathname + location.search);
-    const c = await caches.open("isca-compartilhado");
-    const rj = await c.match("compartilhado.json"), rb = await c.match("compartilhado.bin");
-    await c.delete("compartilhado.json"); await c.delete("compartilhado.bin");
-    if (rb) { const blob = await rb.blob(); handleFile(new File([blob], decodeURIComponent(rb.headers.get("x-nome") || "print"), { type: blob.type })); toast("Recebi o que você compartilhou. Analisando aqui no aparelho"); return; }
-    if (!rj) return;
-    const d = await rj.json(), t = [d.title, d.text].filter(Boolean).join("\n").trim(), u = (d.url || "").trim();
+    try {
+      const c = await caches.open("isca-compartilhado");
+      const rj = await c.match("compartilhado.json"), rb = await c.match("compartilhado.bin");
+      await c.delete("compartilhado.json"); await c.delete("compartilhado.bin");
+      if (!rj && !rb) return;
+      const d = rj ? await rj.json() : {}, blob = rb ? await rb.blob() : null;
+      // Um site também pode mandar algo para cá: o que a pessoa escreveu só sai se ela deixar
+      if (temRascunho() && !confirm("Recebido pelo Compartilhar. Trocar o texto que você escreveu por ele?")) return;
+      esconderResultado();
+      usarCompartilhado(d, blob, rb && rb.headers.get("x-nome"));
+    } catch (err) { console.error(err); mostrarFalha(); }
+  }
+  function usarCompartilhado(d, blob, nome) {
+    const aviso = () => toast("Recebido pelo Compartilhar. Analisando aqui no aparelho", 9000);
+    if (d.grande) { resetInputExtras(); mostrarFalha("Imagem grande demais (mais de 20 MB). Mande um print menor ou cole o texto."); return; }
+    if (blob) { try { nome = decodeURIComponent(nome || "print"); } catch (_) { nome = "print"; } abrirArquivo(new File([blob], nome, { type: blob.type })); aviso(); return; }
+    const t = [d.title, d.text].filter(Boolean).join("\n").trim(), u = (d.url || "").trim();
     const soLink = (!t || t === u || /^\S+$/.test(t)) && /^(https?:\/\/|www\.)\S+$|^\S+\.\S+\/?\S*$/i.test(u || t);
     if (soLink) {
       const bt = document.querySelector('[data-view="links"]'); if (bt) bt.click();
       $("ld-url").value = u || t; $("ld-form").requestSubmit();
     } else {
-      $("body").value = t + (u && !t.includes(u) ? "\n" + u : ""); $("body").dispatchEvent(new Event("input", { bubbles: true }));
-      run();
+      resetInputExtras(); limparCampos();
+      if (d.cortado) state.incompleto = ["corpo"];
+      $("body").value = t + (u && !t.includes(u) ? "\n" + u : ""); updateCount();
+      if (!run()) return;
     }
-    toast("Recebi o que você compartilhou. Analisando aqui no aparelho");
+    aviso();
   }
   window.addEventListener("load", () => setTimeout(receberCompartilhado, 300));
   window.addEventListener("hashchange", receberCompartilhado);
@@ -289,15 +325,24 @@
   $("platform").addEventListener("change", () => { if (state.last) run(false); });
 
   /* ------------------------------ Análise ------------------------------ */
+  // Devolve true só quando há um resultado novo na tela
   function run(save = true) {
+    esconderResultado();
+    try { return analisar(save); }
+    catch (err) { console.error(err); mostrarFalha(); return false; }
+  }
+  function analisar(save) {
     const input = {
       sender: $("sender").value, subject: $("subject").value, body: $("body").value, headers: $("headers").value,
       useML: $("toggle-ml").checked, platformChoice: $("platform").value,
-      uiText: [state.ocrText, $("headers").value ? "" : ""].join("\n"), qrUrls: state.qrUrls, anchors: state.anchors, attachments: state.attachments || [], eml: state.eml, source: state.source
+      uiText: [state.ocrText, $("headers").value ? "" : ""].join("\n"), qrUrls: state.qrUrls, anchors: state.anchors, attachments: state.attachments || [], eml: state.eml, source: state.source, incompleto: state.incompleto
     };
-    if (!input.sender.trim() && !input.subject.trim() && !input.body.trim() && !input.headers.trim()) { $("form-error").classList.remove("hidden"); $("body").focus(); return; }
+    if (!input.sender.trim() && !input.subject.trim() && !input.body.trim() && !input.headers.trim()) { $("form-error").classList.remove("hidden"); $("body").focus(); return false; }
     $("form-error").classList.add("hidden");
+    state.analisado = campos();
     const r = E.analyze(input);
+    if (!r || !Number.isFinite(r.percent)) throw new Error("análise sem resultado");
+    if (!naoLido(r).length && state.incompleto.length) r.meta.incompleto = state.incompleto.slice();
     state.last = r;
     if (K.lumiImg) K.lumiImg.usar({ tipo: "msg", r });
     if (save) marcarAba("now"); // cada análise começa pelo "Agora"
@@ -306,17 +351,21 @@
     const bol = K.boleto ? K.boleto.ler([input.subject, input.body, state.ocrText].join("\n")) : null;
     $("boleto-box").innerHTML = (bol ? K.boleto.cartao(bol, r) : "") + (K.boleto && r.pix && r.pix.length ? r.pix.slice(0, 2).map(x => K.boleto.cartaoPix(x, r)).join("") : "");
     if (window.lucide) window.lucide.createIcons();
+    // O leitor de tela lê sempre o resultado que está na tela; o foco só vai até ele quando a pessoa pediu a análise
+    const t = $("verdict-title"); t.setAttribute("aria-label", `Risco ${r.level.label.toLowerCase()}, ${r.percent}%. ${t.textContent}. ${$("verdict-sub").textContent}`);
     if (save) {
-      // leitor de tela e teclado vão direto ao veredito
-      const t = $("verdict-title"); t.setAttribute("aria-label", `Risco ${r.level.label.toLowerCase()}, ${r.percent}%. ${t.textContent}. ${$("verdict-sub").textContent}`); t.focus({ preventScroll: true });
+      t.focus({ preventScroll: true });
       document.dispatchEvent(new Event("isca:analisou"));
-    }
-    if (save) {
       state.history.unshift({ input, percent: r.percent, level: r.level, time: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) });
       state.history = state.history.slice(0, 10);
       renderHistory();
     }
+    return true;
   }
+
+  // Partes da mensagem que o ISCA não leu: uma linha curta embaixo do veredito, e nada de verde
+  const NAO_LI = { imagem: "A mensagem é uma imagem: mande o print.", corpo: "Só li parte do texto.", links: "Só li parte dos links.", conversa: "Só li parte da conversa.", anexo: "Não li os anexos.", cabecalho: "Só li parte dos cabeçalhos.", erro: "Não consegui ler uma parte." };
+  function naoLido(r) { return (r && r.meta && r.meta.incompleto) || []; }
 
   const SEVC = { critical: ["CRÍTICO", "var(--extreme)"], high: ["ALTO", "var(--high)"], med: ["MÉDIO", "var(--med)"], low: ["BAIXO", "var(--low)"] };
   const lvVar = r => `var(--${r.level.id === "med" ? "med" : r.level.id})`;
@@ -329,22 +378,26 @@
     document.querySelectorAll("#result > .panel, #result > .grid-2").forEach((el, i) => { el.classList.remove("fade-in"); void el.offsetWidth; el.style.animationDelay = (i * 45) + "ms"; el.classList.add("fade-in"); });
 
     // Veredito
-    const lc = lvVar(r);
+    const falta = naoLido(r), semVerde = falta.length > 0 && r.level.id === "low";
+    const lc = semVerde ? "var(--med)" : lvVar(r);
+    const linhas = Object.keys(NAO_LI).filter(k => falta.includes(k)).slice(0, 2);
+    $("nao-li").classList.toggle("hidden", !falta.length);
+    $("nao-li").innerHTML = (linhas.length ? linhas : falta.length ? ["erro"] : []).map(k => `<span>${esc(NAO_LI[k])}</span>`).join(" ");
     $("verdict").style.setProperty("--lv", lc);
     $("lv-badge").style.setProperty("--lv", lc);
     $("lv-text").textContent = "RISCO " + r.level.label;
-    $("btn-jacliquei").classList.toggle("hidden", r.level.id === "low");
+    $("btn-jacliquei").classList.toggle("primary", r.level.id !== "low"); // sempre à vista; sem destaque no risco baixo
     $("btn-pdf").classList.toggle("primary", r.level.id === "low");
     $("needle").style.transform = `rotate(${-90 + r.percent * 1.8}deg)`;
     animateNumber($("pct"), r.percent);
     const titles = { low: "Parece seguro — nenhum sinal forte de golpe", med: "Suspeito — confirme antes de qualquer ação", high: "Tem muita cara de golpe", extreme: "Golpe quase certo — não interaja" };
-    $("verdict-title").textContent = titles[r.level.id];
+    $("verdict-title").textContent = semVerde ? "Não li tudo — confirme antes de agir" : titles[r.level.id];
     $("verdict-sub").textContent = r.headline || r.level.summary;
     $("verdict-sub").title = r.level.summary;
     const m = mood(r);
     $("tico-react").className = "panel card-oceano mascot-react " + m;
     $("tico-react-img").src = PERS(m === "ok" ? "tico-feliz" : "tico-alerta");
-    $("tico-react-title").textContent = TICO[m][0]; $("tico-react-msg").textContent = TICO[m][1];
+    const fala = TICO[semVerde ? "parte" : m]; $("tico-react-title").textContent = fala[0]; $("tico-react-msg").textContent = fala[1];
     setMood(r);
     [...$("scale").children].forEach((d, i) => d.classList.toggle("on", ["low", "med", "high", "extreme"][i] === r.level.id));
     const chips = [
@@ -498,7 +551,7 @@
       const links = r.urls.length ? `<div class="sub-h">Destino real de cada link</div>` + r.urls.slice(0, 6).map(u => `<div class="channel"><i data-lucide="${u.flags.length ? "shield-alert" : "link-2"}" class="i" style="color:${u.flags.length ? "var(--extreme)" : "var(--muted)"};margin-top:2px"></i><div><b class="mono">${esc(u.reg || u.host)}</b><span>${u.flags.length ? "Não acesse — " + esc(u.flags[0].label) : "Mesmo sem alertas, prefira acessar pelo caminho oficial."}</span></div></div>`).join("") : "";
       html = official + html + links;
     }
-    if (tab === "clicked") html = E.interacaoHtml(rec, state.interacao, esc) + `<div class="alert info" style="margin-top:12px"><i data-lucide="message-circle" class="i"></i><span>Tem dúvidas sobre o seu caso? Abra o <b>Assistente local</b> e conte o que aconteceu (ex.: “informei minha senha”).</span></div>`;
+    if (tab === "clicked") html = E.interacaoHtml(rec, state.interacao, esc) + `<div class="alert info" style="margin-top:12px"><i data-lucide="message-circle" class="i"></i><span>Tem dúvidas sobre o seu caso? Chame a <b>Lumi</b> e conte o que aconteceu (ex.: “informei minha senha”).</span></div>`;
     $("plan").innerHTML = html; icons();
   }
 
@@ -517,9 +570,10 @@
   }
   $("history").addEventListener("click", e => {
     const b = e.target.closest("[data-h]"); if (!b) return;
-    const h = state.history[+b.dataset.h];
+    const h = state.history[+b.dataset.h]; if (!h) return;
+    esconderResultado();
     $("sender").value = h.input.sender; $("subject").value = h.input.subject; $("body").value = h.input.body; $("headers").value = h.input.headers || "";
-    state.ocrText = h.input.uiText || ""; state.qrUrls = h.input.qrUrls || []; state.anchors = h.input.anchors || []; state.attachments = h.input.attachments || []; state.eml = h.input.eml || null; state.source = h.input.source;
+    state.ocrText = h.input.uiText || ""; state.qrUrls = h.input.qrUrls || []; state.anchors = h.input.anchors || []; state.attachments = h.input.attachments || []; state.eml = h.input.eml || null; state.incompleto = h.input.incompleto || []; state.source = h.input.source;
     updateCount(); run(false);
   });
   $("btn-clear-history").addEventListener("click", () => { state.history = []; renderHistory(); toast("Histórico da sessão apagado"); });
@@ -532,10 +586,13 @@
     catch (err) { console.error(err); toast("Erro ao gerar o PDF — tente copiar o resumo."); }
   });
   $("btn-vovo").addEventListener("click", () => { if (state.last && K.vovo) K.vovo.abrir(state.last); });
+  const agora = () => new Date().toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
   $("btn-copy").addEventListener("click", async () => {
     const r = state.last; if (!r) return;
     const txt = [
       `ISCA — Análise de phishing: ${r.percent}% (${r.level.label})`,
+      `Gerado em ${agora()} | ISCA versão ${VERSAO} | Confiança da análise: ${r.confidence}`,
+      ...naoLido(r).filter(k => NAO_LI[k]).map(k => "Atenção: " + NAO_LI[k]),
       `Remetente: ${r.sender.raw || "-"} | Assunto: ${r.subject || "-"}`,
       `Plataforma: ${r.platform.name} | Tipo provável: ${r.attackTypes.map(t => t.name).join(", ") || "-"}`,
       "", "Sinais:", ...r.signals.map(s => `- [${s.sev}] ${s.label}`),
@@ -550,7 +607,7 @@
   K.indicadores = r => {
     const h = r.headers || {}, d = s => String(s || "").replace(/\./g, "[.]").replace(/^http/i, "hxxp");
     const cel = v => { const t = String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]+/g, " ").trim(); return /^[=+\-@]/.test(t) ? "'" + t : t; };
-    return [["tipo", "valor", "contexto"], ["risco", r.percent + "%", r.level.label], ["remetente", d(r.sender.email), r.sender.display || ""], ["dominio", d(r.sender.reg), "remetente"],
+    return [["tipo", "valor", "contexto"], ["gerado em", agora(), "ISCA versão " + VERSAO], ["risco", r.percent + "%", r.level.label], ["remetente", d(r.sender.email), r.sender.display || ""], ["dominio", d(r.sender.reg), "remetente"],
       ["reply-to", d(h.replyTo), ""], ["return-path", d(h.returnPath), ""], ["message-id", d(h.messageId), ""],
       ...["spf", "dkim", "dmarc"].map(k => [k, (h.auth || {})[k] || "", "cabeçalho"]),
       ...(h.received || []).filter(x => x && x.ip).map(x => ["ip", d(x.ip), "Received"]),
@@ -593,7 +650,7 @@
       state.source = "arquivo " + (file.name || ".eml"); state.ocrText = text.slice(0, 20000);
       $("sender").value = ""; $("subject").value = ""; $("headers").value = "";
       fillFields(parsed);
-      run(); toast("Arquivo lido localmente" + (parsed.attachments && parsed.attachments.length ? ` · ${parsed.attachments.length} anexo(s) listado(s)` : ""));
+      if (run()) toast("Arquivo lido localmente" + (parsed.attachments && parsed.attachments.length ? ` · ${parsed.attachments.length} anexo(s) listado(s)` : ""));
       return;
     }
     if (!file.type.startsWith("image/")) { $("ocr-error-msg").textContent = "Use uma imagem (PNG, JPG, WebP) ou um arquivo .eml."; $("ocr-error").classList.remove("hidden"); return; }
@@ -613,7 +670,7 @@
       setProg(14, "Carregando modelo de leitura (OCR)…");
       const worker = await getOcrWorker();
       ocrProgress = m => {
-        if (m.status === "recognizing text") setProg(Math.max(20, Math.round(m.progress * 100)), `Lendo texto do print… ${Math.round(m.progress * 100)}%`);
+        if (m.status === "recognizing text") setProg(Math.max(20, Math.round(m.progress * 100)), "Lendo texto do print…"); // a barra mostra o avanço; o leitor de tela não fala cada número
       };
       const result = await worker.recognize(prep.canvas);
       ocrProgress = null;
@@ -633,7 +690,16 @@
     } finally { busy(false); }
   }
   // Usados pela leitura da tela e pela câmera (js/capturar.js)
-  K.analisarArquivo = f => handleFile(f);
+  // Porta única dos arquivos: some o resultado antigo e, se nada foi analisado, a tela avisa
+  async function abrirArquivo(file) {
+    if (!file) return;
+    esconderResultado();
+    const vez = state.vez;
+    try { await handleFile(file); }
+    catch (err) { console.error(err); dzError("Não consegui ler este arquivo. Tente outro print ou cole o texto da mensagem."); }
+    if (vez === state.vez) mostrarFalha($("ocr-error").classList.contains("hidden") ? "" : $("ocr-error-msg").textContent); // ninguém analisou nada desde então
+  }
+  K.analisarArquivo = f => abrirArquivo(f);
   // Da análise técnica (05 · Links) direto para o Detector de links
   $("links").addEventListener("click", e => { const b = e.target.closest("[data-ir-link]"); if (b && K.links && K.links.abrir) K.links.abrir(b.dataset.irLink); });
   K.toast = toast;
@@ -643,23 +709,24 @@
   if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) $("btn-camera").hidden = true;
   K.analisarTexto = (texto, fonte) => {
     resetInputExtras(); $("sender").value = ""; $("subject").value = ""; $("headers").value = "";
-    $("body").value = texto; state.source = fonte || "câmera"; updateCount(); run(); toast("Lido pela câmera e analisado");
+    $("body").value = texto; state.source = fonte || "câmera"; updateCount(); if (run()) toast("Lido pela câmera e analisado");
   };
   function aplicarOcr(raw, prep) {
     $("ocr-error").classList.add("hidden");
-    state.ocrText = raw; state.source = "print (OCR)";
-    const parsed = P.parseVisibleEmail(raw);
+    state.ocrText = raw; state.source = "print (OCR)"; state.anchors = []; state.attachments = []; state.eml = null; // eram da mensagem anterior
+    const parsed = P.parseVisibleEmail(raw); state.incompleto = parsed.incompleto || [];
     $("headers").value = "";
     $("sender").value = parsed.sender; $("subject").value = parsed.subject; const qrPix = state.qrUrls.filter(u => /^000201/.test(u)), qrLinks = state.qrUrls.filter(u => !/^000201/.test(u));
     $("body").value = parsed.body + (qrLinks.length ? "\n\n[QR Code na imagem aponta para: " + qrLinks.join(" , ") + "]" : "") + qrPix.map(x => "\n\n[QR Code de Pix na imagem]\n" + x).join("");
     updateCount();
     setProg(100, "Texto extraído e analisado ✓", state.qrUrls.length ? `${state.qrUrls.length} QR Code(s) decodificado(s) — confira os campos` : (state.ocrConfidence != null && state.ocrConfidence < 70 ? `Leitura com ${state.ocrConfidence}% de confiança — confira o remetente e os links` : "Confira se o remetente foi lido corretamente") + (prep && prep.note ? " · " + prep.note : ""));
-    run(); toast("Print lido e analisado");
+    if (run()) toast("Print lido e analisado");
   }
   // A imagem não parece mensagem: avisa, não analisa, e deixa a pessoa forçar se for mesmo uma mensagem
   function naoMensagem(raw, prep, motivo) {
     // Imagem que não é mensagem não é aceita: erro, sem porcentagem. Quem tem uma mensagem de verdade pode colar o texto.
     setProg(100, "Imagem não aceita", "Nenhuma porcentagem foi dada");
+    if (motivo === "isca") state.vez++; // print do próprio ISCA: não há mensagem para tratar como suspeita
     $("ocr-error-msg").textContent = motivo === "isca"
       ? "Imagem não aceita: é um print do próprio ISCA, não de uma mensagem. Envie o print do e-mail, SMS ou conversa que você quer conferir."
       : "Imagem não aceita: ela não mostra um e-mail, SMS, conversa ou anúncio. O ISCA só analisa mensagens. Envie outro print ou cole o texto da mensagem nos campos.";
@@ -728,10 +795,20 @@
   dz.addEventListener("click", e => { if (e.target.closest("#btn-remove-print")) return; $("file-input").click(); });
   dz.addEventListener("keydown", e => { if (e.target !== dz) return; if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("file-input").click(); } });
   $("btn-remove-print").addEventListener("click", e => { e.stopPropagation(); resetDrop(); state.qrUrls = []; });
-  $("file-input").addEventListener("change", () => handleFile($("file-input").files[0]));
+  $("file-input").addEventListener("change", () => abrirArquivo($("file-input").files[0]));
   ["dragenter", "dragover"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add("drag"); }));
   ["dragleave", "drop"].forEach(ev => dz.addEventListener(ev, () => dz.classList.remove("drag")));
-  dz.addEventListener("drop", e => { e.preventDefault(); handleFile(e.dataTransfer.files[0]); });
+  dz.addEventListener("drop", e => { e.preventDefault(); abrirArquivo(e.dataTransfer.files[0]); });
+  // Soltou fora do quadro: analisa do mesmo jeito (sem isto, o navegador sairia do ISCA e abriria o arquivo).
+  // Texto arrastado para dentro de um campo continua normal.
+  const soltarFora = e => {
+    if (e.defaultPrevented) return false; // o quadro ou a Lumi já cuidaram
+    const arquivo = [...((e.dataTransfer && e.dataTransfer.types) || [])].includes("Files");
+    if (!arquivo && e.target && e.target.closest && e.target.closest("input, textarea")) return false;
+    e.preventDefault(); return arquivo;
+  };
+  document.addEventListener("dragover", soltarFora);
+  document.addEventListener("drop", e => { if (!soltarFora(e)) return; const f = e.dataTransfer.files[0]; if (!f) return; document.querySelector('[data-view="analyze"]').click(); abrirArquivo(f); });
 
   // Ctrl+V em qualquer lugar: imagem → OCR; texto fora dos campos → corpo
   document.addEventListener("paste", e => {
@@ -739,18 +816,21 @@
     const img = [...cd.items].find(i => i.type.startsWith("image/"));
     // Colado dentro do chat: a Lumi lê a imagem ali mesmo
     if (img && e.target && e.target.closest && e.target.closest("#chat-panel")) { e.preventDefault(); lerImagemChat(img.getAsFile()); return; }
-    if (img) { e.preventDefault(); document.querySelector('[data-view="analyze"]').click(); handleFile(img.getAsFile()); return; }
+    if (img) { e.preventDefault(); document.querySelector('[data-view="analyze"]').click(); abrirArquivo(img.getAsFile()); return; }
     const tgt = e.target;
     if (tgt && (tgt.tagName === "INPUT" || tgt.tagName === "TEXTAREA")) return;
     const t = cd.getData("text/plain");
     if (t && t.trim()) {
       e.preventDefault();
       document.querySelector('[data-view="analyze"]').click();
-      resetInputExtras();
-      const parsed = P.parsePasted(t);
+      // Remetente e cabeçalho da mensagem já analisada não valem para a nova
+      if (!temRascunho()) limparCampos();
+      esconderResultado(); resetInputExtras();
+      let parsed;
+      try { parsed = P.parsePasted(t); } catch (err) { console.error(err); $("body").value = t; updateCount(); mostrarFalha(); return; }
       if (parsed) { state.source = "e-mail colado"; state.ocrText = t; $("sender").value = ""; $("subject").value = ""; $("headers").value = ""; fillFields(parsed); }
       else { $("body").value = t; updateCount(); }
-      run(); toast("Texto colado e analisado");
+      if (run()) toast("Texto colado e analisado");
     }
   });
 
@@ -869,18 +949,31 @@
         if (!models.length) return;
         $("ollama-wrap").classList.remove("hidden");
         $("ollama-model").innerHTML = `<option value="">Motor local (offline)</option>` + models.map(m => `<option>${esc(m)}</option>`).join("");
-      });
+      }).catch(() => { /* sem Ollama: a Lumi responde sozinha */ });
     }
     setTimeout(() => $("chat-input").focus(), 50);
   }
   $("chat-fab").addEventListener("click", openChat);
+  // "Já paguei ou cliquei", na entrada: os mesmos passos do resultado, sem precisar analisar nada antes
+  const ajudaCaiu = escolha => `<p>Calma, vamos por partes.</p>` + E.interacaoHtml(E.analyze({ body: "ajuda" }).recommendations, escolha, esc);
+  $("btn-ja-cai").addEventListener("click", () => {
+    openChat();
+    try { botMsg(ajudaCaiu(null)).classList.add("ajuda-caiu"); icons(); } catch (err) { console.error(err); ask("Caí num golpe do Pix"); }
+  });
+  $("chat-body").addEventListener("click", e => {
+    const b = e.target.closest("[data-interacao]"), m = b && b.closest(".ajuda-caiu"); if (!m) return;
+    m.innerHTML = ajudaCaiu(b.dataset.interacao);
+    const nb = m.querySelector(`[data-interacao="${b.dataset.interacao}"]`); if (nb) nb.focus({ preventScroll: true });
+    m.scrollIntoView({ block: "nearest" });
+  });
   const fecharChat = () => { $("chat-panel").classList.add("hidden"); $("chat-fab").classList.remove("hidden"); $("chat-fab").focus(); };
   $("chat-close").addEventListener("click", fecharChat);
   $("chat-panel").addEventListener("keydown", e => { if (e.key === "Escape") fecharChat(); });
   $("chat-clear").addEventListener("click", () => { $("chat-body").innerHTML = ""; state.chat = []; botMsg(K.chat.localAnswer("oi", state.last)); });
   $("ollama-model").addEventListener("change", e => {
     state.ollamaModel = e.target.value;
-    $("chat-engine").textContent = state.ollamaModel ? "Ollama local · " + state.ollamaModel : "Motor local (offline)";
+    $("chat-engine").textContent = state.ollamaModel ? "Ollama neste computador · " + state.ollamaModel : "Motor local (offline)";
+    if (state.ollamaModel && K.chat.avisoOllama) botMsg(K.chat.avisoOllama()); // o que vai para o modelo, antes de mandar
   });
   $("chat-form").addEventListener("submit", e => { e.preventDefault(); const q = $("chat-input").value.trim(); if (q) { $("chat-input").value = ""; ask(q); } });
 
@@ -977,27 +1070,33 @@
   $("btn-mapa").addEventListener("click", () => K.lumiPedir("Lumi, faz o mapa do ataque"));
   $("btn-aviso").addEventListener("click", () => { if (K.lumiImg && state.last) K.lumiImg.usar({ tipo: "msg", r: state.last }); K.lumiPedir("Lumi, faz um aviso para mandar no grupo"); });
 
+  const SEM_RESPOSTA = "<p>Não consegui responder agora. Se você pagou ou passou dados, ligue para o banco pelo número do verso do cartão.</p>";
   async function ask(q) {
+    // Crise primeiro: a resposta sai daqui mesmo. Nem esta pergunta nem o histórico dela vão para o Ollama.
+    let urgente = null, conferido = true;
+    try { urgente = K.chat.urgente?.(q, state.last); } catch (err) { console.error(err); conferido = false; }
     addMsg("user", esc(q));
+    if (urgente) { botMsg(urgente); icons(); $("chat-body").scrollTop = 1e9; return; }
     state.chat.push({ role: "user", content: q });
     const typing = botMsg(`<span class="typing"><span></span><span></span><span></span></span>`);
     const tipoImg = K.lumiImg && K.lumiImg.intencao(q);
     if (tipoImg) {
-      respImagemLumi(tipoImg).then(html => { typing.innerHTML = html; state.chat.push({ role: "assistant", content: typing.textContent }); icons(); const im = typing.querySelector("img"); const desce = () => { $("chat-body").scrollTop = 1e9; }; desce(); if (im) im.addEventListener("load", desce, { once: true }); });
+      respImagemLumi(tipoImg).then(html => { typing.innerHTML = html; state.chat.push({ role: "assistant", content: typing.textContent }); icons(); const im = typing.querySelector("img"); const desce = () => { $("chat-body").scrollTop = 1e9; }; desce(); if (im) im.addEventListener("load", desce, { once: true }); }).catch(err => { console.error(err); typing.innerHTML = SEM_RESPOSTA; });
       return;
     }
-    if (state.ollamaModel) {
+    if (state.ollamaModel && conferido) {
       try {
         const full = await K.chat.ollamaAnswer(state.ollamaModel, state.chat, state.last, txt => { typing.innerHTML = "<p>" + K.chat.mdLite(txt) + "</p>"; $("chat-body").scrollTop = 1e9; });
         state.chat.push({ role: "assistant", content: full });
-        typing.innerHTML = "<p>" + K.chat.mdLite(full) + `</p><div class="src">Ollama · ${esc(state.ollamaModel)} · rodando no seu PC</div>`;
+        typing.innerHTML = "<p>" + K.chat.mdLite(full) + `</p><div class="src">Ollama neste computador · ${esc(state.ollamaModel)}</div>`;
         return;
       } catch (err) {
         typing.innerHTML = `<p class="faint">O Ollama não respondeu (${esc(err.message)}). Usando o motor local.</p>`;
       }
     }
     setTimeout(() => {
-      const html = K.chat.localAnswer(q, state.last);
+      let html;
+      try { html = K.chat.localAnswer(q, state.last); } catch (err) { console.error(err); html = SEM_RESPOSTA; }
       if (typing.querySelector(".typing")) typing.innerHTML = html; else botMsg(html);
       state.chat.push({ role: "assistant", content: typing.textContent });
       $("chat-body").scrollTop = 1e9;
@@ -1014,7 +1113,7 @@
     const before = state.last.percent;
     const m = FB.add(state.last, label);
     if (!m) return;
-    run(false);
+    if (!run(false)) return;
     const depois = state.last.percent;
     const det = label ? (m.bloqueados.length ? `Bloqueado: <b>${m.bloqueados.map(esc).join(", ")}</b>. E-mails e links desses endereços passam a ser alerta crítico.` : "Nenhum endereço novo foi bloqueado (sites oficiais nunca entram na lista).")
       : (m.confiavel ? `<b>${esc(m.confiavel)}</b> entrou nos remetentes de confiança: e-mails dele sem sinal grave ficam em Baixo.` : "O remetente não entrou na lista de confiança (ele imita uma marca).");
@@ -1047,10 +1146,10 @@
     if ($("treino-modal").classList.contains("hidden")) return;
     const vazio = t => `<li class="tr-vazio">${t}</li>`;
     $("tr-n-conf").textContent = `(${T.confiaveis.length})`; $("tr-n-bloq").textContent = `(${T.bloqueados.length})`; $("tr-n-ex").textContent = `(${T.exemplos.length})`;
-    $("tr-conf").innerHTML = T.confiaveis.map((x, i) => `<li><span><code>${esc(x.chave)}</code>${x.nome ? ` <span class="faint">${esc(x.nome)}</span>` : ""}<small>${esc(x.origem || "")} · ${esc(x.quando || "")}</small></span><button class="tr-x" data-rm="confiaveis" data-i="${i}" title="Remover">×</button></li>`).join("") || vazio("Nenhum ainda. Clique em <b>Era legítimo</b> num e-mail ou adicione abaixo.");
-    $("tr-bloq").innerHTML = T.bloqueados.map((x, i) => `<li><span><code>${esc(x.chave)}</code><small>${esc(x.origem || "")} · ${esc(x.quando || "")}</small></span><button class="tr-x" data-rm="bloqueados" data-i="${i}" title="Remover">×</button></li>`).join("") || vazio("Nenhum ainda. Clique em <b>Era golpe</b> num e-mail ou adicione abaixo.");
+    $("tr-conf").innerHTML = T.confiaveis.map((x, i) => `<li><span><code>${esc(x.chave)}</code>${x.nome ? ` <span class="faint">${esc(x.nome)}</span>` : ""}<small>${esc(x.origem || "")} · ${esc(x.quando || "")}</small></span><button class="tr-x" data-rm="confiaveis" data-i="${i}" title="Remover" aria-label="Remover">×</button></li>`).join("") || vazio("Nenhum ainda. Clique em <b>Era legítimo</b> num e-mail ou adicione abaixo.");
+    $("tr-bloq").innerHTML = T.bloqueados.map((x, i) => `<li><span><code>${esc(x.chave)}</code><small>${esc(x.origem || "")} · ${esc(x.quando || "")}</small></span><button class="tr-x" data-rm="bloqueados" data-i="${i}" title="Remover" aria-label="Remover">×</button></li>`).join("") || vazio("Nenhum ainda. Clique em <b>Era golpe</b> num e-mail ou adicione abaixo.");
     $("tr-ex").innerHTML = T.exemplos.map((x, i) => [x, i]).reverse().map(([x, i]) => { const m = x[4] || {};
-      return `<li><span><span class="tr-tag ${x[1] ? "golpe" : "legit"}">${x[1] ? "golpe" : "legítimo"}</span> ${m.assunto ? `<b>${esc(m.assunto)}</b> ` : ""}<span class="faint">${esc(x[0].slice(0, 110))}…</span><small>${m.remetente ? esc(m.remetente) + " · " : ""}${m.antes != null ? `estava em ${m.antes}% · ` : ""}${esc(m.quando || "")}</small></span><button class="tr-x" data-rm="exemplos" data-i="${i}" title="Remover">×</button></li>`; }).join("") || vazio("Nenhum exemplo ainda.");
+      return `<li><span><span class="tr-tag ${x[1] ? "golpe" : "legit"}">${x[1] ? "golpe" : "legítimo"}</span> ${m.assunto ? `<b>${esc(m.assunto)}</b> ` : ""}<span class="faint">${esc(x[0].slice(0, 110))}…</span><small>${m.remetente ? esc(m.remetente) + " · " : ""}${m.antes != null ? `estava em ${m.antes}% · ` : ""}${esc(m.quando || "")}</small></span><button class="tr-x" data-rm="exemplos" data-i="${i}" title="Remover" aria-label="Remover">×</button></li>`; }).join("") || vazio("Nenhum exemplo ainda.");
   }
   function abrirTreino() { $("settings-menu").classList.add("hidden"); $("treino-modal").classList.remove("hidden"); desenharTreino(); icons(); }
   FB.onChange(desenharTreino);
@@ -1079,7 +1178,7 @@
   $("estrela-x").addEventListener("click", e => { e.preventDefault(); estrela.classList.remove("falando"); estrela.classList.add("calada"); });
   document.addEventListener("isca:analisou", () => {
     // só pede estrela quando o resultado é tranquilo: nunca na hora do susto
-    if (estrelaFalou || !state.last || state.last.level.id !== "low") return; estrelaFalou = true;
+    if (estrelaFalou || !state.last || mood(state.last) !== "ok") return; estrelaFalou = true;
     setTimeout(() => { if (document.body.dataset.view === "academia") return; estrela.classList.add("falando"); setTimeout(() => estrela.classList.remove("falando"), 7000); }, 1800);
   });
 
