@@ -973,6 +973,7 @@
   $("ollama-model").addEventListener("change", e => {
     state.ollamaModel = e.target.value;
     $("chat-engine").textContent = state.ollamaModel ? "Ollama neste computador · " + state.ollamaModel : "Motor local (offline)";
+    if (state.ollamaModel && K.chat.avisoOllama) botMsg(K.chat.avisoOllama()); // o que vai para o modelo, antes de mandar
   });
   $("chat-form").addEventListener("submit", e => { e.preventDefault(); const q = $("chat-input").value.trim(); if (q) { $("chat-input").value = ""; ask(q); } });
 
@@ -1073,7 +1074,7 @@
   async function ask(q) {
     // Crise primeiro: a resposta sai daqui mesmo. Nem esta pergunta nem o histórico dela vão para o Ollama.
     let urgente = null, conferido = true;
-    try { urgente = K.chat.urgente?.(q); } catch (err) { console.error(err); conferido = false; }
+    try { urgente = K.chat.urgente?.(q, state.last); } catch (err) { console.error(err); conferido = false; }
     addMsg("user", esc(q));
     if (urgente) { botMsg(urgente); icons(); $("chat-body").scrollTop = 1e9; return; }
     state.chat.push({ role: "user", content: q });
