@@ -13,6 +13,7 @@
     let out = "";
     for (let i = 0; i < s.length; i++) {
       const c = s[i];
+      if (c < "\x80") { out += c >= "A" && c <= "Z" ? c.toLowerCase() : c; continue; }
       let f = c.normalize("NFD").replace(/[̀-ͯ]/g, "");
       f = (f || c).toLowerCase();
       out += f.length === 1 ? f : (f[0] || " ");
@@ -467,7 +468,9 @@
 
   // Memória curta: e-mail com 200 links do mesmo site não refaz a conta 200 vezes. Limpa a cada analyze() e passa de 2000 itens.
   const MEMO_MAX = 2000, memoLook = new Map(), memoUrl = new Map();
-  const limparMemo = () => { memoLook.clear(); memoUrl.clear(); };
+  const limparMemo = () => { memoLook.clear(); memoUrl.clear(); saldoDestinos = MAX_DESTINOS; };
+  // Destinos escondidos conferidos por mensagem (ou por link, no detector): o resto é avisado como "não lido"
+  const MAX_DESTINOS = 300; let saldoDestinos = MAX_DESTINOS;
   // Detecta domínios que imitam marcas (typosquatting, homóglifos, marca embutida ou no subdomínio)
   function lookalike(host) {
     if (!host || host.length > 253) return null; // 253: maior nome que a internet aceita
@@ -826,6 +829,8 @@
     const filtro = /^(Microsoft Safe Links|Proofpoint|Barracuda|Sophos|Cisco)/.test(re.via);
     return (filtro ? `Link reescrito pelo filtro de segurança da empresa (${re.via}).` : `Link que passa por um redirecionador (${re.via}) antes de chegar ao site.`) + ` O ISCA conferiu o destino real: ${destino}.`;
   }
+  // ?next=//conta.loja.example no próprio site: volta para a mesma casa
+  const mesmoDono = (raw, reg) => { try { const u = new URL(raw); for (const v of u.searchParams.values()) { const t = v.trim(); if (/^(?:https?:)?[\\/]{2}/i.test(t)) { let h = ""; try { h = new URL(t, "https://x.example").hostname; } catch { return false; } if (registeredDomain(h) !== reg) return false; } } return true; } catch { return false; } };
   const LABEL_FUNDO = "Link embrulhado muitas vezes — esconde o destino";
   /* Endereço com mais de 4 mil letras: só o começo é lido. O site de verdade fica depois do último "@" do trecho antes da
      primeira barra, então esse trecho nunca é cortado pelo meio: "https://aaaa…aaaa@golpe.example" continua mostrando golpe.example */
@@ -842,6 +847,31 @@
     if (!v) { v = inspectUrl0(raw, fromQr, prof); if (memoUrl.size >= MEMO_MAX) memoUrl.clear(); memoUrl.set(k, v); }
     return Object.assign({}, v, { flags: v.flags.map(fl => Object.assign({}, fl)) });
   }
+  /* Endereço completo escondido dentro de outro link: em qualquer parâmetro (os nomes variam: q, destino, voltar…) ou depois do "#",
+     escrito direto, começando com "//", codificado mais de uma vez ou em base64. Site oficial com redirecionador aberto é o disfarce preferido. */
+  const PARECE_SITE = /^https?:\/\/(?:[^\s/?#]*@)?(?:[a-z0-9\u00a1-\uffff-]+(?:\.[a-z0-9\u00a1-\uffff-]+)+|\[[0-9a-f:.]+\]|\d{8,10})(?:[:/?#]|$)/i;
+  function destinosDentro(raw) {
+    let u; try { u = new URL(raw); } catch { return []; }
+    const vals = [], out = [], dono = registeredDomain(u.hostname);
+    for (const v of u.searchParams.values()) { if (vals.length >= 20) break; vals.push(v); }
+    if (u.hash.length > 8) vals.push(u.hash.slice(1), ...(u.hash.includes("=") ? u.hash.slice(1).split(/[&?]/).slice(0, 10).map(x => x.slice(x.indexOf("=") + 1)) : []));
+    for (let v of vals) {
+      v = v.slice(0, 2000).trim(); if (v.length < 8) continue;
+      for (let i = 0; i < 3 && /%[0-9a-f]{2}/i.test(v); i++) { const d = dePct(v); if (d === v) break; v = d; }
+      let c = /^[\\/]{2}[^\\/]/.test(v) ? "https:" + v.replace(/\\/g, "/") : v;
+      if (!PARECE_SITE.test(c)) c = /^(?:a1)?aHR0c/.test(v) ? deB64(v.replace(/^a1/, "").replace(/[^A-Za-z0-9+/_=-].*$/, "")) : (/https?:\/\/[^\s"'<>]+/i.exec(v) || [""])[0]; // "Veja: https://…" num texto pronto
+      if (!PARECE_SITE.test(c)) continue;
+      let h; try { h = new URL(c).hostname; } catch { continue; }
+      if (registeredDomain(h) !== dono && !out.includes(c)) out.push(c);
+      if (out.length >= 3) break;
+    }
+    return out;
+  }
+  // Site conhecido onde qualquer pessoa publica: o endereço é oficial, o conteúdo não
+  const DE_TERCEIROS = /^(?:script|docs|drive|sites|lookerstudio|datastudio|forms|groups|storage|firebasestorage)\.google(?:apis)?\.com$|^forms\.gle$|^forms\.(?:office|cloud\.microsoft)(?:\.com)?$|^(?:www\.|dl\.)?dropbox\.com$|^1drv\.ms$|\.sharepoint\.com$|^onedrive\.live\.com$|\.(?:googleusercontent|blob\.core\.windows|web\.core\.windows|azurewebsites)\.(?:com|net)$/;
+  const LABEL_REDIR = "Redirecionamento escondido na URL (open redirect)";
+  // Sinais que um site comum e desconhecido também tem: não provam nada contra o destino
+  const FLAG_LEVE = /^(?:Termos de login|URL muito longa|Sem HTTPS|Domínio com hífens|Muitos subdomínios)/;
   function inspectUrl0(raw, fromQr, prof = 0) {
     // https:\\\\site\\pagina: o navegador troca a barra invertida por "/" e abre do mesmo jeito
     const inteiro = String(raw).length;
@@ -877,8 +907,8 @@
     // Lista pública de golpes baixada pela extensão (K.AMEACAS); no site ela não existe e nada muda
     if (host && naListaDeGolpes(raw, host)) add(`Endereço está numa lista pública de golpes já denunciados (${K.AMEACAS.fonte})`, "critical", 30, "website_spoofing");
     if (host.split(".").some(p => p.startsWith("xn--"))) add("Domínio Punycode (caracteres disfarçados)", "critical", 25, "domain_spoofing");
-    // maps.app.goo.gl só leva ao Google Maps: não esconde o destino
-    if (!opaco && (K.SHORTENERS.has(host) || K.SHORTENERS.has(reg)) && host !== "maps.app.goo.gl") add("Encurtador de URL (esconde o destino)", "high", 16, "smishing");
+    // maps.app.goo.gl só leva ao Google Maps: não esconde o destino. wa.me/?text=… sem número é o botão "compartilhar no WhatsApp"
+    if (!opaco && (K.SHORTENERS.has(host) || K.SHORTENERS.has(reg)) && host !== "maps.app.goo.gl" && !(host === "wa.me" && /^\/?$/.test(path))) add("Encurtador de URL (esconde o destino)", "high", 16, "smishing");
     if (K.SUSPICIOUS_TLDS.some(t => host.endsWith(t))) add("Extensão de domínio comum em golpes", "high", 14, "website_spoofing");
     const lk = lookalike(host);
     if (lk) add(`Domínio imitando ${lk.brand.name}: ${lk.reason}`, "critical", 28, "domain_spoofing");
@@ -890,7 +920,13 @@
     if (nl) add(nl.onde === "endereço" ? `Usa o nome “${nl.chave}” (${nl.nome}) no endereço, mas não é o site oficial (${nl.oficial})` : `Usa o nome “${nl.chave}” (${nl.nome}) num link de hospedagem gratuita, encurtador ou IP — o site oficial é ${nl.oficial}`, "critical", 24, "website_spoofing");
     if (/@/.test(raw.replace(/^https?:\/\//i, "").split("/")[0])) add("Caractere @ antes do domínio (ofuscação do destino)", "critical", 22, "website_spoofing");
     const redir = /[?&](url|u|redirect|redirect_uri|redir|next|target|dest|destination|goto|link|continue|returnurl|r)=(https?%3a|https?:|%2f%2f|\/\/)/i.test(search);
-    if (redir && !opaco) add("Redirecionamento escondido na URL (open redirect)", "high", 16, "open_redirect");
+    // Botão de compartilhar, login com volta para o próprio site, rastreador de cliques: levar a outro endereço é o normal deles.
+    // O redirecionamento só conta quando o destino tem algo errado, não dá para ler ou é um site qualquer dentro de um site sem dono conhecido
+    const ocultos = !opaco && prof < 2 ? destinosDentro(forParse) : [], vistos = [];
+    let sobrou = false;
+    ocultos.forEach(d => { if (saldoDestinos <= 0) { sobrou = true; return; } saldoDestinos--; vistos.push(inspectUrl(d, false, prof + 1)); });
+    const destinoRuim = vistos.some(x => x.flags.some(fl => !FLAG_LEVE.test(fl.label)));
+    if (redir && !opaco && (destinoRuim || sobrou || !vistos.length && !ocultos.length && !mesmoDono(forParse, reg))) add(LABEL_REDIR, "high", 16, "open_redirect");
     // No site oficial da própria empresa, /account ou ?token= é normal (descadastro, minha conta)
     if (!(host && isKnownOfficial(host)) && (/login|signin|sign-in|verify|verifica|secure|seguranca|update|atualiza|account|conta|auth|confirm|valida|acesso|recadastr|desbloq|token|senha|password|wallet|boleto|fatura|pagamento|webscr/i.test(path + search) || /login|secure|verify|verifica|seguranca|conta|account|auth|update|atualiza/i.test(host.replace(reg, "")))) add("Termos de login/validação na URL", "med", 8, "credential_harvest");
     // Em site comum, página .htm/.html é normal; em armazenamento/hospedagem gratuita (storage.googleapis, r2.dev, ipfs…) é truque clássico
@@ -920,27 +956,19 @@
     const fh = host ? freeHosting(host, path) : null;
     if (fh && !tunel && (!isKnownOfficial(host) || /forms|sites\.google|storage\.googleapis|firebasestorage/.test(fh))) add(`Página em hospedagem gratuita (${fh}) — qualquer pessoa cria um site assim`, "high", 12, "website_spoofing");
 
-    // Redirecionador de site desconhecido: o destino também é conferido e seus sinais entram junto
+    // O destino escondido também é conferido e os sinais dele entram junto, sem repetir os do link de fora
     let destinoOculto = null;
-    if (redir && !opaco && prof < 2) {
-      try {
-        const q = new URL(forParse).searchParams;
-        for (const n of ["url", "u", "redirect", "redirect_uri", "redir", "next", "target", "dest", "destination", "goto", "link", "continue", "returnurl", "r"]) {
-          const v = q.get(n);
-          if (v && /^https?:\/\/[^\s/]+/i.test(v.trim())) {
-            const d = inspectUrl(v.trim(), false, prof + 1);
-            destinoOculto = { url: v.trim(), host: d.host };
-            d.flags.forEach(fl => { if (!flags.some(x => x.label === fl.label) && !/^URL muito longa/.test(fl.label)) flags.push(fl); });
-            break;
-          }
-        }
-      } catch { /* sem parâmetros legíveis */ }
-    }
+    vistos.forEach((d, i) => {
+      if (!destinoOculto || destinoRuim && d.flags.length > (destinoOculto.n || 0)) destinoOculto = { url: ocultos[i], host: d.host, n: d.flags.length };
+      d.flags.forEach(fl => { if (!flags.some(x => x.label === fl.label) && !/^URL muito longa/.test(fl.label)) flags.push(fl); });
+    });
+    if (destinoOculto) delete destinoOculto.n;
+    if (redir && vistos.length && !flags.some(fl => fl.label === LABEL_REDIR) && flags.some(fl => fl.sev === "critical" || fl.sev === "high")) add(LABEL_REDIR, "high", 16, "open_redirect");
     if (fundo && !flags.some(f => f.label === LABEL_FUNDO)) add(LABEL_FUNDO, "med", 10, "open_redirect");
 
     const score = flags.reduce((s, f) => s + f.pts, 0);
     const rank = host ? topRank(reg) : 0;
-    return { url: raw, host, display: host ? unicodeHost(host) : "", reg, protocol, flags, score, defanged: defang(raw), nomeLink: nl, tunel, tema, contaFalsa: falsa, lookalike: lk, marks: domainMarks(host, lk), fromQr: !!fromQr, official: host ? isKnownOfficial(host) : false, rank, freeHosting: fh, reescrito: opacoQualquer ? { via: un.via, original: raw, opaco: true } : null, destinoOculto, gigante };
+    return { url: raw, host, display: host ? unicodeHost(host) : "", reg, protocol, flags, score, defanged: defang(raw), nomeLink: nl, tunel, tema, contaFalsa: falsa, lookalike: lk, marks: domainMarks(host, lk), fromQr: !!fromQr, official: host ? isKnownOfficial(host) : false, rank, freeHosting: fh, reescrito: opacoQualquer ? { via: un.via, original: raw, opaco: true } : null, destinoOculto, destinos: ocultos.slice(0, vistos.length), destinosSobraram: sobrou, deTerceiros: DE_TERCEIROS.test(host) || !!fh, gigante };
   }
 
   // Procura um domínio oficial conhecido inteiro antes do domínio real (nunca o próprio domínio real: google.com.br não conta).
@@ -1540,6 +1568,10 @@
   // Palavras que acompanham o nome da marca sem mudar quem diz estar falando
   const NOME_GENERICO = /^(?:o|a|e|de|do|da|dos|das|no|na|em|com|para|the|of|br|brasil|sa|s|ltda|banco|bank|central|equipe|time|suporte|support|atendimento|sac|seguranca|security|alertas?|avisos?|notificac(?:ao|oes)|notifications?|informa|oficial|cartao|cartoes|contas?|account|clientes?|servicos?|service|cobrancas?|faturas?|pix|app|online|digital|noreply|no|reply|naoresponda|nao|responda|financeiro|relacionamento|cadastro|entregas?|rastreamento|rastreio|encomendas?|team|teams|help|desk|billing|protocolo|antifraude|prevencao|fraudes?)$/;
   const MARCAS_NOME = ["itau", "bradesco", "santander", "nubank", "netflix", "paypal", "picpay", "serasa", "correios", "microsoft", "amazon", "binance", "shopee", "spotify", "sicredi", "sicoob"];
+  // Pix para chave de pessoa: celular, CPF ou e-mail gratuito
+  const PIX_PESSOAL = /\b(?:chave|pix)\b[^\n]{0,60}?(?:(?:\+?55\s?)?\(?\b\d{2}\)?\s?9\d{4}[-\s]?\d{4}\b|\b9\d{4}-\d{4}\b|\b\d{3}\.\d{3}\.\d{3}-\d{2}\b|@(?:gmail|hotmail|outlook|live|yahoo|bol|uol|icloud|proton|terra)\.)/;
+  // Serviços em que qualquer pessoa cria "nome-que-quiser.servico.com" e manda e-mail de lá
+  const PLATAFORMA_ABERTA = new Set(["zendesk.com", "freshdesk.com", "freshservice.com", "myshopify.com", "wordpress.com", "blogspot.com", "wixsite.com", "atlassian.net", "atlassian.com", "github.io", "gitlab.io", "notion.site", "service-now.com", "typeform.com", "jotform.com", "webflow.io", "squarespace.com", "weebly.com", "herokuapp.com", "netlify.app", "vercel.app", "onmicrosoft.com", "helpscout.net", "intercom-mail.com", "zohodesk.com", "firebaseapp.com"]);
   // Frases que tiram o peso de um achado (ver "Regras de conteúdo")
   const CONSELHO_PAGAR = /\bantes de (?:fazer )?(?:qualquer|um|uma) (?:pix|pagamento|transferencia)\b|\bconfirm\w* por outro canal\b|\bnunca (?:faca|pague|transfira)\b/;
   const RE_MOSTRA_QR = /\b(?:apresente|mostre|exiba|apresentar|mostrar)\b[^.\n]{0,30}\bqr ?code\b[^.\n]{0,40}\b(?:na entrada|na portaria|no embarque|no check-?in|na catraca|na bilheteria)\b/;
@@ -1837,7 +1869,9 @@
       urlSources.forEach(x => { x.peso = peso(x); }); urlSources.sort((a, b) => a.peso - b.peso);
     }
     const urls = urlSources.slice(0, 300).map(x => inspectUrl(x.u, x.qr));
-    if (urls.some(u => u.gigante)) faltou.add("links");
+    if (urls.some(u => u.gigante || u.destinosSobraram)) faltou.add("links");
+    // Para onde os redirecionadores levam também é link desta mensagem: assim "é do próprio remetente?" e "é oficial?" valem para o destino
+    const destinosLinks = [...new Set(urls.flatMap(u => u.destinos || []))].slice(0, 60).map(d => inspectUrl(d, false, 1));
     const urlFlagAgg = {};
     urls.forEach(u => u.flags.forEach(fl => {
       // Link de "definir senha"/"minha conta" no mesmo domínio de quem enviou é o normal de e-mail transacional
@@ -1867,7 +1901,7 @@
     const arqNoTexto = body.match(/\b[\w-]{3,80}\.(?:pdf|docx?|xlsx?)\b/i);
     // Remetente verificado pelo Gmail (selo azul) usando um domínio curto com o próprio nome (letterboxd.com -> boxd.it)
     const curtoDaMarca = host => { if (!input.senderVerified || !senderLabel || provider.free || senderLook) return false; const lab = registeredDomain(host).split(".")[0]; return lab.length >= 4 && lab !== senderLabel && senderLabel.includes(lab); };
-    const linkDeFora = urls.find(u => u.host && !u.official && !u.rank && !mesmaOrg(u.host) && !curtoDaMarca(u.host) && !REDES_E_LOJAS.some(d => u.host === d || u.host.endsWith("." + d)) && !PLATAFORMAS.has(registeredDomain(u.host)));
+    const linkDeFora = urls.concat(destinosLinks).find(u => u.host && !u.official && !u.rank && !mesmaOrg(u.host) && !curtoDaMarca(u.host) && !REDES_E_LOJAS.some(d => u.host === d || u.host.endsWith("." + d)) && !PLATAFORMAS.has(registeredDomain(u.host)));
     if (arqNoTexto && linkDeFora)
       addSignal({ id: "fake_attachment", label: `Cita o arquivo “${arqNoTexto[0]}”, mas o que tem é um link para outro site`, pts: 16, sev: "high", types: ["credential_harvest", "attachment"], matches: [arqNoTexto[0], linkDeFora.host] });
     // Nome da marca na frente de outro domínio (twint.qualquercoisa.rest), mesmo para marcas fora da lista
@@ -1975,8 +2009,15 @@
       // podem ter vindo prontos de quem enviou (um "dmarc=pass" forjado). ARC acima dele (ou sem A-R) é lido como antes.
       const nomesLinhas = linhasCabecalho(headersRaw).map(l => ((l.match(/^([A-Za-z0-9_-]{2,40}):/) || [])[1] || "").toLowerCase());
       const posAR = nomesLinhas.indexOf("authentication-results");
+      // Quem recebeu o e-mail por último: o "by" do Received de cima. Os de baixo podem ter vindo escritos por quem enviou
+      const recebeu = (headers["received"] || []).slice(0, MAX_RECEBIDO).map(x => ((x.slice(0, 1000).match(/\bby\s+([a-z0-9-]+(?:\.[a-z0-9-]+)+)/i) || [])[1] || "").toLowerCase());
+      const donoCaixa = registeredDomain(recebeu.find(x => x && !/^[\d.]+$/.test(x) && !/\.(?:local|internal|localdomain|lan|corp)$/.test(x)) || "");
+      const recebeuAqui = quem => { const q = registeredDomain(String(quem).toLowerCase()); return !!donoCaixa && (q === donoCaixa || (/^(?:microsoft|outlook|office365)\.com$/.test(q) && /^(?:microsoft|outlook|office365)\.com$/.test(donoCaixa))); };
       const arTodos = headers["authentication-results"] || [];
-      const arcLidos = (headers["arc-authentication-results"] || []).slice(0, posAR < 0 ? undefined : nomesLinhas.slice(0, posAR).filter(k => k === "arc-authentication-results").length);
+      // ARC só vale se quem assina é quem recebeu: qualquer pessoa escreve um "ARC … dmarc=pass" antes de enviar.
+      // (Sem nenhum Received é cabeçalho colado pela metade: e-mail entregue sempre tem pelo menos um)
+      const quemAssina = t => ((t || "").trim().match(/^(?:i=\d+\s*;\s*)?([a-z0-9-]+(?:\.[a-z0-9-]+)+)\s*(?:\d+\s*)?;/i) || [])[1] || "";
+      const arcLidos = (headers["arc-authentication-results"] || []).filter(x => !headers["received"] || recebeuAqui(quemAssina(x))).slice(0, posAR < 0 ? undefined : nomesLinhas.slice(0, posAR).filter(k => k === "arc-authentication-results").length);
       // Received-SPF: só o de cima, só se estiver acima do A-R de cima (ou sem A-R), e só a primeira palavra (resultado do SPF).
       // Nunca se lê dkim=/dmarc= dele: quem envia pode escrever um Received-SPF falso com "dmarc=pass" dentro.
       const posRS = nomesLinhas.indexOf("received-spf");
@@ -1992,10 +2033,12 @@
       const passou = v => !!v && /^pass$/.test(v);
       // Quem assinou o resultado precisa ter recebido o e-mail (aparece num "Received: … by"). Senão, o "pass" pode ter sido escrito
       // por quem enviou: deixa de contar a favor. As falhas continuam valendo.
-      const assinante = ((arTodos[0] || "").trim().match(/^([a-z0-9-]+(?:\.[a-z0-9-]+)+)\s*(?:\d+\s*)?;/i) || [])[1];
-      const recebeu = (headers["received"] || []).map(x => ((x.match(/\bby\s+([a-z0-9-]+(?:\.[a-z0-9-]+)+)/i) || [])[1] || "")).filter(Boolean);
+      const assinante = quemAssina(arTodos[0]);
+      // O iCloud escreve "by" com nome sem ponto (p00-icloudmta…): só aí a assinatura dele é aceita sem esse par. O Outlook não assina
+      const semPar = assinante ? !recebeuAqui(assinante) && !(/(?:^|\.)(?:icloud|me|apple)\.com$/i.test(assinante) && (!recebeu[0] || /(?:^|\.)(?:icloud|me|apple)\.com$/.test(recebeu[0])))
+        : !!arTodos.length && !/^(?:microsoft|outlook|office365)\.com$/.test(donoCaixa);
       const dmarcDeOutro = passou(headerInfo.auth.dmarc) && headerInfo.authDom.dmarc && senderReg && headerInfo.authDom.dmarc !== senderReg;
-      if ((assinante && recebeu.length && !/(?:^|\.)(?:icloud|me|apple)\.com$/i.test(assinante) && !recebeu.some(b => registeredDomain(b) === registeredDomain(assinante))) || dmarcDeOutro) {
+      if ((donoCaixa && semPar) || dmarcDeOutro) {
         const a = headerInfo.auth; headerInfo.naoConferido = true;
         ["spf", "dkim", "dmarc"].forEach(k => { if (passou(a[k])) a[k] = null; });
       }
@@ -2264,7 +2307,7 @@
     const ehDe = (u, lista) => !!u.host && lista.some(d => u.host === d || u.host.endsWith("." + d));
     // Link "da casa": mesmo domínio do remetente, rodapé de redes/lojas, ou link de app quando o remetente é oficial
     const linkDaCasa = u => semFlagGrave(u) && (mesmaOrg(u.host) || ehDe(u, REDES_E_LOJAS) || (officialSender && ehDe(u, LINKS_DE_APP)));
-    const linksClean = urls.every(u => u.official || (u.rank && semFlagGrave(u)) || linkDaCasa(u));
+    const linksClean = urls.concat(destinosLinks).every(u => u.official || (u.rank && semFlagGrave(u)) || linkDaCasa(u));
     // Treino pessoal
     const chaveRem = senderEmail ? chavePerfil(senderEmail) : "";
     const treino = { confiavel: "", bloqueado: [] };
@@ -2273,9 +2316,14 @@
     if (linksBloq.length) { treino.bloqueado.push(...linksBloq); addSignal({ id: "perfil_link", label: "Link para site que você marcou como golpe (treino pessoal)", pts: 30, sev: "critical", types: ["website_spoofing"], matches: linksBloq.slice(0, 3) }); }
     // Confiável só se nada indicar falsificação: domínio imitando, autenticação falhando, e-mail escondido no nome
     if (chaveRem && PERFIL.confiaveis.has(chaveRem) && !senderLook && !["sender_lookalike", "auth_fail", "display_email", "perfil_link"].some(has)) treino.confiavel = chaveRem;
-    const trusted = officialSender && linksClean && !has("auth_fail") && !has("reply_to") && !has("anchor_mismatch");
+    // Com o cabeçalho na mão, "oficial" precisa de prova: autenticação alinhada ao remetente, conferida por quem recebeu, e um só "De"
+    const provado = !headersRaw || (headerInfo.alinhado === true && !headerInfo.naoConferido && !has("dois_remetentes"));
+    // Nem com prova: empresa e órgão público não cobram por Pix para celular, CPF ou e-mail gratuito (conta invadida ou endereço só digitado)
+    const pixPessoal = PEDE.dinheiro.test(f) && (PIX_PESSOAL.test(f) || pix.some(x => ["CPF", "celular"].includes(x.tipo) || (x.tipo === "e-mail" && Object.hasOwn(K.FREE_PROVIDERS || {}, registeredDomain(x.chave.split("@").pop().toLowerCase())))));
+    const trusted = provado && !pixPessoal && officialSender && linksClean && !has("auth_fail") && !has("reply_to") && !has("anchor_mismatch");
     // (Domínio desconhecido com links para ele mesmo NÃO ganha confiança: golpista faz isso com o próprio domínio, ex.: globoplay-pagamento.com)
-    const reputableSender = !!(senderReg && topRank(senderReg) && !provider.free && !senderLook);
+    // Plataforma aberta: qualquer um abre uma conta e escreve de um subdomínio dela, então o ranking dela não é reputação de quem escreve
+    const reputableSender = !!(senderReg && !pixPessoal && !(senderDomain !== senderReg && PLATAFORMA_ABERTA.has(senderReg)) && topRank(senderReg) && !provider.free && !senderLook);
     // Golpe do adiantamento ("419", herança, doação, prêmio milionário): promete uma fortuna (milhões)
     // a um desconhecido. O valor sozinho não basta (notícia, orçamento); precisa vir com a promessa de
     // que o dinheiro vai para você. Se ainda pede dados, contato ou taxa, é crítico.
@@ -2413,7 +2461,7 @@
     else if (trustKind === "reputable" && crit === 0) trust.push(`Domínio do remetente é muito acessado e estabelecido (${senderReg}, top ${topRank(senderReg).toLocaleString("pt-BR")} do ranking Tranco)`);
     if (trust.length && headersRaw && headerInfo.auth && /^pass$/.test(headerInfo.auth.dmarc || "")) trust.push("DMARC=pass: o domínio do remetente foi autenticado");
     else if (headersRaw && headerInfo.listUnsub && headerInfo.alinhado === true && crit === 0) trust.push("Envio em massa com descadastro e autenticação alinhada ao remetente");
-    if (urls.length && urls.every(u => u.official)) trust.push("Todos os links levam a domínios oficiais conhecidos");
+    if (urls.length && urls.every(u => u.official && !u.deTerceiros && !(u.destinos || []).length)) trust.push("Todos os links levam a domínios oficiais conhecidos");
     if (conscientizacao) trust.push("Parece texto de alerta/educação sobre golpes, sem pedir nada a você");
     const incompleto = Object.keys(INCOMPLETO).filter(k => faltou.has(k));
     if (incompleto.length) trust.length = 0; // sem ler tudo não dá para dizer que está tudo certo
