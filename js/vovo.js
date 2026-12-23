@@ -1,8 +1,8 @@
 /* ISCA · Modo "explica pra minha avó"
    Depois de uma análise, mostra o resultado em três frases curtas, com letra grande,
-   e pode ler em voz alta. Lê com as vozes do aparelho; no Edge também aparecem as vozes
-   naturais da Microsoft (Thalita, Francisca), que falam pela internet: nesse caso só as três
-   frases do ISCA vão para o serviço de voz, e a janela avisa. A mensagem analisada nunca sai. */
+   e pode ler em voz alta. Lê com as vozes do próprio aparelho. As vozes online do navegador falam
+   pela internet: só entram se a pessoa escolher, com aviso, e só as três frases do ISCA vão para
+   o serviço de voz. A mensagem analisada nunca sai. */
 (function (K) {
   "use strict";
   const $ = id => document.getElementById(id);
@@ -10,6 +10,7 @@
 
   // O que o golpe quer, dito do jeito mais simples (mesma ordem de prioridade do mapa do ataque)
   const QUER = [
+    [["sextortion", "extortion_password"], "Alguém faz ameaça para você pagar. Quase sempre é mentira."],
     [["credentials", "mfa", "credential_harvest", "login_terceiro", "hosted_login"], "Eles querem a sua senha ou o código que chega no seu celular."],
     [["bec", "ceo_fraud"], "Alguém finge ser o seu chefe para você mandar dinheiro escondido."],
     [["familiar_emergencia", "emotional"], "Alguém finge ser da família, com pressa, para você mandar um Pix."],
@@ -21,8 +22,10 @@
     [["callback", "voice_ht"], "Eles querem que você ligue para um número deles."]
   ];
 
+  const CONFIRME = "Não use o telefone nem o link da mensagem. Ligue para o número do verso do cartão ou abra o app. Na dúvida, não faça nada.";
   function frases(r) {
     if (!r) return null;
+    const naoLeuTudo = !!((r.meta && r.meta.incompleto) || []).length;
     const p = r.percent, ids = new Set((r.signals || []).map(s => s.id));
     const imp = (r.impersonated || [])[0];
     const quer = (QUER.find(([lista]) => lista.some(id => ids.has(id))) || [])[1];
@@ -36,10 +39,14 @@
     } else if (p >= 25) {
       tom = "duvida"; um = "Pode ser golpe. Vamos com cuidado.";
       dois = quer ? quer.replace(/^Eles querem/, "A mensagem pede") : "Tem coisas estranhas nessa mensagem.";
-      tres = "Antes de fazer qualquer coisa, confirme com quem mandou por outro caminho, como uma ligação. Na dúvida, não faça nada.";
+      tres = CONFIRME;
+    } else if (naoLeuTudo) {
+      tom = "duvida"; um = "Não consegui ler tudo. Vamos com cuidado.";
+      dois = "Uma parte da mensagem ficou de fora, então não sei dizer se ela é segura.";
+      tres = CONFIRME;
     } else {
       tom = "ok"; um = "Parece uma mensagem normal.";
-      dois = "Não achei sinais de golpe nela.";
+      dois = ids.size ? "Não achei sinal forte de golpe nela." : "Não achei sinais de golpe nela.";
       tres = "Mesmo assim: se um dia pedirem senha, código ou Pix com pressa, desconfie e pergunte a alguém.";
     }
     return { tom, pct: p, frases: [um, dois, tres] };
@@ -47,18 +54,18 @@
 
   // ---------- Voz: só vozes do próprio aparelho ----------
   const temVoz = () => typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance === "function";
-  // Preferência: Thalita e as outras vozes "Natural" da Microsoft (soam humanas), depois Francisca, Maria e as demais.
-  // As vozes "Online (Natural)" existem no Edge e falam pela internet: só as 3 frases do ISCA vão para o serviço de voz,
-  // nunca a mensagem analisada (as frases não copiam o texto do e-mail). As vozes locais continuam disponíveis.
+  // As vozes do aparelho vêm primeiro e são as únicas usadas sozinhas. As online (Edge, Chrome) falam pela internet:
+  // só tocam se a pessoa escolher uma, depois do aviso. Mesmo assim, só as 3 frases do ISCA vão para o serviço de voz,
+  // nunca a mensagem analisada (as frases não copiam o texto do e-mail).
   const GOSTO = [/thalita/i, /francisca/i, /natural|neural/i, /luciana/i, /maria/i, /joana|fernanda|vit[oó]ria|camila|leticia|helo[ií]sa/i];
   const nota = v => { const i = GOSTO.findIndex(re => re.test(v.name)); return (i < 0 ? 50 : i) + (/^pt-BR/i.test(v.lang) ? 0 : 100); };
   const online = v => v.localService === false || /online/i.test(v.name);
   function vozes() {
     if (!temVoz()) return [];
-    return speechSynthesis.getVoices().filter(v => /^pt/i.test(v.lang)).sort((a, b) => nota(a) - nota(b));
+    return speechSynthesis.getVoices().filter(v => /^pt/i.test(v.lang)).sort((a, b) => online(a) - online(b) || nota(a) - nota(b));
   }
   let escolhida = ""; // só enquanto a página está aberta (nada é salvo)
-  function vozLocal() { const vs = vozes(); return vs.find(v => v.name === escolhida) || vs[0] || null; }
+  function vozLocal() { const vs = vozes(); return vs.find(v => v.name === escolhida) || vs.find(v => !online(v)) || null; }
   const nomeCurto = v => v.name.replace(/^Microsoft\s+|^Google\s+/i, "").replace(/\s*-\s*Portuguese.*$/i, "").replace(/\s*Online\s*/i, " ").replace(/\s*\((Natural)\)\s*/i, " natural ").replace(/\s*\(.*\)\s*$/, "").trim() + (online(v) ? " (online)" : "");
   // Fala frase por frase (o Chrome corta falas longas, principalmente nas vozes online).
   // Cada fala tem um número: ao trocar de voz ou parar, os avisos da fala antiga são ignorados.
@@ -103,8 +110,8 @@
           <button class="btn vovo-fechar" type="button">Entendi</button>
           <label class="vovo-voz" hidden>Voz <select></select></label>
         </div>
-        <p class="vovo-online" hidden>Voz natural da Microsoft: só estas três frases vão para o serviço de voz; a sua mensagem não sai do computador.</p>
-        <p class="vovo-nota" hidden>Este aparelho não tem voz em português instalada. Dá para instalar nas configurações de fala do sistema.</p>
+        <p class="vovo-online" hidden>Voz online: o texto destas três frases sai do computador pelo serviço de voz do navegador. A mensagem que você analisou não vai junto. Toque em Ouvir se concordar.</p>
+        <p class="vovo-nota" hidden>Este aparelho não tem voz em português instalada. Dá para instalar nas configurações de fala do sistema.<span class="vovo-tem-online" hidden> Se preferir, escolha uma voz online ali em cima.</span></p>
       </div>`;
     document.body.appendChild(el);
     if (window.lucide) window.lucide.createIcons();
@@ -117,27 +124,38 @@
       if (!ok) { el.querySelector(".vovo-nota").hidden = false; ouvir.disabled = true; return; }
       falando = true; rot.textContent = "Parar";
     });
-    if (!temVoz()) { ouvir.disabled = true; el.querySelector(".vovo-nota").hidden = false; }
     // Escolher a voz, quando o aparelho tem mais de uma em português
     const lbl = el.querySelector(".vovo-voz"), sel = lbl.querySelector("select");
     const montarVozes = () => {
-      const vs = vozes(); lbl.hidden = vs.length < 2; const atual = vozLocal();
-      sel.innerHTML = vs.map(v => `<option value="${esc(v.name)}"${atual && v.name === atual.name ? " selected" : ""}>${esc(nomeCurto(v))}</option>`).join("");
+      const vs = vozes(), atual = vozLocal(); lbl.hidden = !vs.length || (vs.length < 2 && !!atual);
+      sel.innerHTML = (atual ? "" : `<option value="" selected>Escolha uma voz</option>`) + vs.map(v => `<option value="${esc(v.name)}"${atual && v.name === atual.name ? " selected" : ""}>${esc(nomeCurto(v))}</option>`).join("");
       el.querySelector(".vovo-online").hidden = !(atual && online(atual));
+      // Sem voz no aparelho: avisa e espera a pessoa escolher; nunca lê sozinho por uma voz online
+      ouvir.disabled = !atual; el.querySelector(".vovo-nota").hidden = !!atual; el.querySelector(".vovo-tem-online").hidden = !vs.length;
     };
     montarVozes();
     if (temVoz()) speechSynthesis.onvoiceschanged = montarVozes;
-    // Trocar a voz lê de novo a explicação inteira, já com a voz nova
+    // Trocar para uma voz do aparelho lê de novo a explicação inteira. A online espera o clique em Ouvir, para dar tempo de ler o aviso
     sel.addEventListener("change", () => {
-      escolhida = sel.value; parar();
-      const v = vozLocal(); el.querySelector(".vovo-online").hidden = !(v && online(v));
-      if (falar(d.frases, pronto)) { falando = true; rot.textContent = "Parar"; }
+      escolhida = sel.value; parar(); pronto(); montarVozes();
+      const v = vozLocal();
+      if (v && !online(v) && falar(d.frases, pronto)) { falando = true; rot.textContent = "Parar"; }
     });
     el.addEventListener("click", e => { if (e.target === el || e.target.closest(".vovo-x, .vovo-fechar")) fechar(); });
     el.addEventListener("keydown", e => { if (e.key === "Escape") fechar(); });
-    el.querySelector(".vovo-ouvir").focus();
+    // O resto da página fica parado enquanto a janela está aberta; ao fechar, o foco volta para onde estava
+    const volta = document.activeElement, fora = [...document.body.children].filter(x => x !== el && !x.inert && x.id !== "toast");
+    fora.forEach(x => { x.inert = true; });
+    aberta = { el, fora, volta };
+    (ouvir.disabled ? el.querySelector(".vovo-fechar") : ouvir).focus();
   }
-  function fechar() { parar(); const el = $("vovo"); if (el) { el.remove(); const b = $("btn-vovo"); if (b) b.focus(); } }
+  let aberta = null;
+  function fechar() {
+    parar(); if (!aberta) return;
+    const { el, fora, volta } = aberta; aberta = null;
+    el.remove(); fora.forEach(x => { x.inert = false; });
+    const b = volta && volta.isConnected && volta !== document.body ? volta : $("btn-vovo"); if (b) b.focus();
+  }
   // As vozes chegam depois do carregamento em alguns navegadores
   if (temVoz()) speechSynthesis.onvoiceschanged = () => {};
 
