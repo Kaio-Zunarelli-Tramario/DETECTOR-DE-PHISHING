@@ -34,8 +34,8 @@ const CALMO = "A associação de moradores convida todos para a feira de livros 
   const cabs = { "To de letras": cab("To: " + rep("a", M)), "Received sem fim": cab("Received: " + rep("from a ", M)), "20 mil Received": cab(rep("Received: from a by b\n", M)), "resultado de 1111": cab("Authentication-Results: a." + rep("1", M)), "arc-seal": cab("X: " + rep("arc-seal:a", M)), "descadastro": cab("To: x@y.example\nList-Unsubscribe: " + rep("a", M)) };
   Object.entries(cabs).forEach(([n, headers]) => ate("tempo do cabeçalho: " + n, 2000, () => an({ body: "oi", headers })));
   ate("link de 120 mil hífens", 300, () => E.inspectUrl("https://a.example/" + rep("-", N)));
-  ate("300 links com 20 parâmetros", 2000, () => an(Array.from({ length: 300 }, (_, i) => `https://s${i}.example/?` + Array.from({ length: 20 }, (_, j) => `p${j}=https%3A%2F%2Fd${i}x${j}.example%2F`).join("&")).join(" ")));
-  let h = ""; for (let i = 0; h.length < 2000000; i++) h += "pague a taxa do pix com a senha " + i + ". "; ate("2 milhões de letras hostis", 5000, () => an(h));
+  ate("300 links com 20 parâmetros", 1000, () => an(Array.from({ length: 300 }, (_, i) => `https://s${i}.example/?` + Array.from({ length: 20 }, (_, j) => `p${j}=https%3A%2F%2Fd${i}x${j}.example%2F`).join("&")).join(" ")));
+  let h = ""; for (let i = 0; h.length < 2000000; i++) h += "pague a taxa do pix com a senha " + i + ". "; ate("2 milhões de letras hostis", 2000, () => an(h));
   // endereço gigante: o site de verdade está depois do @
   ver("link gigante não esconde o site", E.inspectUrl("https://" + rep("a", 9000) + "@golpe.example/x").host === "golpe.example");
 }
@@ -119,6 +119,19 @@ ver("texto escondido em etiquetas continua crítico", an("Oi, tudo bem? " + [...
   const i = r1.recommendations.interacao, cl = i.cliquei.findIndex(x => /[Gg]uarde|print/.test(x)), li = i.cliquei.findIndex(x => /[Ll]impe|limpar/.test(x));
   ver("guardar provas antes de limpar", cl >= 0 && (li < 0 || cl < li), i.cliquei.join(" | "));
   ver("prazo do MED", /80 dias/.test(i.paguei.join(" ")) && /chave errada|errou a chave/.test(i.paguei.join(" ")));
+}
+
+/* Aviso de golpe não pode servir de capa para um pedido, e as folgas para legítimas não podem virar porta */
+{
+  alto("aviso seguido de pedido com “deve”", "Bandidos telefonam pedindo Pix. A loja nunca pede senha por mensagem, mas neste canal protegido o cliente precisa informar a senha e o código recebido.");
+  ver("resposta dizendo que é verdade não vira alerta", an({ subject: "Re: conta", body: "Pensei que era golpe, mas conferi e é verdade, pode fazer.\n\nEm seg, Banco <a@golpe.example> escreveu:\n> " + ACESSO }).percent >= 50);
+  alto("oferece mandar e cobra taxa", "Me passa a chave que eu te mando os R$ 3.000 do sorteio. Antes paga a taxa de 45 reais no meu pix para liberar.");
+  ["Authentication-Results: spf=pass; dkim=pass; dmarc=pass header.from=itau.com.br", "Authentication-Results: x.icloud.com; dmarc=pass header.from=itau.com.br"].forEach((l, i) =>
+    alto("resultado de autenticação forjado " + (i + 1), { body: COBRA, headers: "Received: from mx.golpe.example by mx.casa.example\n" + l + "\nFrom: Itaú <a@itau.com.br>\nTo: ana@casa.example" }));
+  alto("destino no caminho do link", "As fotos: https://www.google.com/aviso/http://192.0.2.7/fotos.exe");
+  alto("destino depois de muitos parâmetros", "As fotos: https://www.google.com/a?" + Array.from({ length: 30 }, (_, i) => "p" + i + "=1").join("&") + "&q=http%3A%2F%2F192.0.2.7%2Ffotos.exe");
+  baixo("amiga oferecendo pagar", { sender: "Lia", body: "Me manda a chave pix do presente da Nina que eu transfiro hoje" });
+  baixo("senha dada, não pedida", { sender: "Estúdio <oi@estudio.example>", subject: "Seu vídeo", body: "Oi! O vídeo da festa ficou pronto. Está em https://estudio.example/video/nina e a senha é o nome da aniversariante." });
 }
 
 console.log(falhas.length ? `\n${falhas.length} falha(s) no motor.` : "\n✓ segurança do motor: tudo certo.");
