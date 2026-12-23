@@ -383,7 +383,7 @@ ISCA.BRANDS = [
   { name: "Spotify", re: /\bspotify\b/, domains: ["spotify.com"], site: "spotify.com" },
   { name: "DHL / FedEx", re: /\b(dhl|fedex)\b/, domains: ["dhl.com", "fedex.com"], site: "dhl.com / fedex.com" },
   { name: "Booking / Airbnb", re: /\b(booking\.com|booking|airbnb)\b/, domains: ["booking.com", "airbnb.com", "airbnb.com.br"], site: "booking.com / airbnb.com" },
-  { name: "Enel / distribuidora de energia", re: /\b(enel|cemig|copel|light s\.?a|neoenergia|conta de luz)\b/, domains: ["enel.com.br", "cemig.com.br", "copel.com", "light.com.br", "neoenergia.com"], site: "site da sua distribuidora" },
+  { name: "Enel / distribuidora de energia", re: /\b(enel|cemig|copel|light s\.?a|neoenergia|conta de luz)\b/, domains: ["enel.com.br", "enel.com", "cemig.com.br", "copel.com", "light.com.br", "neoenergia.com"], site: "site da sua distribuidora" },
   { name: "Norton / McAfee", re: /\b(norton|mcafee|geek squad)\b/, domains: ["norton.com", "mcafee.com"], site: "norton.com / mcafee.com" }
 ];
 

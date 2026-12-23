@@ -1080,7 +1080,8 @@
     let urgente = null, conferido = true;
     try { urgente = K.chat.urgente?.(q, state.last); } catch (err) { console.error(err); conferido = false; }
     addMsg("user", esc(q));
-    if (urgente) { botMsg(urgente); icons(); $("chat-body").scrollTop = 1e9; return; }
+    $("chat-sugs").classList.toggle("hidden", !!urgente); // numa crise, só o apoio na tela
+    if (urgente) { const m = botMsg(urgente), c = $("chat-body"); icons(); c.scrollTop += (m.closest(".msg") || m).getBoundingClientRect().top - c.getBoundingClientRect().top - 8; return; }
     state.chat.push({ role: "user", content: q });
     const typing = botMsg(`<span class="typing"><span></span><span></span><span></span></span>`);
     const tipoImg = K.lumiImg && K.lumiImg.intencao(q);

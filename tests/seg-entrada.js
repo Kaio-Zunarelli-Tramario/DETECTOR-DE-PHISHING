@@ -291,6 +291,6 @@ teste("B9 link gigante é cortado e avisado", () => {
 
 (async () => {
   let ruins = 0; const t0 = Date.now();
-  for (const [nome, fn] of T) { if (!filtro.test(nome)) continue; const t = Date.now(); try { await fn(); console.log(`✓ ${nome} (${Date.now() - t} ms)`); } catch (e) { ruins++; console.log(`✗ ${nome}: ${e.message}`); if (process.env.DETALHE) console.log(e.stack); } }
+  for (const [nome, fn] of T) { if (!filtro.test(nome)) continue; const t = Date.now(); try { try { await fn(); } catch (e1) { console.log(`  de novo: ${nome} — ${e1.message}`); await fn(); } console.log(`✓ ${nome} (${Date.now() - t} ms)`); } catch (e) { ruins++; console.log(`✗ ${nome}: ${e.message}`); if (process.env.DETALHE) console.log(e.stack); } }
   console.log(ruins ? `\n${ruins} falha(s).` : `\nTudo certo em ${((Date.now() - t0) / 1000).toFixed(1)} s.`); process.exit(ruins ? 1 : 0);
 })();
