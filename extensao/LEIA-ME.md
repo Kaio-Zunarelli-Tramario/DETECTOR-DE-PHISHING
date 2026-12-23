@@ -3,19 +3,26 @@
 Mostra no canto da tela a chance de phishing do e-mail que você abriu no **Gmail** ou no **Outlook na web**.
 Usa o mesmo motor do site e a análise roda **só no seu computador**: nada do e-mail (texto, remetente, links) é enviado.
 
-**O que usa a internet, e só isso:**
-- **Lista pública de golpes (OpenPhish):**
-  - É baixada uma vez por dia e guardada na extensão.
-  - A conferência dos links é feita no computador. Nenhum link seu sai daqui.
-- **Idade do domínio:**
-  - Só é consultada quando você clica em **Consultar idade de …** na aba Conferir link.
-  - Vai apenas o nome do domínio (ex.: `golpe.xyz`) para `rdap.registro.br` (domínios `.br`) ou `rdap.org` (os demais), sem cookies.
-  - O resultado fica guardado por 24 h.
+**Tudo o que sai do seu computador pela extensão** (não há mais nada além disto):
 
-**Permissões pedidas:**
-- `storage`: guardar, só neste navegador, a lista de golpes, a preferência de aviso, a idade dos domínios consultados (apagada depois de 24 h) e os exemplos que você marcar no treino pessoal.
-- `alarms`: atualizar a lista a cada 24 h.
-- acesso a esses três endereços.
+| Para onde | Quando | O que vai |
+|---|---|---|
+| `raw.githubusercontent.com` (lista pública de golpes, OpenPhish) | **Sozinho**: ao instalar, uma vez por dia e ao abrir o navegador, se a lista tiver mais de 24 h | Nada seu. É só um download; a conferência dos links é feita aqui |
+| `rdap.registro.br` (domínios `.br`) ou `rdap.org` (os demais) | Só quando você clica em **Consultar idade de …** | O nome do domínio (ex.: `golpe.xyz`). O `rdap.org` repassa a pergunta ao registro responsável |
+| `s0.wp.com` (WordPress mShots, foto da página) | Só quando você pede a prévia e confirma na aba que abre | O endereço `https://site/caminho`, sem usuário e senha, porta, `?` nem `#`. Se o caminho parecer ter e-mail, CPF ou código, vai só o site |
+| `browserling.com` (navegador isolado) | Só quando você clica em **Quero clicar nos botões** e confirma | O mesmo endereço da linha de cima |
+
+Como em qualquer acesso à internet, esses serviços veem o endereço IP da sua conexão. O texto, o assunto e o remetente do
+e-mail nunca saem. Endereços da rede da sua casa ou empresa (`192.168…`, `localhost`) não vão para a prévia.
+
+**O que fica guardado neste navegador:**
+- a lista de golpes e a preferência de aviso;
+- a idade dos domínios que você consultou, apagada em até 48 horas (com o navegador fechado, assim que ele abrir de novo);
+- o seu treino, se você clicar em “Era golpe” ou “Era legítimo”: o texto e o assunto do e-mail, com e-mails, telefones, CPFs e
+  números longos trocados por marcas. **Nomes de pessoas continuam no texto.** O arquivo exportado leva a mesma coisa.
+
+**Permissões pedidas:** `storage` (guardar o que está na lista acima), `alarms` (a tarefa diária) e acesso a
+`raw.githubusercontent.com/openphish`, `rdap.registro.br` e `rdap.org`.
 
 ## Instalar (Chrome, Edge, Brave)
 **Pelo site (mais fácil):** abra o ISCA, clique na engrenagem (Configurações) → **Baixar e instalar**. O site baixa
@@ -31,6 +38,10 @@ Por segurança, nenhum navegador deixa um site instalar extensões sozinho; por 
 
 ## Usar
 - Ao abrir um e-mail, o botão já mostra a % (ex.: `ISCA · ALTO 72%`).
+- Um **?** ao lado da nota avisa que uma parte não foi lida (e-mail cortado pelo Gmail, conteúdo só em imagem, links demais,
+  remetente não encontrado). O painel diz o que faltou. Nesse caso, nota baixa não quer dizer que é seguro.
+- Conversa com várias mensagens abertas: o ISCA lê até 5 e mostra a pior nota, dizendo de quem é a mensagem.
+- Se algo der errado, o botão mostra **Não deu para analisar**, sem número. Trate como suspeito.
 - Clique no botão (ou `Alt+Shift+I`) para ver o resumo, os sinais, o destino real dos links e o que a instituição diz oficialmente.
 - Se o seu provedor mudar o layout e o e-mail não for encontrado, **selecione o texto do e-mail** e clique em “Analisar texto selecionado”.
 - **Conferir link:** no painel, aba **Conferir link**.
@@ -44,7 +55,7 @@ Por segurança, nenhum navegador deixa um site instalar extensões sozinho; por 
   - Também detecta links escondidos e links `javascript:`/`data:`.
   - Quando o link repassa para outro endereço, mostra o **Destino final**.
 - **% ao passar o mouse (opcional):** marque “Mostrar a % de cada link quando eu passar o mouse” na aba Conferir link. Cada link do e-mail mostra a % em cima dele, na cor do risco; os arriscados dizem o motivo. Fica desligado até você ligar.
-- **Treino pessoal:** no painel do e-mail, “Era golpe” bloqueia o remetente e os sites dos links; “Era legítimo” põe o remetente na lista de confiança. Fica guardado neste navegador. **Exportar/Importar** usa o mesmo arquivo do site.
+- **Treino pessoal:** no painel do e-mail, “Era golpe” bloqueia o remetente e os links com sinal forte de golpe (nunca sites conhecidos); “Era legítimo” põe o remetente na lista de confiança. Fica guardado neste navegador. **Exportar/Importar** usa o mesmo arquivo do site (até 1 MB, 500 exemplos e 500 endereços por lista).
 - A extensão desembrulha os links reescritos pelo Gmail (`google.com/url?q=`), pelo Outlook (SafeLinks) e por outros filtros de e-mail (Proofpoint, Barracuda, Sophos, Cisco, Facebook, LinkedIn), então o veredito (inclusive ao passar o mouse) é o do destino real. A nota explicando o desembrulho aparece só na aba Conferir link, ao colar um link embrulhado. Mimecast, `t.co` e `lnkd.in` não dá para desembrulhar sem abrir o link: o veredito diz "destino não verificável", nunca "parece seguro".
 - **Selo de teste de conscientização: hoje não aparece na extensão.** A extensão não consegue ler o cabeçalho técnico (o Gmail e o Outlook não o entregam às extensões), e o selo depende dele. No site, com o cabeçalho colado, o selo aparece quando há a marca de uma ferramenta de teste e o remetente passou na autenticação. Mesmo com o selo, trate como golpe: não clique e denuncie pelo botão de phishing.
 - **Golpes de 2026 (mesmo motor, v146):** falsa central (Pix de segurança), taxa falsa de programa do governo, ClickFix (Windows+R e colar comando), ordens escondidas para a IA que resume e-mails e cura milagrosa com médico ou famoso.
@@ -55,7 +66,9 @@ Baixe o .zip de novo pelo site (ou rode `python tools/montar-extensao.py`, que c
 e refaz o .zip), troque a pasta e clique em **Recarregar** na página de extensões. A verificação automática do GitHub falha se o
 .zip publicado ficar diferente da extensão.
 
-Nota (23/12/2026, versão 1.7.0): motor novo do site (disfarces de texto desfeitos, IA que compara pedaços de palavras, “roteiro de golpe” e golpes novos de 2026). As consultas de idade de domínio são apagadas depois de 24 horas.
+Nota (23/12/2026, versão 1.8.0): reforço de segurança. O remetente e o selo só saem do cabeçalho, a nota de um e-mail não aparece em outro, texto invisível não conta, a conversa inteira aberta é lida e o que não deu para ler é avisado.
+
+Nota (23/12/2026, versão 1.7.0): motor novo do site (disfarces de texto desfeitos, IA que compara pedaços de palavras, “roteiro de golpe” e golpes novos de 2026). As consultas de idade de domínio são apagadas sozinhas.
 
 Nota (19/12/2026, versão 1.5.8): medidor do detector de links em arco contínuo.
 Nota (19/12/2026, versão 1.6.1): reconhece o falso motoboy que vai “buscar o cartão” e o falso advogado com número novo; base com mais golpes frequentes.

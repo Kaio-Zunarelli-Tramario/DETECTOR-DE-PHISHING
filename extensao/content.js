@@ -1,9 +1,8 @@
 /* =====================================================================
    ISCA — extensão para Gmail e Outlook na web
    Lê o e-mail ABERTO na tela e roda o mesmo motor do site, aqui mesmo.
-   Nada do e-mail sai do computador. A internet só é usada pelo background.js
-   para baixar a lista pública de golpes (1x por dia) e, se você clicar no botão,
-   para consultar a idade de um domínio (vai só o nome do domínio).
+   Este arquivo não usa a internet. A lista completa do que sai do computador,
+   para onde e quando, está no começo do background.js e no LEIA-ME.md.
    ===================================================================== */
 (function () {
   if (window.__iscaLoaded) return;
@@ -30,64 +29,117 @@
 
   const visible = el => !!el && el.offsetParent !== null && el.getClientRects().length > 0;
   const lastVisible = sel => [...document.querySelectorAll(sel)].filter(visible).pop() || null;
+  const SEL_CORPO = isGmail ? "div.a3s" : '[id^="UniqueMessageBody"], div[aria-label="Corpo da mensagem"], div[aria-label="Message body"]';
+  const ANEXO = '.hq, .aQH, .aZo, .aQA, .aQw, [download_url], [role="listbox"], [role="option"], [aria-label*="anexo" i], [aria-label*="attachment" i]';
+  const MAX_MENSAGENS = 5, MAX_LINKS = 300, MAX_MEDIDOS = 2000;
 
-  function readGmail() {
+  // Mensagens abertas na tela, na ordem em que aparecem. Um "corpo" dentro de outro é texto do remetente: não conta.
+  const corposAbertos = () => [...document.querySelectorAll(SEL_CORPO)].filter(b => visible(b) && !(b.parentElement && b.parentElement.closest(SEL_CORPO)));
+  function mensagensAbertas() {
+    const todos = corposAbertos();
+    if (!todos.length) return [];
+    let corpos = todos;
+    // Conversa longa: no Gmail a mais nova é a última; no Outlook pode ser a primeira ou a última
+    if (todos.length > MAX_MENSAGENS) corpos = isGmail ? todos.slice(-MAX_MENSAGENS) : [todos[0], ...todos.slice(1 - MAX_MENSAGENS)];
+    const lidas = corpos.map(isGmail ? readGmail : readOutlook).filter(Boolean);
+    if (lidas.length < todos.length) lidas.forEach(m => m.incompleto.push("conversa"));
+    return lidas;
+  }
+
+  // O remetente e o selo azul só saem do CABEÇALHO, que o Gmail desenha: nunca do corpo, do assunto ou do nome de um anexo
+  function readGmail(body) {
     const subject = lastVisible("h2.hP");
-    const body = lastVisible("div.a3s");
-    if (!subject || !body) return null;
+    if (!subject) return null;
     const msg = body.closest(".adn, .gs") || document;
-    const from = msg.querySelector("span.gD[email]") || lastVisible("span.gD[email]");
+    const from = [...msg.querySelectorAll("span.gD[email]")].filter(e => !body.contains(e) && !e.closest(ANEXO) && (msg !== document || visible(e))).pop() || null;
+    const comId = body.closest("[data-message-id]") || body.closest("[data-legacy-message-id]");
     return {
+      id: comId ? comId.getAttribute("data-message-id") || comId.getAttribute("data-legacy-message-id") : "",
       sender: from ? `${from.getAttribute("name") || from.textContent.trim()} <${from.getAttribute("email")}>` : "",
-      subject: subject.textContent.trim(), bodyEl: body, verified: gmailVerificado(msg, body, from)
+      nome: from ? (from.getAttribute("name") || from.textContent || "").trim() : "",
+      subject: subject.textContent.trim(), bodyEl: body, verified: gmailVerificado(msg, body, from),
+      incompleto: gmailCortou(msg, body) ? ["corpo"] : []
     };
   }
 
-  // Selo azul do Gmail ("O remetente deste e-mail confirmou que é o proprietário do domínio…").
-  // Só vale o selo do CABEÇALHO, desenhado pelo Gmail: nada dentro do corpo (que o golpista escreve)
-  // nem o nome de exibição (que o golpista escolhe) conta.
-  const SELO = /(confirmou que (?:e|é) o propriet[aá]rio do dom[ií]nio|remetente verificado|verified sender|verified that they own|owns the domain|verified the domain)/i;
+  // Selo azul do Gmail ("O remetente deste e-mail confirmou que é o proprietário do domínio…"): a frase inteira, desde o começo
+  const SELO = /^\s*(?:o remetente deste e-?mail confirmou que (?:e|é) o propriet[aá]rio d|(?:o )?remetente verificado\s*\.?\s*$|verified sender\s*\.?\s*$|(?:the )?sender of this e-?mail has verified that they own)/i;
   function gmailVerificado(msg, body, from) {
-    if (!msg || msg === document) return false;
-    for (const el of msg.querySelectorAll("img, svg, [role='img'], [aria-label], [data-tooltip], [alt]")) {
-      if (body.contains(el) || (from && (from === el || from.contains(el)))) continue;
-      const attrs = [el.getAttribute("aria-label"), el.getAttribute("data-tooltip"), el.getAttribute("alt"), el.getAttribute("title")].filter(Boolean).join(" ");
-      if (SELO.test(attrs)) return true;
-      const src = el.getAttribute("src") || "";
-      if (el.tagName === "IMG" && /gstatic\.com\/.*verified/i.test(src)) return true;
+    // Sem saber quem enviou, ou com um nome que imita a frase do selo, não há selo
+    if (!from || msg === document || SELO.test(from.getAttribute("name") || "") || SELO.test(from.textContent || "")) return false;
+    // Bloco do cabeçalho: sobe do remetente até antes de encostar no corpo, no assunto ou nos anexos
+    let bloco = from;
+    for (let p = from.parentElement; p && p !== msg.parentElement; p = p.parentElement) {
+      if (p.contains(body) || p.querySelector("h2.hP") || p.matches(ANEXO) || p.querySelector(ANEXO)) break;
+      bloco = p;
+    }
+    for (const el of bloco.querySelectorAll("img, svg, [role='img'], [aria-label], [data-tooltip], [alt]")) {
+      if (from === el || from.contains(el) || el.closest("[email]")) continue; // nome do remetente ou de um destinatário: quem envia escolhe
+      if (["aria-label", "data-tooltip", "alt", "title"].some(a => SELO.test(el.getAttribute(a) || ""))) return true;
+      if (el.tagName === "IMG" && /^https:\/\/[\w.-]+\.gstatic\.com\/[^?#]*verified/i.test(el.getAttribute("src") || "")) return true;
     }
     return false;
   }
 
+  // "[Mensagem cortada] Ver toda a mensagem": o Gmail não mostrou o e-mail inteiro
+  const FIM_CORTADO = /\[?(?:mensagem cortada|message clipped)\]?\s*(?:(?:ver|exibir|view)[^\n]{0,40})?\s*$/i;
+  const gmailCortou = (msg, body) => !!((msg === document ? body : msg).querySelector('.iX, a[href*="view=lg"]') || FIM_CORTADO.test((body.textContent || "").slice(-200)));
+
   // Escolhe o remetente entre os textos do cabeçalho. O nome é escrito por quem envia e pode imitar um remetente
-  // ("Itaú <seguranca@itau.com.br>" ou só "seguranca@itau.com.br"): o endereço de verdade é sempre o último <…>
+  // ("Itaú <seguranca@itau.com.br>"): só vale a forma "Nome <endereço>", e o endereço de verdade é sempre o último <…>.
+  // Dois endereços diferentes = dúvida = sem remetente.
   function remetenteOutlook(textos) {
-    const FORMAS = [/^[^<>\n]{0,200}<[^<>\s]+@[^<>\s]+>\s*<[^<>\s]+@[^<>\s]+>$/, /^[^<>\n]{0,200}<[^<>\s]+@[^<>\s]+>$/, /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i];
-    for (const re of FORMAS) { const t = textos.find(x => re.test(x)); if (t) return t; }
+    const FORMAS = [/^[^<>\n]{0,200}<[^<>\s]+@[^<>\s]+>\s*<([^<>\s]+@[^<>\s]+)>$/, /^[^<>\n]{0,200}<([^<>\s]+@[^<>\s]+)>$/];
+    for (const re of FORMAS) {
+      const achados = textos.map(t => re.exec(t)).filter(Boolean);
+      if (achados.length) return new Set(achados.map(m => m[1].toLowerCase())).size === 1 ? achados[0][0] : "";
+    }
     return "";
   }
 
-  function readOutlook() {
-    const body = lastVisible('[id^="UniqueMessageBody"], div[aria-label="Corpo da mensagem"], div[aria-label="Message body"]');
-    if (!body) return null;
-    const pane = body.closest('[role="main"]') || document;
+  function readOutlook(body) {
+    const pane = body.closest('[role="main"]') || document.body;
     const subjEl = pane.querySelector('[role="heading"][aria-level="2"], .allowTextSelection[role="heading"]') || lastVisible('span[title][class*="subject" i]');
-    // O remetente aparece como "Nome <email>" no cabeçalho da mensagem
+    const plano = t => String(t || "").replace(/\s+/g, " ").trim(), semRe = t => plano(t).replace(/^(?:(?:re|res|enc|fw|fwd)\s*:\s*)+/i, "");
+    const assunto = subjEl ? plano(subjEl.textContent) : "";
+    // O cabeçalho da mensagem fica logo antes do corpo dela: sobe de bloco em bloco e lê só o que está entre o corpo anterior e este
     let sender = "";
-    // (nada de dentro do corpo conta: ali quem escreve é o remetente)
-    sender = remetenteOutlook([...pane.querySelectorAll('span, div, button')].filter(e => !body.contains(e)).map(e => (e.getAttribute("title") || e.textContent || "").trim()));
-    return { sender, subject: subjEl ? subjEl.textContent.trim() : "", bodyEl: body };
+    for (let bloco = body.parentElement; bloco; bloco = bloco.parentElement) {
+      let antes = [], outro = null;
+      for (const e of bloco.querySelectorAll('span, div, button, [id^="UniqueMessageBody"]')) {
+        if (e === body) break;
+        if (outro && outro.contains(e)) continue;
+        if (e.matches(SEL_CORPO)) { outro = e; antes = []; continue; }
+        antes.push(e);
+      }
+      const textos = [];
+      for (const e of antes) {
+        if (e.contains(body) || e.querySelector(SEL_CORPO) || e.closest(ANEXO)) continue;
+        if (subjEl && (e === subjEl || e.contains(subjEl) || subjEl.contains(e))) continue;
+        for (const t of [plano(e.getAttribute("title")), plano(String(e.textContent || "").slice(0, 700))]) {
+          if (!/@[^<>\s]+>$/.test(t) || (assunto && semRe(t) === semRe(assunto))) continue;
+          // Linha dos destinatários ("Para: …") não é remetente
+          let dest = false;
+          for (let x = e; x && x !== bloco && !dest; x = x.parentElement) dest = /^(?:para|to|cc|cco|bcc)\s*:/i.test(plano(x.getAttribute("aria-label")) || plano(String(x.textContent || "").slice(0, 80)));
+          if (!dest) textos.push(t);
+        }
+      }
+      if (textos.length) { sender = remetenteOutlook(textos); break; }
+      if (bloco === pane) break;
+    }
+    return { id: body.getAttribute("id") || "", sender, nome: sender.replace(/<[^<>]*>/g, "").trim() || sender, subject: assunto, bodyEl: body, incompleto: [] };
   }
 
   function readSelection() {
     const sel = String(window.getSelection() || "").trim();
-    return sel.length > 20 ? { sender: "", subject: "", bodyText: sel } : null;
+    return sel.length > 20 ? { id: "selecao", sender: "", nome: "", subject: "", bodyText: sel, incompleto: [], selecao: true } : null;
   }
 
-  // Cerca de 150 caracteres antes e depois do link, no bloco em que ele está
-  function emVolta(a) {
+  // Cerca de 150 caracteres antes e depois do link, no bloco em que ele está (o texto de cada bloco é lido uma vez só)
+  function emVolta(a, blocos) {
     const bloco = a.closest("td, p, li, div") || a.parentElement;
-    const t = ((bloco && bloco.innerText) || "").replace(/\s+/g, " "), x = (a.innerText || "").replace(/\s+/g, " ").trim();
+    if (!blocos.has(bloco)) blocos.set(bloco, ((bloco && bloco.innerText) || "").replace(/\s+/g, " "));
+    const t = blocos.get(bloco), x = (a.innerText || "").replace(/\s+/g, " ").trim();
     const i = x ? t.indexOf(x) : -1;
     return i < 0 ? t.slice(0, 300) : t.slice(Math.max(0, i - 150), i + x.length + 150);
   }
@@ -102,20 +154,152 @@
     return op < 0.1 || parseFloat(cs.fontSize) < 3 && !a.querySelector("img") || (r.width < 2 && r.height < 2) || r.right < -500 || cs.visibility === "hidden";
   }
 
-  function collect(useSelection) {
-    const d = useSelection ? readSelection() : (isGmail ? readGmail() : readOutlook()) || readSelection();
-    if (!d) return null;
-    const bodyText = d.bodyText || (d.bodyEl.innerText || "").trim();
-    const anchors = d.bodyEl ? [...d.bodyEl.querySelectorAll("a[href]")].slice(0, 80).map(a => ({ text: (a.innerText || "").trim().slice(0, 200), href: realHref(a.getAttribute("href")), around: emVolta(a), oculto: escondido(a, d.bodyEl) }))
-      .filter(a => /^(https?|javascript|data|blob|vbscript|file):/i.test(a.href)) : [];
-    // Links reais (que podem estar escondidos atrás de botões) também entram na análise
-    const hrefs = [...new Set(anchors.map(a => a.href))].filter(h => /^https?:/i.test(h) && !bodyText.includes(h)).slice(0, 30);
-    return {
-      sender: d.sender, subject: d.subject, senderVerified: !!d.verified,
-      body: bodyText + (hrefs.length ? "\n\n[Links do e-mail: " + hrefs.join(" ") + "]" : ""),
-      anchors, platformChoice: isGmail ? "gmail" : "outlook", source: "extensão (" + (isGmail ? "Gmail" : "Outlook") + ")"
+  /* ---- Texto que a tela não mostra: serve para confundir a análise, então não entra nela ---- */
+  const nomeTag = el => String(el.tagName || "").toLowerCase();
+  const ehTexto = n => !n.tagName && n.nodeType !== 8;
+  const valor = n => String(n.nodeValue ?? n);
+  const temTexto = el => [...el.childNodes].some(n => ehTexto(n) && valor(n).trim());
+  const canais = c => { const m = /^rgba?\(([^)]+)\)/.exec(c || ""); if (!m) return null; const v = m[1].split(/[\s,/]+/).filter(Boolean).map(parseFloat); return { r: v[0], g: v[1], b: v[2], a: v.length > 3 ? v[3] : 1 }; };
+  // Devolve { fora: elementos invisíveis, porCor: algum saiu só pela cor, faltou: não deu para medir todos }
+  function textoInvisivel(raiz) {
+    let els = [raiz, ...raiz.querySelectorAll("*")].filter(el => !/^(?:script|style)$/.test(nomeTag(el)) && temTexto(el)
+      && (el.getClientRects().length || getComputedStyle(el).display === "contents")); // o que nem é desenhado (resposta recolhida) já fica fora do innerText
+    const faltou = els.length > MAX_MEDIDOS;
+    // Muitos pedaços: mede primeiro os maiores, que são os que mais pesam na análise
+    if (faltou) { const peso = new Map(els.map(el => [el, [...el.childNodes].reduce((n, c) => n + (ehTexto(c) ? valor(c).length : 0), 0)])); els = els.sort((a, b) => peso.get(b) - peso.get(a)).slice(0, MAX_MEDIDOS); }
+    const estilos = new Map(), estilo = el => { if (!estilos.has(el)) estilos.set(el, getComputedStyle(el)); return estilos.get(el); };
+    const caixas = new Map([[raiz, { op: 1, some: false }]]);
+    const caixa = el => { // opacidade somada e caixa fechada (altura 0) dos blocos em volta
+      if (caixas.has(el)) return caixas.get(el);
+      const pilha = []; let x = el;
+      while (x && !caixas.has(x)) { pilha.push(x); x = x.parentElement; }
+      let c = x ? caixas.get(x) : { op: 1, some: false };
+      while (pilha.length) {
+        const e = pilha.pop(), cs = estilo(e), o = parseFloat(cs.opacity);
+        c = { op: c.op * (Number.isFinite(o) ? o : 1), some: c.some || cs.display === "none" || (/hidden|clip/.test(cs.overflow || "") && e.getBoundingClientRect().height <= 1) };
+        caixas.set(e, c);
+      }
+      return c;
     };
+    const fundo = el => { // cor de fundo que aparece atrás do texto; null = não dá para saber (imagem, degradê)
+      for (let x = el; x; x = x.parentElement) {
+        const cs = estilo(x), c = canais(cs.backgroundColor);
+        if (cs.backgroundImage && cs.backgroundImage !== "none") return null;
+        if (c && c.a > 0.9) return c;
+        if (c && c.a > 0) return null;
+      }
+      return null;
+    };
+    const fora = new Set(); let porCor = false;
+    for (const el of els) {
+      const cs = estilo(el), c = caixa(el);
+      if (c.some || c.op < 0.05 || /hidden|collapse/.test(cs.visibility || "") || parseFloat(cs.fontSize) <= 2) { fora.add(el); continue; }
+      const letra = canais(cs.webkitTextFillColor || cs.color);
+      if (!letra) continue;
+      const f = letra.a < 0.05 ? letra : fundo(el);
+      if (f && (letra.a < 0.05 || Math.max(Math.abs(f.r - letra.r), Math.abs(f.g - letra.g), Math.abs(f.b - letra.b)) <= 10)) { fora.add(el); porCor = true; }
+    }
+    return { fora, porCor, faltou };
   }
+  const BLOCO = /^(?:address|article|blockquote|center|dd|div|dl|dt|footer|form|h[1-6]|header|hr|li|ol|p|pre|section|table|tbody|td|th|tr|ul)$/;
+  // O mesmo que innerText, pulando o texto direto dos elementos invisíveis
+  function textoSem(raiz, fora) {
+    let o = "";
+    const anda = el => {
+      for (const n of el.childNodes) {
+        if (ehTexto(n)) { if (!fora.has(el)) o += valor(n).replace(/\s+/g, " "); continue; }
+        const tag = nomeTag(n);
+        if (!tag || /^(?:script|style|template|noscript)$/.test(tag)) continue;
+        if (tag === "br") { o += "\n"; continue; }
+        if (!n.getClientRects().length && getComputedStyle(n).display !== "contents") continue; // não desenhado
+        const b = BLOCO.test(tag);
+        if (b && o && !o.endsWith("\n")) o += "\n";
+        anda(n);
+        if (b && !o.endsWith("\n")) o += "\n";
+      }
+    };
+    anda(raiz);
+    return o.trim();
+  }
+
+  // E-mail sem quase nada escrito e com uma imagem de verdade (não um pontinho de rastreio nem um emoji)
+  const palavras = t => (String(t).replace(/https?:\/\/\S+/g, " ").match(/[\p{L}\p{N}]{2,}/gu) || []).length;
+  const imagemGrande = im => {
+    if (im.closest(".an1, [data-emoji]")) return false;
+    const l = parseFloat(im.getAttribute("width")), a = parseFloat(im.getAttribute("height")), r = im.getBoundingClientRect();
+    if (l <= 3 || a <= 3) return false;
+    return (r.width >= 100 && r.height >= 20) || im.naturalWidth === 0; // bloqueada ou ainda carregando: também não foi lida
+  };
+
+  let setConhecidos = null;
+  const conhecidos = () => setConhecidos || (setConhecidos = new Set([...(K.TOP_DOMAINS || []), ...(K.BRANDS || []).flatMap(b => b.domains || [])]));
+  // Links do corpo, sem repetir. Passou do teto: primeiro os que não são de site oficial nem dos mais acessados
+  let sobraLinks = MAX_LINKS; // somando todas as mensagens abertas da conversa, para não travar a página
+  function lerLinks(corpo, incompleto) {
+    const crus = [...corpo.querySelectorAll("a[href], area[href]")], vistos = new Set(), hosts = new Map();
+    if (crus.length > 5000) incompleto.push("links");
+    let l = [];
+    for (const a of crus.slice(0, 5000)) {
+      const href = realHref(a.getAttribute("href"));
+      if (!/^(?:https?|javascript|data|blob|vbscript|file):/i.test(href)) continue;
+      const text = (a.innerText || "").trim().slice(0, 200), chave = href + "\n" + text;
+      if (vistos.has(chave)) continue;
+      vistos.add(chave); l.push({ a, text, href });
+    }
+    // Só decide a ordem quando há links demais; quem julga o link é o motor
+    const conhecido = h => {
+      let host = ""; try { host = new URL(h).hostname; } catch { return false; }
+      if (!hosts.has(host)) hosts.set(host, !!host && conhecidos().has(E.registeredDomain(host)));
+      return hosts.get(host);
+    };
+    if (l.length > 30) {
+      l = l.map(x => Object.assign(x, { bom: conhecido(x.href) })).sort((x, y) => x.bom - y.bom);
+      const cabe = Math.max(30, sobraLinks);
+      if (l.length > cabe) { incompleto.push("links"); l = l.slice(0, cabe); }
+      sobraLinks -= l.length;
+      // O motor olha melhor os primeiros: os mais suspeitos vão na frente
+      const nota = h => { if (!/^https?:/i.test(h)) return 1e6; const u = E.inspectUrl(h); return (u && u.score) || 0; };
+      l = l.map(x => Object.assign(x, { nota: nota(x.href) })).sort((x, y) => y.nota - x.nota || x.bom - y.bom);
+    }
+    const blocos = new Map();
+    return l.map(x => ({ text: x.text, href: x.href, around: emVolta(x.a, blocos), oculto: escondido(x.a, corpo) }));
+  }
+
+  // Monta o que vai para o motor. Em geral uma entrada; duas quando há texto da cor do fundo (vale a pior nota)
+  function entradas(d) {
+    const incompleto = [...d.incompleto], textos = [];
+    let anchors = [];
+    if (d.bodyEl) {
+      const inteiro = (d.bodyEl.innerText || "").trim(), inv = textoInvisivel(d.bodyEl);
+      textos.push(inv.fora.size ? textoSem(d.bodyEl, inv.fora) : inteiro);
+      // Cor igual à do fundo pode ser engano nosso (texto por cima de outra caixa): confere também com ele
+      if (inv.porCor) textos.push(inteiro);
+      if (inv.faltou && inv.fora.size) incompleto.push("corpo");
+      anchors = lerLinks(d.bodyEl, incompleto);
+      if (palavras(textos[0]) < 15 && [...d.bodyEl.querySelectorAll("img")].some(imagemGrande)) incompleto.push("imagem");
+      if (!d.sender) incompleto.push("cabecalho");
+    } else textos.push(d.bodyText);
+    return textos.map(t => {
+      const bodyText = isGmail ? t.replace(FIM_CORTADO, "").trim() : t;
+      // Links reais (que podem estar escondidos atrás de botões) também entram na análise
+      const hrefs = [...new Set(anchors.map(a => a.href))].filter(h => /^https?:/i.test(h) && !bodyText.includes(h)).slice(0, 30).map(h => h.slice(0, 2000));
+      return {
+        sender: d.sender, subject: d.subject, senderVerified: !!d.verified,
+        body: bodyText + (hrefs.length ? "\n\n[Links do e-mail: " + hrefs.join(" ") + "]" : ""),
+        anchors, incompleto: [...new Set(incompleto)], platformChoice: isGmail ? "gmail" : "outlook", source: "extensão (" + (isGmail ? "Gmail" : "Outlook") + ")"
+      };
+    });
+  }
+
+  // Soma de 53 bits (cyrb53) do texto inteiro e dos endereços: dois e-mails diferentes nunca dividem a mesma nota
+  function soma(t) {
+    let a = 0xdeadbeef, b = 0x41c6ce57;
+    for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+    a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+    b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+    return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+  }
+  const chaveDe = m => [m.id, m.subject, m.sender, m.incompleto.join(), soma((m.bodyEl.innerText || "") + "\n" + [...m.bodyEl.querySelectorAll("a[href], area[href]")].map(a => a.getAttribute("href")).join("\n")), m.bodyEl.querySelectorAll("img").length].join("|");
 
   /* ------------------------------- Interface ------------------------------ */
   const root = document.createElement("div");
@@ -147,6 +331,7 @@
     .row { display: flex; gap: 8px; margin-top: 14px; }
     button.b { flex: 1; padding: 8px; border-radius: 10px; border: 1px solid #1d3354; background: #0d1a2e; color: #dbe6f8; cursor: pointer; font-size: 12.5px; }
     button.b:hover { border-color: #1688ff; }
+    .falta { margin: 10px 0; padding: 8px 12px; border: 1px solid rgba(251,191,36,.45); border-radius: 8px; background: rgba(251,191,36,.1); color: #fde68a; font-size: 12.5px; }
     .foot { margin-top: 10px; font-size: 11px; color: #7487a8; }
     .x { margin-left: auto; background: none; border: 0; color: #7487a8; font-size: 18px; cursor: pointer; }
     .tabs { display: flex; align-items: center; gap: 4px; margin: -4px 0 12px; }
@@ -187,33 +372,54 @@
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const COLORS = { low: "#22d39a", med: "#fbbf24", high: "#fb7a3c", extreme: "#ff3d6e" };
 
-  let last = null, lastKey = "", lastInput = null;
+  let last = null, lastKey = "", lastInput = null, lendo = null;
   const temChrome = typeof chrome !== "undefined" && chrome.storage && chrome.storage.local;
   let lista = null, avisoHover = false;
   /* ---------------- Treino pessoal (o mesmo arquivo do site) ---------------- */
   // Fica no chrome.storage.local deste navegador. Nunca sai do computador.
   let treino = { confiaveis: [], bloqueados: [], exemplos: [] };
+  // Tetos (os mesmos do site): treino gigante deixa toda aba lenta
+  const TETO = { arquivo: 1048576, exemplos: 500, letras: 1500, enderecos: 500 };
+  const lista_ = x => Array.isArray(x) ? x : [];
   function aplicarTreino(t) {
-    treino = { confiaveis: (t && t.confiaveis) || [], bloqueados: (t && t.bloqueados) || [], exemplos: (t && t.exemplos) || [] };
+    treino = {
+      confiaveis: lista_(t && t.confiaveis).slice(0, TETO.enderecos), bloqueados: lista_(t && t.bloqueados).slice(0, TETO.enderecos),
+      exemplos: lista_(t && t.exemplos).filter(x => Array.isArray(x) && typeof x[0] === "string").slice(-TETO.exemplos).map(x => x[0].length > TETO.letras ? [x[0].slice(0, TETO.letras), ...x.slice(1)] : x)
+    };
     E.setPerfil(treino); E.retrain(treino.exemplos);
   }
   const hoje = () => new Date().toISOString().slice(0, 10);
-  const anon = t => String(t || "").replace(/[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.[\p{L}]{2,}/gu, "[email]").replace(/\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/g, "[cpf]").replace(/(?:\+?55\s?)?\(?\d{2}\)?\s?9?\d{4}[\s.-]?\d{4}\b/g, "[telefone]").replace(/\b\d{5,}\b/g, "[numero]").slice(0, 4000);
-  function salvarTreino() { aplicarTreino(treino); if (temChrome) chrome.storage.local.set({ treino }); }
+  const anon = t => String(t || "").slice(0, TETO.letras).replace(/[\p{L}\p{N}._%+-]{1,64}@[\p{L}\p{N}.-]{1,253}\.[\p{L}]{2,}/gu, "[email]").replace(/\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/g, "[cpf]").replace(/(?:\+?55\s?)?\(?\d{2}\)?\s?9?\d{4}[\s.-]?\d{4}\b/g, "[telefone]").replace(/\b\d{5,}\b/g, "[numero]").slice(0, TETO.letras);
+  // Grava uma vez, na aba em que a pessoa clicou; as outras só leem (ver onChanged). O número diz qual aba gravou.
+  const estaAba = Math.random().toString(36).slice(2);
+  function salvarTreino() {
+    aplicarTreino(treino);
+    if (temChrome) chrome.storage.local.set({ treino: Object.assign({ aba: estaAba }, treino) }, () => { if (chrome.runtime && chrome.runtime.lastError) avisoTreino = "Não consegui guardar o treino neste navegador."; });
+  }
+  let avisoTreino = "", treinoNovo = null;
+  // Treino gravado por outra aba: aplica quando esta aba estiver à vista, para não pesar em todas ao mesmo tempo
+  function aplicarPendente() {
+    if (!treinoNovo) return false;
+    const t = treinoNovo; treinoNovo = null; aplicarTreino(t); lastKey = ""; cacheHover.clear(); schedule();
+    return true;
+  }
   function ensinar(r, label) {
-    const t = anon((r.sender && r.sender.display ? r.sender.display + " " : "") + r.content);
+    aplicarPendente();
+    const t = anon((r.sender && r.sender.display ? r.sender.display + " " : "") + String(r.content).replace(/\n+\[Links do e-mail: [^\n]*\]\s*$/, "")); // sem os endereços: podem ser de terceiros honestos
     treino.exemplos = treino.exemplos.filter(x => x[0] !== t);
     treino.exemplos.push([t, label, label ? "Marcado por você como golpe" : "Marcado por você como legítimo", null, { quando: hoje(), remetente: r.sender && r.sender.email ? E.chavePerfil(r.sender.email) : "", assunto: anon(r.subject || "").slice(0, 120), antes: r.percent }]);
-    treino.exemplos = treino.exemplos.slice(-2000);
     const tira = (l, c) => l.filter(x => x.chave !== c);
     const feitos = [];
     const marcar = (alvo, motivo) => { const c = E.chavePerfil(alvo); if (!c) return;
+      if (label && !E.podeBloquear(c)) return;
       treino.confiaveis = tira(treino.confiaveis, c); treino.bloqueados = tira(treino.bloqueados, c);
-      if (label) { if (E.podeBloquear(c)) { treino.bloqueados.unshift({ chave: c, motivo, quando: hoje(), origem: "Era golpe (extensão)" }); feitos.push(c); } }
-      else { treino.confiaveis.unshift({ chave: c, nome: (r.sender && r.sender.display) || "", quando: hoje(), origem: "Era legítimo (extensão)" }); feitos.push(c); } };
+      if (label) treino.bloqueados.unshift({ chave: c, motivo, quando: hoje(), origem: "Era golpe (extensão)" });
+      else treino.confiaveis.unshift({ chave: c, nome: (r.sender && r.sender.display) || "", quando: hoje(), origem: "Era legítimo (extensão)" });
+      feitos.push(c); };
     const rem = r.sender && r.sender.email;
     if (rem && !(label === 0 && r.sender.lookalike)) marcar(rem, "Remetente de um e-mail que você marcou como golpe");
-    if (label) (r.urls || []).forEach(u => { if (u.host && !u.official) marcar(u.host, "Site de um link num e-mail que você marcou como golpe"); });
+    // Só o link com sinal forte: o golpista costuma citar sites honestos de terceiros, que não podem ser bloqueados
+    if (label) (r.urls || []).forEach(u => { if (u.host && !u.official && !u.rank && (u.flags || []).some(f => f.sev === "critical" || f.sev === "high")) marcar(u.host, "Site de um link suspeito num e-mail que você marcou como golpe"); });
     salvarTreino();
     return [...new Set(feitos)];
   }
@@ -224,15 +430,26 @@
     a.download = `isca-treino-${data.exportado}.json`; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
+  // Confere o arquivo inteiro antes de mexer no treino: ou entra tudo, ou nada
   async function importarTreino(file) {
-    const d = JSON.parse(await file.text());
-    if (!d || d.app !== "ISCA" || !(Array.isArray(d.exemplos) || d.confiaveis || d.bloqueados)) throw new Error("não é um treino do ISCA");
-    const junta = (a, b) => { const m = new Map(a.map(x => [x.chave, x])); (b || []).forEach(x => { const c = E.chavePerfil(x && (x.chave || x)); if (c && !m.has(c)) m.set(c, Object.assign({}, typeof x === "object" ? x : {}, { chave: c })); }); return [...m.values()]; };
-    treino.confiaveis = junta(treino.confiaveis, d.confiaveis);
-    treino.bloqueados = junta(treino.bloqueados, d.bloqueados).filter(x => E.podeBloquear(x.chave));
-    const ja = new Set(treino.exemplos.map(x => x[0]));
-    (d.exemplos || []).forEach(x => { if (Array.isArray(x) && typeof x[0] === "string" && (x[1] === 0 || x[1] === 1)) { const t = anon(x[0]); if (!ja.has(t)) { ja.add(t); treino.exemplos.push([t, x[1], x[2] || "", null, x[4] || {}]); } } });
-    treino.exemplos = treino.exemplos.slice(-2000);
+    if (file.size > TETO.arquivo) throw new Error("o arquivo passa de 1 MB");
+    const cru = await file.text();
+    if (cru.length > TETO.arquivo) throw new Error("o arquivo passa de 1 MB");
+    let d; try { d = JSON.parse(cru); } catch { throw new Error("o arquivo está danificado"); }
+    if (!d || d.app !== "ISCA" || !(d.exemplos || d.confiaveis || d.bloqueados)) throw new Error("não é um treino do ISCA");
+    for (const c of ["exemplos", "confiaveis", "bloqueados"]) if (d[c] != null && !Array.isArray(d[c])) throw new Error("o arquivo está danificado");
+    const ex = d.exemplos || [], conf = d.confiaveis || [], bloq = d.bloqueados || [];
+    if (ex.length > TETO.exemplos) throw new Error("tem mais de " + TETO.exemplos + " exemplos");
+    if (conf.length > TETO.enderecos || bloq.length > TETO.enderecos) throw new Error("tem mais de " + TETO.enderecos + " endereços");
+    if (!ex.every(x => Array.isArray(x) && typeof x[0] === "string" && (x[1] === 0 || x[1] === 1))) throw new Error("há exemplos danificados");
+    if (ex.some(x => x[0].length > TETO.letras)) throw new Error("há exemplos com mais de " + TETO.letras + " letras");
+    const chaves = l => l.map(x => { const v = x && typeof x === "object" ? x.chave : x; if (typeof v !== "string" || v.length > 320) throw new Error("há endereços danificados"); return [E.chavePerfil(v), x]; });
+    const curto = (v, n) => typeof v === "string" ? v.slice(0, n) : "";
+    const junta = (a, b) => { const m = new Map(a.map(x => [x.chave, x])); b.forEach(([c, x]) => { if (c && !m.has(c)) m.set(c, { chave: c, nome: curto(x.nome, 120), motivo: curto(x.motivo, 200), quando: curto(x.quando, 10), origem: curto(x.origem, 60) }); }); return [...m.values()].slice(0, TETO.enderecos); };
+    const nConf = chaves(conf), nBloq = chaves(bloq).filter(([c]) => E.podeBloquear(c));
+    const ja = new Set(treino.exemplos.map(x => x[0])), novos = [];
+    ex.forEach(x => { const t = anon(x[0]), m = x[4] && typeof x[4] === "object" ? x[4] : {}; if (ja.has(t)) return; ja.add(t); novos.push([t, x[1], curto(x[2], 200), null, { quando: curto(m.quando, 10), remetente: curto(m.remetente, 320), assunto: anon(curto(m.assunto, 120)), antes: Number.isFinite(m.antes) ? m.antes : null }]); });
+    treino = { confiaveis: junta(treino.confiaveis, nConf), bloqueados: junta(treino.bloqueados, nBloq), exemplos: treino.exemplos.concat(novos).slice(-TETO.exemplos) };
     salvarTreino();
   }
   if (temChrome) {
@@ -245,20 +462,68 @@
       if (area !== "local") return;
       if (ch.ameacas && ch.ameacas.newValue) { lista = ch.ameacas.newValue; E.carregarAmeacas(lista); setTimeout(() => { lastKey = ""; schedule(); }, 0); }
       if (ch.avisoHover) avisoHover = !!ch.avisoHover.newValue;
-      if (ch.treino) { aplicarTreino(ch.treino.newValue); setTimeout(() => { lastKey = ""; cacheHover.clear(); schedule(); }, 0); }
+      if (ch.treino && !(ch.treino.newValue && ch.treino.newValue.aba === estaAba)) { treinoNovo = ch.treino.newValue || {}; if (!document.hidden) setTimeout(aplicarPendente, 0); }
     });
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) aplicarPendente(); });
+  }
+  // Um erro nunca pode deixar a nota anterior na tela nem parecer "seguro"
+  const ERRO = { erro: true }, CINZA = "#9fb0cc";
+  const FALTOU = {
+    corpo: "O e-mail é longo demais ou veio cortado: não li tudo. Abra a mensagem inteira.",
+    links: "Há links demais: não li todos.",
+    imagem: "Quase tudo está dentro de uma imagem, e aqui eu não leio imagens. Mande o print no site do ISCA.",
+    conversa: "Há muitas mensagens abertas nesta conversa: não li todas.",
+    cabecalho: "Não consegui ler o endereço de quem enviou. Confira você.",
+    anexo: "Não li os anexos.",
+    erro: "Uma parte deu erro e ficou sem ler."
+  };
+  const faltas = r => (r && r.falta) || [];
+  // Com partes sem ler, "baixo" não fica verde: não é um sinal de que está tudo bem
+  const corDe = r => faltas(r).length && r.level.id === "low" ? CINZA : COLORS[r.level.id];
+  function pintar(r) {
+    const n = $("fab-p");
+    if (!r || r.erro) {
+      n.textContent = ""; n.classList.add("hidden"); $("fab").style.setProperty("--c", CINZA);
+      $("fab-t").textContent = r ? "Não deu para analisar" : "Analisar e-mail";
+      return;
+    }
+    $("fab").style.setProperty("--c", corDe(r));
+    n.textContent = r.percent + "%" + (faltas(r).length ? " ?" : ""); n.classList.remove("hidden");
+    $("fab-t").textContent = (r.selecao ? "ISCA · texto selecionado · " : "ISCA · ") + r.level.label;
+  }
+  function analisarUma(d) {
+    let pior = null;
+    for (const input of entradas(d)) {
+      const r = E.analyze(input);
+      if (!r || !r.level || !COLORS[r.level.id] || !Number.isFinite(r.percent)) throw new Error("resultado inválido");
+      const meta = r.meta || {};
+      r.falta = [...new Set([...input.incompleto, ...(Array.isArray(meta.incompleto) ? meta.incompleto : []), ...(meta.cortado ? ["corpo"] : [])])].filter(x => FALTOU[x]);
+      r.selecao = !!d.selecao; r.de = d.nome || "";
+      if (!pior || r.percent > pior.r.percent) pior = { r, input };
+    }
+    return pior;
   }
   function analyze(useSelection) {
-    const input = collect(useSelection);
-    if (!input) return null;
-    lastInput = input;
-    const r = E.analyze(input);
-    last = r;
-    const c = COLORS[r.level.id];
-    $("fab").style.setProperty("--c", c);
-    $("fab-p").textContent = r.percent + "%"; $("fab-p").classList.remove("hidden");
-    $("fab-t").textContent = "ISCA · " + r.level.label;
-    return r;
+    lendo = null;
+    try {
+      let lote = useSelection ? [] : mensagensAbertas();
+      if (!lote.length) lote = [readSelection()].filter(Boolean);
+      if (!lote.length) { if (!useSelection) { last = null; lastInput = null; pintar(null); } return null; }
+      // Conversa: cada mensagem aberta com o seu próprio remetente; vale a pior nota
+      let pior = null, falhas = 0; const falta = new Set();
+      sobraLinks = MAX_LINKS;
+      for (const d of lote.slice().reverse()) {
+        try { const x = analisarUma(d); x.r.falta.forEach(f => falta.add(f)); if (!pior || x.r.percent > pior.r.percent) pior = x; }
+        catch { falhas++; }
+      }
+      // Uma mensagem falhou: só mostra número se o resto já é alerta
+      if (!pior || (falhas && pior.r.percent < 50)) throw new Error("sem leitura");
+      if (falhas) falta.add("erro");
+      pior.r.falta = [...falta]; pior.r.lidas = lote.length;
+      last = pior.r; lastInput = pior.input;
+    } catch { last = ERRO; lastInput = null; }
+    pintar(last);
+    return last;
   }
 
   /* ---------------------------- Aba "Link" ---------------------------- */
@@ -295,7 +560,9 @@
   function limparLink() { linkTxt = ""; linkRes = null; }
   function conferir(txt) {
     linkTxt = txt;
-    linkRes = linkTxt ? (K.links ? K.links.analyzeLink(linkTxt, ctxLink()) : { error: "Detector de links indisponível." }) : { error: "Cole um link primeiro." };
+    linkRes = null; // se der erro no meio, não sobra a nota do link anterior
+    try { linkRes = linkTxt ? (K.links ? K.links.analyzeLink(linkTxt, ctxLink()) : { error: "Detector de links indisponível." }) : { error: "Cole um link primeiro." }; }
+    catch { linkRes = { error: "Não consegui analisar este link. Trate como suspeito e não abra." }; }
     showPanel(last);
   }
   // Para onde o link leva (do clique ao destino), lido só no endereço
@@ -366,14 +633,25 @@
   }
 
   function showPanel(r) {
+    try { desenhar(r); }
+    catch { const p = $("panel"); p.style.setProperty("--c", CINZA); p.innerHTML = `<p class="hl">Não consegui mostrar o resultado. Trate este e-mail como suspeito.</p>`; p.classList.remove("hidden"); }
+  }
+  function desenhar(r) {
     const p = $("panel");
     if (tab === "link") {
       p.style.setProperty("--c", "#1688ff");
       p.innerHTML = tabsHtml() + linkHtml();
+    } else if (lendo) {
+      p.style.setProperty("--c", CINZA);
+      p.innerHTML = tabsHtml() + `<p>Lendo este e-mail…</p>`;
+    } else if (r && r.erro) {
+      p.style.setProperty("--c", COLORS.med);
+      p.innerHTML = tabsHtml() + `<div class="hl">Não deu para analisar este e-mail.</div><p>Trate como suspeito: não clique em nada até confirmar com quem enviou por outro caminho.</p>
+        <div class="row"><button class="b" id="again">Tentar de novo</button><button class="b" id="sel">Analisar texto selecionado</button></div>`;
     } else if (!r) {
       p.innerHTML = tabsHtml() + `<p>Abra um e-mail (ou selecione o texto dele) e clique de novo.</p><p class="of">Recebeu um link solto (WhatsApp, SMS, e-mail)? Use a aba <b>Conferir link</b>.</p>`;
     } else {
-      const c = COLORS[r.level.id];
+      const c = corDe(r), falta = faltas(r);
       const sigs = r.signals.slice(0, 6).map(s => `<li>${esc(s.label)}${s.matches[0] ? ` — <code>${esc(String(s.matches[0]).slice(0, 60))}</code>` : ""}</li>`).join("");
       const mk = m => !m ? "" : `<div class="dm">${m.parts.map(x => x.k === "ok" || x.k === "plain" ? esc(x.t) : x.k === "miss" ? `<mark class="sw">‸</mark>` : `<mark class="${x.k === "swap" || x.k === "real" ? "sw" : "ex"}" title="${esc(x.hint || "")}">${esc(x.t)}</mark>`).join("")} <span class="of">≠ ${esc(m.official)}</span></div>${m.notes.length ? `<div class="of">${esc(m.notes.slice(0, 2).join(" · "))}</div>` : ""}`;
       const bad = r.urls.filter(u => u.flags.length && !u.official).slice(0, 4).map(u => `<li><code>${esc(u.defanged.slice(0, 80))}</code>${mk(u.marks)}<br>${esc(u.flags.slice().sort((a, b) => b.pts - a.pts)[0].label)}</li>`).join("");
@@ -381,10 +659,12 @@
       const fact = r.facts && r.facts[0] ? `<h4>Oficialmente</h4><p>${esc(r.facts[0].facts[0])}</p>` : "";
       p.style.setProperty("--c", c);
       p.innerHTML = tabsHtml() + `
-        <div class="top"><span class="big">${r.percent}%</span><div><span class="lv">${esc(r.level.label)}</span><div style="color:#7487a8;font-size:12px;margin-top:4px">chance de phishing</div></div></div>
-        <div class="hl">${esc(r.headline)}</div>
+        <div class="top"><span class="big">${r.percent}%${falta.length ? " ?" : ""}</span><div><span class="lv">${esc(r.level.label)}</span><div style="color:#7487a8;font-size:12px;margin-top:4px">chance de phishing</div></div></div>
+        <div class="hl">${falta.length && r.level.id === "low" ? "Não achei sinais no que consegui ler, mas faltou uma parte. Não tome como seguro." : esc(r.headline)}</div>
+        ${falta.length ? `<div class="falta"><b>O que não foi lido</b><ul>${falta.map(f => `<li>${esc(FALTOU[f])}</li>`).join("")}</ul></div>` : ""}
+        ${r.lidas > 1 ? `<p class="of">Li ${r.lidas} mensagens abertas desta conversa. A nota é da pior: mensagem de <b>${esc((r.de || "remetente não identificado").slice(0, 80))}</b>.</p>` : ""}
         ${r.simulation ? `<div class="sim" title="Encontrado o cabeçalho ${esc(r.simulation.cabecalho)}">Tem a marca de uma ferramenta de teste de conscientização. Se a sua empresa faz esses testes, provavelmente é um — mesmo assim, trate como golpe: não clique e denuncie pelo botão de phishing. A chance não muda.</div>` : ""}
-        ${sigs ? `<h4>O que pesou</h4><ul>${sigs}</ul>` : `<p class="ok">Nenhum sinal suspeito nas regras.</p>`}
+        ${sigs ? `<h4>O que pesou</h4><ul>${sigs}</ul>` : falta.length ? "" : `<p class="ok">Nenhum sinal suspeito nas regras.</p>`}
         ${r.trust && r.trust.length ? `<h4>A favor</h4><ul>${r.trust.map(t => `<li class="ok">${esc(t)}</li>`).join("")}</ul>` : ""}
         ${sMk}
         ${bad ? `<h4>Links perigosos (destino real)</h4><ul>${bad}</ul>` : ""}
@@ -392,7 +672,7 @@
         <div class="row"><button class="b" id="again">Analisar de novo</button><button class="b" id="sel">Analisar texto selecionado</button></div>
         <h4>O ISCA errou? Ensine</h4>
         <div class="row"><button class="b" id="t1">Era golpe</button><button class="b" id="t0">Era legítimo</button></div>
-        <div id="tmsg" class="of"></div>
+        <div id="tmsg" class="of">${esc(avisoTreino)}</div>
         <div class="of">Seu treino: ${treino.confiaveis.length} de confiança · ${treino.bloqueados.length} bloqueados · ${treino.exemplos.length} exemplos.
           <a href="#" id="texp">Exportar</a> · <a href="#" id="timp">Importar</a> (o mesmo arquivo do site)</div>
         <div class="foot">Analisado neste computador. O e-mail não foi enviado a ninguém e só é guardado aqui se você usar “Era golpe / Era legítimo”. Laudo completo e chat: abra o site do ISCA.</div>`;
@@ -402,8 +682,8 @@
     const a = sh.getElementById("again"); if (a) a.onclick = () => showPanel(analyze(false));
     const s = sh.getElementById("sel"); if (s) s.onclick = () => showPanel(analyze(true));
     [0, 1].forEach(l => { const b = sh.getElementById("t" + l); if (b) b.onclick = () => {
-      if (!last) return; const antes = last.percent, feitos = ensinar(last, l), nr = analyze(false) || last;
-      showPanel(nr);
+      if (!last || last.erro) return; const antes = last.percent, feitos = ensinar(last, l), nr = analyze(false) || last;
+      showPanel(nr); if (!nr || nr.erro) return;
       const m = sh.getElementById("tmsg"); if (m) m.innerHTML = `<b>Aprendido: ${l ? "era golpe" : "era legítimo"}.</b> ${antes}% → ${nr.percent}%. ${feitos.length ? (l ? "Bloqueado: " : "De confiança: ") + feitos.map(esc).join(", ") + "." : ""}`;
     }; });
     const te = sh.getElementById("texp"); if (te) te.onclick = e => { e.preventDefault(); exportarTreino(); };
@@ -425,7 +705,11 @@
     const corpo = a && a.closest(isGmail ? "div.a3s" : '[id^="UniqueMessageBody"], div[aria-label="Corpo da mensagem"], div[aria-label="Message body"]');
     if (!corpo) return;
     const href = realHref(a.getAttribute("href"));
-    if (!cacheHover.has(href)) { if (!lastInput) analyze(false); cacheHover.set(href, K.links ? K.links.analyzeLink(href, ctxLink()) : null); }
+    dica.classList.add("hidden"); // se este link falhar, a % do anterior não fica na tela
+    if (!cacheHover.has(href)) {
+      let res = null; try { if (!lastInput) analyze(false); res = K.links ? K.links.analyzeLink(href, ctxLink()) : null; } catch { res = null; }
+      cacheHover.set(href, res);
+    }
     const r = cacheHover.get(href);
     if (!r || r.error) return;
     // Mostra a % de TODO link do e-mail, em cima dele; os arriscados explicam o porquê
@@ -448,26 +732,57 @@
   document.addEventListener("keydown", e => { if (e.altKey && e.shiftKey && (e.key === "I" || e.key === "i")) { e.preventDefault(); $("fab").click(); } });
 
   // Análise automática quando um e-mail é aberto (só mostra a % no botão)
-  let t = null, ultimoEmail = "";
-  const schedule = () => {
-    clearTimeout(t);
-    t = setTimeout(() => {
-      const d = isGmail ? readGmail() : readOutlook();
+  let t = null, tMax = null, ultimoEmail = "", ultimaCara = "", espera = null, mudou = false;
+  const painelAberto = () => !$("panel").classList.contains("hidden");
+  // Conferência rápida, sem ler o texto: mudou a mensagem na tela? Então o número antigo sai NA HORA.
+  const nums = new WeakMap(); let nNums = 0;
+  const numDe = el => { if (!nums.has(el)) nums.set(el, ++nNums); return nums.get(el); };
+  function cara() {
+    const a = isGmail ? lastVisible("h2.hP") : null;
+    return corposAbertos().map(b => numDe(b) + ":" + (b.textContent || "").length + ":" + b.querySelectorAll("a[href]").length).join() + "|" + (a ? a.textContent : "");
+  }
+  function conferirCara() {
+    let nova; try { nova = cara(); } catch { nova = "?" + Math.random(); }
+    if (nova === ultimaCara) return;
+    ultimaCara = nova;
+    if (!last || lendo) return;
+    lendo = { last, lastInput }; last = null; lastInput = null;
+    $("fab-p").textContent = ""; $("fab-p").classList.add("hidden"); $("fab").style.setProperty("--c", CINZA);
+    $("fab-t").textContent = "Lendo...";
+    dica.classList.add("hidden"); cacheHover.clear();
+    if (tab === "email" && painelAberto()) showPanel(null);
+  }
+  function rodar() {
+    clearTimeout(t); clearTimeout(tMax); t = tMax = null;
+    let msgs, corpo, key;
+    try {
+      ultimaCara = cara(); msgs = mensagensAbertas(); corpo = msgs.map(chaveDe).join("\n");
       // O selo azul pode aparecer depois do cabeçalho: entra na chave para reanalisar quando surgir
-      const key = d ? d.subject + "|" + d.sender + "|" + (d.bodyEl.innerText || "").length + "|" + !!d.verified : "";
-      if (key === lastKey) return;
-      lastKey = key;
-      // Abriu outro e-mail: o link conferido no e-mail anterior sai da aba Conferir link
-      const idEmail = d ? d.subject + "|" + d.sender : "";
-      if (idEmail !== ultimoEmail) {
-        ultimoEmail = idEmail; limparLink(); cacheHover.clear(); dica.classList.add("hidden");
-        if (d && tab === "link" && !$("panel").classList.contains("hidden")) { analyze(false); showPanel(last); }
-      }
-      if (!d) { $("fab-p").classList.add("hidden"); $("fab-t").textContent = "Analisar e-mail"; $("panel").classList.add("hidden"); return; }
-      const r = analyze(false);
-      if (r && tab === "email" && !$("panel").classList.contains("hidden")) showPanel(r);
-    }, 700);
+      key = corpo + "|" + msgs.map(m => !!m.verified).join();
+    } catch { msgs = [null]; corpo = key = "erro"; }
+    if (key === lastKey) {
+      if (lendo) { last = lendo.last; lastInput = lendo.lastInput; lendo = null; pintar(last); if (tab === "email" && painelAberto()) showPanel(last); }
+      return;
+    }
+    lastKey = key;
+    // Abriu outro e-mail: o link conferido no e-mail anterior sai da aba Conferir link
+    const outro = corpo !== ultimoEmail;
+    if (outro) { ultimoEmail = corpo; limparLink(); cacheHover.clear(); dica.classList.add("hidden"); }
+    if (!msgs.length) { lendo = null; last = null; lastInput = null; pintar(null); $("panel").classList.add("hidden"); return; }
+    const r = analyze(false);
+    if (key === "erro") lastKey = ""; // tenta de novo na próxima mudança da tela
+    if (painelAberto() && (tab === "email" ? r : outro)) showPanel(last);
+  }
+  const schedule = () => {
+    // 700 ms de calma, mas no máximo 2 s: a tela que não para de mudar não segura a nota velha
+    clearTimeout(t); t = setTimeout(rodar, 700);
+    if (!tMax) tMax = setTimeout(rodar, 2000);
   };
-  new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
+  const aoMudar = () => {
+    if (espera) mudou = true;
+    else { conferirCara(); espera = setTimeout(() => { espera = null; if (mudou) { mudou = false; conferirCara(); } }, 150); }
+    schedule();
+  };
+  new MutationObserver(aoMudar).observe(document.body, { childList: true, subtree: true });
   schedule();
 })();

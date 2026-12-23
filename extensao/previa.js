@@ -6,13 +6,29 @@
 (function () {
   const caixa = document.getElementById("caixa");
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const limpar = u => { try { const x = new URL(/^https?:\/\//i.test(u) ? u : "http://" + u); if (!/^https?:$/.test(x.protocol)) return ""; x.search = ""; x.hash = ""; return x.toString(); } catch { return ""; } };
+  // Só "https://site/caminho" sai daqui: sem usuário e senha, porta, "?" nem "#". Se o caminho tiver e-mail, CPF ou um
+  // código longo, vai só o site. Endereço da rede da casa ou da empresa é recusado. (Mesma regra e mesmo teste do site.)
+  const redeInterna = h => {
+    if (/^\[/.test(h) || !h.includes(".") || /\.(?:local|localhost|localdomain|internal|intranet|lan|home|corp|arpa)$/.test(h)) return true;
+    const m = /^(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(h); if (!m) return false;
+    const a = +m[1], b = +m[2];
+    return a === 0 || a === 10 || a === 127 || a >= 224 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 198 && (b === 18 || b === 19));
+  };
+  const limpar = u => {
+    try {
+      const x = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(u) ? u : "http://" + u), h = x.hostname.replace(/\.$/, "").toLowerCase();
+      if (!/^https?:$/.test(x.protocol) || !h || redeInterna(h)) return "";
+      let cam = x.pathname; try { for (let i = 0; i < 3 && /%[0-9a-f]{2}/i.test(cam); i++) cam = decodeURIComponent(cam); } catch { cam = "@"; }
+      const pessoal = /@/.test(cam) || /\d{3}\D?\d{3}\D?\d{3}\D?\d{2}/.test(cam) || /[a-z0-9]{20,}/i.test(cam) || /[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}/i.test(cam);
+      return x.protocol + "//" + h + (pessoal ? "/" : x.pathname);
+    } catch { return ""; }
+  };
   const TELAS = { pc: { q: "?w=1280&h=960", min: 1000, nome: "Computador" }, cel: { q: "?vpw=390&vph=844&w=390&h=844", min: 380, nome: "Celular" } };
   let alvo = ""; try { alvo = decodeURIComponent(location.hash.slice(1)); } catch { alvo = ""; }
   const inicio = limpar(alvo);
-  if (!inicio) { caixa.innerHTML = `<div class="erro">Não recebi um link válido para mostrar.</div>`; return; }
+  if (!inicio) { caixa.innerHTML = `<div class="erro">Não dá para mostrar este endereço: ou ele não é válido, ou é da rede da sua casa ou empresa.</div>`; return; }
   caixa.innerHTML = `<div class="aviso"><b>Antes de continuar:</b> a prévia é feita pelo WordPress mShots, um serviço de fora. Ele abre o link no servidor dele e devolve só uma foto da página. Nada é aberto no seu computador e o ISCA envia apenas este endereço:
-    <code>${esc(inicio)}</code><span class="faint">O que vinha depois do “?” ou do “#” fica de fora, porque às vezes leva dados seus.</span>
+    <code>${esc(inicio)}</code><span class="faint">O que vinha depois do “?” ou do “#” fica de fora, e também o caminho quando parece ter um dado seu.</span>
     <p style="margin-top:12px"><button id="sim">Mostrar a prévia</button><button class="ghost" id="nao">Fechar</button></p></div>`;
   document.getElementById("nao").onclick = () => window.close();
   document.getElementById("sim").onclick = () => visor();
