@@ -13,7 +13,7 @@ Usa o mesmo motor do site e a análise roda **só no seu computador**: nada do e
   - O resultado fica guardado por 24 h.
 
 **Permissões pedidas:**
-- `storage`: guardar a lista e a preferência de aviso.
+- `storage`: guardar, só neste navegador, a lista de golpes, a preferência de aviso, a idade dos domínios consultados (apagada depois de 24 h) e os exemplos que você marcar no treino pessoal.
 - `alarms`: atualizar a lista a cada 24 h.
 - acesso a esses três endereços.
 
@@ -54,6 +54,8 @@ Por segurança, nenhum navegador deixa um site instalar extensões sozinho; por 
 Baixe o .zip de novo pelo site (ou rode `python tools/montar-extensao.py`, que copia o motor atualizado para `extensao/isca/`
 e refaz o .zip), troque a pasta e clique em **Recarregar** na página de extensões. A verificação automática do GitHub falha se o
 .zip publicado ficar diferente da extensão.
+
+Nota (23/12/2026, versão 1.7.0): motor novo do site (disfarces de texto desfeitos, IA que compara pedaços de palavras, “roteiro de golpe” e golpes novos de 2026). As consultas de idade de domínio são apagadas depois de 24 horas.
 
 Nota (19/12/2026, versão 1.5.8): medidor do detector de links em arco contínuo.
 Nota (19/12/2026, versão 1.6.1): reconhece o falso motoboy que vai “buscar o cartão” e o falso advogado com número novo; base com mais golpes frequentes.

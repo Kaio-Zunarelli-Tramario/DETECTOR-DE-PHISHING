@@ -39,7 +39,14 @@ chrome.alarms.onAlarm.addListener(a => { if (a.name === "lista") atualizarLista(
 
 /* ------------------------- 2) Idade do domínio (RDAP, só com clique) ------------------------- */
 const DOMINIO_OK = /^(?=.{3,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]{2,59})$/;
+// Apaga as consultas vencidas: não fica histórico dos domínios que você conferiu
+async function limparIdades() {
+  const tudo = await chrome.storage.local.get(null);
+  const velhas = Object.keys(tudo).filter(k => k.startsWith("rdap:") && !(tudo[k] && Date.now() - tudo[k].em < DIA));
+  if (velhas.length) await chrome.storage.local.remove(velhas);
+}
 async function idadeDominio(dominio) {
+  limparIdades().catch(() => {});
   dominio = String(dominio || "").toLowerCase().trim();
   if (!DOMINIO_OK.test(dominio)) return { erro: "Domínio inválido." };
   const chave = "rdap:" + dominio;

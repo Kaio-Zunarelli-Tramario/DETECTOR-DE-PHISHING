@@ -1,5 +1,27 @@
 # Mudanças do ISCA
 
+## 23/12/2026 (noite) — Auditoria de segurança, golpes disfarçados e IA nova
+
+- **Falhas corrigidas.** Uma auditoria tentou enganar e travar o ISCA. Foram corrigidos:
+  - um link de 1 KB que travava a página;
+  - um "dmarc=pass" escrito dentro do endereço do remetente, que era lido como aprovação;
+  - um `.eml` com uma parte inocente na frente, que escondia o golpe;
+  - um caractere estranho no meio do texto codificado, que impedia a leitura.
+- **Disfarces desfeitos:** letras invisíveis, letras de outro alfabeto, negrito matemático, texto riscado, letras separadas e números no lugar de letras. O disfarce vira um sinal. O teste novo `tests/evasao.js` confere 11 truques em 40 golpes.
+- **Página mais fechada:** a política de segurança não aceita mais script solto nem `eval`.
+- **IA local nova:** além de palavras, compara pedaços de palavras, então aguenta gíria e erro de digitação. Aprendeu 328 exemplos novos (1.815 no total).
+- **"Roteiro de golpe":** quando a história parece golpe **e** a mensagem pede dinheiro, código, acesso ou dados, o ISCA avisa e diz o que ela quer.
+- **Sinais novos** para golpes de 2026: votação que rouba o WhatsApp, reserva de hotel, UTI, falsa audiência, empréstimo "por engano", anuidade de conselho, e-mails retidos, conta alugada e outros.
+- **Pix copia e cola:** o ISCA lê o código e mostra para quem o dinheiro vai. Avisa quando a cobrança fala em nome de empresa e a chave é de uma pessoa.
+- **Arquivo `.eml`:** examina anexos, formulários, convites de agenda (`.ics`) e texto escondido.
+- **Resultado mais claro:** "Chance de golpe", o plano "O que fazer" logo depois do veredito e os botões **Já cliquei ou paguei** e **Copiar indicadores** (para a equipe de TI).
+- **Menos alarme falso:** conta de luz de distribuidora pequena, "Pix copia e cola" sozinho, script de laboratório e mensagens comuns com um sinal fraco.
+- **Honestidade:** endereço digitado, sem cabeçalho, agora aparece como "não dá para confirmar quem enviou".
+- **Biblioteca:** 8 golpes novos (57 no total). O filtro por canal agora inclui WhatsApp e ligação, que só apareciam em “Todos”. **Lumi:** 8 assuntos novos (124 no total).
+- **Extensão 1.7.0:** mesmo motor. Apaga as consultas de idade de domínio depois de 24 horas.
+- **Documento novo:** [`SECURITY.md`](SECURITY.md), com o que o ISCA garante, o que não garante e como conferir.
+- **Prova cega 6** (120 casos, escritos por um agente de IA separado e só medidos): golpes pegos de 41 para **50 de 60**; legítimos em Baixo de 38 para 40 de 60; alarmes falsos, 3 de 60 antes e depois.
+
 ## 23/12/2026 — Mais treino, vídeo dentro do ISCA e golpes do fim de ano
 
 - **Treine o olho:** de 12 para **134 mensagens** (72 golpes e 62 legítimas). Jogar de novo traz sempre mensagens novas: são 26 rodadas até o banco acabar. Como nada é salvo, ao recarregar a página o sorteio recomeça.

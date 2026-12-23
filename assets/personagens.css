@@ -454,7 +454,6 @@ body.lm-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .layout.recolhida #result-col { animation: none; } }
 
 /* ---------- Tela inicial: antes da primeira análise, a entrada é a estrela da página ---------- */
-#result-empty { display: none !important; } /* o "Pronto para analisar" deu lugar à entrada grande */
 .layout:not(.tem-resultado) { grid-template-columns: 1fr; max-width: 1180px; margin: 0 auto; }
 .layout:not(.tem-resultado) #result-col { display: none; }
 /* "Sessão atual" vazia não aparece na tela inicial */
@@ -465,8 +464,8 @@ body.lm-open { overflow: hidden; }
 .layout:not(.tem-resultado) .input-col { gap: 12px; min-height: calc(100dvh - var(--topo-h, 90px) - 64px - var(--cena-h)); }
 .layout:not(.tem-resultado) .entrada-card {
   flex: 1 1 auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 18px; padding: 16px 24px 20px;
-  grid-template-areas: "head head" "drop drop" "oerr oerr" "sender subject" "body body" "ex ex" "plat adv" "ferr ferr" "scan scan";
-  grid-template-rows: auto auto auto auto minmax(0, 1fr) auto auto auto auto;
+  grid-template-areas: "head head" "drop drop" "capt capt" "oerr oerr" "sender subject" "body body" "ex ex" "plat adv" "ferr ferr" "scan scan";
+  grid-template-rows: auto auto auto auto auto minmax(0, 1fr) auto auto auto auto;
 }
 .layout:not(.tem-resultado) .entrada-card > form { display: contents; }
 .layout:not(.tem-resultado) .entrada-card > .panel-head { grid-area: head; margin-bottom: 10px; }
@@ -490,10 +489,10 @@ body.lm-open { overflow: hidden; }
 @media (max-height: 820px) and (min-width: 761px) {
   .layout:not(.tem-resultado) .entrada-card {
     grid-template-columns: repeat(6, minmax(0, 1fr)); padding: 12px 22px 16px;
-    grid-template-areas: "head head head head head head" "drop drop drop drop drop drop" "oerr oerr oerr oerr oerr oerr"
+    grid-template-areas: "head head head head head head" "drop drop drop drop drop drop" "capt capt capt capt capt capt" "oerr oerr oerr oerr oerr oerr"
       "sender sender sender subject subject subject" "body body body body body body" "ex ex ex ex ex ex"
       "plat plat adv adv scan scan" "ferr ferr ferr ferr ferr ferr";
-    grid-template-rows: auto auto auto auto minmax(0, 1fr) auto auto auto;
+    grid-template-rows: auto auto auto auto auto minmax(0, 1fr) auto auto auto;
   }
   .layout:not(.tem-resultado) .entrada-card > .panel-head { margin-bottom: 6px; }
   .layout:not(.tem-resultado) .entrada-card > .dropzone { padding: 8px 20px; }
@@ -506,7 +505,7 @@ body.lm-open { overflow: hidden; }
 @media (max-width: 760px) {
   .layout:not(.tem-resultado) .input-col { min-height: 0; }
   .layout:not(.tem-resultado) .entrada-card { grid-template-columns: 1fr; padding: 18px 16px 20px; grid-template-rows: none;
-    grid-template-areas: "head" "drop" "oerr" "sender" "subject" "body" "ex" "plat" "adv" "ferr" "scan"; }
+    grid-template-areas: "head" "drop" "capt" "oerr" "body" "sender" "subject" "ferr" "scan" "ex" "plat" "adv"; }
   .layout:not(.tem-resultado) .entrada-card #body { min-height: 150px; }
   .layout:not(.tem-resultado) .entrada-card #adv-headers { margin-top: 12px; padding-top: 0; }
 }
@@ -723,7 +722,7 @@ details.tecnico[open] > summary { margin-bottom: 16px; }
 .lm-card { background: url(oceano/fundo-golpe.webp?v=3) 50% 100% / cover no-repeat, #0b4f86; border: 2px solid rgba(150, 230, 255, .75);
   box-shadow: 0 0 0 1px rgba(0, 40, 80, .35), 0 0 40px -4px rgba(90, 210, 255, .55), 0 30px 80px -20px rgba(0, 0, 0, .7), inset 0 0 0 1px rgba(220, 250, 255, .25); color: #f2fbff; }
 .lm-mar { display: none; }
-.lm-ch { color: #9fe6ff; }
+.lm-ch { color: #fff; text-shadow: 0 1px 3px rgba(2,20,50,.85), 0 0 10px rgba(2,20,50,.6); }
 .lm-head h2 { color: #fff; font-size: 36px; text-shadow: 0 2px 10px rgba(0, 40, 90, .45); }
 .lm-head p { color: #e4f4ff; text-shadow: 0 1px 6px rgba(0, 40, 90, .5); }
 .lm-x { width: 46px; height: 46px; background: rgba(120, 200, 240, .22); border: 1.5px solid rgba(220, 245, 255, .7); color: #fff; backdrop-filter: blur(6px); box-shadow: 0 0 14px rgba(90, 210, 255, .35); }
@@ -877,7 +876,9 @@ details.tecnico[open] > summary { margin-bottom: 16px; }
 .boleto-card dd { margin: 2px 0 0; font-size: 17px; font-weight: 700; color: #fff; }
 .boleto-aviso { margin: 8px 0 0; padding: 8px 12px; border-radius: 10px; background: rgba(255, 77, 106, .16); color: #ffd6dd; font-size: 14px; }
 .boleto-dica { margin: 10px 0 0; font-size: 13.5px; color: #cfe8f8; }
+[data-theme="light"] .boleto-card.ruim .boleto-dv { background: #ffe0e6; color: #9c1030; }
 [data-theme="light"] .boleto-card { background: #eef7ff; border-color: #9cc9ec; }
+[data-theme="light"] .boleto-card.ruim { border-color: #e0607a; }
 [data-theme="light"] .boleto-h, [data-theme="light"] .boleto-card dd { color: #062044; }
 [data-theme="light"] .boleto-card dt, [data-theme="light"] .boleto-dica { color: #2f5a80; }
 [data-theme="light"] .boleto-aviso { color: #8a1830; }
@@ -886,7 +887,7 @@ details.tecnico[open] > summary { margin-bottom: 16px; }
 .vovo-online { margin: 12px 0 0; font-size: 15px; color: #2f5a80; }
 
 /* Ler da tela e câmera: dois botões largos que dividem a linha, no mesmo estilo dos campos */
-.captura-acoes { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0 4px; }
+.captura-acoes { grid-area: capt; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0 4px; }
 .captura-btn { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 10px 16px; text-align: left; cursor: pointer; font: inherit; color: var(--text, #e6f4ff); background: rgba(6, 28, 64, .55); border: 1px solid rgba(120, 190, 255, .28); border-radius: 12px; transition: border-color .15s, background .15s; }
 .captura-btn:hover, .captura-btn:focus-visible { border-color: rgba(111, 220, 255, .75); background: rgba(10, 44, 92, .7); outline: none; }
 .captura-btn > .i { width: 24px; height: 24px; flex: none; color: #6fdcff; }
@@ -1045,3 +1046,54 @@ details.tecnico[open] > summary { margin-bottom: 16px; }
 .vid-caps small { opacity: .8; font-variant-numeric: tabular-nums; }
 .vid-erro { margin: 10px 0 0; }
 .tour-video { margin: 0 0 10px; }
+
+/* =====================================================================
+   v149: leitura, foco e toque
+   ===================================================================== */
+h1.brand-name { margin: 0; }
+/* Vidro mais denso: o texto fica legível também na faixa clara do alto do mar */
+.card-oceano, [data-theme="dark"] .panel, [data-theme="dark"] .lib-head { background: rgba(7, 38, 82, .74); }
+[data-theme="light"] .card-oceano, [data-theme="light"] .panel { background: rgba(255, 255, 255, .9); }
+[data-theme="dark"] { --extreme: #ff7a94; --faint: #9dbddc; }
+[data-theme="light"] { --low: #0a7350; --med: #835800; --high: #a8430a; --extreme: #b3173f; }
+.btn.primary { background: linear-gradient(180deg, #1a73d9, #0b62bf); }
+.btn.primary:hover { background: linear-gradient(180deg, #2179dc, #0d69ca); }
+.foco-nova { background: linear-gradient(180deg, #1a73d9, #0b62bf); }
+[data-theme="light"] .btn.fb-sug { color: #6b4300; }
+[data-theme="light"] .btn.fb-erro { color: #9b1238; }
+[data-theme="light"] .ld-anat .a-sub { color: #8a5a00; }
+.vovo-duvida .vovo-topo h2 { color: #8a5a00; }
+.steps li::before, .vec-share { color: var(--accent-2); }
+/* Foco sempre visível no teclado */
+.btn:focus-visible, .chip:focus-visible, .chat-fab:focus-visible, .dropzone:focus-visible, .captura-btn:focus-visible, .priv-x:focus-visible,
+.input:focus-visible, .textarea:focus-visible, .select:focus-visible, details > summary:focus-visible, .tabs button:focus-visible, .icon-btn:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 2px; }
+.nav button:focus-visible { outline: 3px solid var(--accent-2); outline-offset: -3px; }
+#verdict-title:focus, .ld-verdict:focus { outline: none; }
+/* O que fazer: letra e botões maiores, porque é o que a pessoa assustada precisa ler */
+#plan .steps li { font-size: 15px; line-height: 1.5; }
+#plan .seg { flex-wrap: wrap; }
+#plan .seg button { min-height: 44px; font-size: 15px; padding: 8px 14px; }
+#plan-tabs { flex-wrap: wrap; }
+.idioma-nota { display: none; margin: 8px 0 0; font-size: 12.5px; color: var(--muted); }
+html:not([lang^="pt"]) .idioma-nota { display: block; }
+.ioc-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 12.5px; }
+.protect-grid { grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); }
+.lib-grid { grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
+@media (max-width: 760px) {
+  .estrela-gh { display: none; } /* continua em Configurações > Apoiar */
+  .nav { -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); padding-right: 32px; }
+}
+@media (max-width: 520px) {
+  main { padding-left: 12px; padding-right: 12px; }
+  .topbar-inner { padding-left: 12px; padding-right: 12px; }
+  .sig { grid-template-columns: auto 1fr; }
+  .sig > .sev { justify-self: start; }
+  .sig > .pts { justify-self: end; }
+  .sig > div { grid-column: 1 / -1; grid-row: 2; }
+  .sig .t { font-size: 15px; }
+}
+@media (pointer: coarse) {
+  .input, .textarea, .select { font-size: 16px; }
+  .nav button, .tabs button, .chip, .seg button, .btn, .btn.sm { min-height: 44px; }
+  .tabs button, .chip { padding-inline: 14px; }
+}

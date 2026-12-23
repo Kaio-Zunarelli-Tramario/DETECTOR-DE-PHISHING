@@ -565,7 +565,7 @@
           <div style="text-align:center">${gauge(res.score)}</div>
           <div style="min-width:0">
             <span class="lv-badge" style="--lv:${c}"><span class="dot"></span>${esc(res.level.label)}</span>
-            <div class="ld-verdict" style="--lv:${c}">${esc(E.veredictoLink(res.level.id, res.u && res.u.reescrito))}</div>
+            <div class="ld-verdict" tabindex="-1" style="--lv:${c}">${esc(E.veredictoLink(res.level.id, res.u && res.u.reescrito))}</div>
             ${anatomia(res.u)}
             ${destaque(res, c)}
             <div class="ld-desarmado"><span class="ld-desarmado-rot">Link desarmado (seguro para colar)</span><span class="mono" id="ld-txt">${esc(res.u.defanged)}</span></div>
@@ -584,7 +584,9 @@
       </div>`;
     if (window.lucide) window.lucide.createIcons();
     // Igual à Análise: em tela larga, o resultado ganha a tela toda
-    focoLink(window.matchMedia("(min-width: 1021px)").matches);
+    const largo = window.matchMedia("(min-width: 1021px)").matches; focoLink(largo);
+    // No celular o resultado nasce abaixo dos exemplos: leva a pessoa até ele
+    const v = out.querySelector(".ld-verdict"); if (!largo) out.scrollIntoView({ block: "start" }); if (v) v.focus({ preventScroll: true });
   }
   function focoLink(sim) { const w = document.querySelector("#view-links .links-wrap"); if (w) w.classList.toggle("recolhida", !!sim); }
 

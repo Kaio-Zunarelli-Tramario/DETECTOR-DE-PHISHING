@@ -194,7 +194,7 @@
     const cx0 = W - M - 66, cy0 = 22, cw0 = 66, ch0 = 64, gx = cx0 + cw0 / 2, gy = cy0 + 34, gr = 19;
     alpha(0.78); doc.setFillColor(3, 27, 67); doc.roundedRect(cx0, cy0, cw0, ch0, 5, 5, "F"); alpha(1);
     doc.setDrawColor(...C.neon); doc.setLineWidth(0.3); doc.roundedRect(cx0, cy0, cw0, ch0, 5, 5, "S");
-    font(7, "bold", C.neon); text("CHANCE DE PHISHING", gx, cy0 + 8, { align: "center" });
+    font(7, "bold", C.neon); text("CHANCE DE GOLPE", gx, cy0 + 8, { align: "center" });
     doc.setLineCap && doc.setLineCap("butt");
     [["#0c9a6c", 180, 135], ["#d99a06", 135, 90], ["#fb7a3c", 90, 45], ["#ff3d6e", 45, 0]].forEach(([c, a0, a1]) => {
       doc.setDrawColor(...hex(c)); doc.setLineWidth(3.4);
@@ -227,7 +227,7 @@
     // Recado do Tico (reação conforme o resultado)
     {
       const ph = r.percent >= 50, med = !ph && r.percent >= 25, nm = ph || med ? "tico-alerta" : "tico-feliz";
-      const msg = ph ? "Opa! Isso tem cara de isca. Não clique em links, não responda e apague a mensagem."
+      const msg = ph ? "Opa! Isso tem cara de golpe. Não clique, não responda e não pague."
         : med ? "Hmm, tem algo estranho aqui. Confirme com a empresa por outro canal antes de clicar ou responder."
         : "Tudo tranquilo por aqui! Mesmo assim, nunca passe senha ou código por e-mail.";
       const bc = ph ? C.bad : med ? [200, 130, 0] : C.ok, bx = M + 36, bw = CW - 36;

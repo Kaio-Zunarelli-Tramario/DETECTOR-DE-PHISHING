@@ -388,7 +388,7 @@
         <div id="tmsg" class="of"></div>
         <div class="of">Seu treino: ${treino.confiaveis.length} de confiança · ${treino.bloqueados.length} bloqueados · ${treino.exemplos.length} exemplos.
           <a href="#" id="texp">Exportar</a> · <a href="#" id="timp">Importar</a> (o mesmo arquivo do site)</div>
-        <div class="foot">Analisado neste computador. Nada foi enviado nem salvo. Laudo completo e chat: abra o site do ISCA.</div>`;
+        <div class="foot">Analisado neste computador. O e-mail não foi enviado a ninguém e só é guardado aqui se você usar “Era golpe / Era legítimo”. Laudo completo e chat: abra o site do ISCA.</div>`;
     }
     p.classList.remove("hidden");
     const x = sh.getElementById("x"); if (x) x.onclick = () => p.classList.add("hidden");

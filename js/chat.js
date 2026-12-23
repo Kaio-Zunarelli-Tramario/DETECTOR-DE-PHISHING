@@ -13,7 +13,7 @@
   const src = (...ids) => `<div class="src">Fonte: ${ids.map(i => esc(K.SOURCES[i].name)).join(" · ")}</div>`;
 
   function needAnalysis() {
-    return "<p>Ainda não analisei nenhum e-mail nesta sessão. Cole o print (<b>Ctrl+V</b>) ou o texto e clique em <b>Escanear e-mail</b> — aí consigo responder sobre ele especificamente.</p>";
+    return "<p>Ainda não analisei nenhum e-mail nesta sessão. Cole o print (<b>Ctrl+V</b>) ou o texto e clique em <b>Escanear mensagem</b> — aí consigo responder sobre ele especificamente.</p>";
   }
 
   function verdictLine(r) {
@@ -281,7 +281,9 @@
     const m = t.match(PREFIXO_COLA);
     if (m && t.length - m[0].length >= 20) return t.slice(m[0].length).replace(/^["“'«]+|["”'»]+$/g, "");
     const semPerg = t.replace(PERGUNTA_GOLPE, " ").trim();
-    if (semPerg !== t && semPerg.split(/\s+/).length >= 8) return semPerg;
+    // Quem conta o que aconteceu ("o médico ligou e pediu Pix, é golpe?") está perguntando, não colando a mensagem
+    const relato = /\b(?:ligou|ligaram|pediu|pediram|mandou|mandaram|falou que|falaram que|disse que|disseram|esta pedindo|estao pedindo)\b/.test(fold1(semPerg)) && !/\b(?:voce|vc|seu|sua|clique|acesse)\b/.test(fold1(semPerg));
+    if (semPerg !== t && !relato && semPerg.split(/\s+/).length >= 8) return semPerg;
     const f = fold1(t);
     if (/\?/.test(t) || t.split(/\s+/).length < 7) return null;
     if (/\b(cliquei|recebi|passei|paguei|abri|instalei|cai|fui|perdi|fiz|mandei|transferi|depositei|enviei|liguei|baixei|respondi|entrei|acessei|digitei|informei|ligaram|pediram|mandaram|enviaram|chegou|apareceu|disseram|falaram|hackearam|clonaram|roubaram|invadiram|estou|tenho|minha|meu|quero|queria|gostaria|preciso saber|como|onde|quando|porque|por que)\b/.test(f)) return null;

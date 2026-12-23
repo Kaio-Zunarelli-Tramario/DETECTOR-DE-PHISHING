@@ -154,6 +154,8 @@ ctrl.length ? fail("caracteres de controle invisíveis em: " + ctrl.join(", ")) 
 {
   const r = require("child_process").spawnSync(process.execPath, [path.join(__dirname, "guia.js")], { encoding: "utf8" });
   r.status === 0 ? ok("tests/guia.js: casos do guia passam") : fail("tests/guia.js falhou:\n" + r.stdout);
+  const ev = require("child_process").spawnSync(process.execPath, [path.join(__dirname, "evasao.js")], { encoding: "utf8" });
+  ev.status === 0 ? ok("tests/evasao.js: disfarces de texto não derrubam a detecção") : fail("tests/evasao.js falhou:\n" + ev.stdout);
 }
 
 if (fails.length) { console.log(`\n${fails.length} verificação(ões) falharam.`); process.exit(1); }

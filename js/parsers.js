@@ -4,7 +4,7 @@
 (function () {
   const K = window.ISCA;
   const E = K.engine;
-  const EMAIL_RE = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/;
+  const EMAIL_RE = /[a-zA-Z0-9._%+-]{1,64}@[a-zA-Z0-9.-]{1,253}\.[a-zA-Z]{2,}/;
 
   // Linhas que são só interface do webmail (botões, pastas, datas)
   const UI_NOISE = /^(responder( a todos)?|encaminhar|reply( all)?|forward|arquivar|archive|excluir|delete|apagar|spam|mover|move|mais|more|marcar como (nao )?lida|caixa de entrada|inbox|para mim|to me|eu|me|traduzir mensagem|translate message|mostrar detalhes|exibir mais|imprimir|print|voltar|anterior|proxima|\d+ de \d+|[\d:]+\s?(am|pm)?|hoje|ontem|today|yesterday|ha \d+ (minutos?|horas?|dias?)|\(\d+ (minutos?|horas?|dias?) atras\)|foco|outros|focused|other|lixo eletronico|junk|filtrar|filter|selecionar|novo email|nova mensagem|compose|escrever|pesquisar.*|search.*|[<>|·•\-–—_=~*#]+)$/;
@@ -15,7 +15,7 @@
 
   function cleanOcr(str) {
     return str
-      .replace(/\s*@\s*/g, "@")
+      .replace(/\s{0,5}@\s{0,5}/g, "@")
       // erros típicos do OCR: "@" lido como Q/©/®, ponto lido como vírgula ou espaço
       .replace(/<([A-Za-z0-9._%+-]{2,})[Q©®]([a-z0-9-]+(?:\.[a-z0-9-]+)+)>/g, "<$1@$2>")
       .replace(/\b([a-z0-9._%+-]{2,})[©®]([a-z0-9-]+(?:\.[a-z0-9-]+)+)\b/g, "$1@$2")
@@ -103,22 +103,49 @@
     return decodeBytes(bytesFromBinaryString(bin), charset);
   }
   function decodeB64(s, charset) {
-    try { return decodeBytes(bytesFromBinaryString(atob(s.replace(/\s+/g, ""))), charset); } catch { return s; }
+    try { 
+      // Como os programas de e-mail: para na linha em branco, ignora caractere estranho e lê bloco por bloco
+      const blocos = s.replace(/^\s+/, "").replace(/\n[ \t]*\r?\n[\s\S]*$/, "").replace(/[^A-Za-z0-9+/=]/g, "").match(/[A-Za-z0-9+/]+=*/g) || [];
+      return decodeBytes(bytesFromBinaryString(blocos.map(x => { x = x.replace(/=+$/, ""); return atob(x.length % 4 === 1 ? x.slice(0, -1) : x); }).join("")), charset);
+    } catch { return s; }
   }
   function decodeWords(s) {
     return (s || "").replace(/=\?([^?]+)\?([BbQq])\?([^?]*)\?=/g, (_, cs, enc, txt) =>
       enc.toUpperCase() === "B" ? decodeB64(txt, cs) : decodeQP(txt.replace(/_/g, " "), cs)).replace(/\?=\s+=\?/g, "");
   }
 
-  function htmlToText(html, anchors) {
+  // Lê o HTML como a pessoa vê, sem executar nada nem carregar imagem (DOMParser só monta a árvore)
+  function htmlToText(html, anchors, info) {
     const doc = new DOMParser().parseFromString(html, "text/html");
-    doc.querySelectorAll("script,style,head").forEach(n => n.remove());
-    doc.querySelectorAll("a[href]").forEach(a => {
-      const href = a.getAttribute("href") || "";
-      const txt = (a.textContent || "").trim();
-      if (/^(https?:|www\.)/i.test(href)) {
+    info = info || {};
+    const base = ((doc.querySelector("base[href]") || { getAttribute: () => "" }).getAttribute("href") || "").trim();
+    // <base>, //site.com e "pagina" soltos: monta o endereço que o clique abriria
+    const resolver = h => {
+      h = String(h || "").replace(/[\u0000-\u001f\u007f]/g, "").trim();
+      if (/^(?:https?:|www\.)/i.test(h)) return h;
+      if (/^\/\/[^/]/.test(h)) return "https:" + h;
+      if (/^https?:\/\//i.test(base) && h && !/^(?:[a-z][a-z0-9+.-]*:|#)/i.test(h)) { try { return new URL(h, base).href; } catch { return ""; } }
+      return "";
+    };
+    // Página com campo de senha dentro do e-mail, ou formulário que manda os dados para fora
+    const senha = doc.querySelector('input[type="password" i]');
+    doc.querySelectorAll("form[action], [formaction]").forEach(fm => { const u = resolver(fm.getAttribute("action") || fm.getAttribute("formaction")); if (u) anchors.push({ text: "[formulário]", href: u }); });
+    if (senha) { const fm = senha.closest("form"); info.formSenha = (fm && resolver(fm.getAttribute("action"))) || true; }
+    doc.querySelectorAll('meta[http-equiv="refresh" i]').forEach(m => { const u = resolver(((m.getAttribute("content") || "").match(/url\s*=\s*['"]?([^'"]+)/i) || [])[1]); if (u) anchors.push({ text: "[redirecionamento automático]", href: u }); });
+    doc.querySelectorAll("script,style,head,template,noscript").forEach(n => n.remove());
+    // O que o e-mail esconde (texto invisível) não é o que a pessoa lê
+    const ESCONDE = /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden|font-size\s*:\s*0(?:px|pt|em|%)?\s*(?:;|!|$)|opacity\s*:\s*0(?:\.0+)?\s*(?:;|!|$)|max-height\s*:\s*0(?:px)?\s*(?:;|!|$))/i;
+    doc.querySelectorAll("[style], [hidden]").forEach(n => {
+      if (!n.isConnected || !(n.hasAttribute("hidden") || ESCONDE.test(n.getAttribute("style") || ""))) return;
+      if (/font-size/i.test(n.getAttribute("style") || "") && [...n.querySelectorAll("[style]")].some(x => /font-size\s*:\s*[1-9]/i.test(x.getAttribute("style")))) return; // truque comum de layout: 0 no pai, tamanho normal no filho
+      n.remove();
+    });
+    doc.querySelectorAll("a[href], area[href]").forEach(a => {
+      const href = resolver(a.getAttribute("href"));
+      const txt = (a.textContent || a.getAttribute("alt") || "").trim();
+      if (href) {
         anchors.push({ text: txt, href });
-        a.textContent = txt && !txt.includes(href) ? `${txt} ( ${href} )` : href;
+        if (a.tagName === "A") a.textContent = txt && !txt.includes(href) ? `${txt} ( ${href} )` : href;
       }
     });
     doc.querySelectorAll("img").forEach(img => { const alt = img.getAttribute("alt"); img.replaceWith(doc.createTextNode(alt ? `[imagem: ${alt}]` : "")); });
@@ -127,14 +154,42 @@
     return (doc.body ? doc.body.textContent : "").replace(/[ \t]+/g, " ").replace(/\n\s*\n\s*\n+/g, "\n\n").trim();
   }
 
-  function extractBody(headers, rawBody, anchors, info) {
+  // As duas versões do e-mail (texto puro e HTML) dizem coisas diferentes? Compara as palavras
+  function partesDiferentes(a, b) {
+    const pal = t => new Set((E.fold(t).replace(/https?:\/\/\S+/g, " ").match(/[a-z]{4,}/g) || []));
+    const x = pal(a), y = pal(b); if (x.size < 20 || y.size < 20) return false;
+    let n = 0; x.forEach(w => { if (y.has(w)) n++; });
+    return n / Math.min(x.size, y.size) < 0.2;
+  }
+  // Anexo .html/.svg: procura no código (nunca abre) o que monta um login, um arquivo ou um redirecionamento
+  function examinarAnexo(nome, codigo, info) {
+    const t = String(codigo || "").slice(0, 1500000), svg = /\.svgz?$/i.test(nome);
+    const motivo = /<input[^>]+type\s*=\s*["']?password/i.test(t) ? "tem um campo de senha"
+      : /msSaveOrOpenBlob|new\s+Blob\s*\(/i.test(t) && /atob\s*\(|Uint8Array|createObjectURL/i.test(t) ? "monta um arquivo escondido"
+      : /<script/i.test(t) && /(?:document\.write|eval|unescape|fromCharCode|atob)\s*\(/i.test(t) ? "tem código embaralhado"
+      : /(?:window\.|document\.|top\.|self\.)?location(?:\.href)?\s*=|location\.(?:replace|assign)\s*\(|http-equiv\s*=\s*["']?refresh/i.test(t) ? "leva para outra página sozinho"
+      : svg && /<script|<foreignObject|\son\w+\s*=|javascript:/i.test(t) ? "é uma imagem com código dentro" : "";
+    if (motivo) info.alertasAnexo.push({ nome, motivo });
+  }
+  // Convite de agenda (.ics): o texto do convite também é mensagem
+  function lerConvite(ics) {
+    const t = String(ics || "").replace(/\r?\n[ \t]/g, "");
+    const pega = k => (t.match(new RegExp("^" + k + "(?:;[^:\\n]*)?:(.*)$", "im")) || [])[1] || "";
+    const limpo = v => v.replace(/\\n/gi, "\n").replace(/\\([,;\\])/g, "$1").trim();
+    const l = ["SUMMARY", "DESCRIPTION", "LOCATION", "URL"].map(k => limpo(pega(k))).filter(Boolean);
+    return l.length ? "[Convite de agenda]\n" + l.join("\n") : "";
+  }
+
+  function extractBody(headers, rawBody, anchors, info, prof) {
+    prof = prof || 0;
     const ct = (headers["content-type"] || ["text/plain"])[0];
-    const cte = ((headers["content-transfer-encoding"] || [""])[0] || "").toLowerCase();
+    const cte = (((headers["content-transfer-encoding"] || [""])[0] || "").trim().toLowerCase().match(/^[a-z0-9-]+/) || [""])[0];
     const charset = (ct.match(/charset="?([^";\s]+)"?/i) || [])[1];
-    const boundary = (ct.match(/boundary="?([^";]+)"?/i) || [])[1];
-    if (/multipart\//i.test(ct) && boundary) {
-      const parts = rawBody.split("--" + boundary).slice(1).filter(p => !/^--\s*$/.test(p.trim()) && p.trim() !== "--");
-      let plain = "", html = "";
+    const boundary = (ct.match(/boundary="([^"]+)"/i) || ct.match(/boundary=([^";\s]+)/i) || [])[1];
+    if (/multipart\//i.test(ct) && boundary && prof < 12) {
+      const parts = rawBody.split("--" + boundary).slice(1, 201).filter(p => !/^--\s*$/.test(p.trim()) && p.trim() !== "--");
+      const alternativa = /multipart\/alternative/i.test(ct);
+      let plain = "", html = "", extra = "";
       parts.forEach(p => {
         const sep = p.search(/\r?\n\r?\n/);
         if (sep < 0) return;
@@ -142,23 +197,50 @@
         const pb = p.slice(sep).replace(/^\r?\n\r?\n/, "");
         const pct = (ph["content-type"] || ["text/plain"])[0];
         const disp = (ph["content-disposition"] || [""])[0];
-        const fname = (disp.match(/filename\*?="?([^";]+)"?/i) || pct.match(/name="?([^";]+)"?/i) || [])[1];
-        if (fname || /attachment/i.test(disp)) { info.attachments.push(decodeWords(fname || "(anexo sem nome)")); if (!/multipart/i.test(pct)) return; }
-        if (/multipart\//i.test(pct)) { const sub = extractBody(ph, pb, anchors, info); if (!plain) plain = sub; return; }
+        const fname = nomeAnexo(disp, "filename") || nomeAnexo(pct, "name");
+        if (/text\/calendar/i.test(pct) || /\.ics$/i.test(fname)) { const c = lerConvite(decodePart(ph, pb)); if (c && !extra.includes(c)) extra += "\n\n" + c; if (fname) info.attachments.push(fname); return; }
+        // Texto com nome, mas mostrado no corpo ("inline"), é corpo: não se esconde como anexo
+        const noCorpo = /^text\/(?:plain|html)/i.test(pct.trim()) && !/attachment/i.test(disp);
+        if (!noCorpo && (fname || /attachment/i.test(disp))) {
+          const nome = fname || "(anexo sem nome)"; info.attachments.push(nome);
+          if (/\.(?:x?html?|shtml|svgz?|mht(?:ml)?)$/i.test(nome) || /text\/html|image\/svg/i.test(pct)) examinarAnexo(nome, decodePart(ph, pb), info);
+          // e-mail anexado (.eml): o texto dele também conta
+          if (/message\/rfc822/i.test(pct)) extra += "\n\n" + anexado(pb, anchors, info, prof);
+          if (!/multipart/i.test(pct)) return;
+        }
+        if (/message\/rfc822/i.test(pct)) { extra += "\n\n" + anexado(pb, anchors, info, prof); return; }
+        if (/multipart\//i.test(pct)) { const sub = extractBody(ph, pb, anchors, info, prof + 1); if (sub) { if (!plain && !html) plain = sub; else extra += "\n\n" + sub; } return; }
         const dec = decodePart(ph, pb);
-        if (/text\/plain/i.test(pct) && !plain) plain = dec;
-        else if (/text\/html/i.test(pct) && !html) html = dec;
+        if (/text\/plain/i.test(pct)) { if (!plain) plain = dec; else if (!alternativa) extra += "\n\n" + dec; }
+        else if (/text\/html/i.test(pct)) { const t = htmlToText(dec, anchors, info); if (!html) html = t; else extra += "\n\n" + t; }
       });
-      if (html) { const t = htmlToText(html, anchors); return plain && plain.length > t.length * 0.6 ? plain : t; }
-      return plain;
+      // A pessoa vê o HTML: é ele que vale. O texto puro só entra se não houver HTML (ou se o HTML estiver vazio)
+      let corpo = plain;
+      if (html.replace(/\s/g, "").length > 1) {
+        if (alternativa && plain && partesDiferentes(plain, html)) { info.partesDiferentes = true; corpo = html; }
+        else corpo = alternativa || !plain ? html : plain + "\n\n" + html;
+      }
+      return corpo + extra;
     }
     let dec = cte === "base64" ? decodeB64(rawBody, charset) : cte === "quoted-printable" ? decodeQP(rawBody, charset) : rawBody;
-    return /text\/html/i.test(ct) ? htmlToText(dec, anchors) : dec;
+    if (/text\/calendar/i.test(ct)) return lerConvite(dec) || dec;
+    return /text\/html/i.test(ct) ? htmlToText(dec, anchors, info) : dec;
+  }
+  function anexado(raw, anchors, info, prof) {
+    const i = raw.search(/\r?\n\r?\n/); if (i < 0) return "";
+    return extractBody(E.parseHeaders(raw.slice(0, i).trim()), raw.slice(i).replace(/^\r?\n\r?\n/, ""), anchors, info, prof + 1);
+  }
+  // Nome do anexo: aceita filename="x", filename*=UTF-8''x%20y e nome em =?UTF-8?…?=
+  function nomeAnexo(campo, chave) {
+    const est = campo.match(new RegExp("\\b" + chave + "\\*(?:0\\*)?\\s*=\\s*([^']*)'[^']*'([^;\\s]+)", "i"));
+    if (est) { try { return decodeURIComponent(est[2]); } catch { return est[2]; } }
+    const m = campo.match(new RegExp("\\b" + chave + "\\*?0?\\s*=\\s*(?:\"([^\"]+)\"|([^;\\s]+))", "i"));
+    return m ? decodeWords(m[1] || m[2]).trim() : "";
   }
   function decodePart(ph, pb) {
     const pct = (ph["content-type"] || ["text/plain"])[0];
     const cs = (pct.match(/charset="?([^";\s]+)"?/i) || [])[1];
-    const enc = ((ph["content-transfer-encoding"] || [""])[0] || "").toLowerCase();
+    const enc = (((ph["content-transfer-encoding"] || [""])[0] || "").trim().toLowerCase().match(/^[a-z0-9-]+/) || [""])[0];
     return enc === "base64" ? decodeB64(pb, cs) : enc === "quoted-printable" ? decodeQP(pb, cs) : pb;
   }
 
@@ -174,17 +256,21 @@
     const bodyRaw = sep >= 0 ? raw.slice(sep + 2) : "";
     const h = E.parseHeaders(headerText);
     const anchors = [];
-    const info = { attachments: [] };
+    const info = { attachments: [], alertasAnexo: [] };
     const body = extractBody(h, bodyRaw, anchors, info);
     let text = body.trim();
     if (info.attachments.length) text += "\n\n[Anexos: " + info.attachments.join(", ") + "]";
+    // Links que não aparecem no texto (atrás de imagem, mapa ou formulário)
+    const fora = [...new Set(anchors.map(a => a.href))].filter(h => !text.includes(h)).slice(0, 30);
+    if (fora.length) text += "\n\n[Links do e-mail: " + fora.join(" ") + "]";
     return {
       sender: decodeWords((h["from"] || [""])[0]),
       subject: decodeWords((h["subject"] || [""])[0]),
       body: text,
       headers: headerText,
       anchors,
-      attachments: info.attachments
+      attachments: info.attachments,
+      eml: { partesDiferentes: !!info.partesDiferentes, formSenha: info.formSenha || false, alertasAnexo: info.alertasAnexo }
     };
   }
 
@@ -213,7 +299,8 @@
       const maxSide = Math.max(bmp.width, bmp.height);
       tryScale(Math.min(1, 1600 / maxSide));
       if (!found.size && maxSide > 800) tryScale(800 / maxSide);
-      return [...found].filter(d => /^(https?:\/\/|www\.)/i.test(d) || /\.[a-z]{2,}\//i.test(d));
+      // Código do Pix volta como texto (quem recebe aparece no resultado); endereço de site volta como link
+      return [...found].filter(d => /^000201/.test(d) || /^(https?:\/\/|www\.)/i.test(d) || /\.[a-z]{2,}\//i.test(d));
     } catch { return []; }
   }
 
@@ -255,5 +342,5 @@
     return { ok, motivo: ok ? "" : "nao-mensagem", pistas };
   }
 
-  K.parsers = { pareceMensagem, parseVisibleEmail, parseRawEmail, parsePasted, looksLikeRawEmail, decodeQrFromFile, cleanOcr };
+  K.parsers = { lerConvite, pareceMensagem, parseVisibleEmail, parseRawEmail, parsePasted, looksLikeRawEmail, decodeQrFromFile, cleanOcr };
 })();

@@ -36,14 +36,32 @@
   $("model-info").textContent = `Modelo: ${E.AI_INFO.docs} amostras · ${E.AI_INFO.vocab} termos`;
 
   /* ------------------------------ Tema / navegação ------------------------------ */
-  const syncTheme = () => document.querySelectorAll("#theme-seg button").forEach(b => b.classList.toggle("on", b.dataset.t === document.documentElement.getAttribute("data-theme")));
+  const syncTheme = () => document.querySelectorAll("#theme-seg button").forEach(b => { const on = b.dataset.t === document.documentElement.getAttribute("data-theme"); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
   syncTheme();
   $("theme-seg").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (!b) return; document.documentElement.setAttribute("data-theme", b.dataset.t); syncTheme(); });
   $("btn-settings").addEventListener("click", e => { e.stopPropagation(); $("settings-menu").classList.toggle("hidden"); });
   document.addEventListener("click", e => { if (!e.target.closest(".settings")) $("settings-menu").classList.add("hidden"); });
+  new MutationObserver(() => $("btn-settings").setAttribute("aria-expanded", String(!$("settings-menu").classList.contains("hidden")))).observe($("settings-menu"), { attributes: true, attributeFilter: ["class"] });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("settings-menu").classList.contains("hidden")) { $("settings-menu").classList.add("hidden"); $("btn-settings").focus(); } });
+  // Janelas: o foco entra, o Tab não escapa para trás, Esc fecha e o foco volta para onde estava
+  ["ext-modal", "treino-modal", "privacy-modal", "video-modal"].forEach(id => {
+    const el = $(id); let fora = null, volta = null;
+    new MutationObserver(() => {
+      const aberta = !el.classList.contains("hidden");
+      if (aberta && !fora) {
+        volta = document.activeElement; if (!volta || volta === document.body || volta.closest(".hidden") || el.contains(volta)) volta = $("btn-settings");
+        fora = [...document.body.children].filter(x => x !== el && !x.inert && x.id !== "toast"); fora.forEach(x => { x.inert = true; });
+        if (!el.contains(document.activeElement)) { const alvo = el.querySelector("[data-close], button"); if (alvo) alvo.focus(); }
+      } else if (!aberta && fora) { fora.forEach(x => { x.inert = false; }); fora = null; if (volta && volta.isConnected) volta.focus(); }
+    }).observe(el, { attributes: true, attributeFilter: ["class"] });
+    if (id !== "video-modal") el.addEventListener("keydown", e => { if (e.key === "Escape") { e.stopPropagation(); el.classList.add("hidden"); } });
+  });
+  // Rola até o elemento sem deixar o começo dele escondido atrás da barra do topo (que é fixa no computador)
+  const irAte = el => { const b = document.querySelector(".topbar"), h = b && getComputedStyle(b).position === "sticky" ? b.offsetHeight : 0; el.style.scrollMarginTop = (h + 12) + "px"; el.scrollIntoView({ behavior: calmo() ? "auto" : "smooth", block: "start" }); };
+  const calmo = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   $("nav").addEventListener("click", e => {
     const b = e.target.closest("[data-view]"); if (!b) return;
-    document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("active", x === b));
+    document.querySelectorAll("#nav button").forEach(x => { x.classList.toggle("active", x === b); if (x === b) x.setAttribute("aria-current", "page"); else x.removeAttribute("aria-current"); });
     document.querySelectorAll(".view").forEach(v => v.classList.toggle("hidden", v.id !== "view-" + b.dataset.view));
     document.body.dataset.view = b.dataset.view;
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
@@ -127,13 +145,13 @@
 
   let toastT;
   K.toast = (m, ms) => toast(m, ms);
-  function toast(msg, ms = 2600) { $("toast-msg").textContent = msg; $("toast").classList.remove("hidden"); clearTimeout(toastT); toastT = setTimeout(() => $("toast").classList.add("hidden"), ms); }
+  function toast(msg, ms = 4500) { $("toast-msg").textContent = msg; $("toast").classList.remove("hidden"); clearTimeout(toastT); toastT = setTimeout(() => $("toast").classList.add("hidden"), ms); }
 
   /* ------------------------------ Formulário ------------------------------ */
   function updateCount() { const n = $("body").value.length; $("char-count").textContent = n + (n === 1 ? " caractere" : " caracteres"); }
   $("body").addEventListener("input", updateCount);
 
-  function resetInputExtras() { state.ocrText = ""; state.qrUrls = []; state.anchors = []; state.source = "texto"; resetDrop(); }
+  function resetInputExtras() { state.ocrText = ""; state.qrUrls = []; state.anchors = []; state.attachments = []; state.eml = null; state.source = "texto"; resetDrop(); }
 
   function fillFields(p) {
     if (p.sender) $("sender").value = p.sender;
@@ -141,6 +159,8 @@
     $("body").value = p.body || "";
     if (p.headers) { $("headers").value = p.headers; $("adv-headers").open = true; }
     if (p.anchors) state.anchors = p.anchors;
+    if (p.attachments) state.attachments = p.attachments;
+    if (p.eml) state.eml = p.eml;
     updateCount();
   }
 
@@ -213,7 +233,7 @@
   }
   $("btn-recolher").addEventListener("click", () => { recolherEntrada(true); $("btn-expandir").focus(); });
   $("btn-expandir").addEventListener("click", () => { recolherEntrada(false); $("btn-recolher").focus(); });
-  $("btn-nova").addEventListener("click", () => { $("btn-clear").click(); window.scrollTo({ top: 0, behavior: "smooth" }); $("body").focus({ preventScroll: true }); });
+  $("btn-nova").addEventListener("click", () => { $("btn-clear").click(); window.scrollTo({ top: 0, behavior: calmo() ? "auto" : "smooth" }); $("body").focus({ preventScroll: true }); });
 
   $("btn-clear").addEventListener("click", () => {
     recolherEntrada(false); layoutEl.classList.remove("tem-resultado");
@@ -221,19 +241,14 @@
     $("platform").value = "auto";
     resetInputExtras(); updateCount();
     $("form-error").classList.add("hidden");
-    $("result").classList.add("hidden"); $("result-empty").classList.remove("hidden");
+    $("result").classList.add("hidden");
     state.last = null; $("boleto-box").innerHTML = "";
-    $("siba-home").classList.remove("hide");
     setMood(null);
   });
 
   /* ------------------------- Personagens ------------------------- */
   // Tico (guia), Concha (privacidade), Doutor Siba (disfarces) e Lumi (assistente)
   const PERS = n => "assets/personagens/" + n + ".webp";
-  // O Doutor Siba sai de cena quando a pessoa começa a colar ou digitar o e-mail
-  const sibaOut = () => $("siba-home").classList.add("hide");
-  ["sender", "subject", "body", "headers"].forEach(id => $(id).addEventListener("input", sibaOut));
-  ["paste", "drop"].forEach(ev => document.addEventListener(ev, e => { if (e.target.closest && e.target.closest("#view-analyze")) sibaOut(); }, true));
   // Humor da turma conforme o último resultado: tranquila, desconfiada ou em alerta
   function mood(r) { return !r ? "ok" : r.level.id === "low" ? "ok" : r.level.id === "med" ? "warn" : "bad"; }
   function setMood(r) {
@@ -244,7 +259,7 @@
   const TICO = {
     ok: ["Tico aprovou", "Tudo tranquilo por aqui! Mesmo assim, nunca passe senha ou código por e-mail."],
     warn: ["Tico ficou desconfiado", "Hmm, tem algo estranho aqui. Confirme com a empresa por outro canal antes de clicar ou responder."],
-    bad: ["Tico está em alerta", "Opa! Isso tem cara de isca. Não clique em links, não responda e apague a mensagem."]
+    bad: ["Tico está em alerta", "Opa! Isso tem cara de golpe. Não clique, não responda e não pague."]
   };
 
   $("email-form").addEventListener("submit", e => { e.preventDefault(); run(); });
@@ -278,19 +293,24 @@
     const input = {
       sender: $("sender").value, subject: $("subject").value, body: $("body").value, headers: $("headers").value,
       useML: $("toggle-ml").checked, platformChoice: $("platform").value,
-      uiText: [state.ocrText, $("headers").value ? "" : ""].join("\n"), qrUrls: state.qrUrls, anchors: state.anchors, source: state.source
+      uiText: [state.ocrText, $("headers").value ? "" : ""].join("\n"), qrUrls: state.qrUrls, anchors: state.anchors, attachments: state.attachments || [], eml: state.eml, source: state.source
     };
-    if (!input.sender.trim() && !input.subject.trim() && !input.body.trim() && !input.headers.trim()) { $("form-error").classList.remove("hidden"); return; }
+    if (!input.sender.trim() && !input.subject.trim() && !input.body.trim() && !input.headers.trim()) { $("form-error").classList.remove("hidden"); $("body").focus(); return; }
     $("form-error").classList.add("hidden");
     const r = E.analyze(input);
     state.last = r;
     if (K.lumiImg) K.lumiImg.usar({ tipo: "msg", r });
+    if (save) marcarAba("now"); // cada análise começa pelo "Agora"
     render(r);
     // Boleto no texto ou no print: banco, valor, vencimento e se os dígitos conferem (só informa)
     const bol = K.boleto ? K.boleto.ler([input.subject, input.body, state.ocrText].join("\n")) : null;
-    $("boleto-box").innerHTML = bol ? K.boleto.cartao(bol, r) : "";
-    if (bol && window.lucide) window.lucide.createIcons();
-    if (save) document.dispatchEvent(new Event("isca:analisou"));
+    $("boleto-box").innerHTML = (bol ? K.boleto.cartao(bol, r) : "") + (K.boleto && r.pix && r.pix.length ? r.pix.slice(0, 2).map(x => K.boleto.cartaoPix(x, r)).join("") : "");
+    if (window.lucide) window.lucide.createIcons();
+    if (save) {
+      // leitor de tela e teclado vão direto ao veredito
+      const t = $("verdict-title"); t.setAttribute("aria-label", `Risco ${r.level.label.toLowerCase()}, ${r.percent}%. ${t.textContent}. ${$("verdict-sub").textContent}`); t.focus({ preventScroll: true });
+      document.dispatchEvent(new Event("isca:analisou"));
+    }
     if (save) {
       state.history.unshift({ input, percent: r.percent, level: r.level, time: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) });
       state.history = state.history.slice(0, 10);
@@ -302,7 +322,6 @@
   const lvVar = r => `var(--${r.level.id === "med" ? "med" : r.level.id})`;
 
   function render(r) {
-    $("result-empty").classList.add("hidden");
     layoutEl.classList.add("tem-resultado");
     if (largo()) recolherEntrada(true);
     const res = $("result"); res.classList.remove("hidden");
@@ -313,10 +332,12 @@
     const lc = lvVar(r);
     $("verdict").style.setProperty("--lv", lc);
     $("lv-badge").style.setProperty("--lv", lc);
-    $("lv-text").textContent = r.level.label;
+    $("lv-text").textContent = "RISCO " + r.level.label;
+    $("btn-jacliquei").classList.toggle("hidden", r.level.id === "low");
+    $("btn-pdf").classList.toggle("primary", r.level.id === "low");
     $("needle").style.transform = `rotate(${-90 + r.percent * 1.8}deg)`;
     animateNumber($("pct"), r.percent);
-    const titles = { low: "Parece seguro — nenhum sinal forte de golpe", med: "Suspeito — confirme antes de qualquer ação", high: "Alta chance de phishing", extreme: "Golpe quase certo — não interaja" };
+    const titles = { low: "Parece seguro — nenhum sinal forte de golpe", med: "Suspeito — confirme antes de qualquer ação", high: "Tem muita cara de golpe", extreme: "Golpe quase certo — não interaja" };
     $("verdict-title").textContent = titles[r.level.id];
     $("verdict-sub").textContent = r.headline || r.level.summary;
     $("verdict-sub").title = r.level.summary;
@@ -328,10 +349,8 @@
     [...$("scale").children].forEach((d, i) => d.classList.toggle("on", ["low", "med", "high", "extreme"][i] === r.level.id));
     const chips = [
       ["mail", "Plataforma", r.platform.name + (r.platform.confidence && r.platform.confidence < 1 ? ` · ${Math.round(r.platform.confidence * 100)}%` : "")],
-      ["user", "Remetente", r.sender.provider.name + (r.signals.some(x => x.id === "auth_fail") ? " — mas a autenticação FALHOU" : "")],
-      ["gauge", "Confiança", r.confidence],
-      ["crosshair", "Vetor", r.attackTypes[0] ? r.attackTypes[0].name : "—"]
-    ];
+      ["user", "Remetente", r.sender.provider.name + (r.signals.some(x => x.id === "auth_fail") ? " — mas a autenticação FALHOU" : "")]
+    ].filter(c => c[2] && c[2] !== "Não identificada");
     $("meta-chips").innerHTML = chips.map(([ic, k, v]) => `<span class="mchip"><i data-lucide="${ic}" class="i" style="width:13px;height:13px"></i>${k}: <b>${esc(v)}</b></span>`).join("");
 
     // Gatilhos de engenharia social (só explica; não muda a %)
@@ -343,7 +362,7 @@
       bar("Heurística <span class='faint'>· peso 55%</span>", r.parts.heuristic, "var(--accent-2)", `${r.parts.heuristicPoints} pontos em ${r.signals.length} sinais`) +
       (r.useML ? bar("IA local <span class='faint'>· peso 30%</span>", r.parts.ml, "var(--accent-2)", `Regressão Logística ${Math.round(r.parts.lr * 100)}% · Naive Bayes ${Math.round(r.parts.nb * 100)}%`) : `<div class="bar-row faint">IA local desativada</div>`) +
       bar("Similaridade com golpes <span class='faint'>· peso 15%</span>", r.parts.similarity, "var(--accent-2)", r.campaigns[0] ? "mais parecido: " + esc(r.campaigns[0].campaign) : "") +
-      bar("<b>Resultado final</b>", r.percent / 100, lc, "") +
+      bar("<b>Resultado final</b>", r.percent / 100, lc, "confiança da análise: " + esc(r.confidence)) +
       (r.useML && r.aiTerms.length ? `<div class="faint" style="margin-top:8px">Termos que mais pesaram para a IA:</div><div class="terms">${r.aiTerms.map(t => `<span class="term">${esc(t)}</span>`).join("")}</div>` : "");
 
     // Vetores
@@ -421,10 +440,11 @@
 
     icons();
     requestAnimationFrame(() => document.querySelectorAll("#result [data-w]").forEach(d => { d.style.width = d.dataset.w + "%"; }));
-    if (window.innerWidth < 1020) $("verdict").scrollIntoView({ behavior: "smooth", block: "start" });
+    if (window.innerWidth < 1020) irAte($("verdict"));
   }
 
   function animateNumber(el, to) {
+    if (calmo()) { el.innerHTML = to + "<small>%</small>"; return; }
     // o 1º quadro pode vir com hora anterior a t0: sem o Math.max aparecia "-1%"
     const t0 = performance.now(), dur = 800;
     const step = now => { const k = Math.min(1, Math.max(0, (now - t0) / dur)); el.innerHTML = Math.round(to * (1 - Math.pow(1 - k, 3))) + "<small>%</small>"; if (k < 1) requestAnimationFrame(step); };
@@ -448,10 +468,16 @@
   }
 
   // Plano de ação
+  function marcarAba(tab) { document.querySelectorAll("#plan-tabs button").forEach(x => { const on = x.dataset.tab === tab; x.classList.toggle("active", on); x.setAttribute("aria-pressed", on); }); }
   $("plan-tabs").addEventListener("click", e => {
     const b = e.target.closest("[data-tab]"); if (!b) return;
-    document.querySelectorAll("#plan-tabs button").forEach(x => x.classList.toggle("active", x === b));
-    renderPlan(b.dataset.tab);
+    marcarAba(b.dataset.tab); renderPlan(b.dataset.tab);
+  });
+  // Atalho para quem já caiu: abre os passos certos e leva até eles
+  $("btn-jacliquei").addEventListener("click", () => {
+    if (!state.last) return; marcarAba("clicked"); renderPlan("clicked");
+    irAte($("plano-card"));
+    const b = $("plan").querySelector("[data-interacao]"); if (b) b.focus({ preventScroll: true });
   });
   $("plan").addEventListener("click", e => {
     const b = e.target.closest("[data-interacao]"); if (!b) return;
@@ -493,7 +519,7 @@
     const b = e.target.closest("[data-h]"); if (!b) return;
     const h = state.history[+b.dataset.h];
     $("sender").value = h.input.sender; $("subject").value = h.input.subject; $("body").value = h.input.body; $("headers").value = h.input.headers || "";
-    state.ocrText = h.input.uiText || ""; state.qrUrls = h.input.qrUrls || []; state.anchors = h.input.anchors || []; state.source = h.input.source;
+    state.ocrText = h.input.uiText || ""; state.qrUrls = h.input.qrUrls || []; state.anchors = h.input.anchors || []; state.attachments = h.input.attachments || []; state.eml = h.input.eml || null; state.source = h.input.source;
     updateCount(); run(false);
   });
   $("btn-clear-history").addEventListener("click", () => { state.history = []; renderHistory(); toast("Histórico da sessão apagado"); });
@@ -520,6 +546,21 @@
     try { await navigator.clipboard.writeText(txt); toast("Resumo copiado"); }
     catch { const ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); toast("Resumo copiado"); }
   });
+  // Indicadores para profissionais: colunas por tabulação, links e domínios desarmados, sem fórmula de planilha
+  K.indicadores = r => {
+    const h = r.headers || {}, d = s => String(s || "").replace(/\./g, "[.]").replace(/^http/i, "hxxp");
+    const cel = v => { const t = String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]+/g, " ").trim(); return /^[=+\-@]/.test(t) ? "'" + t : t; };
+    return [["tipo", "valor", "contexto"], ["risco", r.percent + "%", r.level.label], ["remetente", d(r.sender.email), r.sender.display || ""], ["dominio", d(r.sender.reg), "remetente"],
+      ["reply-to", d(h.replyTo), ""], ["return-path", d(h.returnPath), ""], ["message-id", d(h.messageId), ""],
+      ...["spf", "dkim", "dmarc"].map(k => [k, (h.auth || {})[k] || "", "cabeçalho"]),
+      ...(h.received || []).filter(x => x && x.ip).map(x => ["ip", d(x.ip), "Received"]),
+      ...r.urls.map(u => ["url", u.defanged, u.flags.map(f => f.label).join("; ")]),
+      ...r.signals.map(s => ["sinal", s.id, s.label])].filter(l => l[1]).map(l => l.map(cel).join("\t")).join("\n");
+  };
+  $("btn-ioc").addEventListener("click", async () => {
+    if (!state.last) return;
+    try { await navigator.clipboard.writeText(K.indicadores(state.last)); toast("Indicadores copiados: cole na planilha ou no chamado"); } catch { toast("Não deu para copiar neste navegador."); }
+  });
   $("btn-ask").addEventListener("click", () => { openChat(); ask("Por que deu esse resultado?"); });
 
   /* ------------------------------ Print / arquivo ------------------------------ */
@@ -534,11 +575,12 @@
 
   async function handleFile(file) {
     if (!file) return;
-    const isEml = /\.(eml|txt)$/i.test(file.name || "") || file.type === "message/rfc822" || file.type === "text/plain";
+    const isEml = /\.(eml|txt|ics)$/i.test(file.name || "") || file.type === "text/calendar" || file.type === "message/rfc822" || file.type === "text/plain";
     if (isEml) {
+      if (file.size > 40 * 1024 * 1024) { dzError("Arquivo grande demais (mais de 40 MB). Cole só o texto da mensagem."); return; }
       const text = await file.text();
       resetInputExtras();
-      const parsed = P.looksLikeRawEmail(text) ? P.parseRawEmail(text) : (P.parsePasted(text) || { sender: "", subject: "", body: text });
+      const parsed = /^\s*BEGIN:VCALENDAR/i.test(text) ? { sender: ((text.replace(/\r?\n[ \t]/g, "").match(/^ORGANIZER[^\n]*?mailto:([^\s;]+)/im) || [])[1] || ""), subject: "", body: P.lerConvite(text) || text } : P.looksLikeRawEmail(text) ? P.parseRawEmail(text) : (P.parsePasted(text) || { sender: "", subject: "", body: text });
       state.source = "arquivo " + (file.name || ".eml"); state.ocrText = text.slice(0, 20000);
       $("sender").value = ""; $("subject").value = ""; $("headers").value = "";
       fillFields(parsed);
@@ -599,7 +641,8 @@
     state.ocrText = raw; state.source = "print (OCR)";
     const parsed = P.parseVisibleEmail(raw);
     $("headers").value = "";
-    $("sender").value = parsed.sender; $("subject").value = parsed.subject; $("body").value = parsed.body + (state.qrUrls.length ? "\n\n[QR Code na imagem aponta para: " + state.qrUrls.join(" , ") + "]" : "");
+    $("sender").value = parsed.sender; $("subject").value = parsed.subject; const qrPix = state.qrUrls.filter(u => /^000201/.test(u)), qrLinks = state.qrUrls.filter(u => !/^000201/.test(u));
+    $("body").value = parsed.body + (qrLinks.length ? "\n\n[QR Code na imagem aponta para: " + qrLinks.join(" , ") + "]" : "") + qrPix.map(x => "\n\n[QR Code de Pix na imagem]\n" + x).join("");
     updateCount();
     setProg(100, "Texto extraído e analisado ✓", state.qrUrls.length ? `${state.qrUrls.length} QR Code(s) decodificado(s) — confira os campos` : (state.ocrConfidence != null && state.ocrConfidence < 70 ? `Leitura com ${state.ocrConfidence}% de confiança — confira o remetente e os links` : "Confira se o remetente foi lido corretamente") + (prep && prep.note ? " · " + prep.note : ""));
     run(); toast("Print lido e analisado");
@@ -674,7 +717,7 @@
   }
 
   dz.addEventListener("click", e => { if (e.target.closest("#btn-remove-print")) return; $("file-input").click(); });
-  dz.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("file-input").click(); } });
+  dz.addEventListener("keydown", e => { if (e.target !== dz) return; if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("file-input").click(); } });
   $("btn-remove-print").addEventListener("click", e => { e.stopPropagation(); resetDrop(); state.qrUrls = []; });
   $("file-input").addEventListener("change", () => handleFile($("file-input").files[0]));
   ["dragenter", "dragover"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add("drag"); }));
@@ -708,8 +751,8 @@
     { id: "todos", nome: "Todos", ok: () => true },
     { id: "email", nome: "E-mail", ok: c => /e-mail/.test(c) },
     { id: "web", nome: "Sites e links", ok: c => /web|dns/.test(c) },
-    { id: "celular", nome: "SMS e ligação", ok: c => /sms|telefone/.test(c) },
-    { id: "redes", nome: "Redes, apps e Wi-Fi", ok: c => /redes sociais|teams|slack|^rede$/.test(c) },
+    { id: "celular", nome: "WhatsApp, SMS e ligação", ok: c => /sms|telefone|whatsapp|ligacao|mensage|voz|video|presencial/.test(c) },
+    { id: "redes", nome: "Redes, apps e Wi-Fi", ok: c => /rede|teams|slack|chat|wi-?fi|app/.test(c.replace(/whatsapp/g, "")) },
     { id: "geral", nome: "Qualquer canal", ok: c => /^todos$/.test(c) }
   ];
   let canal = "todos";
@@ -822,7 +865,9 @@
     setTimeout(() => $("chat-input").focus(), 50);
   }
   $("chat-fab").addEventListener("click", openChat);
-  $("chat-close").addEventListener("click", () => { $("chat-panel").classList.add("hidden"); $("chat-fab").classList.remove("hidden"); });
+  const fecharChat = () => { $("chat-panel").classList.add("hidden"); $("chat-fab").classList.remove("hidden"); $("chat-fab").focus(); };
+  $("chat-close").addEventListener("click", fecharChat);
+  $("chat-panel").addEventListener("keydown", e => { if (e.key === "Escape") fecharChat(); });
   $("chat-clear").addEventListener("click", () => { $("chat-body").innerHTML = ""; state.chat = []; botMsg(K.chat.localAnswer("oi", state.last)); });
   $("ollama-model").addEventListener("change", e => {
     state.ollamaModel = e.target.value;
@@ -1024,7 +1069,8 @@
   const estrela = $("estrela-gh");
   $("estrela-x").addEventListener("click", e => { e.preventDefault(); estrela.classList.remove("falando"); estrela.classList.add("calada"); });
   document.addEventListener("isca:analisou", () => {
-    if (estrelaFalou) return; estrelaFalou = true;
+    // só pede estrela quando o resultado é tranquilo: nunca na hora do susto
+    if (estrelaFalou || !state.last || state.last.level.id !== "low") return; estrelaFalou = true;
     setTimeout(() => { if (document.body.dataset.view === "academia") return; estrela.classList.add("falando"); setTimeout(() => estrela.classList.remove("falando"), 7000); }, 1800);
   });
 

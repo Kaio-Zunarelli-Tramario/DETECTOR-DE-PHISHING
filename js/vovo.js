@@ -29,7 +29,7 @@
     const pressa = (r.signals || []).some(s => /urg|prazo|bloque|expira|hoje/i.test(s.id + " " + s.label));
     let um, dois, tres, tom;
     if (p >= 50) {
-      tom = "golpe"; um = "Isso é golpe. Não mexa nessa mensagem.";
+      tom = "golpe"; um = p >= 75 ? "Isso é golpe. Não mexa nessa mensagem." : "Tem muita cara de golpe. Não mexa nessa mensagem.";
       dois = imp ? `Alguém está fingindo ser ${imp.name}. ${quer || "Eles querem enganar você."}` : (quer || "A mensagem tenta enganar você.");
       if (pressa) dois += " E apressam você para você não ter tempo de pensar.";
       tres = "Não clique, não responda e não faça Pix. Se ficar na dúvida, pergunte a alguém da família" + (imp ? ` ou ligue para ${imp.name} pelo número que você já conhece.` : ".");

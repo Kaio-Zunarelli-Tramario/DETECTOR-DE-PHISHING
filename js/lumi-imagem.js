@@ -170,7 +170,7 @@
     // cartão do risco à direita
     const cw = 250, ch = 200, cx = W - M - cw, cy = 40;
     caixa(c, cx, cy, cw, ch, 24); c.fillStyle = "rgba(3, 27, 67, .8)"; c.fill(); c.strokeStyle = P.neon; c.lineWidth = 1.6; c.stroke();
-    c.textAlign = "center"; c.fillStyle = P.neon; fnt(c, 16, 800); espacoCentro(c, d.alvoRisco || "CHANCE DE PHISHING", cx + cw / 2, cy + 40, 1.4);
+    c.textAlign = "center"; c.fillStyle = P.neon; fnt(c, 16, 800); espacoCentro(c, d.alvoRisco || "CHANCE DE GOLPE", cx + cw / 2, cy + 40, 1.4);
     c.fillStyle = "#fff"; fnt(c, 86, 900); c.fillText(d.pct + "%", cx + cw / 2, cy + 128);
     fnt(c, 22, 800); const pw = c.measureText(d.nivel).width + 46;
     caixa(c, cx + (cw - pw) / 2, cy + 146, pw, 38, 19); c.fillStyle = d.cor; c.fill(); c.fillStyle = "#fff"; c.fillText(d.nivel, cx + cw / 2, cy + 173);

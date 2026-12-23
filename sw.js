@@ -5,15 +5,15 @@
    quando você compartilha uma mensagem com o app instalado (WhatsApp, SMS…),
    ela é entregue à página por aqui, sem sair do aparelho, e apagada na hora. */
 const COMPARTILHADO = "isca-compartilhado";
-const VERSION = "isca-v148";
+const VERSION = "isca-v149";
 const CORE = [
   "./", "index.html", "manifest.webmanifest",
   "assets/styles.css", "assets/oceano.css", "assets/intro.css", "assets/personagens.css", "assets/academia.css",
   "assets/favicon-32.png", "assets/favicon-64.png", "assets/isca-app-192.png", "assets/isca-app-512.png", "assets/isca-app-maskable-512.png",
-  "assets/oceano/fundo.webp", "assets/oceano/cardume.svg", "assets/oceano/recife.svg",
+  "assets/oceano/fundo.webp",
   "vendor/fonts.css", "vendor/lucide.min.js", "vendor/jsQR.min.js", "vendor/jspdf.umd.min.js",
   "vendor/tesseract/tesseract.min.js", "vendor/tesseract/worker.min.js",
-  "js/knowledge.js", "js/datasets.js", "js/corpus-br.js", "js/engine.js", "js/parsers.js", "js/cabecalho.js",
+  "js/abertura.js", "js/knowledge.js", "js/datasets.js", "js/corpus-br.js", "js/engine.js", "js/parsers.js", "js/cabecalho.js",
   "js/feedback.js", "js/lumi-kb.js", "js/lumi-passos.js", "js/lumi-imagem.js", "js/vovo.js", "js/boleto.js", "js/capturar.js", "js/i18n.js", "js/chat.js", "js/pdf.js", "js/app.js", "js/intro.js", "js/links.js", "js/tour.js", "js/biblioteca.js", "js/academia.js", "js/academia-email.js", "js/academia-celular.js", "js/academia-redes.js", "js/academia-extra.js", "js/academia-certificado.js", "js/quiz-casos.js", "js/quiz.js", "js/pwa.js",
   "assets/personagens/logo.webp", "assets/personagens/enviar.webp", "assets/personagens/concha-casca.webp", "assets/personagens/concha-corpo.webp", "assets/oceano/bolha0.webp", "assets/oceano/bolha1.webp", "assets/oceano/bolha2.webp", "assets/oceano/bolha3.webp", "assets/oceano/coral-esq.webp", "assets/oceano/coral-dir.webp", "assets/personagens/tico-feliz.webp", "assets/academia/certificado-base.webp", "assets/oceano/fundo-golpe.webp", "assets/personagens/tico-alerta.webp", "assets/personagens/concha-feliz.webp", "assets/personagens/concha-alerta.webp",
   "assets/personagens/siba-feliz.webp", "assets/personagens/siba-alerta.webp", "assets/personagens/lumi-feliz.webp", "assets/personagens/lumi-alerta.webp", "assets/personagens/estrela.webp", "assets/video/isca-tour-capa.webp"
@@ -24,7 +24,7 @@ self.addEventListener("install", e => {
 });
 
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== COMPARTILHADO).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => /^isca-/.test(k) && k !== VERSION && k !== COMPARTILHADO).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
 self.addEventListener("fetch", e => {

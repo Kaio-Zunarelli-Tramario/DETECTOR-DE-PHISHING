@@ -118,6 +118,29 @@
       </div>`;
   }
 
+  // Pix copia e cola ou QR de Pix (lido por K.engine.acharPix): mostra para quem o dinheiro vai
+  function cartaoPix(x, r) {
+    if (!x) return "";
+    const imp = r && (r.impersonated || [])[0];
+    const mask = x.tipo === "CPF" ? x.chave.replace(/\D/g, "").replace(/^\d{3}(\d{3})(\d{3})\d{2}$/, "***.$1.$2-**") : x.chave;
+    const linhas = [
+      ["Quem recebe", x.nome || "não informado"], x.cidade ? ["Cidade", x.cidade] : null,
+      ["Valor", x.valor ? fmtValor(x.valor) : "você digita na hora"],
+      x.chave ? ["Chave" + (x.tipo ? " (" + x.tipo + ")" : ""), mask] : x.endereco ? ["Cobrança gerada por", x.endereco.split("/")[0]] : null,
+      x.descricao ? ["Descrição", x.descricao] : null
+    ].filter(Boolean);
+    const avisos = [];
+    if (!x.ok) avisos.push("O código de conferência não bate: o Pix foi copiado pela metade ou alterado. Não pague por ele.");
+    if (imp) avisos.push(`A mensagem fala em ${esc(imp.name)}. Se o nome acima não for o da empresa (ou de uma intermediadora que você conhece), não pague.`);
+    return `
+      <div class="boleto-card ${x.ok && !(r && r.percent >= 50) ? "ok" : "ruim"}">
+        <div class="boleto-h"><i data-lucide="qr-code" class="i"></i><b>Este Pix vai para…</b><span class="boleto-dv">${!x.ok ? "código não confere" : r && r.percent >= 50 ? "não pague" : "código lido inteiro"}</span></div>
+        <dl>${linhas.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
+        ${avisos.map(a => `<p class="boleto-aviso">${a}</p>`).join("")}
+        <p class="boleto-dica">É quem você esperava? O nome escrito no código pode ser inventado: o que vale é o <b>nome que o app do banco mostra</b> antes de você confirmar.</p>
+      </div>`;
+  }
+
   // Código de barras (44 dígitos, lido pela câmera) → linha digitável, para usar o mesmo leitor
   function deCodigoDeBarras(cb) {
     cb = String(cb || "").replace(/\D/g, "");
@@ -130,5 +153,5 @@
     return `${c1}${dv10(c1)} ${c2}${dv10(c2)} ${c3}${dv10(c3)} ${cb[4]} ${cb.slice(5, 19)}`;
   }
 
-  K.boleto = { ler, cartao, dv10, dv11Banco, dv11Arrec, vencimento, BANCOS, deCodigoDeBarras };
+  K.boleto = { ler, cartao, cartaoPix, dv10, dv11Banco, dv11Arrec, vencimento, BANCOS, deCodigoDeBarras };
 })(typeof window !== "undefined" ? (window.ISCA = window.ISCA || {}) : (globalThis.ISCA = globalThis.ISCA || {}));

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <!-- Política de segurança: tudo (bibliotecas, fontes, modelo de OCR) vem do próprio ISCA.
        Nenhum site externo pode ser chamado; a única exceção é o Ollama rodando no seu próprio PC. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file: 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:; worker-src 'self' file: blob:; connect-src 'self' blob: data: http://localhost:11434 http://127.0.0.1:11434; img-src 'self' file: blob: data: https://s0.wp.com; style-src 'self' file: 'unsafe-inline'; font-src 'self' file: data:; media-src 'self' file: blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file: 'wasm-unsafe-eval' blob:; worker-src 'self' file: blob:; connect-src 'self' blob: data: http://localhost:11434 http://127.0.0.1:11434; img-src 'self' file: blob: data: https://s0.wp.com; style-src 'self' file: 'unsafe-inline'; font-src 'self' file: data:; media-src 'self' file: blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'" />
   <meta name="referrer" content="no-referrer" />
   <meta name="description" content="Detector de phishing que roda só no seu navegador. Nada é enviado nem salvo." />
   <meta name="theme-color" content="#04306e" />
@@ -17,18 +17,14 @@
   <link rel="stylesheet" href="vendor/fonts.css" />
   <link rel="stylesheet" href="assets/styles.css" />
   <link rel="stylesheet" href="assets/oceano.css?v=5" />
-  <link rel="stylesheet" href="assets/personagens.css?v=78" />
+  <link rel="stylesheet" href="assets/personagens.css?v=79" />
   <link rel="stylesheet" href="assets/intro.css?v=7" />
   <link rel="stylesheet" href="assets/academia.css?v=8" />
   <script src="vendor/lucide.min.js"></script>
   <script src="vendor/tesseract/tesseract.min.js"></script>
   <script src="vendor/jsQR.min.js"></script>
   <script src="vendor/jspdf.umd.min.js"></script>
-  <script>
-    // Tema: sempre abre no Mar profundo (escuro). Águas rasas só se você trocar nas configurações (não é salvo).
-    // Abertura: o site se monta ao abrir (não toca nos prints automáticos ?shot=1)
-    if (!/[?&]shot=1/.test(location.search)) document.documentElement.classList.add("abrindo");
-  </script>
+  <script src="js/abertura.js"></script>
 </head>
 <body>
   <!-- Abertura (decorativa): o site se monta a partir de um anel de bolhas; clique ou tecla pulam -->
@@ -38,12 +34,8 @@
   <!-- Cenário do fundo do mar (decorativo) -->
   <div class="ocean" aria-hidden="true">
     <div class="rays"></div>
-    <img class="school s1" src="assets/oceano/cardume.svg" alt="" />
-    <img class="school s2" src="assets/oceano/cardume.svg" alt="" />
-    <img class="school s3" src="assets/oceano/cardume.svg" alt="" />
     <div class="bg-bolhas"><img src="assets/oceano/bolha0.webp" alt="" style="--x:7.087%;--y:16.578%;--s:3.23%;--d:6.5s;--dl:-1s" /><img src="assets/oceano/bolha1.webp" alt="" style="--x:11.483%;--y:36.026%;--s:2.871%;--d:7.8s;--dl:-4s" /><img src="assets/oceano/bolha2.webp" alt="" style="--x:95.903%;--y:19.235%;--s:2.99%;--d:7.2s;--dl:-2.5s" /><img src="assets/oceano/bolha3.webp" alt="" style="--x:89.294%;--y:44.952%;--s:2.871%;--d:6.1s;--dl:-5s" /></div>
     <div class="bubbles"><i style="--x:6%;--s:12px;--d:13s;--dl:-2s"></i><i style="--x:14%;--s:20px;--d:17s;--dl:-9s"></i><i style="--x:23%;--s:9px;--d:11s;--dl:-4s"></i><i style="--x:37%;--s:16px;--d:19s;--dl:-12s"></i><i style="--x:48%;--s:11px;--d:14s;--dl:-6s"></i><i style="--x:58%;--s:22px;--d:21s;--dl:-3s"></i><i style="--x:67%;--s:10px;--d:12s;--dl:-8s"></i><i style="--x:76%;--s:17px;--d:18s;--dl:-14s"></i><i style="--x:85%;--s:12px;--d:15s;--dl:-1s"></i><i style="--x:93%;--s:19px;--d:20s;--dl:-10s"></i></div>
-    <img class="reef" src="assets/oceano/recife.svg" alt="" />
   </div>
 
   <header class="topbar">
@@ -53,13 +45,13 @@
           <img src="assets/personagens/logo.webp" alt="" />
         </span>
         <span>
-          <span class="brand-name">ISCA</span>
+          <h1 class="brand-name">ISCA</h1>
           <span class="brand-sub">Detector local de phishing</span>
         </span>
       </a>
 
-      <nav class="nav" id="nav">
-        <button data-view="analyze" class="active"><i data-lucide="search" class="i"></i>Análise</button>
+      <nav class="nav" id="nav" aria-label="Principal">
+        <button data-view="analyze" class="active" aria-current="page"><i data-lucide="search" class="i"></i>Análise</button>
         <button data-view="links"><i data-lucide="link-2" class="i"></i>Detector de links</button>
         <button data-view="library"><i data-lucide="book-open-text" class="i"></i>Biblioteca de golpes</button>
         <button data-view="academia"><i data-lucide="school" class="i"></i>Academia</button>
@@ -70,7 +62,7 @@
       <div class="top-right">
         <button class="pill" id="btn-privacy" title="Concha, a guardiã da privacidade: ver como seus dados são tratados"><span class="mascot mascot-concha pill-mascot" aria-hidden="true"><img id="concha-pill" src="assets/personagens/concha-feliz.webp" alt="" /></span>100% Local · Nada é salvo</button>
         <div class="settings">
-          <button class="icon-btn" id="btn-settings" title="Configurações"><i data-lucide="settings" class="i" style="width:22px;height:22px"></i></button>
+          <button class="icon-btn" id="btn-settings" title="Configurações" aria-label="Configurações" aria-expanded="false" aria-controls="settings-menu"><i data-lucide="settings" class="i" style="width:22px;height:22px"></i></button>
           <div class="settings-menu hidden" id="settings-menu" role="dialog" aria-label="Configurações">
             <div class="st-tabs" role="tablist">
               <button type="button" role="tab" data-st="geral" class="on"><i data-lucide="sliders-horizontal" class="i"></i>Geral</button>
@@ -175,13 +167,13 @@
             </div>
 
             <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Enviar print ou arquivo .eml">
-              <input id="file-input" type="file" accept="image/*,.eml,.txt,message/rfc822" class="hidden" />
+              <input id="file-input" type="file" accept="image/*,.eml,.txt,.ics,message/rfc822,text/calendar" class="hidden" />
               <div id="dz-idle">
                 <div class="dz-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M28 5H14a5 5 0 0 0-5 5v28a5 5 0 0 0 5 5h20a5 5 0 0 0 5-5V16z"/><path d="M28 5v8a3 3 0 0 0 3 3h8"/><path d="M24 34V22"/><path d="m18.5 27.5 5.5-5.5 5.5 5.5"/></svg></div>
                 <div class="dz-txt">
-                  <div class="dz-title"><span class="dz-mouse">Cole ou arraste um e-mail</span><span class="dz-toque">Envie o print do e-mail</span></div>
-                  <div class="dz-sub dz-mouse">arraste ou selecione um print (.png, .jpg), .eml ou .txt — ou cole com <kbd>Ctrl</kbd>+<kbd>V</kbd></div>
-                  <div class="dz-sub dz-toque">toque para escolher um print (.png, .jpg), .eml ou .txt da galeria ou dos arquivos</div>
+                  <div class="dz-title"><span class="dz-mouse">Cole ou arraste a mensagem</span><span class="dz-toque">Envie o print da mensagem</span></div>
+                  <div class="dz-sub dz-mouse">e-mail, WhatsApp ou SMS: print, arquivo .eml ou .txt — ou cole com <kbd>Ctrl</kbd>+<kbd>V</kbd></div>
+                  <div class="dz-sub dz-toque">e-mail, WhatsApp ou SMS: toque para escolher a imagem</div>
                 </div>
               </div>
               <div id="dz-busy" class="hidden">
@@ -190,7 +182,7 @@
                   <div style="flex:1;min-width:0">
                     <div class="row" style="justify-content:space-between">
                       <div id="ocr-status" class="ocr-status">Lendo o print…</div>
-                      <button class="btn ghost sm" id="btn-remove-print" type="button" title="Remover"><i data-lucide="x" class="i"></i></button>
+                      <button class="btn ghost sm" id="btn-remove-print" type="button" title="Remover" aria-label="Remover o print"><i data-lucide="x" class="i"></i></button>
                     </div>
                     <div class="progress" id="ocr-progress"><div></div></div>
                     <div id="ocr-sub" class="ocr-sub">OCR no seu navegador — a imagem não sai do computador</div>
@@ -203,20 +195,20 @@
               <button class="captura-btn" id="btn-camera" type="button"><i data-lucide="scan-barcode" class="i"></i><span><b>Escanear com a câmera</b><small>boleto ou mensagem impressa</small></span></button>
               <span class="captura-nota">Sem extensão · nada é gravado nem enviado</span>
             </div>
-            <div id="ocr-error" class="alert err hidden"><i data-lucide="alert-triangle" class="i"></i><span id="ocr-error-msg"></span></div>
+            <div id="ocr-error" class="alert err hidden" role="alert"><i data-lucide="alert-triangle" class="i"></i><span id="ocr-error-msg"></span></div>
 
             <form id="email-form" autocomplete="off">
               <div class="field">
                 <label class="label" for="sender"><span class="lt"><i data-lucide="mail" class="i"></i>Remetente</span></label>
-                <input id="sender" class="input" type="text" placeholder="Ex: usuario@empresa.com" spellcheck="false" />
+                <input id="sender" class="input" type="text" placeholder="Se for e-mail: quem mandou" spellcheck="false" />
               </div>
               <div class="field">
                 <label class="label" for="subject"><span class="lt"><i data-lucide="message-square-more" class="i"></i>Assunto</span></label>
-                <input id="subject" class="input" type="text" placeholder="Ex: Acesso será bloqueado hoje" />
+                <input id="subject" class="input" type="text" placeholder="Se for e-mail: o assunto" />
               </div>
               <div class="field">
-                <label class="label" for="body"><span class="lt"><i data-lucide="align-left" class="i"></i>Corpo do e-mail</span> <span id="char-count" class="faint">0 caracteres</span></label>
-                <textarea id="body" class="textarea" placeholder="Cole aqui o texto do e-mail. Se colar o e-mail completo (com De:/Assunto: ou cabeçalhos), os campos são preenchidos sozinhos."></textarea>
+                <label class="label" for="body"><span class="lt"><i data-lucide="align-left" class="i"></i>Texto da mensagem</span> <span id="char-count" class="faint">0 caracteres</span></label>
+                <textarea id="body" class="textarea" placeholder="Cole aqui a mensagem do WhatsApp, SMS ou e-mail. Se colar o e-mail completo, o remetente e o assunto se preenchem sozinhos."></textarea>
               </div>
 
               <div class="field">
@@ -229,7 +221,7 @@
                   <option value="apple">Apple Mail / iCloud</option>
                   <option value="proton">Proton Mail</option>
                   <option value="br">UOL / BOL / Terra</option>
-                  <option value="other">Outro</option>
+                  <option value="other">WhatsApp, SMS, rede social ou outro</option>
                 </select>
                 <!-- Na tela inicial, com os cabeçalhos abertos, o passo a passo fica aqui (lado esquerdo) para equilibrar a linha -->
                 <div class="plat-dica"><i data-lucide="lightbulb" class="i"></i><span><b>Onde achar os cabeçalhos:</b> no Gmail, “Mais” (três pontinhos) → “Mostrar original”. No Outlook, … → Exibir → “Exibir detalhes da mensagem”. Copie tudo e cole ao lado: revela SPF, DKIM, DMARC e Reply-To.</span></div>
@@ -243,9 +235,9 @@
                 </div>
               </details>
 
-              <div id="form-error" class="alert err hidden"><i data-lucide="alert-circle" class="i"></i><span>Cole um print, um arquivo .eml ou preencha ao menos o assunto ou o corpo.</span></div>
+              <div id="form-error" class="alert err hidden" role="alert"><i data-lucide="alert-circle" class="i"></i><span>Cole a mensagem, envie um print ou escolha um arquivo .eml.</span></div>
 
-              <button class="btn primary block scan" type="submit" style="margin-top:22px"><i data-lucide="search" class="i"></i>Escanear e-mail</button>
+              <button class="btn primary block scan" type="submit" style="margin-top:22px"><i data-lucide="search" class="i"></i>Escanear mensagem</button>
             </form>
 
             <div class="exemplos">
@@ -265,17 +257,6 @@
 
         <!-- Resultado -->
         <div class="col" id="result-col">
-          <div class="panel card-oceano empty" id="result-empty">
-                        <div class="hero-mascot">
-              <span class="mascot mascot-tico"><img src="assets/personagens/tico-feliz.webp" alt="Tico, o peixe-guia do ISCA" /></span>
-              <div class="say-bubble ok">Oi! Eu sou o Tico. Cola o e-mail aí que a gente confere juntos!</div>
-            </div>
-            <span class="mascot mascot-siba siba-home" id="siba-home" aria-hidden="true"><img src="assets/personagens/siba-feliz.webp" alt="" /></span>
-            <h2>Pronto para analisar</h2>
-            <p>Envie um e-mail para verificar possíveis ameaças de phishing.</p>
-            <div class="tips"><span>Print com Ctrl+V</span><span>Arquivo .eml</span><span>Texto colado</span><span>IA local · offline</span></div>
-          </div>
-
           <div id="result" class="col hidden">
             <!-- Veredito -->
             <div class="panel card-oceano verdict" id="verdict">
@@ -303,13 +284,14 @@
                       <path class="gp-marca" d="M 120 13 L 110.5 -3 Q 120 1.5 129.5 -3 Z"/>
                     </g>
                   </svg>
-                  <div class="gauge-val"><div class="num" id="pct">–</div><div class="cap gauge-cap">CHANCE DE PHISHING</div></div>
+                  <div class="gauge-val"><div class="num" id="pct">–</div><div class="cap gauge-cap">CHANCE DE GOLPE</div></div>
                 </div>
               </div>
               <div class="verdict-text">
                 <span class="lv-badge" id="lv-badge"><span class="dot"></span><span id="lv-text">AGUARDANDO</span></span> <span class="sim-badge hidden" id="sim-badge"><i data-lucide="graduation-cap" class="i"></i><span>Marca de teste de conscientização</span></span>
-                <h2 id="verdict-title">—</h2>
-                <div class="headline" id="verdict-sub" role="status" aria-live="polite"></div>
+                <h2 id="verdict-title" tabindex="-1">—</h2>
+                <div class="headline" id="verdict-sub"></div>
+                <p class="idioma-nota">Algumas explicações continuam em português.</p>
                 <div class="scale" id="scale">
                   <div style="border-color:var(--low)">BAIXO<br><span class="mono">0–24</span></div>
                   <div style="border-color:var(--med)">MÉDIO<br><span class="mono">25–49</span></div>
@@ -320,7 +302,8 @@
               </div>
               <div class="verdict-btns">
               <div class="verdict-actions">
-                <button class="btn primary" id="btn-pdf" type="button"><i data-lucide="file-down" class="i"></i>Baixar laudo PDF</button>
+                <button class="btn primary" id="btn-jacliquei" type="button"><i data-lucide="life-buoy" class="i"></i>Já cliquei ou paguei</button>
+                <button class="btn" id="btn-pdf" type="button"><i data-lucide="file-down" class="i"></i>Baixar laudo PDF</button>
                 <button class="btn" id="btn-ask" type="button"><i data-lucide="message-circle-question" class="i"></i>Perguntar à IA</button>
                 <button class="btn" id="btn-copy" type="button"><i data-lucide="copy" class="i"></i>Copiar resumo</button>
                 <button class="btn" id="btn-vovo" type="button" title="O resultado em três frases, com letra grande e leitura em voz alta"><i data-lucide="ear" class="i"></i>Explica pra minha avó</button>
@@ -346,27 +329,27 @@
               <div class="say" role="status"><small id="tico-react-title">Tico aprovou</small><span id="tico-react-msg"></span></div>
             </div>
 
+            <div class="panel" id="plano-card">
+              <div class="panel-head">
+                <h3 class="panel-title"><span class="idx">02</span> O que fazer</h3>
+                <div class="tabs" id="plan-tabs">
+                  <button data-tab="now" class="active" aria-pressed="true">Agora</button>
+                  <button data-tab="clicked" aria-pressed="false">Já cliquei ou paguei</button>
+                  <button data-tab="report" aria-pressed="false">Denunciar</button>
+                  <button data-tab="safe" aria-pressed="false">Entrar com segurança</button>
+                </div>
+              </div>
+              <div id="plan"></div>
+            </div>
+
             <div class="panel" id="gatilhos-card" aria-labelledby="gatilhos-titulo">
-              <div class="panel-head"><h3 class="panel-title" id="gatilhos-titulo"><i data-lucide="brain" class="i" style="color:var(--accent)"></i> Que gatilhos este e-mail usa?</h3><span class="panel-note">como o golpe mexe com você</span></div>
+              <div class="panel-head"><h3 class="panel-title" id="gatilhos-titulo"><i data-lucide="brain" class="i" style="color:var(--accent)"></i> Que gatilhos esta mensagem usa?</h3><span class="panel-note">como o golpe mexe com você</span></div>
               <div id="gatilhos"></div>
             </div>
 
             <div class="panel">
-              <div class="panel-head"><h3 class="panel-title"><span class="idx">02</span> Sinais encontrados <span class="mono muted" id="sig-count"></span></h3><span class="panel-note">ordenados por gravidade</span></div>
+              <div class="panel-head"><h3 class="panel-title"><span class="idx">03</span> Sinais encontrados <span class="mono muted" id="sig-count"></span></h3><span class="panel-note">ordenados por gravidade</span></div>
               <ul class="sig-list" id="signals"></ul>
-            </div>
-
-            <div class="panel">
-              <div class="panel-head">
-                <h3 class="panel-title"><span class="idx">03</span> Plano de ação</h3>
-                <div class="tabs" id="plan-tabs">
-                  <button data-tab="now" class="active">Agora</button>
-                  <button data-tab="report">Denunciar</button>
-                  <button data-tab="safe">Acessar com segurança</button>
-                  <button data-tab="clicked">Você interagiu?</button>
-                </div>
-              </div>
-              <div id="plan"></div>
             </div>
 
             <!-- Detalhes técnicos: recolhidos por padrão para não assustar quem só quer saber o que fazer -->
@@ -377,6 +360,7 @@
                 <i data-lucide="chevron-down" class="i tecnico-seta"></i>
               </summary>
               <div class="tecnico-corpo col">
+              <div class="ioc-barra"><button class="btn sm" id="btn-ioc" type="button"><i data-lucide="clipboard-list" class="i"></i>Copiar indicadores</button><span class="faint">remetente, IPs, links desarmados e autenticação, prontos para planilha ou chamado</span></div>
               <div class="grid-2">
                 <div class="panel">
                   <div class="panel-head"><h3 class="panel-title"><span class="idx">04</span> Remetente & plataforma</h3></div>
@@ -549,7 +533,7 @@
       <button class="btn ghost sm" id="chat-clear" title="Limpar conversa"><i data-lucide="trash-2" class="i"></i></button>
       <button class="btn ghost sm" id="chat-close" title="Fechar"><i data-lucide="x" class="i"></i></button>
     </div>
-    <div class="chat-body" id="chat-body"></div>
+    <div class="chat-body" id="chat-body" role="log" aria-live="polite"></div>
     <div class="chat-sugs" id="chat-sugs"></div>
     <form class="chat-input" id="chat-form" autocomplete="off">
       <button class="btn ghost" type="button" id="chat-anexo" title="Mandar um print para a Lumi ler (a imagem fica no seu computador)" aria-label="Mandar um print para a Lumi ler"><i data-lucide="image-plus" class="i"></i></button>
@@ -574,9 +558,9 @@
     </div>
   </div>
 
-  <div class="modal-bg hidden" id="ext-modal">
+  <div class="modal-bg hidden" id="ext-modal" role="dialog" aria-modal="true" aria-labelledby="ext-t">
     <div class="panel modal">
-      <div class="panel-head"><h3><i data-lucide="puzzle" class="i"></i> Instalar a extensão do ISCA</h3><button class="btn ghost sm" data-close>&times;</button></div>
+      <div class="panel-head"><h3 id="ext-t"><i data-lucide="puzzle" class="i"></i> Instalar a extensão do ISCA</h3><button class="btn ghost sm" data-close>&times;</button></div>
       <p class="ext-aviso" id="ext-aviso">Por segurança, o navegador não deixa nenhum site instalar extensões sozinho. São 4 passos, uma vez só:</p>
       <ol class="ext-passos" id="ext-passos">
         <li><b>Descompacte</b> o arquivo <code>isca-extensao.zip</code> que acabou de baixar (botão direito → <i>Extrair tudo</i>). <a href="extensao/isca-extensao.zip" download="isca-extensao.zip" id="ext-link">Baixar de novo</a></li>
@@ -591,9 +575,9 @@
   </div>
 
   <!-- Privacidade -->
-  <div class="modal-bg hidden" id="treino-modal">
+  <div class="modal-bg hidden" id="treino-modal" role="dialog" aria-modal="true" aria-labelledby="treino-t">
     <div class="panel modal modal-largo">
-      <div class="panel-head"><h3><i data-lucide="graduation-cap" class="i"></i> Meu treino</h3><button class="btn ghost sm" data-close>&times;</button></div>
+      <div class="panel-head"><h3 id="treino-t"><i data-lucide="graduation-cap" class="i"></i> Meu treino</h3><button class="btn ghost sm" data-close>&times;</button></div>
       <div class="tr-passos">
         <div><span>1</span><b>Analise um e-mail</b><small>Na tela Análise, como sempre.</small></div>
         <div><span>2</span><b>O ISCA errou?</b><small>Clique em <b>Era golpe</b> ou <b>Era legítimo</b>, embaixo da %.</small></div>
@@ -618,13 +602,13 @@
     </div>
   </div>
 
-  <div class="modal-bg hidden" id="privacy-modal">
+  <div class="modal-bg hidden" id="privacy-modal" role="dialog" aria-modal="true" aria-labelledby="privacy-t">
     <div class="panel modal priv">
       <div class="priv-topo">
         <img class="priv-concha" src="assets/personagens/concha-feliz.webp" alt="" />
         <div>
           <span class="priv-kicker">Concha · guardiã da privacidade</span>
-          <h3>Seus dados ficam com você</h3>
+          <h3 id="privacy-t">Seus dados ficam com você</h3>
           <p>O ISCA roda inteiro no seu navegador. Veja abaixo o que protege você, conferido agora, nesta página.</p>
         </div>
         <button class="priv-x" type="button" data-close aria-label="Fechar"><i data-lucide="x" class="i"></i></button>
@@ -670,7 +654,7 @@
     <a class="estrela-btn" id="btn-star" href="https://github.com/Kaio-Zunarelli-Tramario/DETECTOR-DE-PHISHING" target="_blank" rel="noopener noreferrer" title="Abre o ISCA no GitHub: clique em Star para apoiar o projeto"><img src="assets/personagens/estrela.webp?v=2" alt="Estrela: dar uma estrela no GitHub" /></a>
   </div>
 
-  <div class="toast hidden" id="toast"><i data-lucide="check-circle-2" class="i"></i><span id="toast-msg"></span></div>
+  <div class="toast hidden" id="toast" role="status"><i data-lucide="check-circle-2" class="i"></i><span id="toast-msg"></span></div>
 
   <script src="js/knowledge.js"></script>
   <script src="js/datasets.js"></script>

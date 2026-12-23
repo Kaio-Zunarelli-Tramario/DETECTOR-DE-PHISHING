@@ -6,7 +6,7 @@ const path = require("path");
 const vm = require("vm");
 
 const root = path.join(__dirname, "..");
-const ctx = { console, URL, atob };
+const ctx = { console, URL, atob, TextDecoder };
 ctx.window = ctx;
 vm.createContext(ctx);
 ["knowledge.js", "datasets.js", "corpus-br.js", "engine.js", "cabecalho.js"].forEach(f => {
@@ -1723,6 +1723,56 @@ const NOMEADOS = [
     if (/isca-tour\.mp4/.test(sw) || !/mp4\$/.test(sw)) throw new Error("o vídeo não pode ir para o cache do app");
     const mb = fs.statSync(path.join(root, "assets", "video", "isca-tour.mp4")).size / 1048576; if (mb > 50) throw new Error("vídeo acima de 50 MB");
     if (!/video: true \}\s*\];/.test(tour) || !/data-t="video"/.test(tour)) throw new Error("o último passo deve oferecer o vídeo");
+  } },
+  // ---- v149: correções da auditoria de segurança ----
+  { nome: "v149-nada-trava-a-analise", fn: () => {
+    const casos = { "link com 500 pontos": { body: "Veja https://" + "a.".repeat(500) + "com/x" }, "remetente gigante": { sender: "<@".repeat(2500), body: "oi" }, "domínio de 50 mil letras": { body: "https://" + "a".repeat(50000) }, "hífens": { body: "a-".repeat(50000) }, "números": { body: "1".repeat(100000) }, "texto de 600 KB": { body: "o cliente pediu a nota da obra. ".repeat(20000) } };
+    for (const n in casos) { const t = Date.now(); analisar(Object.assign({ useML: true }, casos[n])); const ms = Date.now() - t; if (ms > 4000) throw new Error(`${n}: ${ms} ms`); }
+  } },
+  { nome: "v149-autenticacao-nao-se-injeta", fn: () => {
+    const h = ar => "From: Itaú <seguranca@itau.com.br>\nReceived: by mx.google.com with ESMTPS id x; Wed\nAuthentication-Results: " + ar;
+    const r = ar => analisar({ sender: "seguranca@itau.com.br", body: "Confirme sua senha em https://itau-seguro.com/login", headers: h(ar), useML: true }).headers.auth;
+    if (r("mx.google.com; spf=pass smtp.mailfrom=dmarc=pass@evil.com; dmarc=fail header.from=itau.com.br").dmarc !== "fail") throw new Error("leu dmarc=pass de dentro do endereço");
+    if (r("mx.google.com; spf=pass (dmarc=pass) smtp.mailfrom=a@evil.com").dmarc) throw new Error("leu dmarc=pass de dentro do comentário");
+    if (r("mx.outro.com; dmarc=pass header.from=itau.com.br").dmarc) throw new Error("aceitou resultado de servidor que não recebeu o e-mail");
+    if (r("mx.google.com; dmarc=pass header.from=evil.com").dmarc) throw new Error("aceitou dmarc de outro domínio");
+    if (r("mx.google.com; dkim=pass header.i=@itau.com.br; spf=pass smtp.mailfrom=itau.com.br; dmarc=pass header.from=itau.com.br").dmarc !== "pass") throw new Error("recusou autenticação verdadeira");
+  } },
+  { nome: "v149-remetente-digitado-nao-e-prova", fn: () => {
+    const t = analisar({ sender: "atendimento@itau.com.br", subject: "", body: "Seu extrato está no aplicativo.", useML: true }).trust.join(" ");
+    if (!/não dá para confirmar/.test(t)) throw new Error("tratou endereço digitado como prova: " + t);
+  } },
+  { nome: "v149-eml-nao-esconde-o-golpe", fn: () => {
+    const P = ctx.ISCA.parsers, golpe = "Sua conta Bradesco foi bloqueada. Clique e confirme sua senha: https://bradesco-desbloqueio.top/login";
+    const nota = raw => { const x = P.parseRawEmail(raw); return analisar(Object.assign({ useML: true }, x, { headers: x.headers || "" })).percent; };
+    const topo = "From: Bradesco <aviso@bradesco-seguro.top>\nTo: a@exemplo.com\nSubject: Aviso\nMIME-Version: 1.0\n";
+    const b64 = Buffer.from(golpe).toString("base64"); // as partes em HTML precisam de navegador (DOMParser)
+    const casos = {
+      "base64 com caractere estranho": topo + "Content-Type: text/plain\nContent-Transfer-Encoding: base64\n\n" + b64.slice(0, 21) + "!" + b64.slice(21) + "\n",
+      "codificação com comentário": topo + "Content-Type: text/plain\nContent-Transfer-Encoding: base64 (x)\n\n" + b64 + "\n",
+      "corpo com nome de arquivo": topo + 'Content-Type: multipart/mixed; boundary="b"\n\n--b\nContent-Type: text/plain; name="corpo.txt"\n\n' + golpe + "\n--b--\n"
+    };
+    for (const n in casos) if (nota(casos[n]) < 75) throw new Error(`${n}: ${nota(casos[n])}%`);
+  } },
+  { nome: "v149-links-disfarcados", fn: () => {
+    ["itau-seguro(ponto)com/login", "https:\\\\itau-seguro.com\\login", "//itau-seguro.com", "itau-seguro。com", "itau-seguro.page"].forEach(u => { if (!E.extractUrls("Segue: " + u).length && !analisar({ body: "Segue: " + u }).urls.length) throw new Error("não leu " + u); });
+  } },
+  { nome: "v149-csp-sem-script-solto", fn: () => {
+    const html = fs.readFileSync(path.join(root, "index.html"), "utf8"), csp = html.match(/Content-Security-Policy" content="([^"]+)"/)[1], sc = csp.match(/script-src ([^;]+)/)[1];
+    if (/'unsafe-inline'|'unsafe-eval'/.test(sc)) throw new Error("CSP voltou a aceitar script solto ou eval");
+    if (/<script(?![^>]*\bsrc=)[^>]*>/.test(html) || /<[a-z][^>]*\son(?:click|load|error|input|change)\s*=/i.test(html)) throw new Error("há script solto no index.html");
+  } },
+  { nome: "v149-golpes-novos-e-avisos-parecidos", fn: () => {
+    const p = body => analisar({ body, useML: true });
+    const golpes = { aparelho_conectado: "Vota na minha sobrinha! Abra aparelhos conectados e digite as 8 letras para confirmar o voto", le_codigo: "chegou um número de 6 dígitos aí? me fala qual é", reserva_retida: "Sua reserva está em retenção temporária, valide o cartão em 24h https://guest-check.example", uti_medico: "Doutor Paulo da UTI: o plano não liberou o remédio, precisa adiantar R$ 2.900 por Pix agora", emprestimo_engano: "Caiu um empréstimo por engano na sua conta, devolva pelo Pix da financeira para cancelar o contrato", audiencia_video: "A audiência é agora por vídeo: abra o app do banco e olhe para a câmera", anuidade_conselho: "CRC: anuidade em aberto. Evite a suspensão do registro pagando pelo link com desconto", copie_endereco: "Depois do login, copie o endereço da barra do navegador e me mande", conta_alugada: "tu tem conta em banco parada? pago 300 por semana só pra cair uns valor" };
+    for (const id in golpes) { const r = p(golpes[id]); if (!r.signals.some(s => s.id === id)) throw new Error("não acendeu " + id); if (r.percent < 50) throw new Error(`${id}: ${r.percent}%`); }
+    ["Use o WhatsApp no computador: abra Aparelhos conectados no celular e aponte a câmera para o código na tela.", "Se pedirem para digitar um código em aparelhos conectados, não faça: é golpe.", "Vota na enquete do grupo: churrasco sábado ou domingo?", "Sua reserva está confirmada: check-in dia 27 às 14h. O pagamento será feito na recepção.", "Boletim médico da UTI: visitas às 16h. O paciente está estável e o convênio autorizou o exame.", "Você pode cancelar o consignado em até sete dias pelo aplicativo do banco.", "A anuidade 2027 do CRC está disponível no portal. Vencimento em 31/01.", "A audiência por vídeo será em 14/02 às 15h. O link está nos autos do processo.", "Não conte nada pra Bia, é festa surpresa! Sábado às 19h"].forEach(t => { const r = p(t); if (r.percent >= 35) throw new Error(`alarme falso ${r.percent}%: ${t}`); });
+  } },
+  { nome: "v149-biblioteca-e-lumi", fn: () => {
+    const K = ctx.ISCA, ids = K.ATTACK_TYPES.map(t => t.id), kb = fs.readFileSync(path.join(root, "js/lumi-kb.js"), "utf8"), bib = fs.readFileSync(path.join(root, "js/biblioteca.js"), "utf8");
+    ["voto_whatsapp", "reserva_hotel", "inss_devolucao", "email_retido", "anuidade_falsa", "audiencia_falsa", "emprestimo_devolva", "medico_uti"].forEach(id => { if (!ids.includes(id)) throw new Error("falta na biblioteca: " + id); if (!kb.includes(`{ id: "${id}"`)) throw new Error("falta na Lumi: " + id); if (!bib.includes(`    ${id}: {`)) throw new Error("falta o exemplo: " + id); });
+    const kbIds = new Set([...kb.matchAll(/\{ id: "(\w+)"/g)].map(m => m[1])); for (const m of kb.matchAll(/rel: \[([^\]]*)\]/g)) for (const r of m[1].matchAll(/"(\w+)"/g)) if (!kbIds.has(r[1])) throw new Error("assunto relacionado que não existe: " + r[1]);
+    const soltos = [...new Set(Array.from(K.CORPUS, r => r[3]).filter(t => t && !ids.includes(t)))]; if (soltos.length) throw new Error("amostras com tipo que não existe: " + soltos.join(", "));
   } }
 ];
 NOMEADOS.forEach(t => {
