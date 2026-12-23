@@ -1,5 +1,16 @@
 # Mudanças do ISCA
 
+## 23/12/2026 — Mais treino, vídeo dentro do ISCA e golpes do fim de ano
+
+- **Treine o olho:** de 12 para **134 mensagens** (72 golpes e 62 legítimas). Jogar de novo traz sempre mensagens novas: são 26 rodadas até o banco acabar. Como nada é salvo, ao recarregar a página o sorteio recomeça.
+- **Trilha da Academia:** 21 casos novos (66 no total). Os casos que você já viu não voltam enquanto houver novos naquela etapa.
+- **Vídeo do ISCA:** nova aba **Vídeo** nas Configurações, com atalhos para cada parte. No último passo do Passo a passo, o botão **Ver o vídeo** leva direto para lá. O arquivo fica no próprio site e só carrega depois do clique.
+- **Cole ou arraste um e-mail:** agora tem o mesmo fundo azul-escuro de "Ler da tela" e "Escanear com a câmera".
+- **9 sinais novos no motor:** toque fantasma (encostar o cartão no celular), código de dispositivo, presente com taxa, maquininha sem visor, arquivo que "só abre no computador", Pix devolvido para outra chave, isca com vazamento de dados, falsa recuperação de dinheiro e pagamento por fora do site. Aviso que cita o golpe não acende nenhum deles.
+- **IA local:** 63 exemplos novos (34 golpes e 29 legítimos parecidos).
+- **Biblioteca:** 5 golpes novos (49 no total). **Lumi:** 5 assuntos novos (116 no total).
+- **Medição honesta:** conjunto cego 5 (49 casos), escrito antes das mudanças e só medido: golpes pegos de 21 para 24 de 25 e legítimos em Baixo de 19 para 22 de 24. Os conjuntos anteriores não pioraram.
+
 ## 22/12/2026 — Quiz "Treine o olho" e telinhas uma por vez
 
 - **Treine o olho:** quiz rápido no alto da Academia. São 5 mensagens por rodada, sorteadas entre 12, sempre com golpes e legítimas misturados. Você clica em "É golpe" ou "É legítimo" e vê na hora se acertou e qual detalhe entregava (ou inocentava) a mensagem. Não pede nome e não salva nada. As perguntas estão só em português.

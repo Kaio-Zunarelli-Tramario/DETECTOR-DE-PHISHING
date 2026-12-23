@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <!-- Política de segurança: tudo (bibliotecas, fontes, modelo de OCR) vem do próprio ISCA.
        Nenhum site externo pode ser chamado; a única exceção é o Ollama rodando no seu próprio PC. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file: 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:; worker-src 'self' file: blob:; connect-src 'self' blob: data: http://localhost:11434 http://127.0.0.1:11434; img-src 'self' file: blob: data: https://s0.wp.com; style-src 'self' file: 'unsafe-inline'; font-src 'self' file: data:; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file: 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:; worker-src 'self' file: blob:; connect-src 'self' blob: data: http://localhost:11434 http://127.0.0.1:11434; img-src 'self' file: blob: data: https://s0.wp.com; style-src 'self' file: 'unsafe-inline'; font-src 'self' file: data:; media-src 'self' file: blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'" />
   <meta name="referrer" content="no-referrer" />
   <meta name="description" content="Detector de phishing que roda só no seu navegador. Nada é enviado nem salvo." />
   <meta name="theme-color" content="#04306e" />
@@ -76,6 +76,7 @@
               <button type="button" role="tab" data-st="geral" class="on"><i data-lucide="sliders-horizontal" class="i"></i>Geral</button>
               <button type="button" role="tab" data-st="treino"><i data-lucide="graduation-cap" class="i"></i>Treino</button>
               <button type="button" role="tab" data-st="app"><i data-lucide="puzzle" class="i"></i>App</button>
+              <button type="button" role="tab" data-st="video"><i data-lucide="circle-play" class="i"></i>Vídeo</button>
               <button type="button" role="tab" data-st="apoiar"><i data-lucide="star" class="i"></i>Apoiar</button>
             </div>
             <div class="st-pane" data-pane="geral">
@@ -113,6 +114,14 @@
                 <span><i data-lucide="monitor-down" class="i" style="width:15px;height:15px;vertical-align:-2px"></i> ISCA como aplicativo</span>
                 <span class="menu-help">Abre numa janela própria, pelo menu Iniciar, e funciona sem internet.</span>
                 <button class="btn primary sm" id="btn-install" type="button"><i data-lucide="monitor-down" class="i"></i>Instalar o ISCA como app</button>
+              </div>
+            </div>
+            <div class="st-pane hidden" data-pane="video">
+              <div class="item col-item">
+                <button type="button" class="vid-capa" id="video-abrir" aria-label="Assistir ao vídeo do ISCA, 9 minutos"><img src="assets/video/isca-tour-capa.webp" alt="" loading="lazy" width="960" height="480" /><span class="vid-play" aria-hidden="true"><i data-lucide="play" class="i"></i></span><span class="vid-tempo" aria-hidden="true">9 min</span></button>
+                <span>O ISCA inteiro em vídeo</span>
+                <span class="menu-help">Mostra cada função funcionando, com narração e legenda. Dá para pular direto para a parte que você quer.</span>
+                <span class="menu-help">O vídeo vem do próprio site do ISCA, tem cerca de 30 MB e só carrega quando você clica.</span>
               </div>
             </div>
             <div class="st-pane hidden" data-pane="apoiar">
@@ -555,6 +564,16 @@
   </aside>
 
   <!-- Extensão: o navegador não deixa um site instalar extensões, então o ISCA baixa o pacote e guia os passos -->
+  <!-- Vídeo do ISCA: o arquivo só é pedido quando a pessoa clica em assistir -->
+  <div class="modal-bg hidden" id="video-modal" role="dialog" aria-modal="true" aria-labelledby="video-t">
+    <div class="panel modal modal-video">
+      <div class="panel-head"><h3 id="video-t"><i data-lucide="circle-play" class="i"></i> O ISCA em vídeo</h3><button class="btn ghost sm" data-close aria-label="Fechar o vídeo">&times;</button></div>
+      <video id="video-isca" controls playsinline preload="none" poster="assets/video/isca-tour-capa.webp" data-src="assets/video/isca-tour.mp4"></video>
+      <p class="vid-erro hidden" id="video-erro" role="status">O vídeo não carregou. Ele precisa de internet: confira a conexão e tente de novo.</p>
+      <div class="vid-caps" id="video-caps" role="group" aria-label="Pular para uma parte do vídeo"></div>
+    </div>
+  </div>
+
   <div class="modal-bg hidden" id="ext-modal">
     <div class="panel modal">
       <div class="panel-head"><h3><i data-lucide="puzzle" class="i"></i> Instalar a extensão do ISCA</h3><button class="btn ghost sm" data-close>&times;</button></div>
@@ -677,7 +696,9 @@
   <script src="js/academia-email.js"></script>
   <script src="js/academia-celular.js"></script>
   <script src="js/academia-redes.js"></script>
+  <script src="js/academia-extra.js"></script>
   <script src="js/academia-certificado.js"></script>
+  <script src="js/quiz-casos.js"></script>
   <script src="js/quiz.js"></script>
   <script src="js/tour.js"></script>
   <script src="js/pwa.js"></script>

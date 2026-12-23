@@ -27,7 +27,7 @@
     { view: "protect", sel: "#view-protect .team", title: "Sobre", text: "Aqui você conhece a turma e encontra as dicas de proteção e o que fazer se caiu num golpe." },
     { view: "analyze", sel: "#chat-fab", title: "Dúvidas? Chame a Lumi", text: "A Lumi é a assistente local. Pergunte “posso clicar no link?” ou “já cliquei, e agora?”." },
     { view: "analyze", sel: "#btn-settings", title: "Configurações", text: "Troque o tema (Mar profundo ou Águas rasas) e veja o treino pessoal: os exemplos que você ensinou à IA. Para guardar, exporte um arquivo." },
-    { view: "analyze", sel: "#btn-privacy", title: "Pronto!", text: "Clique aqui para ver como seus dados são tratados. Quando quiser rever este passo a passo, é só clicar em Passo a passo lá em cima." }
+    { view: "analyze", sel: "#btn-privacy", title: "Pronto!", text: "Clique aqui para ver como seus dados são tratados. Quando quiser rever este passo a passo, é só clicar em Passo a passo lá em cima. Ficou com alguma dúvida? Veja o vídeo.", video: true }
   ];
 
   // demo: o passo do resultado roda um exemplo quando ainda não há análise na tela (e desfaz ao sair)
@@ -41,6 +41,7 @@
       <div class="tour-crab"><span class="mascot mascot-concha"><img src="assets/personagens/concha-feliz.webp" alt="" /></span></div>
       <div class="tour-bubble" aria-live="polite">
         <b class="tour-title"></b><p class="tour-text"></p>
+        <button type="button" class="btn sm tour-video hidden" data-t="video"><i data-lucide="circle-play" class="i"></i>Ver o vídeo</button>
         <div class="tour-foot"><span class="tour-count"></span>
           <button type="button" class="btn ghost sm" data-t="close">Sair</button>
           <button type="button" class="btn sm" data-t="prev">Voltar</button>
@@ -48,12 +49,15 @@
       </div>`;
     document.body.appendChild(root);
     spot = root.querySelector(".tour-spot"); crab = root.querySelector(".tour-crab"); bubble = root.querySelector(".tour-bubble");
-    root.addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (!b) return; const t = b.dataset.t; if (t === "next") next(); else if (t === "prev") show(i - 1); else close(); });
+    root.addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (!b) return; const t = b.dataset.t; if (t === "next") next(); else if (t === "prev") show(i - 1); else if (t === "video") close(verVideo); else close(); });
+    if (window.lucide) window.lucide.createIcons();
   }
   function onKey(e) {
     if (!root) return;
     if (e.key === "Escape") close(); else if (e.key === "ArrowRight") next(); else if (e.key === "ArrowLeft") show(i - 1);
   }
+  // último passo: abre Configurações já na aba do vídeo
+  const verVideo = () => { const m = $("#settings-menu"), aba = $('.st-tabs [data-st="video"]'); if (!m || !aba) return; m.classList.remove("hidden"); aba.click(); $("#video-abrir").focus(); };
   const next = () => (i >= STEPS.length - 1 ? close() : show(i + 1));
 
   function place() {
@@ -120,6 +124,7 @@
       root.querySelector(".tour-title").textContent = st.title;
       root.querySelector(".tour-text").textContent = (st.demo && demoFeito && st.textDemo) || st.text;
       root.querySelector(".tour-count").textContent = (i + 1) + " de " + STEPS.length;
+      root.querySelector(".tour-video").classList.toggle("hidden", !st.video);
       root.querySelector('[data-t="prev"]').disabled = i === 0;
       root.querySelector('[data-t="next"]').textContent = i === STEPS.length - 1 ? "Concluir" : "Próximo";
       place();
@@ -140,7 +145,7 @@
     show(0);
   }
   let closing = false;
-  function close() {
+  function close(depois) {
     if (!root || closing) return;
     closing = true; clearTimeout(showT);
     document.removeEventListener("keydown", onKey); removeEventListener("resize", place); removeEventListener("scroll", place);
@@ -156,6 +161,7 @@
       if (root) root.remove(); root = null; closing = false;
       if (home) home.closest(".mascot").classList.remove("tour-away");
       const b = $("#btn-tour"); (b || prevFocus) && (b || prevFocus).focus();
+      if (typeof depois === "function") depois();
     };
     if (!r || reduce()) return end();
     crab.classList.toggle("left", lastX !== null && r.left < lastX);
@@ -164,5 +170,5 @@
     setTimeout(end, 1000);
   }
   const b = $("#btn-tour"); if (b) b.addEventListener("click", open);
-  window.ISCA = window.ISCA || {}; window.ISCA.tour = { open, close };
+  window.ISCA = window.ISCA || {}; window.ISCA.tour = { open, close: () => close() };
 })();

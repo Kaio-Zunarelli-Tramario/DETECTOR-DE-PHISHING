@@ -1024,3 +1024,24 @@ details.tecnico[open] > summary { margin-bottom: 16px; }
 [data-theme="light"] .lib-filtro .n { color: inherit; opacity: .75; }
 [data-theme="light"] .foco-btn { color: #062044; background: rgba(255, 255, 255, .92); border-color: rgba(6, 74, 145, .25); }
 [data-theme="light"] .foco-btn.foco-nova { color: #fff; background: linear-gradient(90deg, #0a8fd8, #0a6fc2); border-color: transparent; }
+
+/* "Cole ou arraste" com o mesmo fundo dos botões da câmera e da tela */
+.dropzone { background: rgba(6, 28, 64, .55); }
+.dropzone:hover, .dropzone:focus-visible { background: rgba(10, 44, 92, .7); }
+.dropzone.drag { background: rgba(12, 62, 118, .75); }
+[data-theme="light"] .dropzone { background: #fff; }
+[data-theme="light"] .dropzone:hover, [data-theme="light"] .dropzone:focus-visible, [data-theme="light"] .dropzone.drag { background: #eef7fd; }
+
+/* Vídeo do ISCA (Configurações > Vídeo) */
+.vid-capa { position: relative; display: block; width: 100%; padding: 0; border: 1px solid var(--border-strong); border-radius: 12px; overflow: hidden; cursor: pointer; background: #03183a; line-height: 0; }
+.vid-capa img { width: 100%; height: auto; display: block; }
+.vid-play { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(3, 24, 58, .28); transition: background .15s; }
+.vid-play .i { width: 26px; height: 26px; padding: 13px; box-sizing: content-box; border-radius: 50%; background: #0a6fc2; color: #fff; }
+.vid-capa:hover .vid-play, .vid-capa:focus-visible .vid-play { background: rgba(3, 24, 58, .1); }
+.vid-tempo { position: absolute; right: 8px; bottom: 8px; padding: 3px 7px; border-radius: 6px; background: rgba(3, 24, 58, .85); color: #fff; font-size: 12px; line-height: 1.3; }
+.modal-video { max-width: 960px; max-height: 94vh; }
+.modal-video video { display: block; width: 100%; aspect-ratio: 16 / 9; max-height: 66vh; border-radius: 10px; background: #03183a; }
+.vid-caps { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.vid-caps small { opacity: .8; font-variant-numeric: tabular-nums; }
+.vid-erro { margin: 10px 0 0; }
+.tour-video { margin: 0 0 10px; }

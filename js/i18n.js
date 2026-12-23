@@ -22,6 +22,13 @@
     ["Treino", "Training", "Entrenamiento"],
     ["App", "App", "App"],
     ["Apoiar", "Support", "Apoyar"],
+    ["Vídeo", "Video", "Video"],
+    ["Ver o vídeo", "Watch the video", "Ver el video"],
+    ["O ISCA inteiro em vídeo", "All of ISCA on video", "Todo ISCA en video"],
+    ["Mostra cada função funcionando, com narração e legenda. Dá para pular direto para a parte que você quer.", "Shows every feature working. Narration and subtitles are in Portuguese. You can jump straight to the part you want.", "Muestra cada función en uso. La narración y los subtítulos están en portugués. Puedes ir directo a la parte que quieras."],
+    ["O vídeo vem do próprio site do ISCA, tem cerca de 30 MB e só carrega quando você clica.", "The video comes from ISCA's own site, is about 30 MB and only loads when you click.", "El video viene del propio sitio de ISCA, pesa unos 30 MB y solo se carga cuando haces clic."],
+    ["O ISCA em vídeo", "ISCA on video", "ISCA en video"],
+    ["O vídeo não carregou. Ele precisa de internet: confira a conexão e tente de novo.", "The video did not load. It needs internet: check your connection and try again.", "El video no se cargó. Necesita internet: revisa la conexión e inténtalo de nuevo."],
     ["Tema", "Theme", "Tema"],
     ["Idioma", "Language", "Idioma"],
     ["Mar profundo", "Deep sea", "Mar profundo"],
@@ -353,7 +360,7 @@
     ["Aqui você conhece a turma e encontra as dicas de proteção e o que fazer se caiu num golpe.", "Here you meet the crew and find protection tips and what to do if you fell for a scam.", "Aquí conoces al equipo y encuentras consejos de protección y qué hacer si caíste en una estafa."],
     ["A Lumi é a assistente local. Pergunte “posso clicar no link?” ou “já cliquei, e agora?”.", "Lumi is the local assistant. Ask “can I click the link?” or “I already clicked, now what?”.", "Lumi es la asistente local. Pregunta “¿puedo hacer clic en el enlace?” o “ya hice clic, ¿y ahora?”."],
     ["Troque o tema (Mar profundo ou Águas rasas) e veja o treino pessoal: os exemplos que você ensinou à IA. Para guardar, exporte um arquivo.", "Change the theme (Deep sea or Shallow waters) and the language, and see your personal training: the examples you taught the AI. To keep it, export a file.", "Cambia el tema (Mar profundo o Aguas someras) y el idioma, y mira tu entrenamiento personal: los ejemplos que le enseñaste a la IA. Para guardarlo, exporta un archivo."],
-    ["Clique aqui para ver como seus dados são tratados. Quando quiser rever este passo a passo, é só clicar em Passo a passo lá em cima.", "Click here to see how your data is handled. To see this walkthrough again, just click Step by step at the top.", "Haz clic aquí para ver cómo se tratan tus datos. Para volver a ver este paso a paso, haz clic en Paso a paso arriba."]
+    ["Clique aqui para ver como seus dados são tratados. Quando quiser rever este passo a passo, é só clicar em Passo a passo lá em cima. Ficou com alguma dúvida? Veja o vídeo.", "Click here to see how your data is handled. To see this walkthrough again, just click Step by step at the top. Still have questions? Watch the video.", "Haz clic aquí para ver cómo se tratan tus datos. Para volver a ver este paso a paso, haz clic en Paso a paso arriba. ¿Te quedó alguna duda? Mira el video."]
   ];
 
   const IDX = { en: 1, es: 2 };

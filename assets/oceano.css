@@ -443,7 +443,7 @@ body { background: var(--oc-deep); }
 
 /* ---------- Configurações em abas ---------- */
 .settings-menu { width: 350px; padding: 8px; }
-.st-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 3px; margin-bottom: 6px; border-radius: 10px; background: var(--field); border: 1px solid var(--border); }
+.st-tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 3px; margin-bottom: 6px; border-radius: 10px; background: var(--field); border: 1px solid var(--border); }
 .st-tabs button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 4px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer; }
 .st-tabs button .i { width: 16px; height: 16px; }
 .st-tabs button:hover { color: var(--text-strong); }

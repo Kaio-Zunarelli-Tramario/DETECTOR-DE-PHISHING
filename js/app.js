@@ -68,6 +68,7 @@
       reg(nada("form-action"), "<b>Formulários:</b> não conseguem enviar nada para fora."),
       reg(nada("frame-src"), "<b>Sites embutidos:</b> bloqueados (nenhuma página de fora aparece dentro do ISCA)."),
       reg(nada("object-src"), "<b>Plugins:</b> bloqueados."),
+      reg(!fora("media-src").length, "<b>Vídeo:</b> só o do próprio ISCA, e só quando você clica."),
       reg(nada("base-uri"), "<b>Endereço base:</b> travado, ninguém redireciona os arquivos do ISCA."),
       reg(!imgs.length, imgs.length ? "<b>Imagens de fora:</b> só " + esc(imgs.join(", ")) + ", usado na prévia de link opcional, e só quando você pede." : "<b>Imagens de fora:</b> nenhuma.")
     ].join("");
@@ -96,6 +97,31 @@
       catch { toast("Não deu para copiar: digite " + $("ext-url").textContent); }
     });
     $("ext-modal").addEventListener("click", e => { if (e.target.id === "ext-modal" || e.target.closest("[data-close]")) $("ext-modal").classList.add("hidden"); });
+  }
+  // Vídeo do ISCA: mora em Configurações > Vídeo. O arquivo só é baixado depois do clique.
+  {
+    const v = $("video-isca"), modal = $("video-modal");
+    const CAPS = [[0, "Começo"], [35, "Mandar o e-mail"], [85, "Ler o resultado"], [141, "Análise técnica"], [195, "Explica pra avó"], [218, "Laudo em PDF"], [262, "Lumi"], [339, "Detector de links"], [367, "Biblioteca"], [400, "Academia"], [450, "Configurações"], [475, "Extensão"]];
+    const mmss = s => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+    $("video-caps").innerHTML = CAPS.map(([s, t]) => `<button type="button" class="btn sm" data-seg="${s}"><small>${mmss(s)}</small><span>${t}</span></button>`).join("");
+    const tocar = () => { const p = v.play(); if (p && p.catch) p.catch(() => {}); };
+    const abrir = () => { $("settings-menu").classList.add("hidden"); modal.classList.remove("hidden"); $("video-erro").classList.add("hidden"); if (!v.getAttribute("src") || v.error) { v.src = v.dataset.src; v.load(); } tocar(); v.focus(); };
+    // Pular exige que o servidor entregue o arquivo em pedaços. O site entrega; o "Abrir ISCA.bat" não:
+    // aí o vídeo inteiro é lido para a memória (do próprio computador) e o pulo funciona.
+    const pular = async s => {
+      if (!v.readyState) await new Promise(r => { v.addEventListener("loadedmetadata", r, { once: true }); setTimeout(r, 4000); });
+      const da = () => v.seekable.length && v.seekable.end(v.seekable.length - 1) >= s;
+      if (!da() && !v.src.startsWith("blob:")) {
+        try { const b = await (await fetch(v.dataset.src)).blob(); const pronto = new Promise(r => v.addEventListener("loadedmetadata", r, { once: true })); v.src = URL.createObjectURL(b); await pronto; } catch (_) { /* fica onde está */ }
+      }
+      v.currentTime = s; tocar();
+    };
+    const fechar = () => { v.pause(); modal.classList.add("hidden"); $("btn-settings").focus(); };
+    v.addEventListener("error", () => $("video-erro").classList.remove("hidden"));
+    $("video-abrir").addEventListener("click", abrir);
+    $("video-caps").addEventListener("click", e => { const b = e.target.closest("[data-seg]"); if (b) pular(+b.dataset.seg); });
+    modal.addEventListener("click", e => { if (e.target === modal || e.target.closest("[data-close]")) fechar(); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && !modal.classList.contains("hidden")) fechar(); });
   }
   $("privacy-modal").addEventListener("click", e => { if (e.target.id === "privacy-modal" || e.target.closest("[data-close]")) $("privacy-modal").classList.add("hidden"); });
 

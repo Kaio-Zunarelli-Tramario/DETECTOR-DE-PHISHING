@@ -16,7 +16,7 @@ vm.createContext(ctx);
 const E = ctx.ISCA.engine;
 const analisar = c => E.analyze(Object.assign({ useML: true }, c));
 const falhas = [];
-const academia = () => { if (!ctx.ISCA.academia || !ctx.ISCA.academia.modulos || !ctx.ISCA.academia.modulos().length) ["academia.js", "academia-email.js", "academia-celular.js", "academia-redes.js", "academia-certificado.js"].forEach(f => vm.runInContext(fs.readFileSync(path.join(root, "js", f), "utf8"), ctx, { filename: f })); return ctx.ISCA.academia; };
+const academia = () => { if (!ctx.ISCA.academia || !ctx.ISCA.academia.modulos || !ctx.ISCA.academia.modulos().length) ["academia.js", "academia-email.js", "academia-celular.js", "academia-redes.js", "academia-extra.js", "academia-certificado.js"].forEach(f => vm.runInContext(fs.readFileSync(path.join(root, "js", f), "utf8"), ctx, { filename: f })); return ctx.ISCA.academia; };
 
 require("./casos-guia.js").forEach(c => {
   const r = analisar(c), ids = r.signals.map(s => s.id), e = c.espera || {}, erros = [];
@@ -1659,7 +1659,7 @@ const NOMEADOS = [
     ["falsa_central", "falso_advogado", "beneficio_falso", "clickfix", "ai_prompt_injection", "ai_deepfake_saude"].forEach(id => { if (!ids.includes(id)) throw new Error("falta na biblioteca: " + id); });
   } },
   { nome: "v147-quiz-treine-o-olho", fn: () => {
-    if (!ctx.ISCA.quiz) vm.runInContext(fs.readFileSync(path.join(root, "js", "quiz.js"), "utf8"), ctx, { filename: "quiz.js" });
+    if (!ctx.ISCA.quiz) ["quiz-casos.js", "quiz.js"].forEach(f => vm.runInContext(fs.readFileSync(path.join(root, "js", f), "utf8"), ctx, { filename: f }));
     const Q = ctx.ISCA.quiz, C = Q.CASOS;
     if (new Set(C.map(c => c.id)).size !== C.length) throw new Error("id repetido");
     C.forEach(c => { if ((c.texto.match(/\[\[.+?\]\]/g) || []).length !== 1 || !c.porque || typeof c.golpe !== "boolean") throw new Error("caso incompleto: " + c.id); });
@@ -1677,6 +1677,52 @@ const NOMEADOS = [
     if (!ctx.ISCA.LUMI_PASSOS) vm.runInContext(fs.readFileSync(path.join(root, "js", "lumi-passos.js"), "utf8"), ctx, { filename: "lumi-passos.js" });
     const g = ctx.ISCA.chat.localAnswer("como ativo a verificação em duas etapas no zap", null);
     if ((g.match(/class="lp ativo"/g) || []).length !== 1 || !/>Avançar</.test(g) || !/1 de 5/.test(g) || !/lp-fim hidden/.test(g)) throw new Error("telinhas sem Avançar");
+  } },
+  { nome: "v148-quiz-grande-sem-repetir", fn: () => {
+    const Q = ctx.ISCA.quiz, C = Q.CASOS, g = C.filter(c => c.golpe), l = C.filter(c => !c.golpe);
+    if (C.length < 120 || Math.abs(g.length - l.length) > 15) throw new Error(`banco pequeno ou desequilibrado: ${g.length} golpes, ${l.length} legítimas`);
+    const med = a => a.reduce((n, c) => n + c.texto.length, 0) / a.length;
+    if (Math.abs(med(g) - med(l)) > 15) throw new Error("o tamanho do texto entrega a resposta");
+    C.forEach(c => JSON.stringify(c).replace(/\b[a-z0-9.-]+\.(?:com|net|org|br|io|app|top|online)\b(?![.\w-])/gi, d => { throw new Error(c.id + " cita domínio real: " + d); }));
+    const vistos = new Set(), ja = new Set();
+    for (let k = 0; k < 20; k++) Q._sortear(Math.random, null, vistos).forEach(c => { if (ja.has(c.id)) throw new Error(`repetiu ${c.id} na rodada ${k + 1}`); ja.add(c.id); });
+    for (let k = 0; k < 60; k++) { const r = Q._sortear(Math.random, null, vistos); if (r.length !== 5 || new Set(r).size !== 5) throw new Error("quebrou quando o baralho acabou"); }
+  } },
+  { nome: "v148-trilha-nao-repete-ate-acabar", fn: () => {
+    const A = academia(), mods = A.modulos(), menor = Math.min(...mods.flatMap(m => m.posicoes.map(p => p.length)));
+    if (mods.flatMap(m => m.posicoes.flat()).length < 65) throw new Error("a trilha deveria ter 65 casos ou mais");
+    let v = null; const ja = new Set(), r = A._rng(9);
+    for (let k = 0; k < menor; k++) { const s = A._sortear(mods, v, r); s.ids.forEach(id => { if (ja.has(id)) throw new Error("repetiu " + id + " na tentativa " + (k + 1)); ja.add(id); }); v = A._vistos(mods, v, s); }
+    for (let k = 0; k < 12; k++) { const s = A._sortear(mods, v, r), n = A._sortear(mods, A._vistos(mods, v, s), r); if (n.ids.some(id => s.ids.includes(id))) throw new Error("tentativas seguidas repetiram"); v = A._vistos(mods, v, s); }
+  } },
+  { nome: "v148-golpes-do-fim-de-ano", fn: () => {
+    const tem = (id, body, sender) => { if (!analisar({ sender: sender || "+55 11 90000-0000", subject: "", body, useML: true }).signals.some(s => s.id === id)) throw new Error(`${id} não acendeu: ${body.slice(0, 60)}`); };
+    const nao = (id, body, sender) => { if (analisar({ sender: sender || "+55 11 90000-0000", subject: "", body, useML: true }).signals.some(s => s.id === id)) throw new Error(`${id} acendeu à toa: ${body.slice(0, 60)}`); };
+    tem("toque_fantasma", "Para validar, encoste o cartão na parte de trás do celular e espere.");
+    nao("toque_fantasma", "Aproxime o cartão da maquininha e confira o valor na tela.");
+    nao("toque_fantasma", "O banco nunca pede para encostar o cartão no celular.");
+    tem("codigo_dispositivo", "Digite o código de dispositivo H7KQ2P na página oficial para entrar na reunião.");
+    nao("codigo_dispositivo", "Se receber um e-mail pedindo para digitar um código de dispositivo, não digite. Avise a TI.");
+    tem("visor_quebrado", "O visor da maquininha está quebrado, mas pode digitar a senha.");
+    nao("visor_quebrado", "A tela do meu celular quebrou, vou levar para arrumar amanhã.");
+    tem("abre_no_pc", "Segue o ORCAMENTO.zip. Abra no computador, no celular não funciona.");
+    nao("abre_no_pc", "A planilha abre melhor no computador, mas também funciona no celular.");
+    tem("pix_outra_chave", "Mandei um Pix por engano. Pode devolver nessa outra chave?");
+    nao("pix_outra_chave", "Você me mandou um Pix por engano. Já devolvi pelo botão do aplicativo.");
+    tem("isca_vazamento", "Seus dados estão no vazamento. Informe sua conta e senha para receber a indenização.");
+    nao("isca_vazamento", "Houve um vazamento de dados de contato. Não pedimos senha nem cartão por mensagem.");
+    tem("pix_por_fora", "Cancele a reserva no site e me faz o Pix direto, fica mais barato.");
+    const K = ctx.ISCA, ids = K.ATTACK_TYPES.map(t => t.id);
+    ["toque_fantasma", "codigo_dispositivo", "presente_maquininha", "zip_mensageiro", "isca_vazamento"].forEach(id => { if (!ids.includes(id)) throw new Error("falta na biblioteca: " + id); });
+  } },
+  { nome: "v148-video-no-isca", fn: () => {
+    const ler = f => fs.readFileSync(path.join(root, f), "utf8"), html = ler("index.html"), sw = ler("sw.js"), tour = ler("js/tour.js");
+    if (!/data-st="video"/.test(html) || !/data-pane="video"/.test(html) || !/id="video-modal"/.test(html)) throw new Error("vídeo fora das Configurações");
+    if (!/<video[^>]*preload="none"[^>]*data-src="assets\/video\/isca-tour\.mp4"/.test(html) || /<video[^>]*\ssrc=/.test(html)) throw new Error("o vídeo só pode carregar depois do clique");
+    if (!/media-src 'self' file: blob:;/.test(html)) throw new Error("CSP deve aceitar vídeo só do próprio ISCA");
+    if (/isca-tour\.mp4/.test(sw) || !/mp4\$/.test(sw)) throw new Error("o vídeo não pode ir para o cache do app");
+    const mb = fs.statSync(path.join(root, "assets", "video", "isca-tour.mp4")).size / 1048576; if (mb > 50) throw new Error("vídeo acima de 50 MB");
+    if (!/video: true \}\s*\];/.test(tour) || !/data-t="video"/.test(tour)) throw new Error("o último passo deve oferecer o vídeo");
   } }
 ];
 NOMEADOS.forEach(t => {

@@ -252,6 +252,13 @@
     return { itens, ids: itens.map(x => x.at.id) };
   };
 
+  /* Ids já usados nesta página. Quando os casos de uma posição acabam, ela recomeça só com o da última vez marcado. */
+  A._vistos = (modulos, antes, s) => {
+    const v = new Set(Array.isArray(antes) ? antes : []); s.ids.forEach(id => v.add(id));
+    (modulos || []).forEach(m => m.posicoes.forEach(vars => { if (vars.every(x => v.has(x.id))) vars.forEach(x => { if (!s.ids.includes(x.id)) v.delete(x.id); }); }));
+    return [...v];
+  };
+
   /* ----------------------------- Nota ----------------------------- */
   const limita = x => Math.max(0, Math.min(1, x));
   A._pontuar = (at, resposta) => {
@@ -626,7 +633,7 @@
   function comecar() {
     if (!A.modulos().length) return;
     if (typeof A.limparCertificado === "function") A.limparCertificado();
-    sorteio = A._sortear(A.modulos(), ultimo, Math.random); ultimo = sorteio;
+    sorteio = A._sortear(A.modulos(), ultimo, Math.random); ultimo = A._vistos(A.modulos(), ultimo, sorteio);
     i = 0; notas = []; resps = []; ajudas = []; novoEstado(); fase = "atividade"; travar();
     desenhar(true); topo();
   }
