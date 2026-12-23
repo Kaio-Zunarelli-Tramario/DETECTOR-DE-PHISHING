@@ -374,6 +374,7 @@
     ["nome que o app do banco mostra", "name your bank app shows", "nombre que muestra la app del banco"],
     ["antes de você confirmar.", "before you confirm.", "antes de confirmar."],
     ["WhatsApp, SMS e ligação", "WhatsApp, SMS and calls", "WhatsApp, SMS y llamadas"],
+    ["Precisa conversar?", "Need to talk?", "¿Necesitas hablar?"],
     ["RISCO BAIXO", "LOW RISK", "RIESGO BAJO"],
     ["RISCO MÉDIO", "MEDIUM RISK", "RIESGO MEDIO"],
     ["RISCO ALTO", "HIGH RISK", "RIESGO ALTO"],

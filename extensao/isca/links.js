@@ -20,7 +20,8 @@
   // Só é usado se o link conferido estiver mesmo nesse e-mail; um link colado de outro lugar não herda o remetente.
   function analyzeLink(input, ctx, nivel = 0) {
     const oficialDeVerdade = u => u.official && !u.freeHosting && !u.nomeLink;
-    let raw = E.lerEntidades(String(input || ""), true).trim();
+    const MAX_COLADO = 20000, MAX_LINK = 4000; // endereço de verdade não chega a 4.000 letras; além disso só serve para travar
+    let raw = E.lerEntidades(String(input || "").trim().slice(0, MAX_COLADO), true).trim();
     // javascript:, data:, blob:, vbscript: não levam a um site: rodam código ou abrem um arquivo montado ali mesmo
     let esq = raw.replace(/[\u0000-\u001f\u007f]/g, "").match(/^\s*(javascript|data|blob|vbscript|file):(?!\s*\d)/i);
     if (!esq) { const p = E.linksPerigosos(raw)[0]; if (p) { raw = p.url; esq = [p.esquema + ":", p.esquema]; } } // no meio de um texto colado
@@ -31,6 +32,8 @@
     const found = E.extractUrls(raw);
     if (found.length) raw = found[0];
     if (!raw) return null;
+    const tamanho = raw.length, cortado = tamanho > MAX_LINK;
+    raw = raw.slice(0, MAX_LINK);
     // Link reescrito por filtro de e-mail ou redirecionador: confere o destino real, não o link embrulhado
     const un = E.unwrapUrl(raw);
     let reescrito = null;
@@ -52,7 +55,8 @@
     if (u.reescrito) add("unk", "Link reescrito: " + u.reescrito.via, E.notaReescrito(u.reescrito, u.defanged));
 
     // 1) Tamanho
-    const len = (reescrito ? reescrito.original : raw).length; // o que a pessoa colou
+    const len = Math.max(tamanho, raw.length); // o que a pessoa colou
+    if (cortado) add("bad", "Endereço gigante", "Só o começo foi conferido. Endereço desse tamanho costuma esconder o destino ou travar programas.", 25);
     const conhecido = oficialDeVerdade(u) || (u.rank && !u.lookalike);
     if (len > 54 && conhecido) add("ok", "Tamanho do link", `${len} caracteres: longo, mas normal em site conhecido (links de e-mail de marca levam códigos de rastreio do clique).`);
     else if (len <= 54) add("ok", "Tamanho do link", `${len} caracteres: curto e fácil de conferir.`);
@@ -322,7 +326,7 @@
         desc: arq ? `Baixa um arquivo .${arq.toLowerCase()} direto, sem página no meio.` : `Página de ${fu.reg || fu.host}.` });
     }
     const alvo = dentro && !dentro.error ? dentro.u.url : (reescrito ? raw : (u.url || raw));
-    const preview = !zap && !/^(?:localhost|127\.|10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)/.test(u.host) ? alvo : "";
+    const preview = !zap ? limparPrevia(alvo) : "";
     return { raw, u, items, score, level, icann, idadeConsultavel: !fh && !conhecido && !/^[0-9a-f:.]+$/i.test(u.host), destinoFinal: dentro ? (dentro.u.display || dentro.u.host) : "", rota, preview };
   }
 
@@ -423,10 +427,24 @@
   const PREVIA = "https://s0.wp.com/mshots/v1/", ISOLADO = "https://www.browserling.com/browse/win10/chrome156/"; // formato atual do Browserling: endereço codificado no fim (o antigo /b/ abre em branco)
   // Computador: tela 1280×960. Celular: a página monta a versão de celular (390×844), como num telefone.
   const TELAS = { pc: { q: "?w=1280&h=960", min: 1000, nome: "Computador" }, cel: { q: "?vpw=390&vph=844&w=390&h=844", min: 380, nome: "Celular" } };
+  /* Endereço que pode ir para o serviço de fora: só site público, sem usuário e senha, porta, "?" nem "#".
+     Se o caminho parece ter e-mail, CPF ou código pessoal, vai só a página inicial. "" = não mandar.
+     A mesma regra está em extensao/previa.js; os testes dos dois usam a mesma tabela. */
+  function limparPrevia(alvo) {
+    let x; try { x = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(alvo) ? alvo : "http://" + alvo); } catch { return ""; }
+    const h = x.hostname.toLowerCase().replace(/\.+$/, "");
+    if (!/^https?:$/.test(x.protocol) || !h.includes(".") || /[\[\]:]/.test(h) || /\.(?:local|localhost|localdomain|internal|intranet|lan|home|corp|home\.arpa)$/.test(h)) return "";
+    if (/^(?:0|10|127)\.\d+\.\d+\.\d+$|^(?:169\.254|192\.168|192\.0\.0|198\.1[89])\.|^172\.(?:1[6-9]|2\d|3[01])\.\d+\.\d+$|^100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d+\.\d+$|^(?:22[4-9]|2[3-5]\d)\.\d+\.\d+\.\d+$/.test(h) && /^\d+(?:\.\d+){3}$/.test(h)) return "";
+    x.username = ""; x.password = ""; x.port = ""; x.search = ""; x.hash = "";
+    let c = x.pathname; try { for (let i = 0; i < 3 && /%[0-9a-f]{2}/i.test(c); i++) c = decodeURIComponent(c); } catch { c = "@"; } // não deu para ler: não arrisca
+    const token = (c.match(/[\w-]{20,}/g) || []).some(p => /[a-z]/.test(p) && /[A-Z]/.test(p) && /\d/.test(p));
+    if (/%(?![0-9a-f]{2})/i.test(c)) c = "@";
+    if (/@|\d{3}\.?\d{3}\.?\d{3}-?\d{2}|[a-z0-9]{20,}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-/i.test(c) || token) x.pathname = "/";
+    return x.toString();
+  }
   function urlPrevia(alvo, tela) {
-    let limpo = alvo; try { const x = new URL(/^https?:\/\//i.test(alvo) ? alvo : "http://" + alvo); x.search = ""; x.hash = ""; limpo = x.toString(); } catch { /* como veio */ }
-    const t = TELAS[tela] || TELAS.pc;
-    return { limpo, img: PREVIA + encodeURIComponent(limpo) + t.q, min: t.min };
+    const limpo = limparPrevia(alvo), t = TELAS[tela] || TELAS.pc;
+    return { limpo, img: limpo ? PREVIA + encodeURIComponent(limpo) + t.q : "", min: t.min };
   }
   // Outra página do MESMO site ("/login", "pagamento" ou um link copiado dele). Endereço de outro site é recusado.
   function outraPagina(base, txt) {
@@ -434,7 +452,7 @@
     try {
       const b = new URL(base), x = /^https?:\/\//i.test(txt) ? new URL(txt) : new URL(txt.startsWith("/") ? txt : "/" + txt, b.origin);
       if (x.hostname !== b.hostname || !/^https?:$/.test(x.protocol)) return null;
-      x.search = ""; x.hash = ""; return x.toString();
+      return limparPrevia(x.toString()) || null;
     } catch { return null; }
   }
   // Esc fecha a foto ampliada da prévia
@@ -462,7 +480,7 @@
   function previa(box, alvo) {
     const { limpo } = urlPrevia(alvo);
     box.innerHTML = `<div class="rt-aviso"><b>Antes de continuar:</b> a prévia é feita pelo WordPress mShots, um serviço de fora. Ele abre o link no servidor dele e devolve só uma foto da página. Nada é aberto no seu computador e o ISCA envia apenas este endereço:
-        <code class="mono">${esc(limpo)}</code><span class="faint">O que vinha depois do “?” ou do “#” fica de fora, porque às vezes leva dados seus.</span>
+        <code class="mono">${esc(limpo)}</code><span class="faint">Senha, código e o que vinha depois do “?” ou do “#” ficam de fora, porque podem ser dados seus.</span>
         <div class="rt-bts"><button type="button" class="btn primary sm" id="rt-sim">Mostrar a prévia</button><button type="button" class="btn ghost sm" id="rt-nao">Cancelar</button></div></div>`;
     box.querySelector("#rt-nao").onclick = () => { box.innerHTML = botaoVer; if (window.lucide) lucide.createIcons(); };
     box.querySelector("#rt-sim").onclick = () => visor(box, limpo);
@@ -631,6 +649,6 @@
     $("ld-url").value = url; render(analyzeLink(url));
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
-  K.links = { analyzeLink, abrirZoom, abrir };
+  K.links = { analyzeLink, limparPrevia, abrirZoom, abrir };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();

@@ -1111,3 +1111,7 @@ html:not([lang^="pt"]) .idioma-nota { display: block; }
 .btn-ja-cai { margin-left: auto; }
 .layout:has(#result:not(.hidden)) .btn-ja-cai { display: none; } /* o resultado já tem o botão dele */
 .ajuda-caiu .seg button { flex: 1 1 auto; }
+
+/* Apoio humano sempre à vista na janela da Lumi */
+.chat-foot { flex-wrap: wrap; font-size: 12px; }
+.chat-cvv a { color: inherit; font-weight: 700; text-decoration: underline; display: inline-block; padding: 4px 2px; }

@@ -67,7 +67,7 @@ Quando o link repassa para outro endereço (`?url=https://…` ou uma página do
 
 **Para onde o link leva (dez/2026).** Cada resultado mostra a rota do link, do clique ao destino: o endereço em que você clicaria, os redirecionadores e filtros por onde ele passa, o destino escondido num parâmetro, o número de WhatsApp que a conversa abre, o arquivo que ele baixa e o site onde chega, com o risco e quem controla cada parada. Encurtadores (`bit.ly`, `linktr.ee`…) aparecem como "destino escondido".
 
-**Prévia sem abrir (opcional, online).** Para ver a tela da página sem abri-la, o botão **Ver a página sem abrir** pede confirmação e, só depois, manda o endereço do site para o [WordPress mShots](https://s0.wp.com/mshots/v1/), que abre a página no servidor dele e devolve uma foto. Vai só o endereço, sem o que vem depois do `?` e do `#` (onde às vezes há dados da pessoa). É a única função do site que usa a internet. Ela fica liberada na política de segurança (CSP) só para imagens desse endereço, e a verificação automática falha se outro domínio aparecer. Na extensão, a prévia abre numa aba da própria extensão, com o mesmo aviso.
+**Prévia sem abrir (opcional, online).** Para ver a tela da página sem abri-la, o botão **Ver a página sem abrir** pede confirmação e, só depois, manda o endereço do site para o [WordPress mShots](https://s0.wp.com/mshots/v1/), que abre a página no servidor dele e devolve uma foto. Vai só o endereço, sem o que vem depois do `?` e do `#` (onde às vezes há dados da pessoa). Ela fica liberada na política de segurança (CSP) só para imagens desse endereço, e a verificação automática falha se outro domínio aparecer. Na extensão, a prévia abre numa aba da própria extensão, com o mesmo aviso.
 
 **Golpes feitos com IA (19/12/2026):** o ISCA reconhece o roteiro dos golpes que usam IA (mensagem sob medida com dados públicos, voz clonada que “não pode atender”, vídeo falso de famoso com robô de investimento, chamada de vídeo com chefe falso, atendente-robô que pede senha e perfil falso), e a Biblioteca tem um exemplo de cada.
 
@@ -232,7 +232,7 @@ Em troca, alguns e-mails legítimos dos casos de treino passaram de Baixo para M
 | Alarmes falsos (Alto/Extremo) | 0 de 24 | 0 de 24 |
 
 ## Chat com LLM local (opcional)
-Se você tiver o [Ollama](https://ollama.com) instalado com algum modelo (ex.: `ollama pull llama3.2`), o assistente detecta e mostra um seletor de modelo. Funciona com o ISCA aberto no próprio PC, pelo `Abrir ISCA.bat`. No site publicado o ISCA não procura o Ollama, para o navegador não pedir acesso à rede local. Abrindo o `index.html` direto, pode ser necessário liberar a origem: defina a variável de ambiente `OLLAMA_ORIGINS=*` e reinicie o Ollama. Sem Ollama, o motor próprio offline responde.
+Se você tiver o [Ollama](https://ollama.com) instalado com algum modelo (ex.: `ollama pull llama3.2`), o assistente detecta e mostra um seletor de modelo. Funciona com o ISCA aberto no próprio PC, pelo `Abrir ISCA.bat`. No site publicado o ISCA não procura o Ollama, para o navegador não pedir acesso à rede local. Abrindo o `index.html` direto, o Ollama pode recusar a conexão: use o `Abrir ISCA.bat`, que já funciona. Não use `OLLAMA_ORIGINS=*`: isso deixa qualquer site usar o seu Ollama. O ISCA esconde os modelos que rodam na nuvem, e CPF, cartão, telefone e e-mail são trocados por marcas antes de ir para o modelo. Sem Ollama, o motor próprio offline responde.
 
 ## Arquivos
 - `js/knowledge.js` — tipos de ataque, marcas, corpus base

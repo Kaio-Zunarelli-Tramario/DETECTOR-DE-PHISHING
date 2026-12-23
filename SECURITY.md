@@ -16,12 +16,18 @@ Achou um problema de segurança? Use **Security → Report a vulnerability** no 
 | As bibliotecas de terceiros não foram trocadas | `vendor/CHECKSUMS.sha384`, conferido a cada envio |
 | A extensão pede o mínimo | Permissões `storage` e `alarms`, mais 3 endereços públicos. O código que lê o e-mail não usa a rede |
 
-## O que usa a internet, sempre por escolha sua
+## O que usa a internet
 
-- **Prévia de um link:** manda o endereço do site ao WordPress mShots, depois de você confirmar.
+No site, só por escolha sua:
+
+- **Prévia de um link:** manda o endereço do site ao WordPress mShots, depois de você confirmar. Saem o usuário, a senha, a porta e tudo depois do `?` e do `#`; se o caminho parecer ter e-mail, CPF ou código, vai só o site.
 - **Navegador isolado:** abre o link no Browserling, numa aba nova.
-- **Vozes naturais do Edge** no modo avó: o texto lido passa pelo serviço de voz da Microsoft.
-- **Extensão:** baixa uma vez por dia a lista pública do OpenPhish. A idade do domínio (RDAP) só é consultada quando você clica.
+- **Vozes online** no modo avó: o texto lido passa pelo serviço de voz do navegador (no Edge, da Microsoft). A voz do computador é a padrão; a online só fala se você a escolher.
+
+Na extensão:
+
+- **Sozinha:** baixa uma vez por dia a lista pública do OpenPhish. É só um download, não leva nada seu.
+- **Só quando você clica:** a idade do domínio (RDAP), a prévia do link e o navegador isolado. A lista completa, com o que vai em cada caso, está em [`extensao/LEIA-ME.md`](extensao/LEIA-ME.md).
 
 ## De quem o ISCA se defende
 

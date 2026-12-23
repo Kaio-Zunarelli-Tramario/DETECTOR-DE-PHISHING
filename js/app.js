@@ -655,6 +655,8 @@
     }
     if (!file.type.startsWith("image/")) { $("ocr-error-msg").textContent = "Use uma imagem (PNG, JPG, WebP) ou um arquivo .eml."; $("ocr-error").classList.remove("hidden"); return; }
     resetDrop();
+    const grande = P.imagemGrande ? await P.imagemGrande(file).catch(() => "") : ""; // antes de abrir: imagem gigante derruba a aba
+    if (grande) { dzError(grande); return; }
     state.thumbUrl = URL.createObjectURL(file);
     $("ocr-thumb").src = state.thumbUrl;
     $("dz-idle").classList.add("hidden"); $("dz-busy").classList.remove("hidden");
@@ -989,6 +991,8 @@
   async function lerImagemChat(file) {
     if (!file) return;
     if (!/^image\//.test(file.type || "")) { botMsg("<p>Só consigo ler imagens (PNG, JPG ou WebP). Para e-mail em arquivo .eml, use a tela <b>Análise</b>.</p>"); return; }
+    const grande = P.imagemGrande ? await P.imagemGrande(file).catch(() => "") : "";
+    if (grande) { botMsg(`<p>${esc(grande)}</p>`); return; }
     const url = URL.createObjectURL(file);
     addMsg("user", `<img class="msg-img" src="${url}" alt="Imagem enviada para a Lumi" />`);
     const typing = botMsg(`<p class="faint"><span class="typing"><span></span><span></span><span></span></span> Lendo a imagem aqui no seu computador…</p>`);
