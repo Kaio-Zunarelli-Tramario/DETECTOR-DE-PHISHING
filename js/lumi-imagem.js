@@ -10,8 +10,12 @@
   const K = (window.ISCA = window.ISCA || {});
   const FONTE = '"Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif';
   const desarma = u => String(u || "").replace(/^http/i, "hxxp").replace(/\./g, "[.]");
-  // Desarma qualquer endereço solto no texto (site.com → site[.]com), para nada na imagem virar link
-  const desarmaTexto = t => String(t || "").replace(/https?:\/\/\S+/gi, m => desarma(m)).replace(/\b([a-z0-9-]+)((?:\.[a-z0-9-]+)*\.(?:com|net|org|br|xyz|top|online|site|app|info|io|me|shop|store|live|link|click|co|cc|ru|cn|tk|ml|ga|cf|gq|pw|vip|club|icu|buzz|sbs|cfd))\b/gi, (m, a, r) => a + r.replace(/\./g, "[.]"));
+  /* Desarma todo endereço solto no texto (site.com → site[.]com), com qualquer final: finais novos nascem todo mês,
+     então não há lista. Sequência de pedaços com ponto vira endereço se algum pedaço depois do ponto começa com
+     duas letras (golpe.page) ou se são quatro números (185.24.66.10). "1.234,00" e "10.30" ficam como estão. */
+  const desarmaTexto = t => String(t || "").replace(/http(s?)(?=\s?:)/gi, "hxxp$1")
+    .replace(/(?<![\p{L}\p{M}\p{N}-])[\p{L}\p{M}\p{N}-]+(?:[.。．｡][\p{L}\p{M}\p{N}-]+)+/gu, m =>
+      /[.。．｡](?:\p{L}\p{M}*){2}|[.。．｡]xn--/iu.test(m) || /^\d{1,3}(?:[.。．｡]\d{1,3}){3}$/.test(m) ? m.replace(/[.。．｡]/g, "[.]") : m);
   const corta = (t, n) => { t = String(t || "").replace(/\s+/g, " ").trim(); return t.length > n ? t.slice(0, n - 1).trimEnd() + "…" : t; };
   const COR = { low: "#22c55e", med: "#f5c542", high: "#fb7a3c", extreme: "#ff3d6e" };
 
@@ -32,7 +36,7 @@
     const ids = new Set((r.signals || []).map(s => s.id));
     const imp = (r.impersonated || [])[0];
     const s = r.sender || {};
-    const disfarce = imp ? `${imp.name} (o oficial é ${imp.site})` : s.display ? `“${s.display}”` : (r.campaigns && r.campaigns[0] && r.campaigns[0].similarity > 0.3 ? r.campaigns[0].campaign : "Alguém que você conhece ou uma empresa");
+    const disfarce = imp ? `${imp.name} (o oficial é ${imp.site})` : s.display ? `“${desarmaTexto(s.display)}”` : (r.campaigns && r.campaigns[0] && r.campaigns[0].similarity > 0.3 ? r.campaigns[0].campaign : "Alguém que você conhece ou uma empresa");
     const tipo = (r.attackTypes || [])[0];
     const canal = s.email ? `E-mail de ${desarma(s.email)}` : (tipo && tipo.channel && tipo.channel !== "E-mail" ? tipo.channel : "Mensagem (SMS, WhatsApp ou e-mail)");
     // cada gatilho com uma frase diferente da mensagem (sem repetir a mesma citação)
@@ -55,7 +59,7 @@
     const rec = ((r.recommendations && r.recommendations.now) || []).slice(0, 2);
     return {
       pct: r.percent, nivel: r.level.label, cor: COR[r.level.id] || r.level.color,
-      titulo: corta(r.headline || "Análise da mensagem", 120),
+      titulo: desarmaTexto(corta(r.headline || "Análise da mensagem", 120)),
       passos: [
         { ic: "🎭", t: "Quem finge ser", d: [disfarce] },
         { ic: "📨", t: "Por onde chegou", d: [canal + (tipo ? ` · ${tipo.name}` : "")] },
@@ -79,7 +83,7 @@
       };
     }
     const r = fonte.r, imp = (r.impersonated || [])[0], camp = r.campaigns && r.campaigns[0] && r.campaigns[0].similarity > 0.3 ? r.campaigns[0].campaign : "";
-    const trecho = corta(desarmaTexto(String(r.body || r.content || "").replace(/www\.\S+/gi, m => m.replace(/\./g, "[.]"))), 150);
+    const trecho = corta(desarmaTexto(String(r.body || r.content || "").slice(0, 2000)), 150);
     return {
       pct: r.percent, nivel: r.level.label, cor: COR[r.level.id] || r.level.color, golpe: r.percent >= 50,
       titulo: r.percent >= 50 ? (camp ? "Golpe circulando: " + corta(camp, 46) : imp ? `Golpe usando o nome ${imp.name}` : "Golpe circulando") : r.percent >= 25 ? "Mensagem suspeita circulando" : "Esta mensagem parece normal",
@@ -291,5 +295,5 @@
   const RE_MAPA = /mapa (do |de )?(ataque|golpe)|mapa mental|(desenh|diagrama|fluxo|esquema|linha do tempo).{0,25}(ataque|golpe)|como (o )?(golpista|golpe|ataque|criminoso).{0,20}(chegou|atac|funcion|fez)|caminho do (golpe|ataque)/;
   const RE_AVISO = /(imagem|figura|card|cartaz|cartao|arte|alerta|aviso|print).{0,40}(grupo|familia|whats|zap|compartilh|mandar|enviar|postar)|(mandar|enviar|avisar|alertar).{0,25}(grupo|familia|parentes|amigos)|aviso (pro|para o) grupo/;
   function intencao(q) { const t = sa(q); return RE_MAPA.test(t) ? "mapa" : RE_AVISO.test(t) ? "aviso" : null; }
-  K.lumiImg = { dadosMapa, dadosAviso, textoAviso, mapaAtaque, avisoGrupo, opcoesAviso, PUBLICOS, tomFonte, recadoPadrao, ehPadrao, desarma, usar, fonteAtual: () => fonte, intencao };
+  K.lumiImg = { dadosMapa, dadosAviso, textoAviso, mapaAtaque, avisoGrupo, opcoesAviso, PUBLICOS, tomFonte, recadoPadrao, ehPadrao, desarma, desarmaTexto, usar, fonteAtual: () => fonte, intencao };
 })();

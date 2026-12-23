@@ -6,6 +6,18 @@
   const E = K.engine;
   const EMAIL_RE = /[a-zA-Z0-9._%+-]{1,64}@[a-zA-Z0-9.-]{1,253}\.[a-zA-Z]{2,}/;
 
+  /* Tetos: mensagem de verdade não chega perto deles; texto feito para travar, sim.
+     O que passa do teto fica de fora e entra em "incompleto", para a tela avisar. Nunca em silêncio. */
+  const MB = 1024 * 1024;
+  const TETO = { texto: 500000, linha: 2000, cabecalho: 256 * 1024, campo: 8000, anexoHtml: MB, codificado: 20 * MB, virouTexto: 2 * MB, links: 2000, partes: 400, imagem: 20 * MB, pixels: 40e6, ladoQr: 1200 };
+  const marca = (info, motivo) => { const l = info.incompleto = info.incompleto || []; if (!l.includes(motivo)) l.push(motivo); };
+  // Corta o miolo e guarda as duas pontas: o pedido do golpe costuma estar numa delas
+  function cortar(t, max, info, motivo, emenda = "\n\n") {
+    if (t.length <= max) return t;
+    marca(info, motivo); const fim = Math.floor(max / 5);
+    return t.slice(0, max - fim) + emenda + t.slice(-fim);
+  }
+
   // Linhas que são só interface do webmail (botões, pastas, datas)
   const UI_NOISE = /^(responder( a todos)?|encaminhar|reply( all)?|forward|arquivar|archive|excluir|delete|apagar|spam|mover|move|mais|more|marcar como (nao )?lida|caixa de entrada|inbox|para mim|to me|eu|me|traduzir mensagem|translate message|mostrar detalhes|exibir mais|imprimir|print|voltar|anterior|proxima|\d+ de \d+|[\d:]+\s?(am|pm)?|hoje|ontem|today|yesterday|ha \d+ (minutos?|horas?|dias?)|\(\d+ (minutos?|horas?|dias?) atras\)|foco|outros|focused|other|lixo eletronico|junk|filtrar|filter|selecionar|novo email|nova mensagem|compose|escrever|pesquisar.*|search.*|[<>|·•\-–—_=~*#]+)$/;
   const BUTTONS_ONLY = /^((responder( a todos)?|encaminhar|reply( all)?|forward|arquivar|excluir|spam|mover|mais|more|imprimir)[\s|·•\-–—]*)+$/;
@@ -17,19 +29,21 @@
     return str
       .replace(/\s{0,5}@\s{0,5}/g, "@")
       // erros típicos do OCR: "@" lido como Q/©/®, ponto lido como vírgula ou espaço
-      .replace(/<([A-Za-z0-9._%+-]{2,})[Q©®]([a-z0-9-]+(?:\.[a-z0-9-]+)+)>/g, "<$1@$2>")
-      .replace(/\b([a-z0-9._%+-]{2,})[©®]([a-z0-9-]+(?:\.[a-z0-9-]+)+)\b/g, "$1@$2")
+      .replace(/<([A-Za-z0-9._%+-]{2,64})[Q©®]([a-z0-9-]+(?:\.[a-z0-9-]+)+)>/g, "<$1@$2>")
+      .replace(/\b([a-z0-9._%+-]{2,64})[©®]([a-z0-9-]+(?:\.[a-z0-9-]+)+)\b/g, "$1@$2")
       .replace(/(\w)\s*\.\s*(com|br|net|org|gov|io|info|xyz|me|co|online|site|top|click|shop|app|vip|store|live)\b/gi, "$1.$2")
-      .replace(/([a-z0-9-]{3,}),(com|br|net|org|online|site|top|click|shop|app)\b/gi, "$1.$2")
+      .replace(/([a-z0-9-]{3}),(com|br|net|org|online|site|top|click|shop|app)\b/gi, "$1.$2")
       .replace(/(https?)\s*:\s*\/\s*\//gi, "$1://")
-      .replace(/((?:https?:\/\/|www\.)[a-z0-9.-]+)\s(com|br|net|org|online|site|top|click|shop|app|info|xyz|vip|store|live)(?=[\/\s]|$)/gi, "$1.$2")
+      .replace(/((?:https?:\/\/|www\.)[a-z0-9.-]{1,253})\s(com|br|net|org|online|site|top|click|shop|app|info|xyz|vip|store|live)(?=[\/\s]|$)/gi, "$1.$2")
       .replace(/[“”]/g, "\"").replace(/[‘’]/g, "'")
       .replace(/ /g, " ");
   }
 
   // Interpreta texto de print ou de e-mail colado
   function parseVisibleEmail(rawText) {
-    const text = cleanOcr(rawText);
+    const info = { incompleto: [] };
+    const text = cleanOcr(cortar(String(rawText || ""), TETO.texto, info, "corpo"));
+    const temEmail = l => l.slice(0, TETO.linha).match(EMAIL_RE);
     const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
     let sender = "", subject = "", senderIdx = -1;
     const body = [];
@@ -38,8 +52,8 @@
       const line = lines[i];
       if (!sender && /^(de|from|remetente)\s*[:\-]/i.test(line)) {
         const rest = line.replace(/^(de|from|remetente)\s*[:\-]+\s*/i, "").trim();
-        if (EMAIL_RE.test(rest)) sender = rest;
-        else if (lines[i + 1] && EMAIL_RE.test(lines[i + 1]) && !RECIPIENT.test(lines[i + 1])) { sender = rest + " <" + lines[i + 1].match(EMAIL_RE)[0] + ">"; i++; }
+        if (temEmail(rest)) sender = rest;
+        else if (lines[i + 1] && temEmail(lines[i + 1]) && !RECIPIENT.test(lines[i + 1])) { sender = rest + " <" + temEmail(lines[i + 1])[0] + ">"; i++; }
         else sender = rest;
         senderIdx = i;
         continue;
@@ -57,8 +71,8 @@
       for (let i = 0; i < body.length; i++) {
         const l = body[i];
         if (RECIPIENT.test(l)) continue;
-        const m = l.match(EMAIL_RE);
-        if (m && l.length < 140) {
+        const m = l.length < 140 && l.match(EMAIL_RE);
+        if (m) {
           sender = l.replace(/\s*(para mim|to me).*$/i, "").replace(/\s*\d{1,2}[:h]\d{2}.*$/, "").trim();
           if (!/[<>]/.test(sender) && sender !== m[0]) sender = sender.replace(m[0], "").replace(/[()]/g, "").trim() + " <" + m[0] + ">";
           senderIdx = i;
@@ -89,7 +103,7 @@
         if (c.length >= 6 && c.length <= 110 && !/^https?:\/\//i.test(c) && !EMAIL_RE.test(c) && !/^(ol[aá]|oi|prezad|caro|bom dia|boa tarde|boa noite|dear|hi|hello)\b/i.test(c)) { subject = c; bodyLines.splice(i, 1); break; }
       }
     }
-    return { sender, subject, body: bodyLines.join("\n") || text.trim() };
+    return { sender, subject, body: bodyLines.join("\n") || text.trim(), incompleto: info.incompleto };
   }
 
   /* ---------------------------- E-mail bruto / .eml ---------------------------- */
@@ -114,11 +128,59 @@
       enc.toUpperCase() === "B" ? decodeB64(txt, cs) : decodeQP(txt.replace(/_/g, " "), cs)).replace(/\?=\s+=\?/g, "");
   }
 
+  /* DOM do e-mail: um <form> com um campo chamado "getAttribute" ou "remove" toma o lugar da função de mesmo nome.
+     Por isso nada é chamado direto no elemento: sempre a função original do navegador, aplicada nele. */
+  function nativo(nomes, k) {
+    for (const n of nomes) { const P = typeof window[n] === "function" && window[n].prototype, d = P && Object.getOwnPropertyDescriptor(P, k); if (d) return d; }
+    return null;
+  }
+  const DO_ELEMENTO = ["Element", "Node"], DO_DOCUMENTO = ["Document", "Node"];
+  const chamar = (el, k, ...a) => { const d = nativo(DO_ELEMENTO, k); return d && typeof d.value === "function" ? d.value.apply(el, a) : el[k](...a); };
+  const ler = (el, k) => { const d = nativo(DO_ELEMENTO, k); return d && d.get ? d.get.call(el) : el[k]; };
+  const chamarDoc = (doc, k, ...a) => { const d = nativo(DO_DOCUMENTO, k); return d && typeof d.value === "function" ? d.value.apply(doc, a) : doc[k](...a); };
+  const lerDoc = (doc, k) => { const d = nativo(DO_DOCUMENTO, k); return d && d.get ? d.get.call(doc) : doc[k]; };
+  const atr = (el, k) => chamar(el, "getAttribute", k);
+  const textoDe = el => ler(el, "textContent") || "";
+
+  // Cor escrita no estilo → [r, g, b]; "" quando não dá para saber
+  const CORES = { white: [255, 255, 255], black: [0, 0, 0] };
+  function lerCor(v) {
+    v = String(v || "").trim().toLowerCase().replace(/\s*!important$/, "");
+    if (CORES[v]) return CORES[v];
+    let m = v.match(/^#?([0-9a-f]{3}|[0-9a-f]{6})$/);
+    if (m) { const h = m[1].length === 3 ? m[1].replace(/./g, "$&$&") : m[1]; return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); }
+    m = v.match(/^rgb\(\s*(\d{1,3})\s*[, ]\s*(\d{1,3})\s*[, ]\s*(\d{1,3})\s*\)$/);
+    return m ? [+m[1], +m[2], +m[3]] : "";
+  }
+  const valorCss = (css, prop) => (css.match(new RegExp("(?:^|;)\\s*" + prop + "\\s*:\\s*([^;]{1,200})", "i")) || [])[1] || "";
+  const estiloDe = el => String(atr(el, "style") || "").slice(0, 4000);
+  // Fundo em que o texto aparece. Só responde quando está escrito no próprio e-mail; na dúvida, null (não se esconde nada)
+  function fundoDe(el, folha) {
+    for (let n = el, i = 0; n; n = ler(n, "parentNode"), i++) {
+      if (i > 60) return null;
+      if (i && ler(n, "nodeType") !== 1) break; // chegou ao documento
+      const css = estiloDe(n), bg = valorCss(css, "background(?:-color)?") || atr(n, "bgcolor") || "";
+      if (atr(n, "background") || /background-image|url\(|gradient/i.test(css) || (folha && atr(n, "class"))) return null;
+      if (bg && !/^\s*(?:transparent|none|inherit)/i.test(bg)) return lerCor(bg) || null;
+    }
+    return folha ? null : CORES.white;
+  }
+
+  // O texto pede uma ação? E pede algo que não se entrega (senha, código, dinheiro)?
+  const PEDE = /\b(?:clique|acesse|informe|confirme|envie|mande|pague|transfira|deposite|digite|responda|ligue|baixe|instale|abra|atualize|regularize|cadastre|preencha|resgate|libere|desbloqueie|verifique|valide|click|enter|send|pay|confirm|verify)\b/;
+  const PEDE_GRAVE = /\b(?:informe|confirme|envie|mande|pague|transfira|deposite|digite|responda|passe|atualize|valide|enter|send|pay|confirm|verify)\b[^.\n]{0,80}\b(?:senhas?|codigos?|token|pix|cartao|cpf|boleto|taxa|dinheiro|password|passcode|gift cards?)\b/;
+
   // Lê o HTML como a pessoa vê, sem executar nada nem carregar imagem (DOMParser só monta a árvore)
   function htmlToText(html, anchors, info) {
-    const doc = new DOMParser().parseFromString(html, "text/html");
     info = info || {};
-    const base = ((doc.querySelector("base[href]") || { getAttribute: () => "" }).getAttribute("href") || "").trim();
+    const doc = new DOMParser().parseFromString(cortar(String(html || ""), TETO.virouTexto, info, "corpo"), "text/html");
+    const todos = (sel, max = Infinity, motivo = "corpo") => {
+      const l = [...chamarDoc(doc, "querySelectorAll", sel)]; if (l.length <= max) return l;
+      marca(info, motivo); const fim = Math.floor(max / 4); return l.slice(0, max - fim).concat(l.slice(-fim)); // começo e fim da lista
+    };
+    // Um elemento que dá erro é pulado, e a tela avisa: não derruba a leitura do resto
+    const cada = (lista, f) => lista.forEach(el => { try { f(el); } catch { marca(info, "corpo"); } });
+    const base = String((todos("base[href]").map(b => atr(b, "href"))[0]) || "").trim();
     // <base>, //site.com e "pagina" soltos: monta o endereço que o clique abriria
     const resolver = h => {
       h = String(h || "").replace(/[\u0000-\u001f\u007f]/g, "").trim();
@@ -129,43 +191,89 @@
       return "";
     };
     // Página com campo de senha dentro do e-mail, ou formulário que manda os dados para fora
-    const senha = doc.querySelector('input[type="password" i]');
-    doc.querySelectorAll("form[action], [formaction]").forEach(fm => { const u = resolver(fm.getAttribute("action") || fm.getAttribute("formaction")); if (u) anchors.push({ text: "[formulário]", href: u }); });
-    if (senha) { const fm = senha.closest("form"); info.formSenha = (fm && resolver(fm.getAttribute("action"))) || true; }
-    doc.querySelectorAll('meta[http-equiv="refresh" i]').forEach(m => { const u = resolver(((m.getAttribute("content") || "").match(/url\s*=\s*['"]?([^'"]+)/i) || [])[1]); if (u) anchors.push({ text: "[redirecionamento automático]", href: u }); });
-    doc.querySelectorAll("script,style,head,template,noscript").forEach(n => n.remove());
+    cada(todos("form[action], [formaction]", TETO.links, "links"), fm => { const u = resolver(atr(fm, "action") || atr(fm, "formaction")); if (u) anchors.push({ text: "[formulário]", href: u }); });
+    const senha = todos('input[type="password" i]')[0];
+    if (senha) { info.formSenha = true; cada([senha], s => { const fm = chamar(s, "closest", "form"); info.formSenha = (fm && resolver(atr(fm, "action"))) || true; }); }
+    cada(todos('meta[http-equiv="refresh" i]', TETO.links, "links"), m => { const u = resolver(((atr(m, "content") || "").match(/url\s*=\s*['"]?([^'"]+)/i) || [])[1]); if (u) anchors.push({ text: "[redirecionamento automático]", href: u }); });
+    const folha = todos("style").some(s => /background/i.test(textoDe(s))); // o fundo pode vir da folha de estilo
+    cada(todos("script,style,head,template,noscript"), n => chamar(n, "remove"));
     // O que o e-mail esconde (texto invisível) não é o que a pessoa lê
     const ESCONDE = /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden|font-size\s*:\s*0(?:px|pt|em|%)?\s*(?:;|!|$)|opacity\s*:\s*0(?:\.0+)?\s*(?:;|!|$)|max-height\s*:\s*0(?:px)?\s*(?:;|!|$))/i;
-    doc.querySelectorAll("[style], [hidden]").forEach(n => {
-      if (!n.isConnected || !(n.hasAttribute("hidden") || ESCONDE.test(n.getAttribute("style") || ""))) return;
-      if (/font-size/i.test(n.getAttribute("style") || "") && [...n.querySelectorAll("[style]")].some(x => /font-size\s*:\s*[1-9]/i.test(x.getAttribute("style")))) return; // truque comum de layout: 0 no pai, tamanho normal no filho
-      n.remove();
+    const FORA_DA_TELA = /(?:^|;)\s*(?:text-indent|(?:margin-)?(?:left|top))\s*:\s*-\d{3,}/i;
+    const comEstilo = todos("[style]").map(n => { let css = ""; try { css = estiloDe(n); } catch { marca(info, "corpo"); } return { n, css, fonte: parseFloat((css.match(/font-size\s*:\s*(\d{0,4}(?:\.\d+)?)(?:px|pt)/i) || [])[1]) }; });
+    // Truque comum de layout: letra 0 no pai e tamanho normal no filho. Marca quem tem filho legível
+    const filhoLegivel = new Set(), filhoComLetra = new Set();
+    comEstilo.forEach(x => {
+      const sobe = (marcados, sim) => { if (sim) for (let p = ler(x.n, "parentNode"); p && !marcados.has(p); p = ler(p, "parentNode")) marcados.add(p); };
+      try { sobe(filhoLegivel, x.fonte > 2); sobe(filhoComLetra, /font-size\s*:\s*[1-9]/i.test(x.css)); } catch { marca(info, "corpo"); }
     });
-    doc.querySelectorAll("a[href], area[href]").forEach(a => {
-      const href = resolver(a.getAttribute("href"));
-      const txt = (a.textContent || a.getAttribute("alt") || "").trim();
-      if (href) {
-        anchors.push({ text: txt, href });
-        if (a.tagName === "A" && /^(?:https?:|www\.)/i.test(href)) a.textContent = txt && !txt.includes(href) ? `${txt} ( ${href} )` : href;
-      }
+    const escondido = [];
+    const tirar = (n, semPedido) => {
+      const t = textoDe(n).replace(/\s+/g, " ").trim();
+      // Só o jeito de esconder que pode enganar o próprio leitor passa por aqui: se o trecho pede algo, continua na análise
+      if (semPedido && PEDE.test(E.fold(t))) return;
+      if (t) escondido.push(t); chamar(n, "remove");
+    };
+    cada(comEstilo, ({ n, css }) => { if (ESCONDE.test(css) && ler(n, "isConnected") && !(/font-size/i.test(css) && filhoComLetra.has(n))) tirar(n); });
+    cada(todos("[hidden]"), n => { if (ler(n, "isConnected")) tirar(n); });
+    cada(comEstilo, ({ n, css, fonte }) => {
+      if (!ler(n, "isConnected") || !textoDe(n).trim()) return;
+      const some = (fonte <= 2 && !filhoLegivel.has(n)) || (FORA_DA_TELA.test(css) && (/position\s*:\s*(?:absolute|fixed)/i.test(css) || /text-indent|margin-/i.test(css)))
+        || (/(?:^|;)\s*height\s*:\s*0(?:px)?\s*(?:;|!|$)/i.test(css) && /overflow\s*:\s*hidden/i.test(css));
+      if (some) tirar(n, true);
     });
-    doc.querySelectorAll("img").forEach(img => { const alt = img.getAttribute("alt"); img.replaceWith(doc.createTextNode(alt ? `[imagem: ${alt}]` : "")); });
-    doc.querySelectorAll("br").forEach(b => b.replaceWith("\n"));
-    doc.querySelectorAll("p,div,tr,li,h1,h2,h3,h4,table").forEach(b => b.append("\n"));
-    return (doc.body ? doc.body.textContent : "").replace(/[ \t]+/g, " ").replace(/\n\s*\n\s*\n+/g, "\n\n").trim();
+    // Letra da mesma cor do fundo. Quem tem filho com cor própria fica: o filho pode ser visível
+    let conferidos = 0;
+    cada(comEstilo.map(x => x.n).concat(todos("font[color]")), n => {
+      const cor = lerCor(valorCss(estiloDe(n), "color") || atr(n, "color")); if (!cor || !ler(n, "isConnected") || !textoDe(n).trim()) return;
+      const fundo = fundoDe(n, folha); if (!fundo || cor.some((c, i) => Math.abs(c - fundo[i]) > 8)) return;
+      if (++conferidos > 200 || chamar(n, "querySelectorAll", "[style],[color],[bgcolor]").length) return;
+      tirar(n, true);
+    });
+    const imagens = todos("img");
+    // Imagem que a pessoa vê (fora o ponto de 1 pixel que só conta aberturas e os ícones)
+    cada(imagens, img => { const l = parseInt(atr(img, "width"), 10), a = parseInt(atr(img, "height"), 10); if (!(l <= 32 || a <= 32)) info.temImagem = true; });
+    cada(todos("a[href], area[href]", TETO.links, "links"), a => {
+      const href = resolver(atr(a, "href")); if (!href) return;
+      const visto = textoDe(a).trim(), alt = [atr(a, "alt")].concat([...chamar(a, "querySelectorAll", "img")].map(i => atr(i, "alt"))).map(altDeLink).filter(Boolean).join(" ");
+      // Letras largas (ｗｗｗ．) e o endereço desenhado numa imagem também são o que a pessoa vê
+      anchors.push({ text: (visto + " " + alt).trim().normalize("NFKC"), href });
+      if (/^(?:https?:|www\.)/i.test(href)) info.temLink = true;
+      if (ler(a, "tagName") === "A" && /^(?:https?:|www\.)/i.test(href)) { const f = nativo(DO_ELEMENTO, "textContent"), t = visto && !visto.includes(href) ? `${visto} ( ${href} )` : href; if (f && f.set) f.set.call(a, t); else a.textContent = t; }
+    });
+    cada(imagens, img => { const alt = atr(img, "alt"); chamar(img, "replaceWith", chamarDoc(doc, "createTextNode", alt ? `[imagem: ${alt}]` : "")); });
+    cada(todos("br"), b => chamar(b, "replaceWith", "\n"));
+    cada(todos("p,div,tr,li,h1,h2,h3,h4,table"), b => chamar(b, "append", "\n"));
+    const corpo = lerDoc(doc, "body"), texto = (corpo ? textoDe(corpo) : "").replace(/[ \t]+/g, " ").replace(/\n\s*\n\s*\n+/g, "\n\n").trim();
+    // Muito texto escondido que não aparece na parte visível: é para os filtros, não para a pessoa
+    const oculto = escondido.join(" ").slice(0, 50000), n = palavras(oculto);
+    if (n > 50) { info.textoEscondido = (info.textoEscondido || 0) + n; if (parteEmComum(oculto, texto) < 0.5) info.partesDiferentes = true; }
+    return texto;
+  }
+  const palavras = t => (t.match(/[\p{L}\p{N}]{2,}/gu) || []).length;
+  // Descrição da imagem dentro de um link, sem nome de arquivo ("banner.png" não é um endereço mostrado)
+  const altDeLink = t => String(t || "").slice(0, 500).split(/\s+/).filter(p => { const q = p.normalize("NFKC"); return !/\w\.\w/.test(q) || /^(?:https?:|www\.)|\.(?:com|net|org|gov|edu|br|app|io|info)(?:[\/?#:]|$)/i.test(q); }).join(" ");
+  // Que parte das palavras de "a" também está em "b" (0 a 1)
+  const vocabulario = t => new Set(E.fold(t).replace(/https?:\/\/\S+/g, " ").match(/[a-z]{4,}/g) || []);
+  function parteEmComum(a, b) { const x = vocabulario(a), y = vocabulario(b); if (!x.size) return 1; let n = 0; x.forEach(w => { if (y.has(w)) n++; }); return n / x.size; }
+  // Uma versão diz outra coisa e pede algo: entra na análise junto com a que aparece. Texto puro antigo ou curto, sem pedido, não entra
+  function outraVersaoPede(outra, vista) {
+    if (parteEmComum(outra, vista) >= 0.4) return false;
+    const f = E.fold(outra.slice(0, 50000)); return PEDE_GRAVE.test(f) || (palavras(outra) >= 30 && PEDE.test(f));
   }
 
   // As duas versões do e-mail (texto puro e HTML) dizem coisas diferentes? Compara as palavras
   function partesDiferentes(a, b) {
-    const pal = t => new Set((E.fold(t).replace(/https?:\/\/\S+/g, " ").match(/[a-z]{4,}/g) || []));
-    const x = pal(a), y = pal(b); if (x.size < 20 || y.size < 20) return false;
+    const x = vocabulario(a), y = vocabulario(b); if (x.size < 20 || y.size < 20) return false;
     let n = 0; x.forEach(w => { if (y.has(w)) n++; });
     return n / Math.min(x.size, y.size) < 0.2;
   }
   // Anexo .html/.svg: procura no código (nunca abre) o que monta um login, um arquivo ou um redirecionamento
   function examinarAnexo(nome, codigo, info) {
-    const t = String(codigo || "").slice(0, 1500000), svg = /\.svgz?$/i.test(nome);
-    const motivo = /<input[^>]+type\s*=\s*["']?password/i.test(t) ? "tem um campo de senha"
+    const t = cortar(String(codigo || ""), TETO.anexoHtml, info, "anexo"), svg = /\.svgz?$/i.test(nome);
+    // Campo de senha: acha o "type=password" e olha só a etiqueta em que ele está
+    const campoSenha = () => { const re = /type\s*=\s*["']?password/gi; let m; while ((m = re.exec(t))) { const antes = t.slice(Math.max(0, m.index - 2000), m.index).toLowerCase(); if (antes.lastIndexOf("<input") > antes.lastIndexOf(">")) return true; } return false; };
+    const motivo = campoSenha() ? "tem um campo de senha"
       : /msSaveOrOpenBlob|new\s+Blob\s*\(/i.test(t) && /atob\s*\(|Uint8Array|createObjectURL/i.test(t) ? "monta um arquivo escondido"
       : /<script/i.test(t) && /(?:document\.write|eval|unescape|fromCharCode|atob)\s*\(/i.test(t) ? "tem código embaralhado"
       : /(?:window\.|document\.|top\.|self\.)?location(?:\.href)?\s*=|location\.(?:replace|assign)\s*\(|http-equiv\s*=\s*["']?refresh/i.test(t) ? "leva para outra página sozinho"
@@ -173,76 +281,101 @@
     if (motivo) info.alertasAnexo.push({ nome, motivo });
   }
   // Convite de agenda (.ics): o texto do convite também é mensagem
-  function lerConvite(ics) {
-    const t = String(ics || "").replace(/\r?\n[ \t]/g, "");
+  function lerConvite(ics, anchors, info) {
+    const t = cortar(String(ics || ""), TETO.texto, info || {}, "corpo").replace(/\r?\n[ \t]/g, "");
     const pega = k => (t.match(new RegExp("^" + k + "(?:;[^:\\n]*)?:(.*)$", "im")) || [])[1] || "";
     const limpo = v => v.replace(/\\n/gi, "\n").replace(/\\([,;\\])/g, "$1").trim();
     const l = ["SUMMARY", "DESCRIPTION", "LOCATION", "URL"].map(k => limpo(pega(k))).filter(Boolean);
+    // Descrição em HTML, que alguns programas mostram no lugar da outra: só entra se disser algo diferente
+    const alt = limpo(pega("X-ALT-DESC"));
+    if (alt) { const h = E.lerHtml(alt); if (h.texto.trim() && parteEmComum(h.texto, l.join(" ")) < 0.8) l.push(h.texto.trim()); if (anchors) h.anchors.forEach(a => anchors.push(a)); }
     return l.length ? "[Convite de agenda]\n" + l.join("\n") : "";
   }
 
+  const contentType = h => String((h["content-type"] || ["text/plain"])[0] || "").slice(0, TETO.campo).trim();
+  const codificacao = h => ((String((h["content-transfer-encoding"] || [""])[0] || "").slice(0, 200).trim().toLowerCase().match(/^[a-z0-9-]+/) || [""])[0]);
+  const EH_HTML = /^(?:text\/(?:[\w.-]*html)|application\/xhtml\+xml)/i;
+  const EH_CORPO = /^(?:text\/|application\/xhtml\+xml)/i;
+
   function extractBody(headers, rawBody, anchors, info, prof) {
     prof = prof || 0;
-    const ct = (headers["content-type"] || ["text/plain"])[0];
-    const cte = (((headers["content-transfer-encoding"] || [""])[0] || "").trim().toLowerCase().match(/^[a-z0-9-]+/) || [""])[0];
-    const charset = (ct.match(/charset="?([^";\s]+)"?/i) || [])[1];
+    const ct = contentType(headers);
     const boundary = (ct.match(/boundary="([^"]+)"/i) || ct.match(/boundary=([^";\s]+)/i) || [])[1];
     if (/multipart\//i.test(ct) && boundary && prof < 12) {
-      const parts = rawBody.split("--" + boundary).slice(1, 201).filter(p => !/^--\s*$/.test(p.trim()) && p.trim() !== "--");
+      const pedacos = rawBody.split("--" + boundary); if (pedacos.length > 202) marca(info, "corpo");
+      const parts = pedacos.slice(1, 201).filter(p => !/^--\s*$/.test(p.trim()) && p.trim() !== "--");
       const alternativa = /multipart\/alternative/i.test(ct);
       let plain = "", html = "", extra = "";
       parts.forEach(p => {
         const sep = p.search(/\r?\n\r?\n/);
         if (sep < 0) return;
-        const ph = E.parseHeaders(p.slice(0, sep).trim());
+        if ((info.partes = (info.partes || 0) + 1) > TETO.partes) { marca(info, "corpo"); return; }
+        const ph = E.parseHeaders(cortar(p.slice(0, sep).trim(), TETO.cabecalho, info, "anexo", "\n"));
         const pb = p.slice(sep).replace(/^\r?\n\r?\n/, "");
-        const pct = (ph["content-type"] || ["text/plain"])[0];
-        const disp = (ph["content-disposition"] || [""])[0];
-        const fname = nomeAnexo(disp, "filename") || nomeAnexo(pct, "name");
-        if (/text\/calendar/i.test(pct) || /\.ics$/i.test(fname)) { const c = lerConvite(decodePart(ph, pb)); if (c && !extra.includes(c)) extra += "\n\n" + c; if (fname) info.attachments.push(fname); return; }
+        const pct = contentType(ph);
+        const disp = String((ph["content-disposition"] || [""])[0] || "");
+        const fname = nomeAnexo(disp, "filename") || nomeAnexo(String((ph["content-type"] || [""])[0] || ""), "name");
+        if (/text\/calendar/i.test(pct) || /\.ics$/i.test(fname)) { const c = lerConvite(decodePart(ph, pb, info), anchors, info); if (c && !extra.includes(c)) extra += "\n\n" + c; if (fname) info.attachments.push(fname); return; }
         // Texto com nome, mas mostrado no corpo ("inline"), é corpo: não se esconde como anexo
-        const noCorpo = /^text\/(?:plain|html)/i.test(pct.trim()) && !/attachment/i.test(disp);
+        const noCorpo = EH_CORPO.test(pct) && !/attachment/i.test(disp) && (!fname || /^text\/(?:plain|html)|xhtml/i.test(pct));
         if (!noCorpo && (fname || /attachment/i.test(disp))) {
           const nome = fname || "(anexo sem nome)"; info.attachments.push(nome);
-          if (/\.(?:x?html?|shtml|svgz?|mht(?:ml)?)$/i.test(nome) || /text\/html|image\/svg/i.test(pct)) examinarAnexo(nome, decodePart(ph, pb), info);
+          if (/\.(?:x?html?|shtml|svgz?|mht(?:ml)?)$/i.test(nome) || /text\/html|image\/svg|xhtml/i.test(pct)) examinarAnexo(nome, decodePart(ph, pb, info, "anexo"), info);
           // e-mail anexado (.eml): o texto dele também conta
           if (/message\/rfc822/i.test(pct)) extra += "\n\n" + anexado(pb, anchors, info, prof);
           if (!/multipart/i.test(pct)) return;
         }
         if (/message\/rfc822/i.test(pct)) { extra += "\n\n" + anexado(pb, anchors, info, prof); return; }
         if (/multipart\//i.test(pct)) { const sub = extractBody(ph, pb, anchors, info, prof + 1); if (sub) { if (!plain && !html) plain = sub; else extra += "\n\n" + sub; } return; }
-        const dec = decodePart(ph, pb);
-        if (/text\/plain/i.test(pct)) { if (!plain) plain = dec; else if (!alternativa) extra += "\n\n" + dec; }
-        else if (/text\/html/i.test(pct)) { const t = htmlToText(dec, anchors, info); if (!html) html = t; else extra += "\n\n" + t; }
+        if (!noCorpo) return;
+        const dec = decodePart(ph, pb, info);
+        if (EH_HTML.test(pct)) {
+          const t = htmlToText(dec, anchors, info);
+          if (!html) html = t; else if (!alternativa || outraVersaoPede(t, html)) extra += "\n\n" + t; // versão para outro programa (AMP, relógio): só se disser outra coisa
+        } else if (/^text\/plain/i.test(pct)) { if (!plain) plain = dec; else if (!alternativa) extra += "\n\n" + dec; }
+        else { const t = E.lerHtml(dec).texto; if (!plain && !html) plain = t; else if (!alternativa || outraVersaoPede(t, plain + "\n" + html)) extra += "\n\n" + t; }
       });
       // A pessoa vê o HTML: é ele que vale. O texto puro só entra se não houver HTML (ou se o HTML estiver vazio)
       let corpo = plain;
       if (html.replace(/\s/g, "").length > 1) {
-        if (alternativa && plain && partesDiferentes(plain, html)) { info.partesDiferentes = true; corpo = html; }
-        else corpo = alternativa || !plain ? html : plain + "\n\n" + html;
+        corpo = alternativa || !plain ? html : plain + "\n\n" + html;
+        if (alternativa && plain) {
+          if (partesDiferentes(plain, html)) info.partesDiferentes = true;
+          // Quem lê em texto puro (ou só vê a notificação) recebe esta outra versão
+          if (outraVersaoPede(plain, html)) corpo += "\n\n" + plain;
+        }
       }
       return corpo + extra;
     }
-    let dec = cte === "base64" ? decodeB64(rawBody, charset) : cte === "quoted-printable" ? decodeQP(rawBody, charset) : rawBody;
-    if (/text\/calendar/i.test(ct)) return lerConvite(dec) || dec;
-    return /text\/html/i.test(ct) ? htmlToText(dec, anchors, info) : dec;
+    const dec = decodePart(headers, rawBody, info);
+    if (/text\/calendar/i.test(ct)) return lerConvite(dec, anchors, info) || dec;
+    return EH_HTML.test(ct) ? htmlToText(dec, anchors, info) : dec;
   }
   function anexado(raw, anchors, info, prof) {
     const i = raw.search(/\r?\n\r?\n/); if (i < 0) return "";
-    return extractBody(E.parseHeaders(raw.slice(0, i).trim()), raw.slice(i).replace(/^\r?\n\r?\n/, ""), anchors, info, prof + 1);
+    return extractBody(E.parseHeaders(cortar(raw.slice(0, i).trim(), TETO.cabecalho, info, "anexo", "\n")), raw.slice(i).replace(/^\r?\n\r?\n/, ""), anchors, info, prof + 1);
   }
   // Nome do anexo: aceita filename="x", filename*=UTF-8''x%20y e nome em =?UTF-8?…?=
   function nomeAnexo(campo, chave) {
+    const ini = campo.search(new RegExp("\\b" + chave, "i")); if (ini < 0) return "";
+    campo = campo.slice(ini, ini + 2000); // nome de arquivo não chega a isso
     const est = campo.match(new RegExp("\\b" + chave + "\\*(?:0\\*)?\\s*=\\s*([^']*)'[^']*'([^;\\s]+)", "i"));
     if (est) { try { return decodeURIComponent(est[2]); } catch { return est[2]; } }
     const m = campo.match(new RegExp("\\b" + chave + "\\*?0?\\s*=\\s*(?:\"([^\"]+)\"|([^;\\s]+))", "i"));
     return m ? decodeWords(m[1] || m[2]).trim() : "";
   }
-  function decodePart(ph, pb) {
-    const pct = (ph["content-type"] || ["text/plain"])[0];
-    const cs = (pct.match(/charset="?([^";\s]+)"?/i) || [])[1];
-    const enc = (((ph["content-transfer-encoding"] || [""])[0] || "").trim().toLowerCase().match(/^[a-z0-9-]+/) || [""])[0];
-    return enc === "base64" ? decodeB64(pb, cs) : enc === "quoted-printable" ? decodeQP(pb, cs) : pb;
+  function decodePart(ph, pb, info, motivo) {
+    const cs = (contentType(ph).match(/charset="?([^";\s]{1,60})"?/i) || [])[1], enc = codificacao(ph);
+    motivo = motivo || "corpo";
+    // Tetos somados do arquivo inteiro: quanto se decodifica e quanto disso vira texto
+    const resta = Math.max(0, TETO.codificado - (info.codificado || 0)), gasto = info.virouTexto = info.virouTexto || {}, maxTexto = Math.max(0, TETO.virouTexto - (gasto[motivo] || 0)); // anexo gigante não gasta o espaço da mensagem
+    const max = Math.min(resta, enc === "base64" ? maxTexto * 1.5 : enc === "quoted-printable" ? maxTexto * 3 : maxTexto);
+    if (pb.length > max) { marca(info, motivo); pb = pb.slice(0, max); }
+    info.codificado = (info.codificado || 0) + pb.length;
+    let t = enc === "base64" ? decodeB64(pb, cs) : enc === "quoted-printable" ? decodeQP(pb, cs) : pb;
+    if (t.length > maxTexto) { marca(info, motivo); t = t.slice(0, maxTexto); }
+    gasto[motivo] = (gasto[motivo] || 0) + t.length;
+    return t;
   }
 
   function looksLikeRawEmail(text) {
@@ -253,41 +386,79 @@
   function parseRawEmail(raw) {
     raw = raw.replace(/\r\n/g, "\n");
     const sep = raw.search(/\n\n/);
-    const headerText = sep >= 0 ? raw.slice(0, sep) : raw;
+    const info = { attachments: [], alertasAnexo: [], incompleto: [] };
+    const headerText = cortar(sep >= 0 ? raw.slice(0, sep) : raw, TETO.cabecalho, info, "cabecalho", "\n");
     const bodyRaw = sep >= 0 ? raw.slice(sep + 2) : "";
-    const h = E.parseHeaders(headerText);
+    const h = E.parseHeaders(headerText), campo = k => decodeWords(String((h[k] || [""])[0] || "").slice(0, TETO.campo));
+    if (info.incompleto.length && !h["from"]) marca(info, "corpo"); // o corte levou até o remetente
     const anchors = [];
-    const info = { attachments: [], alertasAnexo: [] };
     const body = extractBody(h, bodyRaw, anchors, info);
-    let text = body.trim();
+    let text = cortar(body.trim(), TETO.texto, info, "corpo");
+    // E-mail que é só uma imagem com link: o texto está desenhado e ninguém leu. É aviso, não acusação
+    if (info.temImagem && info.temLink && palavras(text.replace(/https?:\/\/\S+|\[imagem: [^\]\n]*\]/g, " ")) < 15) marca(info, "imagem");
     if (info.attachments.length) text += "\n\n[Anexos: " + info.attachments.join(", ") + "]";
     // Links que não aparecem no texto (atrás de imagem, mapa ou formulário)
-    const fora = [...new Set(anchors.map(a => a.href))].filter(h => /^(?:https?:|www\.)/i.test(h) && !text.includes(h)).slice(0, 30);
+    const noTexto = new Set(text.match(/(?:https?:|www\.)\S+/gi) || []), fora = [];
+    let buscas = 0;
+    for (const h of new Set(anchors.map(a => a.href))) {
+      if (fora.length >= 30) break;
+      if (/^(?:https?:|www\.)/i.test(h) && !noTexto.has(h) && !(++buscas <= 200 && text.includes(h))) fora.push(h);
+    }
     if (fora.length) text += "\n\n[Links do e-mail: " + fora.join(" ") + "]";
     return {
-      sender: decodeWords((h["from"] || [""])[0]),
-      subject: decodeWords((h["subject"] || [""])[0]),
+      sender: campo("from"),
+      subject: campo("subject"),
       body: text,
       headers: headerText,
       anchors,
       attachments: info.attachments,
-      eml: { partesDiferentes: !!info.partesDiferentes, formSenha: info.formSenha || false, alertasAnexo: info.alertasAnexo }
+      eml: { partesDiferentes: !!info.partesDiferentes, formSenha: info.formSenha || false, alertasAnexo: info.alertasAnexo, textoEscondido: info.textoEscondido || 0 },
+      incompleto: info.incompleto
     };
   }
 
   // Texto colado: e-mail bruto, e-mail encaminhado com "De:/Assunto:", ou só o corpo
   function parsePasted(text) {
     if (looksLikeRawEmail(text)) return Object.assign({ kind: "raw" }, parseRawEmail(text));
-    if (/^\s*(de|from)\s*:/im.test(text) && /^\s*(assunto|subject)\s*:/im.test(text)) return Object.assign({ kind: "forward" }, parseVisibleEmail(text));
+    if (/^[^\S\r\n\u2028\u2029]*(de|from)[^\S\r\n\u2028\u2029]*:/im.test(text) && /^[^\S\r\n\u2028\u2029]*(assunto|subject)[^\S\r\n\u2028\u2029]*:/im.test(text)) return Object.assign({ kind: "forward" }, parseVisibleEmail(text));
     return null;
   }
 
   /* ---------------------------- QR Code ---------------------------- */
+  // Largura e altura escritas no começo do arquivo, sem abrir a imagem (abrir uma de 20.000 × 20.000 pede 1,6 GB)
+  function medidasDaImagem(b) {
+    const v = new DataView(b.buffer, b.byteOffset, b.byteLength), n = b.length, letras = (i, k) => String.fromCharCode(...b.subarray(i, i + k));
+    if (n > 24 && v.getUint32(0) === 0x89504e47) return [v.getUint32(16), v.getUint32(20)];                    // PNG
+    if (n > 10 && letras(0, 3) === "GIF") return [v.getUint16(6, true), v.getUint16(8, true)];
+    if (n > 26 && letras(0, 2) === "BM") return [Math.abs(v.getInt32(18, true)), Math.abs(v.getInt32(22, true))];
+    if (n > 30 && letras(0, 4) === "RIFF" && letras(8, 4) === "WEBP") {
+      const tipo = letras(12, 4), u24 = i => b[i] | b[i + 1] << 8 | b[i + 2] << 16;
+      if (tipo === "VP8X") return [u24(24) + 1, u24(27) + 1];
+      if (tipo === "VP8L") { const x = v.getUint32(21, true); return [(x & 0x3fff) + 1, (x >>> 14 & 0x3fff) + 1]; }
+      return [v.getUint16(26, true) & 0x3fff, v.getUint16(28, true) & 0x3fff];
+    }
+    if (n > 4 && b[0] === 0xff && b[1] === 0xd8) for (let i = 2; i + 9 < n;) {                                 // JPEG
+      if (b[i] !== 0xff) { i++; continue; }
+      const m = b[i + 1]; if (m === 0xff || m === 1 || (m >= 0xd0 && m <= 0xd8)) { i += m === 0xff ? 1 : 2; continue; }
+      if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return [v.getUint16(i + 7), v.getUint16(i + 5)];
+      i += 2 + Math.max(2, v.getUint16(i + 2));
+    }
+    return null;
+  }
+  // Pode abrir esta imagem? Devolve o aviso para a pessoa, ou "" se estiver tudo bem
+  async function imagemGrande(file) {
+    if (file.size > TETO.imagem) return "Imagem grande demais (mais de 20 MB). Tire um print só da mensagem.";
+    let m = null; try { m = medidasDaImagem(new Uint8Array(await (file.slice ? file.slice(0, MB) : file).arrayBuffer())); } catch { /* formato sem medidas no começo: confere depois de abrir */ }
+    return m && m[0] * m[1] > TETO.pixels ? "Imagem com pontos demais para ler aqui. Tire um print só da mensagem." : "";
+  }
   async function decodeQrFromFile(file) {
+    const recusa = aviso => { if (K.toast) K.toast(aviso); return Object.assign([], { aviso, incompleto: ["imagem"] }); };
     if (typeof jsQR !== "function") return [];
     try {
+      const grande = await imagemGrande(file); if (grande) return recusa(grande);
       const bmp = await createImageBitmap(file);
-      const found = new Set();
+      const found = new Set(), lados = [];
+      if (bmp.width * bmp.height > TETO.pixels) { if (bmp.close) bmp.close(); return recusa("Imagem com pontos demais para ler aqui. Tire um print só da mensagem."); }
       const tryScale = (scale) => {
         const w = Math.max(1, Math.round(bmp.width * scale)), h = Math.max(1, Math.round(bmp.height * scale));
         const c = document.createElement("canvas"); c.width = w; c.height = h;
@@ -297,9 +468,11 @@
         const r = jsQR(data.data, w, h, { inversionAttempts: "attemptBoth" });
         if (r && r.data) found.add(r.data.trim());
       };
+      // No máximo duas tentativas: é o jsQR que pesa, e ele roda com a tela parada
       const maxSide = Math.max(bmp.width, bmp.height);
-      tryScale(Math.min(1, 1600 / maxSide));
-      if (!found.size && maxSide > 800) tryScale(800 / maxSide);
+      lados.push(Math.min(maxSide, TETO.ladoQr)); if (maxSide > 700) lados.push(600);
+      for (const l of lados) { tryScale(l / maxSide); if (found.size) break; }
+      if (bmp.close) bmp.close();
       // Código do Pix volta como texto (quem recebe aparece no resultado); endereço de site volta como link
       return [...found].filter(d => /^000201/.test(d) || /^(https?:\/\/|www\.)/i.test(d) || /\.[a-z]{2,}\//i.test(d));
     } catch { return []; }
@@ -309,7 +482,7 @@
      Uma imagem qualquer (um print do próprio ISCA, um meme, uma tela de app) não vira análise:
      só dá porcentagem o que parece mensagem. Devolve { ok, motivo, pistas }. */
   function pareceMensagem(raw, conf) {
-    const t = String(raw || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const t = String(raw || "").slice(0, TETO.texto).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
     const linhas = t.split(/\n+/).map(l => l.trim()).filter(Boolean);
     const palavras = (t.match(/[a-z0-9]{2,}/g) || []).length;
     // Telas do próprio ISCA (análise, biblioteca, academia, laudo). Marcas fortes só existem na interface do ISCA;
@@ -321,9 +494,9 @@
     const nf = FORTES.filter(r => r.test(t)).length, nfr = FRACAS.filter(r => r.test(t)).length;
     if (nf >= 2 || (nf >= 1 && nfr >= 1)) return { ok: false, motivo: "isca", pistas: 0 };
     const PISTAS = [
-      /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/,                                                     // e-mail
-      /\bhttps?:\/\/|\bwww\.|\b[a-z0-9-]+\.(com|net|org|br|io|me|ly|info|top|xyz|site|online|app|example)(\.br)?\b/, // link ou domínio
-      /^\s*(de|from|para|to|assunto|subject|remetente|enviado|data|cc)\s*:/m,                        // cabeçalho
+      /[a-z0-9._%+-]{1,64}@[a-z0-9.-]{1,253}\.[a-z]{2,}/,                                                     // e-mail
+      /\bhttps?:\/\/|\bwww\.|\b[a-z0-9-]{1,63}\.(com|net|org|br|io|me|ly|info|top|xyz|site|online|app|example)(\.br)?\b/, // link ou domínio
+      /^[^\S\r\n\u2028\u2029]*(de|from|para|to|assunto|subject|remetente|enviado|data|cc)[^\S\r\n\u2028\u2029]*:/m,                        // cabeçalho
       /\b(ola|oi|prezad[oa]s?|car[oa]s?|bom dia|boa tarde|boa noite|querid[oa]|hello|hi|dear|mae|pai|filh[oa]|pessoal|galera)\b/,  // saudação
       /\b(atenciosamente|att|obrigad[oa]|equipe|abracos?|beijos?|regards|cordialmente)\b/,           // despedida
       /r\$|us\$|\bpix\b|\bboleto\b|\bpagamento\b|\bfatura\b|\btransfer|\bdeposito\b|\bbitcoin\b|\breembolso\b/, // dinheiro
@@ -343,5 +516,5 @@
     return { ok, motivo: ok ? "" : "nao-mensagem", pistas };
   }
 
-  K.parsers = { lerConvite, pareceMensagem, parseVisibleEmail, parseRawEmail, parsePasted, looksLikeRawEmail, decodeQrFromFile, cleanOcr };
+  K.parsers = { lerConvite, pareceMensagem, parseVisibleEmail, parseRawEmail, parsePasted, looksLikeRawEmail, decodeQrFromFile, imagemGrande, medidasDaImagem, cleanOcr, TETO };
 })();

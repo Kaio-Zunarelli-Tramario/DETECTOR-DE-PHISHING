@@ -11,6 +11,10 @@
       .replace(/[•·]/g, "-").replace(/→/g, "->").replace(/≠/g, "!=").replace(/⋮/g, "(...)").replace(/×/g, "x")
       .replace(/[^\x09\x0A\x0D\x20-\x7E -ÿ]/g, "");
   }
+  // Tudo o que vem da mensagem sai desarmado (hxxp e [.]): alguns leitores de PDF transformam endereço escrito em link
+  const MAX_CAMPO = 500;
+  const desarma = s => { s = String(s ?? ""); return K.lumiImg && K.lumiImg.desarmaTexto ? K.lumiImg.desarmaTexto(s) : s.replace(/http(s?)(?=\s?:)/gi, "hxxp$1").replace(/\.(?=\S)/g, "[.]"); };
+  const campo = s => { s = String(s ?? ""); return desarma(s.length > MAX_CAMPO ? s.slice(0, MAX_CAMPO) + "..." : s); };
   const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 
   // Paleta "fundo do mar"
@@ -182,7 +186,7 @@
     const meta = [
       ["ID", id],
       ["DATA", date.toLocaleString("pt-BR")],
-      ["ORIGEM", safe(r.meta.source) + "   |   confiança " + r.confidence],
+      ["ORIGEM", campo(r.meta.source).slice(0, 60) + "   |   confiança " + r.confidence],
       ["MOTOR", "Heurística + IA local (" + K.engine.AI_INFO.docs + " amostras)"]
     ];
     meta.forEach(([k, v], i) => {
@@ -260,8 +264,8 @@
 
     /* ------------------- RESUMO: o que preocupa x o que está ok ------------------- */
     {
-      const bad = r.signals.slice(0, 7).map(sg => sg.label);
-      const good = [...(r.trust || [])];
+      const bad = r.signals.slice(0, 7).map(sg => campo(sg.label));
+      const good = (r.trust || []).map(campo);
       r.msChecklist.filter(c => c.status === "clear").forEach(c => good.push("Sem sinal de: " + c.text.charAt(0).toLowerCase() + c.text.slice(1)));
       if (r.headers.present) ["spf", "dkim", "dmarc"].forEach(k => { if (/pass/.test(r.headers.auth[k] || "")) good.push(k.toUpperCase() + " confere (remetente autenticado)"); });
       if (!r.urls.some(u => u.flags.length) && r.urls.length) good.push("Links sem alertas extras");
@@ -307,17 +311,17 @@
     /* ------------------------------ 01 ALVO ------------------------------ */
     section("01", "Alvo analisado");
     tip("siba", "Doutor Siba: quem mandou de verdade?", r.sender.reg
-      ? `O nome que aparece no "De:" pode ser qualquer um. Quem manda de verdade é o domínio real: ${r.sender.reg}. Compare com o site oficial da empresa.`
+      ? `O nome que aparece no "De:" pode ser qualquer um. Quem manda de verdade é o domínio real: ${campo(r.sender.reg)}. Compare com o site oficial da empresa.`
       : "Não veio remetente. Então olhe com ainda mais cuidado para o link e para o que a mensagem pede.", C.cyan);
     const kv = [
-      ["Remetente", r.sender.raw || "(não informado)"],
-      ["Domínio real", (r.sender.reg || "-") + "  (" + r.sender.provider.name + ")"],
-      ["Assunto", r.subject || "(não informado)"],
-      ["Plataforma", r.platform.name + (r.platform.evidence.length ? "  - " + r.platform.evidence.slice(0, 2).join("; ") : "")],
+      ["Remetente", campo(r.sender.raw) || "(não informado)"],
+      ["Domínio real", (campo(r.sender.reg) || "-") + "  (" + r.sender.provider.name + ")"],
+      ["Assunto", campo(r.subject) || "(não informado)"],
+      ["Plataforma", r.platform.name + (r.platform.evidence.length ? "  - " + campo(r.platform.evidence.slice(0, 2).join("; ")) : "")],
       ["Marcas citadas", r.brandsMentioned.join(", ") || "-"],
-      ["Autenticação", r.headers.present ? `SPF=${r.headers.auth.spf || "?"}  DKIM=${r.headers.auth.dkim || "?"}  DMARC=${r.headers.auth.dmarc || "?"}` : "cabeçalhos não fornecidos"]
+      ["Autenticação", r.headers.present ? campo(`SPF=${r.headers.auth.spf || "?"}  DKIM=${r.headers.auth.dkim || "?"}  DMARC=${r.headers.auth.dmarc || "?"}`) : "cabeçalhos não fornecidos"]
     ];
-    if (r.headers.replyTo) kv.push(["Reply-To", r.headers.replyTo]);
+    if (r.headers.replyTo) kv.push(["Reply-To", campo(r.headers.replyTo)]);
     thead([["CAMPO", M + 4], ["O QUE O ISCA VIU", M + 44]]);
     kv.forEach(([k, v], i) => {
       font(9, "normal", C.text); const vl = lines(v, CW - 48), h = vl.length * 4.2 + 4.4;
@@ -332,10 +336,10 @@
     if (cab.present) {
       y += 5; ensure(30);
       thead([["CABEÇALHO", M + 4], ["O QUE O ISCA LEU", M + 44]]);
-      const cl = cab.linhas.map(l => [l.campo, (l.ok === true ? "[ok] " : l.ok === false ? "[atenção] " : "") + l.valor + (l.porque ? "  -  " + l.porque : ""), l.ok === false]);
-      cab.auth.forEach(a => cl.push([a.nome, (a.valor || "não informado") + (a.dominio ? "  (avaliou " + a.dominio + ")" : ""), false]));
+      const cl = cab.linhas.map(l => [l.campo, (l.ok === true ? "[ok] " : l.ok === false ? "[atenção] " : "") + desarma(l.valor) + (l.porque ? "  -  " + l.porque : ""), l.ok === false]);
+      cab.auth.forEach(a => cl.push([a.nome, (desarma(a.valor) || "não informado") + (a.dominio ? "  (avaliou " + desarma(a.dominio) + ")" : ""), false]));
       if (cab.alinhado) cl.push(["Alinhamento", cab.alinhado === "autenticação falhou" ? cab.alinhado : cab.alinhado + " com o remetente", false]);
-      if (cab.nota) cl.push(["Nota", cab.nota, false]);
+      if (cab.nota) cl.push(["Nota", desarma(cab.nota), false]);
       cl.forEach(([k, v, aviso], i) => {
         font(9, "normal", C.text); const vl = lines(v, CW - 48), h = vl.length * 4.2 + 4.4;
         ensure(h);
@@ -350,10 +354,11 @@
         font(8, "normal", C.muted); lines(cab.leitura, CW - 8).forEach(l => { ensure(4.5); text(l, M + 4, y + 4); y += 4; });
         y += 2;
         cab.caminho.forEach((c, i) => {
-          const t = (i + 1) + ". " + c.de + (c.ip ? " [" + c.ip + "]" : "") + "  ->  " + c.por + (c.entregou ? "   << chegou de fora aqui" : "");
+          const t = (i + 1) + ". " + desarma(c.de) + (c.ip ? " [" + desarma(c.ip) + "]" : "") + "  ->  " + desarma(c.por) + (c.entregou ? "   << chegou de fora aqui" : "");
           font(9, c.entregou ? "bold" : "normal", C.text); const vl = lines(t, CW - 12), h = vl.length * 4.2 + 3;
           ensure(h); vl.forEach((l, j) => text(l, M + 6, y + 4 + j * 4.2)); y += h;
         });
+        if (cab.omitidos) { font(8, "normal", C.muted); ensure(5); text(`Mais ${cab.omitidos} passagens antigas não mostradas.`, M + 6, y + 4); y += 5; }
       }
       y += 2; font(8.5, "bold", C.text); lines(cab.frase, CW - 8).forEach(l => { ensure(4.5); text(l, M + 4, y + 4); y += 4.4; });
     }
@@ -371,7 +376,7 @@
         ["RESULTADO FINAL", r.percent / 100, "nível " + r.level.label]
       ];
       font(8, "normal", C.muted);
-      const terms = r.aiTerms.length && r.useML ? lines("Termos que mais pesaram para a IA: " + r.aiTerms.slice(0, 8).join(", "), CW - 10) : [];
+      const terms = r.aiTerms.length && r.useML ? lines("Termos que mais pesaram para a IA: " + campo(r.aiTerms.slice(0, 8).join(", ")), CW - 10) : [];
       const ch = 7 + 3 * 13 + 15 + (terms.length ? terms.length * 3.5 + 2 : 0);
       ensure(ch + 3);
       doc.setFillColor(...C.soft); doc.setDrawColor(...C.line); doc.setLineWidth(0.3); doc.roundedRect(M, y, CW, ch, 3, 3, "FD");
@@ -412,7 +417,7 @@
       const gat = r.gatilhos || [], on = gat.filter(g => g.ativo);
       font(9.5, "bold", C.text); ensure(12); text("Gatilhos usados", M, y + 4); y += 7;
       para(on.length ? on.map(g => g.nome).join(", ") + "." : "Nenhum dos seis gatilhos de engenharia social (urgência, autoridade, medo, sigilo, rotina de trabalho, curiosidade ou recompensa) apareceu no texto.", 9, C.text);
-      on.forEach(g => para("- " + g.nome + (g.frases.length ? ': "' + g.frases[0] + '"' : "") + " - " + g.explica, 8.3, C.muted, 3));
+      on.forEach(g => para("- " + g.nome + (g.frases.length ? ': "' + campo(g.frases[0]) + '"' : "") + " - " + g.explica, 8.3, C.muted, 3));
       if (on.length && r.level.id === "low") para("Poucos sinais - isso é comum em e-mail legítimo. Se algo pedir pressa, sigilo ou dinheiro, confira por outro canal.", 8.3, C.muted);
       else if (on.length >= 2) para("Golpes costumam juntar 2 ou mais gatilhos. Se sentir pressa, medo ou sigilo, pare e confira por outro canal.", 8.3, C.muted);
     }
@@ -430,8 +435,8 @@
       ensure(24); head();
       r.signals.forEach((s, i) => {
         const [lab, c0] = SEV[s.sev] || SEV.low, col = hex(c0);
-        font(9, "bold", C.text); const tl = lines(s.label, CW - 48);
-        font(7.5, "normal", C.muted, "courier"); const ml = s.matches.length ? lines("evidência: " + s.matches.slice(0, 4).join(" | "), CW - 48) : [];
+        font(9, "bold", C.text); const tl = lines(campo(s.label), CW - 48);
+        font(7.5, "normal", C.muted, "courier"); const ml = s.matches.length ? lines("evidência: " + campo(s.matches.slice(0, 4).join(" | ")), CW - 48) : [];
         const h = 6.9 + (tl.length - 1) * 4.3 + (ml.length ? 5 + (ml.length - 1) * 3.5 : 0) + 3.6;
         if (y + h > H - 16) { doc.addPage(); pageChrome(false); head(); }
         doc.setFillColor(...(i % 2 ? C.white : C.soft)); doc.rect(M, y, CW, h, "F");
@@ -453,8 +458,8 @@
     if (!r.urls.length) para("Nenhum link encontrado no conteúdo.", 9, C.muted);
     else para("Os links abaixo foram desarmados (hxxp e [.]) para ninguém clicar sem querer.", 8, C.muted), y += 2;
     r.urls.slice(0, 14).forEach(u => {
-      font(7.8, "normal", C.neon, "courier"); const ul = lines(u.defanged, CW - 8);
-      font(7.8, "normal", C.text); const fl = u.flags.length ? lines(u.flags.map(f => f.label).join(" | "), CW - 8) : ["sem alertas extras na URL"];
+      font(7.8, "normal", C.neon, "courier"); const ul = lines(campo(u.defanged), CW - 8);
+      font(7.8, "normal", C.text); const fl = u.flags.length ? lines(campo(u.flags.map(f => f.label).join(" | ")), CW - 8) : ["sem alertas extras na URL"];
       const h = 5 + ul.length * 3.6 + 3 + fl.length * 3.7 + 2.5;
       ensure(h + 3);
       const bad = u.flags.length, col = bad ? hex("#e0335f") : C.ok;
@@ -494,7 +499,7 @@
         tend();
       }
     }
-    if (r.trust && r.trust.length) box("Evidências a favor da legitimidade", r.trust, C.ok);
+    if (r.trust && r.trust.length) box("Evidências a favor da legitimidade", r.trust.map(campo), C.ok);
     (r.facts || []).slice(0, 3).forEach(fx => box("Oficialmente - " + fx.brand, fx.facts.concat(fx.source ? ["Fonte: " + fx.source.name + " - " + fx.source.url] : []), C.cyan));
 
     /* ------------------------------ 07 CHECKLIST ------------------------------ */
@@ -533,9 +538,9 @@
 
     /* ------------------------------ 09 CONTEUDO ------------------------------ */
     section("09", "Conteúdo analisado (trecho)");
-    const content = (r.subject ? "Assunto: " + r.subject + "\n\n" : "") + (r.body || "(vazio)");
+    const content = (r.subject ? "Assunto: " + String(r.subject).slice(0, MAX_CAMPO) + "\n\n" : "") + (r.body || "(vazio)");
     font(7.8, "normal", C.text, "courier");
-    const cl = lines(content.slice(0, 2600) + (content.length > 2600 ? "\n[... truncado ...]" : ""), CW - 8);
+    const cl = lines(desarma(content.slice(0, 2600)) + (content.length > 2600 ? "\n[... truncado ...]" : ""), CW - 8);
     ensure(20);
     doc.setFillColor(...C.ink); doc.roundedRect(M, y, CW, 8, 2.5, 2.5, "F"); doc.rect(M, y + 4, CW, 4, "F");
     doc.setFillColor(...C.coral); doc.circle(M + 5, y + 4, 1.1, "F"); doc.setFillColor(...C.sand); doc.circle(M + 9, y + 4, 1.1, "F"); doc.setFillColor(...C.neon); doc.circle(M + 13, y + 4, 1.1, "F");
