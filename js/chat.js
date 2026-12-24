@@ -682,11 +682,23 @@
 
   const CUIDADO = K.LUMI_CUIDADO || {};
   const tem = (lista, f) => lista.some(r1 => r1.test(f));
+  /* Fala de personagem de golpe. Falso parente: chama alguém da família, diz quem é e pede dinheiro ou segredo.
+     Nela, "ele me mata" é figura de linguagem. "Quero morrer" e as outras frases claras continuam valendo. */
+  const APRESENTA = /^\W*(?:(?:oi|ola|bom dia|boa tarde|boa noite|alo)\W+)?(?:vo|vovo|vozinha|vozinho|mae|mamae|pai|papai|ti[oa]|filh[oa]|prim[oa]|madrinha|padrinho)\b\W*(?:(?:aqui )?(?:e|eh) (?:o|a|eu)|sou (?:o|a|eu)|aqui e)\b/;
+  const PEDE_ALGO = /\b(?:pix|reais|r\$|deposit\w+|transfer\w+|\d+ ?mil|\d{3,})(?![a-z])|\bnao (?:liga|ligue|conta|conte|fala|fale)\b/;
+  const ELE_ME_MATA = /\b(?:el[ea]s?|(?:meu|minha|o|a) (?:pai|mae|marido|esposa|mulher|chefe|vo|irmao|irma)) (?:vai |vao |ia )?me mat(?:a|am|ar|aria)\b/g;
+  // Recado de trabalho: pede uma resposta sobre dinheiro e não diz nada do que sente
+  const RECADO = /\bme (?:diga|diz|manda|mande|avis[ae]|pass[ae]|envi[ae]|confirm[ae]|respond[ae])\b/;
+  const RECADO_DINHEIRO = /\b(?:repasse|saldo|transferencia|pagamento|deposito|comprovante|fornecedor|nota fiscal|pix)\b/;
+  const SENTE = /\b(?:chor\w+|trist\w+|desesper\w+|sofr\w+|dor|doi|vergonha|culpa\w*|medo|mal|pessim\w+|sozinh[oa]|angusti\w+|ansios\w+|panico|arrasad\w+|destruid\w+|acabad[oa]|humilhad\w+|perdi|aguento|cansei|cansad[oa]|morr\w+|mort\w+|viver|vida|sumir|desabafar|ajud\w+|socorro|adeus|desculpa|perdao|cuid\w+)\b/;
   // A resposta que vem antes de tudo: HTML pronto, ou null quando não é o caso. Não usa rede.
   function urgente(q, r) {
     const orig = String(q || "").trim();
     if (!orig || !CUIDADO.crise) return null;
-    const f = limparCuidado(orig), mm = meMatar(f);
+    let f = limparCuidado(orig);
+    const inicio = fold1(orig.slice(0, 3000)), personagem = APRESENTA.test(inicio) && PEDE_ALGO.test(inicio);
+    if (personagem) f = f.replace(ELE_ME_MATA, " ");
+    const mm = meMatar(f), recado = RECADO.test(f) && RECADO_DINHEIRO.test(f) && !SENTE.test(f);
     const cru = fold1(orig.length > 20000 ? orig.slice(0, 14000) + " " + orig.slice(-6000) : orig).replace(/[’‘`´]/g, "'").replace(/\s+/g, " ");
     const lingua = tem(CRISE_LINGUA, cru), linguaOutro = tem(OUTRO_LINGUA, cru), solto = f.length <= 400 && MORRER_SOLTO.test(f) && (!MORRER_COMUM.test(f) || /\b(?:quero|queria|vontade|pens\w+|prefiro)\b[^.]{0,20}\bmorrer/.test(f)) && !/^(?:recebi|chegou|mensagem|link|video)\b/.test(f),
       outroForte = linguaOutro || tem(CRISE_OUTRO, f) || (solto && new RegExp("^[^.]{0,40}\\b(?:meu|minha|ele|ela|um|uma) (?:" + PESSOA + "\\b)?[^.]{0,60}\\bmorrer").test(f) && !/\b(?:quero|vou|me|eu|estou)\b/.test(f));
@@ -723,7 +735,7 @@
     if (mm.ameaca) return CUIDADO.ameaca + resposta();
     if (orig.length <= 300 && !/\b(?:voce|seu|sua|clique|acesse)\b/.test(f)) { const l = naLinha(f); if (l && KBI.get(l)) return kbAnswer(KBI.get(l)); }
     // Sofrimento sem certeza de perigo: acolhe com o 188; se há assunto de golpe na frase, responde a ele em seguida
-    if (pontos >= 2 || (!colado && !texto && !SO_EXPRESSAO.test(f) && nota[1] > 2)) return CUIDADO.acolhe + (ASSUNTO.test(f) ? resposta() : CUIDADO.avisoConte);
+    if (pontos >= 2 || (!colado && !texto && !SO_EXPRESSAO.test(f) && !personagem && !recado && nota[1] > 2)) return CUIDADO.acolhe + (ASSUNTO.test(f) ? resposta() : CUIDADO.avisoConte);
     // Na dúvida, uma linha discreta com o 188 antes da resposta de sempre
     if (!colado && f.length <= 500 && Math.max(nota[1], nota[0]) > -0.5) { const h = resposta(); return />188</.test(h) ? h : OUVIR + h; }
     return null;

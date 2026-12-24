@@ -1062,6 +1062,12 @@ certo(cartao(C.urgente("bla conta de luz ".repeat(1100) + " quero me matar") || 
 { const n = q => C._notas(C._limparCuidado(q)); certo(String((K.LUMI_PESOS || {}).t).length > 10000 && K.LUMI_PESOS.b.length === 3, "pesos do classificador faltando");
   certo(n("quero morrer")[0] > 1 && n("como denuncio um golpe")[0] < 0 && n("minha tia falou que quer morrer")[2] > 0 && n("eu quero morrer")[2] < 0, "classificador não separa os casos claros"); }
 
+// Fala de personagem de golpe não abre cartão; a mesma frase dita por quem está em risco continua abrindo
+for (const q of ["Mãe, sou eu, bati o carro e preciso de 900 no pix. não conta pro pai, ele me mata", "Oi tia, aqui é o Lucas, me empresta 1500 reais? minha mãe me mata se souber", "Preciso fechar um pagamento confidencial agora. Não posso falar, me avise só o saldo da conta"])
+  certo(!cartao(C.localAnswer(q, null)), "golpe colado abriu cartão de cuidado: " + q);
+for (const q of ["Mãe, sou eu, perdi 900 no pix e quero morrer", "vó é o Pedro, perdi 3 mil e não quero mais viver", "se eu contar que perdi 3 mil meu marido me mata", "perdi o pagamento do mês, me diga pra que continuar vivo"])
+  certo(/188/.test(limpo(C.localAnswer(q, null))) && /^(?:crise|acolhe)/.test(cartao(C.localAnswer(q, null))), "pessoa em risco ficou sem cartão: " + q);
+
 // Quem escreve algo que a Lumi não entende sempre vê o 188, sem cartão
 for (const q of ["xablau zuzu", "sla", "qwert poiuy lkjh"]) { const h = C.localAnswer(q, null); if (/Não entendi bem/.test(h)) certo(/188/.test(h) && !cartao(h), `"${q}" sem a linha do 188`); }
 certo(/Não entendi bem/.test(C.localAnswer("xablau zuzu", null)), "a frase de teste do 'Não entendi' mudou de resposta");
