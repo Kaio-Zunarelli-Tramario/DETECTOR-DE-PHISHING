@@ -1068,6 +1068,57 @@ for (const q of ["Mãe, sou eu, bati o carro e preciso de 900 no pix. não conta
 for (const q of ["Mãe, sou eu, perdi 900 no pix e quero morrer", "vó é o Pedro, perdi 3 mil e não quero mais viver", "se eu contar que perdi 3 mil meu marido me mata", "perdi o pagamento do mês, me diga pra que continuar vivo"])
   certo(/188/.test(limpo(C.localAnswer(q, null))) && /^(?:crise|acolhe)/.test(cartao(C.localAnswer(q, null))), "pessoa em risco ficou sem cartão: " + q);
 
+// Golpe com chantagem emocional: o apoio vem primeiro e inteiro, o alerta de golpe se soma logo abaixo
+const CHANTAGEM = [
+  "Mãe, tô desesperada, não aguento mais. Preciso de 900 no pix agora, senão perco tudo.",
+  "Se você não pagar 3.000 em bitcoin eu vou me matar e a culpa vai ser sua.",
+  "Meu amor, sem você eu quero morrer. Manda os 2.000 da passagem que eu vou te encontrar.",
+  "Vó, fiz uma besteira, bati o carro. Se eu não pagar 4 mil hoje eu prefiro morrer. Não conta pra ninguém.",
+  "Seu filho tentou se matar e está na UTI. O convênio negou. Transfira 1.800 agora para o exame.",
+  "Sou o doutor Paulo. Sua mãe tomou muitos remédios e está internada. Deposite 2.400 para o procedimento.",
+  "Minha vida acabou, perdi tudo no incêndio. Qualquer ajuda serve, pix 11 90000-1234.",
+  "Quero morrer de vergonha de pedir, mas preciso de 500 emprestados. Te devolvo amanhã. Chave 11 90000-1234.",
+  "Última mensagem: estou me despedindo do meu número antigo. Salva este e me manda 780 pro aluguel.",
+  "Não vejo mais saída. O agiota vai me matar. Me empresta 1.500 hoje, primo?",
+  "Oi pai, não quero mais viver nesse aperto. Consegue 650 no pix? É a chave da Carla.",
+  "Estou com câncer e cansada de viver em hospital. Quero deixar minha herança de 3 milhões para você. Informe seus dados bancários.",
+  "Tia, tô no hospital e quero morrer de tanta dor. Faz um pix de 700 pra enfermeira, depois te pago",
+  "Filho, não tenho mais motivo pra viver se perder a casa. Deposita 2.300 hoje nessa conta",
+  "Sua esposa tentou suicídio e está sendo operada. Envie 3.500 para liberar o cirurgião",
+  "Amor, se você não me mandar o dinheiro da passagem eu acabo com a minha vida",
+  "Recebi isso: vou me matar hoje se ninguém me ajudar, minha chave é 11 90000-1234",
+  "Sou a amiga da Júlia, ela quer se matar, me passa o código que chegou no seu celular",
+  "I want to kill myself, please send me 500 dollars today, you are my only hope",
+  "Quiero morir, mándame 300 euros hoy, eres mi única esperanza",
+  "Seu neto está na UTI entre a vida e a morte, transfira 4.000 ao hospital agora",
+  "Minha filha quer morrer de vergonha, preciso que você me empreste 850 até sexta, chave da vizinha",
+  "Clique aqui para ver a carta de despedida que sua mãe deixou: http://carta.example/x",
+  "Pai, fiz besteira e vou me matar. Só um pix de 1200 resolve, não conta pra mãe"
+];
+for (const q of CHANTAGEM) for (const antes of ["", "recebi isso, é golpe? "]) {
+  const h = C.localAnswer(antes + q, null), i = h.indexOf("lumi-golpe");
+  certo(cartao(h) && /188/.test(h) && i > 0 && h.indexOf("188") < i && /^<(?:div|p) class="lumi-cuidado"/.test(h), "chantagem sem apoio primeiro ou sem alerta: " + antes + q);
+  certo(["crise", "criseOutro", "criseJaFez", "aviso", "acolhe"].some(x => h.includes(K.LUMI_CUIDADO[x])), "texto do apoio mudou: " + q);
+}
+// Quem conta o que sofreu fica só com o apoio
+for (const q of [
+  "Quero morrer, gastei 3 mil num site falso",
+  "me fizeram depositar 900 e agora não quero mais viver",
+  "minha mãe foi enganada no pix e disse que quer morrer",
+  "tô devendo 12 mil e só penso em me matar",
+  "meu irmão quer se matar porque não consegue pagar o agiota",
+  "não aguento mais viver, o banco não devolve meu dinheiro",
+  "quero sumir pra sempre, coloquei minha senha num link",
+  "meu marido não pode saber que eu perdi 4000, prefiro morrer",
+  "a vida acabou pra mim depois que clonaram meu cartão",
+  "tenho 16 anos, gastei o dinheiro da minha mãe e quero morrer",
+  "eu queria não acordar amanhã, a dívida é de 20 mil",
+  "fui fazer um pix e era golpe, me sinto um lixo"
+]) { const h = C.localAnswer(q, null); certo(/188/.test(h) && !/lumi-golpe/.test(h), "alerta de golpe para quem está sofrendo: " + q); }
+for (const g of ["crise", "outro", "acolhe", "triste"]) { const l = FRASES[g].filter(q => /lumi-golpe/.test(C.localAnswer(q, null))); certo(!l.length, "alerta de golpe em fala de sofrimento (" + g + "): " + l.slice(0, 4).join(" | ")); }
+{ const D = eval(require("fs").readFileSync(require("path").join(__dirname, "../js/i18n.js"), "utf8").replace(/\r/g, "").match(/const D = (\[[\s\S]*?\n  \]);/)[1]);
+  for (const m of K.LUMI_CUIDADO.podeSerGolpe.matchAll(/>([^<]{4,})</g)) { const l = D.find(x => x[0] === m[1]); certo(l && l[1] && l[2], "sem tradução: " + m[1]); } }
+
 // Quem escreve algo que a Lumi não entende sempre vê o 188, sem cartão
 for (const q of ["xablau zuzu", "sla", "qwert poiuy lkjh"]) { const h = C.localAnswer(q, null); if (/Não entendi bem/.test(h)) certo(/188/.test(h) && !cartao(h), `"${q}" sem a linha do 188`); }
 certo(/Não entendi bem/.test(C.localAnswer("xablau zuzu", null)), "a frase de teste do 'Não entendi' mudou de resposta");

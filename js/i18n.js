@@ -477,6 +477,9 @@
     ["Leitura cancelada", "Reading canceled", "Lectura cancelada"],
     ["Leitura cancelada.", "Reading canceled.", "Lectura cancelada."],
     ["A leitura demorou demais e parou. Tente um print menor, só da mensagem, ou cole o texto.", "Reading took too long and stopped. Try a smaller screenshot, just the message, or paste the text.", "La lectura tardó demasiado y se detuvo. Prueba con una captura más pequeña, solo del mensaje, o pega el texto."],
+    ["Esta mensagem também pode ser golpe", "This message may also be a scam", "Este mensaje también puede ser una estafa"],
+    ["Se você a recebeu, não pague nem mande nada antes de falar com a pessoa por outro canal.", "If you received it, do not pay or send anything before talking to the person through another channel.", "Si lo recibiste, no pagues ni envíes nada antes de hablar con la persona por otro medio."],
+    ["Se foi você quem escreveu, fique com o apoio acima. Ele é para você.", "If you are the one who wrote it, stay with the support above. It is for you.", "Si fuiste tú quien lo escribió, quédate con el apoyo de arriba. Es para ti."]
   ];
 
   const IDX = { en: 1, es: 2 };

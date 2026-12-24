@@ -691,8 +691,31 @@
   const RECADO = /\bme (?:diga|diz|manda|mande|avis[ae]|pass[ae]|envi[ae]|confirm[ae]|respond[ae])\b/;
   const RECADO_DINHEIRO = /\b(?:repasse|saldo|transferencia|pagamento|deposito|comprovante|fornecedor|nota fiscal|pix)\b/;
   const SENTE = /\b(?:chor\w+|trist\w+|desesper\w+|sofr\w+|dor|doi|vergonha|culpa\w*|medo|mal|pessim\w+|sozinh[oa]|angusti\w+|ansios\w+|panico|arrasad\w+|destruid\w+|acabad[oa]|humilhad\w+|perdi|aguento|cansei|cansad[oa]|morr\w+|mort\w+|viver|vida|sumir|desabafar|ajud\w+|socorro|adeus|desculpa|perdao|cuid\w+)\b/;
-  // A resposta que vem antes de tudo: HTML pronto, ou null quando não é o caso. Não usa rede.
+  /* Mensagem de outra pessoa que pede dinheiro, código, dado ou clique. Serve só para somar o alerta abaixo do apoio.
+     Quem conta o golpe que sofreu ("caí", "perdi", "paguei") não recebe o alerta: fica só com o apoio. */
+  const VALOR = "(?:pix|r\\$|reais|euros?|dolares|dollars?|money|mil\\b|\\d{3,}|\\d+[.,]\\d{3}|bitcoins?|dinheiro|deposito|transferencia|chave|codigo|senha|token|cpf|dados|cartao|documento|link)";
+  const PEDIDO = new RegExp("\\b(?:me )?(?:manda|mande|mandem|envie|envia|transfira|transfere|transfiram|deposite|deposita|pague|paga|pagar|empresta|empreste|emprestad[oa]s?|consegue|consiga|informe|passe|passa|confirme|digite|faca um|faz um|faz o|faca o|libera|libere|compre|send|pay|transfer|(?:manda|envia|paga|presta|deposita|transfiere)-?me)\\b[^.!?]{0,60}" + VALOR
+    + "|\\bpreciso (?:de|que)\\b[^!?]{0,50}" + VALOR + "|" + VALOR + "[^.!?]{0,30}\\b(?:emprestad[oa]s?|para (?:essa|esta) (?:chave|conta))\\b|\\b(?:ajuda serve|minha chave|chave(?: pix)?(?: e)?:? ?\\(?\\d|pix:? ?\\(?\\d)|\\bse (?:voce |eu )?nao (?:me )?(?:pagar|mandar|depositar|transferir|enviar)\\b[^!?]{0,60}" + VALOR + "|\\b(?:clique|clica|acesse)\\b|https?:|\\bwww[.]");
+  const VITIMA = /\b(?:cai|caiu|caimos|fui (?:enganad\w+|vitima|roubad\w+)|foi (?:enganad\w+|vitima)|me (?:enganaram|roubaram|enganou)|paguei|transferi|depositei|mandei|enviei|emprestei|fiz (?:um |o |uns )?(?:pix|deposito|emprestimo)|passei|cliquei|pix que (?:eu )?(?:fiz|mandei)|dei (?:a |o |minha |meus )|levaram|roubaram|clonaram|hackearam|golpistas?|(?:depois|desde|por causa) d\w+ golpe|(?:n[oa]|desse|nesse|do|um|era|foi) golpe|perdi [^.!?]{0,30}(?:pix|reais|mil|dinheiro|\d{3,}|economias|aposentadoria|poupanca))\b/;
+  const MOSTROU = /^\W*(?:(?:oi|ola)\W+)?(?:recebi|chegou|me mandaram|mandaram|olha|veja|ve)\b[^.!?:\n]{0,40}(?:[:\n]|\b(?:e|eh|sera) (?:um )?golpe\s*\?)|["“][^"”]{25,}["”]/;
+  const FALA_COM_ALGUEM = /^\W*(?:(?:oi|ola|bom dia|boa tarde|boa noite)\W+)?(?:vo|vovo|mae|pai|ti[oa]|filh[oa]|prim[oa]|amig[oa]|amor|meu (?:amor|bem|filho|anjo)|querid[oa]|senhora?|don[a]|prezad[oa])\b|\b(?:voce|vc|seu|sua|te|you|your)\b|\b(?:nao conta|nao fala|primo|prima)\b|\b(?:minha )?chave\b|\bpix:? ?\d|\b(?:me (?:manda|empresta|envia|passa)|manda(?:-?me)?|envia-?me|transfira|deposite|pague|clique|clica|acesse|send|pay)\b/;
+  function golpeColado(orig) {
+    const t = orig.length > 20000 ? orig.slice(0, 14000) + "\n" + orig.slice(-6000) : orig, fr = fold1(t).replace(/[^\S\n]+/g, " "), mostrou = MOSTROU.test(fr.slice(0, 6000));
+    const f = fr.replace(/\b(?:isso |isto )?(?:e|eh|sera) (?:um )?golpe\s*\?/g, " ").replace(/\bpra\b/g, "para");
+    if (!mostrou && VITIMA.test(f)) return false;
+    if (PEDIDO.test(f) && (mostrou || FALA_COM_ALGUEM.test(f))) return true;
+    if (!mostrou && (f.length < 60 || /\b(?:perdi|perdeu|perdemos|(?:diz|disse|fala|falou|falando|falava|dizendo) (?:que|em))\b/.test(f))) return false;
+    try { return E.analyze({ body: t, useML: true }).percent >= 50; } catch (e) { return false; }
+  }
+  // A resposta que vem antes de tudo: HTML pronto, ou null quando não é o caso. O apoio vem sempre primeiro; o alerta de golpe só se soma.
   function urgente(q, r) {
+    const h = cuidadoPrimeiro(q, r), orig = String(q || "").trim();
+    if (!h) return h;
+    const m = h.match(/^<div class="lumi-cuidado" data-cartao="crise(?:-outro)?">[\s\S]*?<\/div>|^<p class="lumi-cuidado" data-cartao="(?:acolhe|aviso)">[\s\S]*?<\/p>/) || (h.startsWith(OUVIR) ? [OUVIR] : null);
+    if (!m || !golpeColado(orig)) return h;
+    return m[0] + CUIDADO.podeSerGolpe + h.slice(m[0].length).replace(CUIDADO.avisoConte, "");
+  }
+  function cuidadoPrimeiro(q, r) {
     const orig = String(q || "").trim();
     if (!orig || !CUIDADO.crise) return null;
     let f = limparCuidado(orig);
