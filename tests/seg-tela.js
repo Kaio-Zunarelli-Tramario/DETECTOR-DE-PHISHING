@@ -378,6 +378,17 @@ teste("R2 detector de links esconde o veredito ao digitar outro endereço", () =
   t.get("ld-url").value = "http://regulariza-cpf.example"; t.get("ld-form").ev.submit[0]({ preventDefault() {} }); certo(/ld-res/.test(out.innerHTML), "sem veredito");
   out.querySelector = s => /ld-res|alert/.test(s) ? (/ld-res|class="alert/.test(out.innerHTML) ? {} : null) : q(s); t.get("ld-url").value = "https://outro.example"; t.get("ld-url").ev.input.forEach(f => f({})); certo(!/ld-res/.test(out.innerHTML), "o veredito do endereço anterior ficou"); out.querySelector = q;
 });
+teste("R3 .eml com poucos cabeçalhos é lido como e-mail e avisa o que não leu", async () => {
+  const t = tela(), H = "From: Aviso <a@golpe-exemplo.example>\nTo: v@x.example\nSubject: Teste\n";
+  const abre = async (nome, texto, type = "") => { t.limparTela(); await t.K.analisarArquivo({ name: nome, type, size: texto.length, text: async () => texto }); await espera(5); };
+  for (const [nome, corpo] of [["cifrado", "Content-Type: application/pkcs7-mime; smime-type=enveloped-data\nContent-Transfer-Encoding: base64\n\nMIIB"], ["vazio", "\n"], ["só anexo", 'Content-Type: multipart/mixed; boundary="b"\n\n--b\nContent-Type: application/pdf; name="boleto.pdf"\nContent-Disposition: attachment; filename="boleto.pdf"\n\nJVBERi0=\n--b--']]) {
+    await abre("a.eml", H + corpo); certo(t.visivel("result") && t.visivel("nao-li") && !/seguro/i.test(t.get("verdict-title").textContent), nome + ": " + (t.visivel("result") ? t.get("verdict-title").textContent : "falha: " + t.get("dz-error-msg").textContent));
+    certo(!/From:|Content-Type/.test(t.get("body").value) && /golpe-exemplo/.test(t.get("sender").value), nome + ": cabeçalho virou texto");
+  }
+  await abre("fatura.eml", "PK\u0003\u0004" + "\u0000\ufffd".repeat(200)); certo(t.visivel("falha") || t.visivel("nao-li"), ".zip renomeado sem aviso");
+  await abre("a.eml", H + "\nOi, tudo certo para amanhã às 10h? Abraço, Ana"); certo(!t.visivel("nao-li"), "aviso à toa em e-mail curto");
+  await abre("bilhete.eml", "Oi, esta é a primeira linha.\n\nE esta é a segunda."); certo(/primeira linha/.test(t.get("body").value), "perdeu o começo do bilhete");
+});
 teste("R2 textos novos traduzidos e texto da mensagem fora do tradutor", () => {
   const s = ler("js/i18n.js"); for (const x of ["Leitura cancelada", "A leitura demorou demais e parou. Tente um print menor, só da mensagem, ou cole o texto.", "Daqui para cima, a conversa é sobre a mensagem anterior.", "Tirei o remetente e os dados da mensagem anterior", "Cancelar"]) certo(s.includes('["' + x + '",'), "sem tradução: " + x);
   const p = s.match(/PULAR = .*/)[0]; certo(/#text-hl/.test(p) && /#text-raw/.test(p), "a mensagem analisada pode ser traduzida");

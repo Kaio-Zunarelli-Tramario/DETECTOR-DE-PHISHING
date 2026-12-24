@@ -441,9 +441,12 @@
   }
 
   function looksLikeRawEmail(text) {
-    return /^(received|return-path|delivered-to|authentication-results|message-id|dkim-signature|mime-version|x-[\w-]+|arc-[\w-]+):/im.test(text.slice(0, 4000))
+    return /^(received|return-path|delivered-to|authentication-results|message-id|dkim-signature|mime-version|content-type|content-transfer-encoding|x-[\w-]+|arc-[\w-]+):/im.test(text.slice(0, 4000))
       && /^(from|de):/im.test(text) ;
   }
+
+  // Arquivo .eml é sempre e-mail, mesmo com poucos cabeçalhos ou quando o conteúdo é outro (.zip renomeado): assim o aviso de "não li" aparece
+  const ehArquivoDeEmail = (nome, tipo, text) => (/\.eml$/i.test(nome || "") || tipo === "message/rfc822") && (/^\uFEFF?\s*(?:>?From [^\n]*\n)?[A-Za-z][\w-]*:/.test(text.slice(0, 2000)) || /^(?:PK\u0003\u0004|%PDF-)|[\u0000\ufffd]/.test(text.slice(0, 2000)));
 
   function parseRawEmail(raw) {
     raw = raw.replace(/\r\n/g, "\n");
@@ -593,5 +596,5 @@
     return { ok, motivo: ok ? "" : "nao-mensagem", pistas };
   }
 
-  K.parsers = { lerConvite, pareceMensagem, parseVisibleEmail, parseRawEmail, parsePasted, looksLikeRawEmail, decodeQrFromFile, imagemGrande, medidasDaImagem, cleanOcr, TETO };
+  K.parsers = { lerConvite, pareceMensagem, parseVisibleEmail, parseRawEmail, parsePasted, looksLikeRawEmail, ehArquivoDeEmail, decodeQrFromFile, imagemGrande, medidasDaImagem, cleanOcr, TETO };
 })();

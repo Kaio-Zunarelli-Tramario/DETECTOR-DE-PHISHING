@@ -689,7 +689,7 @@
       try {
         text = await file.text();
         if (passou()) return;
-        parsed = /^\s*BEGIN:VCALENDAR/i.test(text) ? { sender: ((text.replace(/\r?\n[ \t]/g, "").match(/^ORGANIZER[^\n]*?mailto:([^\s;]+)/im) || [])[1] || ""), subject: "", body: P.lerConvite(text) || text } : P.looksLikeRawEmail(text) ? P.parseRawEmail(text) : (P.parsePasted(text) || { sender: "", subject: "", body: text });
+        parsed = /^\s*BEGIN:VCALENDAR/i.test(text) ? { sender: ((text.replace(/\r?\n[ \t]/g, "").match(/^ORGANIZER[^\n]*?mailto:([^\s;]+)/im) || [])[1] || ""), subject: "", body: P.lerConvite(text) || text } : P.ehArquivoDeEmail(file.name, file.type, text) || P.looksLikeRawEmail(text) ? P.parseRawEmail(text) : (P.parsePasted(text) || { sender: "", subject: "", body: text });
       } catch (err) {
         if (passou()) return;
         console.error(err);
