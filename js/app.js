@@ -349,7 +349,7 @@
     } catch (err) { console.error(err); mostrarFalha(); }
   }
   function usarCompartilhado(d, blob, nome) {
-    const aviso = () => toast("Recebido pelo Compartilhar. Analisando aqui no aparelho", 9000);
+    const aviso = () => toast("Mensagem recebida pelo Compartilhar. Não foi você? Toque em Limpar tudo.", 9000);
     if (d.grande) { resetInputExtras(); mostrarFalha("Imagem grande demais (mais de 20 MB). Mande um print menor ou cole o texto."); return; }
     if (blob) { try { nome = decodeURIComponent(nome || "print"); } catch (_) { nome = "print"; } abrirArquivo(new File([blob], nome, { type: blob.type })); aviso(); return; }
     const t = [d.title, d.text].filter(Boolean).join("\n").trim(), u = (d.url || "").trim();

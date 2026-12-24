@@ -436,11 +436,13 @@
     if (!/^https?:$/.test(x.protocol) || !h.includes(".") || /[\[\]:]/.test(h) || /\.(?:local|localhost|localdomain|internal|intranet|lan|home|corp|home\.arpa)$/.test(h)) return "";
     if (/^(?:0|10|127)\.\d+\.\d+\.\d+$|^(?:169\.254|192\.168|192\.0\.0|198\.1[89])\.|^172\.(?:1[6-9]|2\d|3[01])\.\d+\.\d+$|^100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d+\.\d+$|^(?:22[4-9]|2[3-5]\d)\.\d+\.\d+\.\d+$/.test(h) && /^\d+(?:\.\d+){3}$/.test(h)) return "";
     x.username = ""; x.password = ""; x.port = ""; x.search = ""; x.hash = "";
-    let c = x.pathname; try { for (let i = 0; i < 3 && /%[0-9a-f]{2}/i.test(c); i++) c = decodeURIComponent(c); } catch { c = "@"; } // não deu para ler: não arrisca
-    const token = (c.match(/[\w-]{20,}/g) || []).some(p => /[a-z]/.test(p) && /[A-Z]/.test(p) && /\d/.test(p));
-    if (/%(?![0-9a-f]{2})/i.test(c)) c = "@";
-    const junto = c.replace(/(\d)[\s._()+-]+(?=\d)/g, "$1"); // CPF, telefone e cartão com ponto, hífen, espaço ou "_" no meio
-    if (/\d{11}/.test(junto) || /(?:^|\D)\d{2}\)?[\s._-]?\d{4}[\s._-]\d{4}(?!\d)/.test(c) || /@|[a-z0-9]{20,}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-/i.test(c) || token) x.pathname = "/";
+    if (/(?:\d[-.]?){11,}/.test(h) && !/^\d+(?:\.\d+){3}$/.test(h)) return ""; // CPF, CNPJ ou telefone no nome do site: não dá para tirar só essa parte
+    let c = x.pathname; try { for (let i = 0; i < 8 && /%[0-9a-f]{2}/i.test(c); i++) c = decodeURIComponent(c); } catch { c = "@"; } // não deu para ler: não arrisca
+    if (/%[0-9a-f]{2}/i.test(c)) c = "@"; // codificado vezes demais
+    // Pedaço do caminho que parece código: letras e números misturados, com ou sem hífen (mesma regra de extensao/previa.js)
+    const codigo = c.split("/").some(p => { const k = p.replace(/[-_.~=]/g, ""), n = (k.match(/\d/g) || []).length; return /[a-z0-9]{20,}/i.test(p) || (k.length >= 16 && n >= 1 && /[a-z]/.test(k) && /[A-Z]/.test(k)) || (k.length >= 16 && n >= 6 && /[a-z]/i.test(k)); });
+    const pessoal = /@/.test(c) || /(?<!\d)(?:\d[-._ /()+]*){10,}\d/.test(c) || /(?:^|\D)\d{2}\)?[\s._-]?\d{4}[\s._-]\d{4}(?!\d)/.test(c) || codigo || /[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}/i.test(c) || /;\s*[a-z]*(?:session|token|sid)/i.test(c);
+    if (pessoal) x.pathname = "/";
     return x.toString();
   }
   function urlPrevia(alvo, tela) {

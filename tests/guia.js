@@ -1850,9 +1850,10 @@ const NOMEADOS = [
     ["seguranca@itau.com.br <x@xpto.com>", "Itaú <seguranca@itau.com.br> <x@xpto.com>", "seguranca@itaú.com.br <x@xpto.com>", "seguranca (at) itau.com.br <x@xpto.com>"].forEach(s => { if (!ids(s).includes("display_email")) throw new Error("não viu o e-mail no nome: " + s); });
     ["Itaú <aviso@itau.com.br>", "Clara Nunes <clara@xpto.com>", "Clube Santander Aliados <news@clube.com.br>", "Paula Vivo <paula@xpto.com>", "Itaú via DocuSign <dse@docusign.net>", "joao@empresa.com <joao.silva@empresa.com>", "ana@exemplo.com via Google Forms <forms-receipts-noreply@google.com>"].forEach(s => { const i = ids(s); if (i.includes("nome_marca") || i.includes("display_email")) throw new Error("alarme falso: " + s + " " + i); });
     // Outlook (extensão): o nome escolhido pelo golpista não pode tomar o lugar do endereço
-    const src = fs.readFileSync(path.join(root, "extensao/content.js"), "utf8"), fn = src.match(/function remetenteOutlook\(textos\) \{[\s\S]*?\n {2}\}/); if (!fn) throw new Error("não achei remetenteOutlook");
-    const out = vm.runInNewContext("(" + fn[0] + ")");
-    [[["Itaú <seguranca@itau.com.br><x@xpto.com>", "Itaú <seguranca@itau.com.br>"], "display_email"], [["seguranca@itau.com.br", "seguranca@itau.com.br<x@xpto.com>"], "display_email"], [["Itaú Segurança<x@xpto.com>", "Itaú Segurança"], "nome_marca"]].forEach(([t, id]) => { const s = out(t); if (E.parseAddress(s).email !== "x@xpto.com" || !ids(s).includes(id)) throw new Error("Outlook: " + s + " " + ids(s)); });
+    const src = fs.readFileSync(path.join(root, "extensao/content.js"), "utf8"), fn = src.match(/function remetenteOutlook\(textos, duvidoso\) \{[\s\S]*?\n {2}\}/); if (!fn) throw new Error("não achei remetenteOutlook");
+    const out = vm.runInNewContext("(()=>{" + src.match(/const ENDERECO = .*;/)[0] + "return " + fn[0] + "})()");
+    [["Itaú <seguranca@itau.com.br><x@xpto.com>", "Itaú <seguranca@itau.com.br>"], ["seguranca@itau.com.br", "seguranca@itau.com.br<x@xpto.com>"]].forEach(t => { const o = out(t); if (o.sender || !o.duvidas.some(d => E.parseAddress(d).email === "x@xpto.com" && ids(d).includes("display_email"))) throw new Error("Outlook, dois endereços: " + JSON.stringify(o)); });
+    { const o = out(["Itaú Segurança<x@xpto.com>", "Itaú Segurança"]); if (E.parseAddress(o.sender).email !== "x@xpto.com" || !ids(o.sender).includes("nome_marca")) throw new Error("Outlook: " + JSON.stringify(o)); }
   } }
 ];
 (async () => {

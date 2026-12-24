@@ -199,7 +199,7 @@ teste("C7 o guardado some na atualização e depois de 10 minutos", async () => 
 teste("C7 a tela lê uma vez, apaga, diz de onde veio e não troca o que a pessoa escreveu", async () => {
   const t = tela(), c = t.ctx, chegar = async d => { t.guardado.set("compartilhado.json", new Response(JSON.stringify(d))); c.location.hash = "#compartilhado"; await t.winEv.hashchange[0](); await espera(10); };
   t.limparTela(); c.perguntou = null; await chegar({ title: "", text: GOLPE, url: "" });
-  certo(t.get("body").value === GOLPE && t.visivel("result"), "o uso normal deixou de analisar sozinho"); certo(!c.perguntou, "perguntou à toa"); certo(!t.guardado.size, "não apagou depois de ler"); certo(/Recebido pelo Compartilhar/.test(t.get("toast-msg").textContent), t.get("toast-msg").textContent);
+  certo(t.get("body").value === GOLPE && t.visivel("result"), "o uso normal deixou de analisar sozinho"); certo(!c.perguntou, "perguntou à toa"); certo(!t.guardado.size, "não apagou depois de ler"); certo(/ecebid[ao] pelo Compartilhar/.test(t.get("toast-msg").textContent), t.get("toast-msg").textContent);
   c.perguntou = null; await chegar({ title: "", text: BOA + " Beijo", url: "" }); certo(!c.perguntou && t.get("body").value.endsWith("Beijo"), "perguntou por um texto que já estava analisado");
   t.get("body").value = "rascunho da pessoa"; c.resposta = false; await chegar({ title: "", text: GOLPE, url: "" }); certo(c.perguntou && t.get("body").value === "rascunho da pessoa", "trocou o rascunho sem deixar"); certo(!t.guardado.size, "recusado, mas continua guardado");
   c.resposta = true; await chegar({ title: "", text: GOLPE, url: "" }); certo(t.get("body").value === GOLPE, "aceitou e não trocou");
@@ -370,7 +370,8 @@ teste("R2 resumo, indicadores e prévia sem dado vivo", async () => {
   const t = tela(); t.limparTela(); t.get("sender").value = "Veja https://golpe-nome.example/a <x@golpe-mail.example>"; t.get("subject").value = "Abra http://golpe-assunto.example/pague ou golpe-outro.com"; t.get("body").value = GOLPE; t.enviar();
   await t.get("btn-copy").ev.click[0](); await espera(5); const vivo = s => (s.match(/https?:\/\/\S+|\bgolpe-\w+\.\w+|regulariza-cpf\.\w+/gi) || []).join(" "); certo(t.ctx.copiado && !vivo(t.ctx.copiado), "resumo com link vivo: " + vivo(t.ctx.copiado));
   const r = t.K.engine.analyze({ sender: t.get("sender").value, subject: t.get("subject").value, body: GOLPE }); certo(!vivo(t.K.indicadores(r)), "indicadores: " + vivo(t.K.indicadores(r)));
-  const f = t.K.links.limparPrevia; for (const c of ["111-444-777-35", "111.444.777-35", "111 444 777 35", "111_444_777_35", "111%20444%20777%2035", "11144477735", "(11)98888-7777", "11-3333-4444", "4111-1111-1111-1111", "4111%201111%201111%201111"]) certo(f("https://loja.example/u/" + c) === "https://loja.example/", c + " saiu: " + f("https://loja.example/u/" + c));
+  const f = t.K.links.limparPrevia; for (const c of ["111-444-777-35", "111.444.777-35", "111 444 777 35", "111_444_777_35", "111%20444%20777%2035", "11144477735", "(11)98888-7777", "11-3333-4444", "4111-1111-1111-1111", "4111%201111%201111%201111", "11.222.333/0001-81", "aB3d-9fKz-77Qm-x2Lp", "ana%25252540mail.example"]) certo(f("https://loja.example/u/" + c) === "https://loja.example/", c + " saiu: " + f("https://loja.example/u/" + c));
+  certo(f("https://cpf11144477735.golpe.example/a") === "", "CPF no nome do site saiu");
   for (const c of ["/produto/12345", "/2026/12/24/noticia", "/p-2026-12-24-promo", "/item-1234567890"]) certo(f("https://loja.example" + c) === "https://loja.example" + c, "cortou à toa: " + c);
 });
 teste("R2 detector de links esconde o veredito ao digitar outro endereço", () => {
