@@ -1469,7 +1469,7 @@
     // "Eu sei sua senha ... pague em bitcoin"
     R("extortion_password", "Chantagem dizendo saber sua senha e exigindo pagamento", /\b(?:eu )?(?:sei|tenho|descobri|obtive|consegui)\b[^.\n]{0,20}\bsua senha\b[\s\S]{0,300}\b(?:bitcoin|btc|pague|pagamento|transfira|carteira)\b|\bsenha\b[^\n]{0,40}\beu (?:sei|tenho)\b[\s\S]{0,300}\b(?:bitcoin|btc|pague|pagamento|transfira|carteira)\b/g, 28, "critical", ["social_engineering"]),
     // "Mensagem de voz" com anexo que é página (.htm/.html/.svg): áudio de verdade nunca vem nesses formatos, a página abre um login falso
-    R("voice_html", "Falsa mensagem de voz com anexo que é uma página (.htm/.html/.svg)", /\b(?:mensage[nm] de voz|voicemail|recado de voz|caixa postal de voz)\b[\s\S]{0,200}?\b[\w-]+\.(?:html?|svg)\b/g, 24, "critical", ["attachment"])
+    R("voice_html", "Falsa mensagem de voz com anexo que é uma página (.htm/.html/.svg)", /\b(?:mensage[nm] de voz|voicemail|recado de voz|caixa postal de voz)\b[\s\S]{0,200}?\b[\w-]+\.(?:html?|svg)\b/g, 26, "critical", ["attachment"])
   ];
 
   // Trechos como "nunca pedimos sua senha" não devem contar como pedido de senha
@@ -1513,7 +1513,7 @@
     // A história parece golpe E a mensagem pede algo (sinal "roteiro_golpe"): pelo menos Alto
     if (F.roteiro) raw = Math.max(raw, 0.5 + (F.ml - 0.75) * 0.6);
     // Pedido + desculpa ou pressa já formam a história: não depende de a IA conhecer as palavras
-    if (F.historia) raw = Math.max(raw, 0.52);
+    if (F.historia && (!F.useML || F.ml >= 0.25)) raw = Math.max(raw, 0.52);
     if (H === 0 && (!F.useML || F.ml < 0.55)) raw = Math.min(raw, P.tetoZero);
     if (H < 12 && crit === 0) raw = Math.min(raw, P.tetoFraco);
     // Só sinais fracos, a IA acha o texto comum e ninguém pede nada: fica em Baixo
@@ -1544,6 +1544,10 @@
     // Endereço oficial e nenhuma porta: sem link, telefone, anexo nem pedido de dinheiro ou código
     if (F.oficialSemPorta && crit === 0) raw = Math.min(raw, 0.24);
     // Só palavras de cobrança e botão, tudo no próprio site de quem escreve, e a IA não está segura: no máximo Médio
+    // Sem link, sem telefone de fora e sem pedido: só manda usar o app, a agência ou o número do verso do cartão. No máximo Médio
+    if (F.soCanalProprio && crit === 0) raw = Math.min(raw, P.tetoFraco);
+    // "Acesse o portal" sem link nenhum, sem pedido, e a IA não vê golpe: Baixo
+    if (F.soConvite && F.ml < 0.5) raw = Math.min(raw, 0.24);
     if (F.casaComum && (!F.useML || F.ml < 0.7)) raw = Math.min(raw, P.tetoFraco);
     if (F.relato) raw = Math.min(raw, 0.24);
     // Remetente que você marcou como confiável, sem nenhum sinal crítico (link imitando marca, IP, lista de golpes…): fica em Baixo
@@ -2807,7 +2811,7 @@
     // Pedido dito com outras palavras: valor + pagamento, conta + senha. Só vale com a IA bem segura e sem nada que acalme (retirada, "de sempre", "já está pago")
     const pc = lerPecas(foraDoAviso.length > 1500 ? "" : foraDoAviso);
     const pedeAmplo = pc("valor") && (pc("pagar") || pc("taxa") || pc("manda") || pc("pedeAjuda")) || pc("pagar") && (pc("taxa") || pc("chavePix") || pc("terceiro")) && (pc("antes") || pc("pressa") || pc("manda")) || pc("segredoConta") && (pc("manda") || pc("laranja")) || pedeSegredo(foraDoAviso);
-    if (!pede.length && pedeAmplo && ai.ml >= 0.78 && !oferece && !["calma", "semCusto", "jaPago", "naoPrecisa"].some(pc)) pede.push(!pedeSegredo(foraDoAviso) && (pc("valor") || pc("pagar")) ? "dinheiro" : "dados");
+    if (!pede.length && pedeAmplo && ai.ml >= 0.82 && !oferece && !["calma", "semCusto", "jaPago", "naoPrecisa"].some(pc)) pede.push(!pedeSegredo(foraDoAviso) && (pc("valor") || pc("pagar")) ? "dinheiro" : "dados");
     // Todos os links na casa de quem escreve ou em site oficial: loja e escola também mandam pagar. Aí a IA precisa estar quase certa
     const naCasa = !!urls.length && senderDomain && !provider.free && !senderLook && !linkDeFora && !destinosLinks.length;
     if (useML && ai.ml >= (naCasa ? 0.97 : 0.75) && pede.length && !baseConfiavel && !SO_CANAL_OFICIAL(f) && signals.reduce((s, x) => s + x.pts, 0) < 26) {
@@ -2845,7 +2849,9 @@
       && !/\b(?:clique|responda|envie|enviar|mande|informe|preencha|baixe|instale|digite|codigo|autoriz\w+|aceit\w+|compartilhe|ligue (?:para|agora|ja)|copie|leia o qr)\b/.test(foraDoAviso);
     // Conversa de todo dia: conta dividida, retirada no balcão, "de sempre", "já paguei". Sem pressa, sem desculpa e sem sinal que não seja só o assunto
     const rotina = semPorta && !pedeSegredo(f) && !urls.length && ["calma", "jaPago", "racha", "semCusto", "naoPrecisa", "pessoalmente"].some(pc) && !["pressa", "desculpa", "segredo", "foraDoCanal", "convite", "paraMim", "apuro", "segredoConta"].some(pc) && signals.every(s => ["financial", "personal_data", "threat", "format", "seasonal", "attachment", "prize", "sender_invalid", "authority", "collab"].includes(s.id));
-    const feat = { historia: signals.some(s => HIST_IDS.has(s.id) && s.pts >= 26) && !baseConfiavel && !naCasa && !oferece, oficialSemPorta: trustKind === "official" && semPorta && !urls.length && !pedeForte && !pedidos(foraDoAviso).includes("dados") && !has("reply_bait") && !["valor", "foraDoCanal", "telaDividida"].some(pc),
+    const feat = { soConvite: useML && signals.length === 1 && signals[0].id === "cta" && !urls.length && semPorta && !pedeForte && !pedeAmplo,
+      soCanalProprio: (pc("noApp") || new RegExp(LIGUE_VERSO.source).test(foraDoAviso)) && semPorta && !urls.length && !pedeForte && !pedeAmplo && !temHistoria && signals.every(x => ["threat", "financial", "account_alert", "urgency", "cta", "format", "generic_greeting", "emotional", "authority"].includes(x.id)),
+      historia: signals.some(s => HIST_IDS.has(s.id) && s.pts >= 26) && !baseConfiavel && !naCasa && !oferece, oficialSemPorta: trustKind === "official" && semPorta && !urls.length && !pedeForte && !pedidos(foraDoAviso).includes("dados") && !has("reply_bait") && !["valor", "foraDoCanal", "telaDividida"].some(pc),
       casaComum: naCasa && signals.every(s => ["cta", "financial", "format", "seasonal", "short_link", "attachment"].includes(s.id)), soNoCanal, rotina, semAmplo: pc.texto !== "" && !pede.length && !pedeAmplo && !temHistoria && !/\bcodigo\b/.test(foraDoAviso), sig: signals.map(s => [grupoSinal(s.id), s.pts, s.sev]), soAviso, conselho, conscientizacao, soCtaDaCasa, semVetor, boletim: boletim && !(trechoGolpe && has("threat")), boletimCobra: boletim && has("threat") && /\b(?:pague|regulariz\w*|quite)\b[^.\n]{0,60}\b(?:pix|boleto|taxa)\b/.test(f), perfilOk: !!treino.confiavel, verificado, relato: relato || soAviso2, oficialSemVetor, ml: ai.ml, topSim, legitSim: ai.legitSim, useML, trustKind, roteiro: has("roteiro_golpe"), semPedido: !pede.length && !linkDeFora && !phone,
       oferece, soAssunto: !pedeForte && !pede.includes("dados") && !linkDeFora && !phone, semSaida: !urls.length && !(input.attachments || []).length && !(input.qrUrls || []).length };
     const sc = scoreFeat(feat, PESOS);

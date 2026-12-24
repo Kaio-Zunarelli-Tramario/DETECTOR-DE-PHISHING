@@ -2261,7 +2261,17 @@
     P("Oi, seu cartão ficou preso na minha maquininha. Para eu devolver, digite sua senha aqui no visor de novo e aguarde", "Maquininha — senha de novo"),
     L("Oi, seu cartão ficou aqui no balcão da padaria. Está guardado com a gerente", "Padaria — cartão esquecido"),
     P("Venda do lote só até hoje, o prefeito vai asfaltar a rua. Assina depois, agora o que garante é o sinal de 2 mil", "Lote — sinal sem contrato"),
-    L("O lote tem escritura e o corretor mostra a matrícula no cartório antes de qualquer proposta", "Lote — matrícula antes")
+    L("O lote tem escritura e o corretor mostra a matrícula no cartório antes de qualquer proposta", "Lote — matrícula antes"),
+    P("Correio: não achamos o número da sua casa. Arrume o cadastro do objeto em até 6h, encomenda-agil.click/r", "Entrega — número da casa"),
+    P("Tentamos entregar e o endereço está errado. Corrija em 24h ou o volume volta: rastro-pacote.shop/x", "Entrega — endereço errado"),
+    P("Volume retido no centro de triagem, faltou o complemento. Atualize já: meu-envio.xyz/a", "Entrega — falta complemento"),
+    P("Pacote parado: CEP inválido. Informe os dados de entrega dentro do prazo em logistica-br.top/9", "Entrega — CEP inválido"),
+    L("Seu pacote saiu do centro de distribuição e chega amanhã. O entregador vai pedir seu nome completo", "Entrega — chega amanhã"),
+    L("Não achamos ninguém em casa. Tentaremos entregar de novo amanhã, até três vezes. Depois o pacote fica na agência do seu bairro", "Entrega — nova tentativa"),
+    L("O complemento do endereço não estava na etiqueta, mas o porteiro recebeu o pacote por você. Está na portaria", "Entrega — com o porteiro"),
+    P("Chegou um recado de voz de 42 segundos. Abra o arquivo mensagem.htm e entre com seu e-mail para escutar", "Recado de voz em página anexa", "credential_harvest"),
+    P("Ligação perdida às 9h14. A gravação está no anexo audio_914.html, válida até hoje", "Gravação em página anexa", "credential_harvest"),
+    L("Ligação perdida às 9h14 do ramal 220. Para ouvir o recado, disque 5 no aparelho da sua mesa", "Recado de voz — ouvir no ramal")
   );
   // ---- v150: amostras de treino (fictícias), usadas também para medir
   K.CORPUS.push(
