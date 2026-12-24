@@ -27,7 +27,7 @@ function montar() {
     return new Proxy(base, { get: (t, k) => k in t ? t[k] : k === "firstElementChild" ? get(id + ">1") : undefined, set: (t, k, v) => { t[k] = v; return true; } });
   };
   const get = id => { if (!nos.has(id)) nos.set(id, no(id)); return nos.get(id); };
-  const ctx = { console: { log() {}, error() {}, warn() {} }, URL, atob, btoa, TextDecoder, TextEncoder, AbortController, Response, Blob, setTimeout: (f, ms) => setTimeout(f, Math.min(ms || 0, 5)), clearTimeout };
+  const ctx = { console: { log() {}, error() {}, warn() {} }, URL, atob, btoa, TextDecoder, TextEncoder, AbortController, Response, Blob, setTimeout: (f, ms) => { if (ctx.longos && ms >= 5000) { const x = { f: () => { if (x.vivo) { x.vivo = false; f(); } }, ms, vivo: true }; ctx.longos.push(x); return x; } if (ctx.longos && !ms) return setImmediate(f); return setTimeout(f, Math.min(ms || 0, 5)); }, clearTimeout: x => { if (x && "vivo" in x) x.vivo = false; else clearTimeout(x); } };
   ctx.URL = class extends URL { static createObjectURL() { return "blob:x"; } static revokeObjectURL() {} };
   ctx.window = ctx; ctx.self = ctx; ctx.top = ctx;
   ctx.File = class { constructor(p, nome, o) { this.name = nome; this.type = o.type; this.size = p[0].size; this.p = p; } text() { return Promise.resolve("oi"); } };
@@ -264,6 +264,123 @@ teste("C10 resumo e indicadores dizem quando e com qual versão", async () => {
 teste("CSP intacta", () => {
   const c = ler("index.html").match(/Content-Security-Policy" content="([^"]+)"/)[1]; certo(!/script-src[^;]*'unsafe-(?:inline|eval)'/.test(c) && /default-src 'none'/.test(c), "CSP afrouxada");
   ["js/app.js", "js/vovo.js", "js/abertura.js", "js/i18n.js", "js/pwa.js"].forEach(f => certo(!/\b(?:localStorage|sessionStorage|indexedDB)\s*[.[]|document\.cookie/.test(ler(f)), f + " guarda dados"));
+});
+
+/* ---------- Rodada 2: a nota na tela é sempre da última entrada ---------- */
+const CPF = "Seu CPF será suspenso hoje. Regularize: http://regulariza-cpf.example", ATA = "De: Mariana Souza <mariana@empresa.example>\nAssunto: Ata da reuniao\nOi, bom dia. Segue em anexo a ata da reuniao de ontem com a equipe.\nObrigada, abracos, Mariana";
+const MAE = "Oi mãe, troquei de número. Me faz um pix de R$ 1.800 hoje, é urgente, depois te explico.", SMS = "Compra de R$ 2.899,00 aprovada no seu cartao. Se nao reconhece, ligue 0800 900 0000 agora.";
+const BANCO = "Authentication-Results: mx.google.com; spf=pass smtp.mailfrom=itau.com.br; dkim=pass header.d=itau.com.br; dmarc=pass header.from=itau.com.br\nFrom: Itau <comunicado@itau.com.br>\nTo: v@x.example\nSubject: Sua fatura chegou\nMessage-ID: <1@itau.com.br>\nContent-Type: text/plain\n\nOla, sua fatura ja esta disponivel no aplicativo. Obrigado.";
+// Relógio de voltas (não de ms): a corrida entre duas leituras fica igual em qualquer computador
+const voltas = async n => { while (n-- > 0) await new Promise(r => setImmediate(r)); }, ate = async (cond, msg) => { for (let i = 0; i < 400; i++) { if (cond()) return; await espera(2); } certo(false, msg); };
+let L; const lenta = () => {
+  if (L) return L; const t = L = montar(), c = t.ctx, P = t.K.parsers, E = t.K.engine, an = E.analyze, el = c.document.createElement;
+  c.longos = []; t.ocr = { encerrados: 0, criados: 0, passo: 3, aguarda: null }; t.analises = 0; E.analyze = i => { t.analises++; return an(i); };
+  c.document.createElement = x => { const e = el(x); if (x === "canvas") e.getContext = () => ({ drawImage(b) { e.texto = b.texto; }, putImageData() {}, getImageData: (a, b, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) }); return e; };
+  c.createImageBitmap = async f => { await voltas(1); return { width: 40, height: 30, texto: f.texto, close() {} }; };
+  c.Tesseract = { createWorker: async () => { t.ocr.criados++; await voltas(1); let morto = false; return { setParameters: async () => {}, terminate: async () => { if (!morto) { morto = true; t.ocr.encerrados++; } }, recognize: async cv => { await (t.ocr.aguarda || voltas(t.ocr.passo)); return { data: { text: cv.texto, confidence: 91 } }; } }; } };
+  P.decodeQrFromFile = async f => { await voltas(2); return f.qr || []; }; P.imagemGrande = async () => { await voltas(1); return ""; };
+  return t;
+};
+const print = (texto, x) => Object.assign({ name: "p.png", type: "image/png", size: 10, texto }, x), eml = texto => ({ name: "a.eml", type: "", size: 10, text: async () => { await voltas(3); return texto; } });
+const digitar = (t, id, v, x) => { const e = t.get(id); e.value = v; (e.ev.input || []).forEach(f => f(Object.assign({ target: e, inputType: "insertText", data: v.slice(-1) }, x))); };
+const colarNoCorpo = (t, txt, parte) => { const e = t.get("body"); let parou = false; e.selectionStart = parte ? 3 : 0; e.selectionEnd = parte ? 3 : e.value.length; e.ev.paste.forEach(f => f({ clipboardData: { items: [], getData: () => txt }, target: e, preventDefault() { parou = true; } })); if (!parou) digitar(t, "body", parte ? e.value.slice(0, 3) + txt + e.value.slice(3) : txt, { inputType: "insertFromPaste", data: null }); };
+const colarFora = (t, txt) => t.docEv.paste.forEach(f => f({ clipboardData: { items: [], getData: () => txt }, target: { tagName: "DIV" }, preventDefault() {} }));
+const doHistorico = (t, i) => t.get("history").ev.click[0]({ target: { closest: () => ({ dataset: { h: String(i) } }) } });
+const nota = t => t.visivel("result") ? t.get("verdict-title").at["aria-label"] : t.visivel("falha") ? "FALHA" : "nada";
+const foto = t => nota(t) + " | " + ["sender", "subject", "body", "headers"].map(i => t.get(i).value).join(" ~ ");
+const zerar = t => { t.limparTela(); ["sender", "subject", "body", "headers"].forEach(i => { t.get(i).value = ""; }); };
+
+teste("R2 todas as ordens de duas entradas: a nota é sempre da última", async () => {
+  const t = lenta(); let base = 0;
+  const E = {
+    "print lento": () => t.K.analisarArquivo(print(ATA)), "print de golpe": () => t.K.analisarArquivo(print(MAE)), "print ilegível": () => t.K.analisarArquivo(print("")), ".eml": () => t.K.analisarArquivo(eml("Received: x\nFrom: a@b.example\nSubject: oi\n\n" + CPF)),
+    "colar na página": () => colarFora(t, SMS), "colar no corpo": () => { colarNoCorpo(t, SMS); t.enviar(); }, "câmera": () => t.K.analisarTexto(SMS + " Protocolo 7.", "câmera"), "histórico": () => { doHistorico(t, t.analises - base); base++; }, "limpar": () => t.limparTela(), "remover print": () => t.get("btn-remove-print").ev.click[0]({ stopPropagation() {} })
+  };
+  const semear = () => { zerar(t); t.get("body").value = BOA; t.enviar(); zerar(t); base = t.analises; };
+  const so = {}; for (const k in E) { semear(); await E[k](); await voltas(30); so[k] = foto(t); }
+  certo(new Set(Object.values(so)).size >= 7, "as entradas de prova não se distinguem: " + JSON.stringify(so));
+  const ruins = []; let n = 0;
+  for (const a in E) for (const b in E) for (const pausa of [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 60]) {
+    semear(); const pa = E[a](); await voltas(pausa); const pb = E[b](); await Promise.all([pa, pb]); await voltas(30); n++;
+    // "remover print" só cancela: o que já estava escrito e não foi lido por ele continua, sem nota
+    const quero = b === "remover print" ? "nada" : so[b], tem = b === "remover print" ? nota(t) : foto(t);
+    if (tem !== quero) ruins.push(`${a} → ${b} (${pausa} voltas): ${tem.slice(0, 70)} em vez de ${quero.slice(0, 70)}`);
+    if (t.visivel("btn-cancelar-leitura") && t.get("btn-cancelar-leitura").cl.size) ruins.push(`${a} → ${b}: botão Cancelar ficou na tela`);
+  }
+  certo(!ruins.length, `${ruins.length} de ${n} ordens com nota errada:\n      ` + ruins.slice(0, 6).join("\n      ")); 
+  console.log(`  (${n} ordens conferidas)`);
+});
+teste("R2 falha na leitura: Escanear não analisa o texto antigo, e o rascunho da pessoa fica", async () => {
+  const t = lenta(); zerar(t); await t.K.analisarArquivo(print(ATA)); certo(nota(t).startsWith("Risco"), "o print bom não deu nota"); await t.K.analisarArquivo(print("")); certo(nota(t) === "FALHA", nota(t)); t.enviar(); certo(!t.visivel("result"), "reanalisou o antigo: " + nota(t));
+  zerar(t); digitar(t, "body", "rascunho meu"); await t.K.analisarArquivo(print("")); certo(t.get("body").value === "rascunho meu", "apagou o que a pessoa escreveu");
+  zerar(t); await t.K.analisarArquivo(print(ATA, { qr: Object.assign([], { aviso: "Imagem com pontos demais." }) })); certo(nota(t) === "FALHA" && /pontos demais/.test(t.get("falha-motivo").textContent), "ignorou a recusa da imagem: " + nota(t));
+});
+teste("R2 digitar ou colar em qualquer campo esconde a nota na hora, sem apagar nem mudar o foco", async () => {
+  const t = lenta();
+  for (const id of ["sender", "subject", "body", "headers"]) {
+    zerar(t); t.get("sender").value = "Ana <ana@empresa.example>"; t.get("subject").value = "Almoço"; t.get("body").value = BOA; t.enviar(); certo(nota(t).startsWith("Risco"), "sem nota");
+    t.get(id).focus(); const v = t.get(id).value + "x", outros = ["sender", "subject", "body", "headers"].filter(x => x !== id).map(x => t.get(x).value).join(); digitar(t, id, v);
+    certo(nota(t) === "nada", id + ": a nota ficou: " + nota(t)); certo(t.get(id).value === v && ["sender", "subject", "body", "headers"].filter(x => x !== id).map(x => t.get(x).value).join() === outros, id + ": apagou o que estava escrito"); certo(t.ctx.document.activeElement.id === id, id + ": roubou o foco");
+  }
+  zerar(t); const p = t.K.analisarArquivo(print(ATA)); await voltas(4); digitar(t, "body", "estou escrevendo"); await p; await espera(12); certo(nota(t) === "nada" && t.get("body").value === "estou escrevendo", "o print atropelou quem escrevia: " + foto(t));
+});
+teste("R2 SMS colado não herda o e-mail anterior; ajuste no texto mantém o remetente", async () => {
+  const t = lenta(); 
+  for (const m of [SMS, MAE]) {
+    zerar(t); t.get("body").value = m; t.enviar(); const so = foto(t);
+    zerar(t); await t.K.analisarArquivo(eml(BANCO)); certo(/itau/.test(t.get("sender").value), "o e-mail não preencheu"); colarNoCorpo(t, m); t.enviar(); certo(foto(t) === so, `colado por cima: ${foto(t).slice(0, 120)}\n      sozinho: ${so.slice(0, 120)}`);
+  }
+  zerar(t); await t.K.analisarArquivo(eml(BANCO)); colarNoCorpo(t, "muito ", true); certo(/itau/.test(t.get("sender").value), "um ajuste pequeno apagou o remetente");
+  zerar(t); t.get("body").value = BOA; t.enviar(); digitar(t, "sender", "novo@empresa.example"); colarNoCorpo(t, SMS); certo(t.get("sender").value === "novo@empresa.example", "apagou o remetente que a pessoa acabou de escrever");
+});
+teste("R2 vovó, zoom e treino fecham quando a nota some", async () => {
+  const t = lenta(); 
+  for (const [nome, sair] of Object.entries({ digitar: () => digitar(t, "body", BOA + "x"), colar: () => colarFora(t, GOLPE), limpar: () => t.limparTela(), print: () => t.K.analisarArquivo(print("")) })) {
+    zerar(t); t.get("body").value = BOA; t.enviar(); const antes = new Set(t.get("body-pagina").children); t.K.vovo.abrir({ percent: 1, signals: [] }); const el = t.get("body-pagina").children.find(x => !antes.has(x));
+    t.get("treino-aviso").cl.delete("hidden"); const x = t.get('rt-zoom [data-z="x"]').clicado; await sair(); certo(!el.isConnected, nome + ": a janela da vovó ficou aberta"); certo(!t.visivel("treino-aviso"), nome + ": aviso do treino ficou"); certo(t.get('rt-zoom [data-z="x"]').clicado > x, nome + ": imagem ampliada ficou");
+  }
+});
+teste("R2 leitura do print: limite de 30 s, cancelar e volta a funcionar", async () => {
+  const t = lenta(), O = t.ocr; const travar = () => { let solta; O.aguarda = new Promise(r => { solta = r; }); return () => { O.aguarda = null; solta(); }; };
+  zerar(t); let solta = travar(), fim = O.encerrados; t.ctx.longos.length = 0; let p = t.K.analisarArquivo(print(ATA)); await ate(() => t.ctx.longos.some(x => x.ms === 30000), "sem limite de 30 s: " + t.ctx.longos.map(x => x.ms));
+  certo(t.visivel("btn-cancelar-leitura"), "sem botão Cancelar durante a leitura"); const limite = t.ctx.longos.find(x => x.ms === 30000 && x.vivo); certo(limite, "sem limite de 30 s: " + t.ctx.longos.map(x => x.ms)); limite.f(); await p; certo(nota(t) === "FALHA" && /demorou demais/.test(t.get("falha-motivo").textContent), nota(t) + " " + t.get("falha-motivo").textContent); certo(O.encerrados > fim, "o leitor continuou rodando"); certo(!t.visivel("btn-cancelar-leitura"), "Cancelar ficou na tela"); solta(); await espera(12); certo(nota(t) === "FALHA", "a leitura vencida voltou");
+  zerar(t); solta = travar(); fim = O.encerrados; t.ctx.longos.length = 0; p = t.K.analisarArquivo(print(ATA)); await ate(() => t.ctx.longos.some(x => x.ms === 30000), "não começou"); t.get("btn-cancelar-leitura").ev.click[0]({ stopPropagation() {} }); await p; solta(); await espera(12); certo(nota(t) === "nada" && O.encerrados > fim, "cancelar: " + nota(t)); certo(!t.ctx.document.querySelector("button.scan").disabled, "Escanear ficou travado");
+  await t.K.analisarArquivo(print(ATA)); certo(nota(t).startsWith("Risco"), "depois de cancelar, o próximo print não lê: " + nota(t));
+});
+teste("R2 imagem da Lumi: a nova cancela a anterior, com limite e cancelar", async () => {
+  const t = lenta(), cd = f => t.docEv.paste.forEach(g => g({ clipboardData: { items: [{ type: "image/png", getAsFile: () => f }] }, target: { closest: s => s === "#chat-panel" ? {} : null }, preventDefault() {} }));
+  const V = [], o = t.K.chat.respImagem; t.K.chat.respImagem = x => { V.push(x.texto); return "<p>ok</p>"; };
+  try {
+    cd(print("primeira imagem")); await voltas(4); cd(print("segunda imagem")); await voltas(60); certo(V.join() === "segunda imagem", "respondeu: " + V.join(" / "));
+    cd(print("terceira")); await voltas(4); t.get("chat-clear").ev.click[0]({}); await espera(40); certo(V.length === 1, "respondeu depois de Limpar conversa"); cd(print("quarta")); await voltas(4); t.get("chat-body").ev.click.forEach(f => f({ target: { closest: s => s === "[data-parar-img]" ? {} : null }, preventDefault() {} })); await espera(40); certo(V.length === 1, "respondeu depois de cancelar");
+  } finally { t.K.chat.respImagem = o; }
+});
+teste("R2 QR numa imagem pesada é lido fora da tela, com prazo", async () => {
+  const t = montar(), c = t.ctx; let fonte = "", encerrou = 0, modo = "ok"; c.longos = []; const Q = require(path.join(root, "vendor/jsQR.min.js"));
+  t.K.parsers.imagemGrande = async () => ""; let direto = 0; t.K.parsers.decodeQrFromFile = async () => { direto++; return []; };
+  const el = c.document.createElement; c.document.createElement = x => { const e = el(x); if (x === "canvas") e.getContext = () => ({ drawImage() {}, putImageData() {}, getImageData: (a, b, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) }); return e; };
+  c.createImageBitmap = async () => ({ width: 40, height: 30, close() {} }); c.Blob = class { constructor(p) { fonte = p.join(""); } };
+  c.Worker = class { terminate() { encerrou++; } postMessage(m) { if (modo === "erro") { setTimeout(() => this.onerror({}), 1); return; } if (modo === "preso") return; const g = { jsQR: (...a) => (Q(...a), { data: "https://loja-falsa.example/x" }), importScripts: u => { this.lib = u; }, Uint8ClampedArray, postMessage: d => this.onmessage({ data: d }) }; vm.runInNewContext(fonte, g); g.onmessage({ data: m }); certo(/^http:\/\/localhost\/vendor\/jsQR\.min\.js$/.test(this.lib), "biblioteca de " + this.lib); } };
+  c.Tesseract = { createWorker: async () => ({ setParameters: async () => {}, terminate: async () => {}, recognize: async () => ({ data: { text: "Oi, segue o convite da festa. Aponte a câmera para o código.", confidence: 90 } }) }) };
+  await t.K.analisarArquivo(print("x")); certo(!direto && encerrou === 1 && /loja-falsa/.test(t.get("body").value), "não usou o ajudante: direto=" + direto + " corpo=" + t.get("body").value);
+  modo = "preso"; const p = t.K.analisarArquivo(print("x")); await ate(() => c.longos.some(x => x.vivo && x.ms > 5000), "sem prazo para o QR"); const z = c.longos.find(x => x.vivo && x.ms > 5000); certo(z, "sem prazo para o QR"); z.f(); await p; certo(encerrou === 2 && (t.visivel("nao-li") || nota(t) === "FALHA"), "QR não lido e a tela não avisa: " + nota(t));
+  modo = "erro"; await t.K.analisarArquivo(print("x")); certo(direto === 1, "sem o ajudante, não caiu na leitura comum");
+});
+teste("R2 resumo, indicadores e prévia sem dado vivo", async () => {
+  const t = tela(); t.limparTela(); t.get("sender").value = "Veja https://golpe-nome.example/a <x@golpe-mail.example>"; t.get("subject").value = "Abra http://golpe-assunto.example/pague ou golpe-outro.com"; t.get("body").value = GOLPE; t.enviar();
+  await t.get("btn-copy").ev.click[0](); await espera(5); const vivo = s => (s.match(/https?:\/\/\S+|\bgolpe-\w+\.\w+|regulariza-cpf\.\w+/gi) || []).join(" "); certo(t.ctx.copiado && !vivo(t.ctx.copiado), "resumo com link vivo: " + vivo(t.ctx.copiado));
+  const r = t.K.engine.analyze({ sender: t.get("sender").value, subject: t.get("subject").value, body: GOLPE }); certo(!vivo(t.K.indicadores(r)), "indicadores: " + vivo(t.K.indicadores(r)));
+  const f = t.K.links.limparPrevia; for (const c of ["111-444-777-35", "111.444.777-35", "111 444 777 35", "111_444_777_35", "111%20444%20777%2035", "11144477735", "(11)98888-7777", "11-3333-4444", "4111-1111-1111-1111", "4111%201111%201111%201111"]) certo(f("https://loja.example/u/" + c) === "https://loja.example/", c + " saiu: " + f("https://loja.example/u/" + c));
+  for (const c of ["/produto/12345", "/2026/12/24/noticia", "/p-2026-12-24-promo", "/item-1234567890"]) certo(f("https://loja.example" + c) === "https://loja.example" + c, "cortou à toa: " + c);
+});
+teste("R2 detector de links esconde o veredito ao digitar outro endereço", () => {
+  const t = tela(), out = t.get("ld-out"), q = out.querySelector; (t.docEv.DOMContentLoaded || []).forEach(f => f()); certo((t.get("ld-url").ev.input || []).length, "o campo do link não avisa quando muda");
+  t.get("ld-url").value = "http://regulariza-cpf.example"; t.get("ld-form").ev.submit[0]({ preventDefault() {} }); certo(/ld-res/.test(out.innerHTML), "sem veredito");
+  out.querySelector = s => /ld-res|alert/.test(s) ? (/ld-res|class="alert/.test(out.innerHTML) ? {} : null) : q(s); t.get("ld-url").value = "https://outro.example"; t.get("ld-url").ev.input.forEach(f => f({})); certo(!/ld-res/.test(out.innerHTML), "o veredito do endereço anterior ficou"); out.querySelector = q;
+});
+teste("R2 textos novos traduzidos e texto da mensagem fora do tradutor", () => {
+  const s = ler("js/i18n.js"); for (const x of ["Leitura cancelada", "A leitura demorou demais e parou. Tente um print menor, só da mensagem, ou cole o texto.", "Daqui para cima, a conversa é sobre a mensagem anterior.", "Tirei o remetente e os dados da mensagem anterior", "Cancelar"]) certo(s.includes('["' + x + '",'), "sem tradução: " + x);
+  const p = s.match(/PULAR = .*/)[0]; certo(/#text-hl/.test(p) && /#text-raw/.test(p), "a mensagem analisada pode ser traduzida");
 });
 
 (async () => {

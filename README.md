@@ -12,7 +12,7 @@ Ferramenta de consulta que roda **só no seu navegador**: não tem servidor, nã
 - **Instalar como app:** no site, abra ⚙ → App → “Instalar o ISCA como app” (ou o ícone de instalar na barra de endereço). Depois ele abre **sem internet**.
 - **Extensão para Gmail/Outlook:** no site, Configurações (engrenagem) → App → **Baixar e instalar** baixa a extensão e mostra os 4 passos para instalar no Chrome, Edge ou Brave. Detalhes em [`extensao/LEIA-ME.md`](extensao/LEIA-ME.md). Mostra a % do e-mail aberto, sem print nem copiar e colar. Tem também a aba **Conferir link**: cole um link e veja o risco ali mesmo. No Gmail, e-mail com o **selo azul de remetente verificado** recebe uma % menor, desde que os links sejam do próprio remetente ou de sites conhecidos (conta verdadeira invadida não ganha o desconto).
 
-Tudo (bibliotecas, fontes e o modelo de OCR) vem dentro do projeto, na pasta `vendor/`. A página não chama nenhum site externo, e o conteúdo dos e-mails nunca é enviado.
+Tudo (bibliotecas, fontes e o modelo de OCR) vem dentro do projeto, na pasta `vendor/`. A análise não chama nenhum site externo, e o conteúdo dos e-mails nunca é enviado. Só os três recursos opcionais citados acima usam a internet.
 
 ## O que faz
 - **Abertura:** ao abrir o site, ele se monta sozinho: bolhas formam um anel que vira o painel de Entrada, o Tico e o Doutor Siba entram nadando e o topo desce (cerca de 2,8 s). Um clique ou tecla pula, e quem pede menos movimento no sistema não vê a abertura. No celular, o anel nasce no centro da tela e o painel aparece com um desfoque mais leve, para não engasgar em aparelhos simples.

@@ -219,6 +219,46 @@ teste("B4 e-mail só com imagem e link avisa, sem acusar", () => {
   certo(!html('<p>oi</p><img src="x" width="1" height="1"><a href="https://a.example">a</a>').incompleto.length && !html(`<p>${COMUM}</p><a href="https://a.example"><img src="x"></a>`).incompleto.length, "aviso indevido");
 });
 
+/* ------------------------------ Rodada 2 ------------------------------ */
+teste("R2 estilo que não esconde no navegador não esconde do ISCA", () => {
+  const h = x => html("<p>Aviso do seu cadastro.</p>" + x).body;
+  ['style="display:none;display:block"', 'style="display:nonexx"', 'hidden style="display:block"', 'style="font-size:0;font-size:16px"', 'style="max-height:0"', 'style="visibility:hidden;visibility:visible"', 'style="opacity:0;opacity:1"', 'style="display:block !important;display:none"'].forEach(a => certo(/caderno/.test(h("<div " + a + ">O caderno azul ficou na sala.</div>")), "sumiu com " + a));
+  certo(/caderno/.test(h('<div style="visibility:hidden"><p style="visibility:visible">O caderno azul</p></div>')), "filho visível sumiu"); certo(/caderno/.test(h("<noscript><p>O caderno azul</p></noscript>")), "noscript sumiu");
+  ['style="display:none"', 'style="display:none !important;display:block"', "hidden", 'style="visibility:hidden"', 'style="max-height:0;overflow:hidden"', 'style="font-size:0px"', 'style="opacity:0"'].forEach(a => certo(!/caderno/.test(h("<div " + a + ">O caderno azul ficou na sala.</div>")), "não escondeu " + a));
+  certo(/Informe sua senha/.test(h('<div style="display:none">' + PEDIDO + "</div>")), "pedido escondido saiu da análise");
+  certo(/Informe sua senha/.test(html('<style>.a::before{content:"' + PEDIDO + '"}</style><p class="a"></p>').body), "texto escrito no estilo não foi lido");
+});
+teste("R2 MIME escrito de outro jeito é lido", () => {
+  const b = x => Buffer.from(x).toString("base64"), ok = (n, m) => { const r = P.parseRawEmail(CAB + m); certo(/Informe sua senha/.test(r.body) && nota(r) >= 50, n + ": " + nota(r) + "% " + r.body.slice(0, 60)); };
+  const T64 = "Content-Transfer-Encoding: base64\n", corpo = d => "--" + d + "\nContent-Type: text/plain; charset=utf-8\n" + T64 + "\n" + b(PEDIDO) + "\n--" + d + "--";
+  ok("base64 com linha em branco", "Content-Type: text/plain; charset=utf-8\n" + T64 + "\n" + b("Olá, segue o aviso. ") + "\n\n" + b(PEDIDO)); ok("comentário na codificação", "Content-Type: text/plain; charset=utf-8\nContent-Transfer-Encoding: (x) base64\n\n" + b(PEDIDO));
+  ok("codificação repetida", "Content-Type: text/plain; charset=utf-8\nContent-Transfer-Encoding: 7bit\n" + T64 + "\n" + b(PEDIDO)); ok("boundary com espaço", 'Content-Type: multipart/mixed; boundary = "ab"\n\n' + corpo("ab")); ok("boundary dividido", 'Content-Type: multipart/mixed; boundary*0="ab"; boundary*1="cd"\n\n' + corpo("abcd")); ok("comentário no boundary", "Content-Type: multipart/mixed; (x) boundary=ab\n\n" + corpo("ab"));
+  ok("e-mail anexado em base64", "Content-Type: multipart/mixed; boundary=ab\n\n--ab\nContent-Type: text/plain\n\nVeja.\n--ab\nContent-Type: message/rfc822\n" + T64 + "\n" + b("From: x@y.example\n\n" + PEDIDO) + "\n--ab--"); ok("bilhete em .txt", 'Content-Type: multipart/mixed; boundary=ab\n\n--ab\nContent-Type: text/plain\n\nVeja.\n--ab\nContent-Type: text/plain\nContent-Disposition: attachment; filename="aviso.txt"\n\n' + PEDIDO + "\n--ab--");
+  certo(!/lista@/.test(P.parseRawEmail(CAB + "Content-Type: text/plain\n" + T64 + "\n" + b(COMUM) + "\n\nPara sair da lista escreva para lista@x.example").body.replace(COMUM.trim(), "")), "rodapé da lista virou lixo"); certo(P.parseRawEmail(CAB + "Content-Type: text/plain\nContent-Transfer-Encoding: x-nova\n\nabc def").incompleto.includes("corpo"), "codificação desconhecida sem aviso");
+});
+teste("R2 “não li tudo” aparece quando ninguém leu a mensagem", () => {
+  const inc = r => r.incompleto.join(), tipo = (t, c) => P.parseRawEmail(eml(t, c));
+  ['<img src="a">', '<img src="a" width="30" style="width:600px;height:800px">', '<div style="background:url(a);width:600px;height:800px"></div>', '<table background="a"><tr><td></td></tr></table>', '<svg width="600" height="800"></svg>', '<input type="image" src="a">', '<a href="tel:0800"><img src="a"></a>', '<a href="https://a.example"><img src="a" width="600" height="800"></a><p>Você recebeu este e-mail porque se cadastrou. Para não receber mais, clique em descadastrar. Todos os direitos reservados à Loja Exemplo.</p>'].forEach(h => certo(/imagem/.test(inc(html(h))), "sem aviso: " + h + " " + inc(html(h))));
+  certo(inc(tipo("application/pkcs7-mime; smime-type=enveloped-data", "MIAGCSqG")) === "cifrado" && inc(tipo("multipart/encrypted; boundary=b", "--b\n\nx\n--b--")) === "cifrado" && /cifrado/.test(inc(tipo("text/plain", "-----BEGIN PGP MESSAGE-----\n\nhQEMA\n-----END PGP MESSAGE-----"))), "cifrado"); certo(inc(tipo("text/plain", "  \n")) === "vazio", "vazio: " + inc(tipo("text/plain", " ")));
+  certo(inc(tipo("multipart/mixed; boundary=b", '--b\nContent-Type: application/pdf\nContent-Disposition: attachment; filename="a.pdf"\n\nx\n--b--')) === "anexo", "só anexo"); certo(/ilegivel/.test(inc(P.parseRawEmail("PK\u0003\u0004" + "\u0001\u0002x".repeat(200)))) && /ilegivel/.test(inc(P.parseRawEmail("\ufffd\ufffd\u0011".repeat(200)))), "binário renomeado");
+  const r = E.analyze(Object.assign({ useML: true }, html('<img src="a">'))); certo(!r.trust.length && /Não deu para ler tudo/.test(r.headline), "frase: " + r.headline);
+  // e-mail curto de verdade, com logotipo
+  ['<p>Oi, Ana. Segue a ata da reunião. Abraço, Rui</p><img src="logo" width="180" height="60">', '<p>Bom dia, a reunião mudou para quinta às 18h. Obrigada, Rosa</p><img src="logo">', "<p>" + COMUM + '</p><img src="foto" width="600" height="400">', "<p>Ok, obrigado!</p>"].forEach(h => certo(!html(h).incompleto.length, "aviso indevido: " + h + " " + inc(html(h))));
+});
+teste("R2 HTML com etiquetas demais: começo, miolo e fim continuam lidos", () => {
+  let maior = 0; const lido = ctx.DOMParser.prototype.parseFromString; ctx.DOMParser.prototype.parseFromString = function (h) { maior = Math.max(maior, (h.match(/</g) || []).length); return lido.call(this, h); };
+  try {
+    const f = '<div style="color:red">x</div>'.repeat(15000), r = html("<p>primeiro recado</p>" + f + "<p>" + PEDIDO + '</p><a href="https://miolo.example/x">abrir</a>' + f + "<p>recado final</p>");
+    certo(maior <= 15000, "etiquetas no DOMParser: " + maior); certo(/primeiro recado/.test(r.body) && /recado final/.test(r.body) && r.body.includes("Informe sua senha") && /miolo\.example/.test(r.body), "parte sumiu"); certo(r.incompleto.includes("corpo"), "sem aviso");
+  } finally { ctx.DOMParser.prototype.parseFromString = lido; }
+});
+teste("R2 imagem: medida depois de muito enfeite e ruído com aviso", async () => {
+  const seg = Buffer.concat([Buffer.from([255, 225, 255, 255]), Buffer.alloc(65533)]), jpg = Buffer.concat([Buffer.from([255, 216]), ...Array(18).fill(seg), Buffer.from([255, 192, 0, 11, 8, 0x1b, 0x58, 0x1b, 0x58, 3, 0, 0, 0, 0, 0, 0])]);
+  certo(jpg.length > 1024 * 1024 && /pontos demais/.test(await P.imagemGrande(new Blob([jpg]))), "49 megapixels passou"); certo(await P.imagemGrande(new Blob([jpg.subarray(0, 5000)])) === "", "JPEG cortado recusado");
+  const cont = { abriu: 0, lados: [] }; const real = ctx.jsQR; ctx.jsQR = () => { const t = Date.now(); while (Date.now() - t < 600); return null; }; usarImagem(imagem(1600, 1600, () => 0), cont);
+  try { const r = await P.decodeQrFromFile(new Blob(["x"])); certo(cont.lados.length === 1 && cont.lados[0] <= 800 && r.incompleto.includes("imagem"), "imagem lenta: " + cont.lados + " " + r.incompleto); } finally { ctx.jsQR = real; }
+});
+
 /* ------------------------------ B5 ------------------------------ */
 teste("B5 treino com defeito ou grande demais é recusado inteiro", async () => {
   FB.limpar(); FB.confiar("escola.example", "Escola");

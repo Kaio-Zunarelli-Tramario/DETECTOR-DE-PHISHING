@@ -452,6 +452,10 @@
     ["A mensagem é uma imagem: mande o print.", "The message is an image: send a screenshot.", "El mensaje es una imagen: envía la captura."],
     ["Só li parte do texto.", "I only read part of the text.", "Solo leí parte del texto."],
     ["Só li parte dos links.", "I only read some of the links.", "Solo leí parte de los enlaces."],
+    ["O texto está protegido por senha.", "The text is password-protected.", "El texto está protegido con contraseña."],
+    ["Não achei texto na mensagem.", "I found no text in the message.", "No encontré texto en el mensaje."],
+    ["O arquivo não parece um e-mail.", "The file does not look like an email.", "El archivo no parece un correo."],
+    ["Pede a senha ou os números secretos do cartão (nenhuma empresa pede isso por mensagem)", "Asks for your password or your card's secret numbers (no company asks for this by message)", "Pide la contraseña o los números secretos de la tarjeta (ninguna empresa los pide por mensaje)"],
     ["Só li parte da conversa.", "I only read part of the conversation.", "Solo leí parte de la conversación."],
     ["Não li os anexos.", "I didn't read the attachments.", "No leí los adjuntos."],
     ["Só li parte dos cabeçalhos.", "I only read part of the headers.", "Solo leí parte de los encabezados."],
@@ -464,6 +468,11 @@
     ["Este aparelho não tem voz em português instalada. Dá para instalar nas configurações de fala do sistema.", "This device has no Portuguese voice installed. You can install one in the system's speech settings.", "Este dispositivo no tiene voz en portugués instalada. Puedes instalarla en la configuración de voz del sistema."],
     ["Se preferir, escolha uma voz online ali em cima.", "If you prefer, pick an online voice above.", "Si prefieres, elige una voz en línea arriba."],
     ["Escolha uma voz", "Choose a voice", "Elige una voz"],
+    ["Tirei o remetente e os dados da mensagem anterior", "I removed the sender and data from the previous message", "Quité el remitente y los datos del mensaje anterior"],
+    ["Daqui para cima, a conversa é sobre a mensagem anterior.", "Above this line, the conversation is about the previous message.", "De aquí hacia arriba, la conversación es sobre el mensaje anterior."],
+    ["Leitura cancelada", "Reading canceled", "Lectura cancelada"],
+    ["Leitura cancelada.", "Reading canceled.", "Lectura cancelada."],
+    ["A leitura demorou demais e parou. Tente um print menor, só da mensagem, ou cole o texto.", "Reading took too long and stopped. Try a smaller screenshot, just the message, or paste the text.", "La lectura tardó demasiado y se detuvo. Prueba con una captura más pequeña, solo del mensaje, o pega el texto."],
   ];
 
   const IDX = { en: 1, es: 2 };
@@ -475,8 +484,8 @@
   const nav = (navigator.language || "pt").toLowerCase();
   let lang = /^en/.test(nav) ? "en" : /^es/.test(nav) ? "es" : "pt";
   const ATTRS = ["placeholder", "title", "aria-label"];
-  const PULAR = "script,style,textarea,svg,#highlight,#raw,#chat-log .msg.me,.mono.raw,#ld-txt";
-  const PULAR_ATTR = "#highlight,#raw,#chat-log .msg.me,.mono.raw,#ld-txt"; // o placeholder do campo é traduzido; o texto digitado, nunca
+  const PULAR = "script,style,textarea,svg,#text-hl,#text-raw,#chat-body .msg.user,.mono.raw,#ld-txt";
+  const PULAR_ATTR = "#text-hl,#text-raw,#chat-body .msg.user,.mono.raw,#ld-txt"; // o placeholder do campo é traduzido; o texto digitado, nunca
 
   // Textos montados na hora: "3 de 16" (passo a passo)
   const PADROES = [[/^(\d+) de (\d+)$/, { en: "$1 of $2", es: "$1 de $2" }, /^(\d+) of (\d+)$/]];
