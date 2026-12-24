@@ -438,7 +438,7 @@
     x.username = ""; x.password = ""; x.port = ""; x.search = ""; x.hash = "";
     if (/(?:\d[-.]?){11,}/.test(h) && !/^\d+(?:\.\d+){3}$/.test(h)) return ""; // CPF, CNPJ ou telefone no nome do site: não dá para tirar só essa parte
     let c = x.pathname; try { for (let i = 0; i < 8 && /%[0-9a-f]{2}/i.test(c); i++) c = decodeURIComponent(c); } catch { c = "@"; } // não deu para ler: não arrisca
-    if (/%[0-9a-f]{2}/i.test(c)) c = "@"; // codificado vezes demais
+    if (/%/.test(c)) c = "@"; // codificado vezes demais ou com defeito
     // Pedaço do caminho que parece código: letras e números misturados, com ou sem hífen (mesma regra de extensao/previa.js)
     const codigo = c.split("/").some(p => { const k = p.replace(/[-_.~=]/g, ""), n = (k.match(/\d/g) || []).length; return /[a-z0-9]{20,}/i.test(p) || (k.length >= 16 && n >= 1 && /[a-z]/.test(k) && /[A-Z]/.test(k)) || (k.length >= 16 && n >= 6 && /[a-z]/i.test(k)); });
     const pessoal = /@/.test(c) || /(?<!\d)(?:\d[-._ /()+]*){10,}\d/.test(c) || /(?:^|\D)\d{2}\)?[\s._-]?\d{4}[\s._-]\d{4}(?!\d)/.test(c) || codigo || /[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}/i.test(c) || /;\s*[a-z]*(?:session|token|sid)/i.test(c);

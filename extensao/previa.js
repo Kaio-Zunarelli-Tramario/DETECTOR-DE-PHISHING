@@ -21,7 +21,7 @@
       // Nome do site com CPF, CNPJ ou telefone dentro: não dá para tirar só essa parte, então não sai
       if (/(?:\d[-.]?){11,}/.test(h) && !/^\d+(?:\.\d+){3}$/.test(h)) return "";
       let cam = x.pathname; try { for (let i = 0; i < 8 && /%[0-9a-f]{2}/i.test(cam); i++) cam = decodeURIComponent(cam); } catch { cam = "@"; }
-      if (/%[0-9a-f]{2}/i.test(cam)) cam = "@"; // codificado vezes demais: não arrisca
+      if (/%/.test(cam)) cam = "@"; // codificado vezes demais ou com defeito: não arrisca
       // Pedaço do caminho que parece código: letras e números misturados, com ou sem hífen
       const codigo = cam.split("/").some(p => { const c = p.replace(/[-_.~=]/g, ""), n = (c.match(/\d/g) || []).length; return /[a-z0-9]{20,}/i.test(p) || (c.length >= 16 && n >= 1 && /[a-z]/.test(c) && /[A-Z]/.test(c)) || (c.length >= 16 && n >= 6 && /[a-z]/i.test(c)); });
       const pessoal = /@/.test(cam) || /(?<!\d)(?:\d[-._ /()+]*){10,}\d/.test(cam) || /(?:^|\D)\d{2}\)?[\s._-]?\d{4}[\s._-]\d{4}(?!\d)/.test(cam) || codigo || /[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}/i.test(cam) || /;\s*[a-z]*(?:session|token|sid)/i.test(cam);
