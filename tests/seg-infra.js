@@ -15,7 +15,8 @@ const REDE = {
 const EXCECOES = {
   "sw.js": { fetch: /^fetch\s*\(\s*req\b/ },                                             // só repete o pedido da própria página
   "js/chat.js": { fetch: /^fetch\s*\(\s*(?:base|ollamaBase)\s*\+\s*"\/api\// },           // Ollama em 127.0.0.1:11434
-  "js/app.js": { fetch: /^fetch\s*\(\s*(?:v\.dataset\.src|it\.url)\s*\)/ },               // vídeo do próprio site e imagem já gerada (blob:)
+  "js/app.js": { fetch: /^fetch\s*\(\s*(?:v\.dataset\.src|it\.url)\s*\)/,
+    outro: /^importScripts\(\$\{JSON\.stringify\(new URL\("vendor\/jsQR\.min\.js"/ },               // vídeo do próprio site e imagem já gerada (blob:)
   "extensao/background.js": { fetch: /^fetch\s*\(\s*url\b/ },                             // lista pública e idade do domínio
   "js/links.js": { imagem: /^new Image\(\)/ },                                           // prévia do link, depois de confirmar
   "extensao/isca/links.js": { imagem: /^new Image\(\)/ },
@@ -59,6 +60,10 @@ const python = ["python", "python3"].find(p => cp.spawnSync(p, ["-I", "-c", "pri
   for (const s of ['fetch("https://x.example")', 'window.fetch("https://x.example")', 'self["fetch"]("https://x.example")', 'globalThis["fetch"](u)', "const f = window.fetch; f(u)", 'navigator.sendBeacon("https://x.example")', "new XMLHttpRequest", "new WebSocket(u)", "new EventSource(u)", 'import("https://x.example/a.js")', 'new Image().src="https://x.example"', 'im.src = "https://x.example/a.png"'])
     for (const arq of ["js/engine.js", "extensao/content.js", "extensao/isca/knowledge.js"]) confere(`rede barrada em ${arq}: ${s}`, usoDeRede(arq, "const a = 1;\n" + s + ";\n").length > 0);
   confere("fetch para fora barrado até nas exceções", usoDeRede("js/chat.js", 'fetch("https://x.example")').length > 0 && usoDeRede("js/app.js", "fetch(url)").length > 0 && usoDeRede("sw.js", 'fetch("https://x.example")').length > 0);
+  { const jsqr = 'importScripts(${JSON.stringify(new URL("vendor/jsQR.min.js", document.baseURI).href)})';
+    confere("leitor de QR do próprio site aceito só no app.js", usoDeRede("js/app.js", jsqr).length === 0 && usoDeRede("js/engine.js", jsqr).length > 0 && usoDeRede("extensao/content.js", jsqr).length > 0);
+    for (const x of ['importScripts("https://x.example/a.js")', 'importScripts(u)', 'importScripts("vendor/jsQR.min.js")', jsqr.replace("vendor/", "https://x.example/"), jsqr.replace("jsQR.min.js", "outro.js"), jsqr.replace("jsQR.min.js", "jsQR.min.js.example"), "self." + jsqr.replace("vendor", "../vendor"), jsqr + '; importScripts("https://x.example/a.js")'])
+      confere("importScripts barrado no app.js: " + x.slice(0, 80), usoDeRede("js/app.js", x).length > 0); }
   confere("endereço novo no background.js barrado", usoDeRede("extensao/background.js", 'const U = "https://x.example/a"; fetch(url)').length > 0);
   for (const f of arquivosConferidos(root)) { const r = usoDeRede(f, fs.readFileSync(path.join(root, f), "utf8")); if (r.length) confere("rede em " + f, false, r.join(" | ")); }
 
