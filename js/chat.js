@@ -501,10 +501,12 @@
   const TEMA_MORTE = /\bmorrer\b(?! (?:de|do|da) | rindo)|\ba morte\b(?! d[oa]s? (?:meu |minha )?(?:zap|whatsapp|celular|pix|orkut|dinheiro em|cartao))|\bme enforc\w+|\bpulsos\b[^.]{0,20}\bcort|\bcort\w+[^.]{0,20}\bpulsos\b|\bvontade de nao\b[^.]{0,20}\bviv|\bsuicid\w*|\bse (?:matou|enforcou|mate|mata)\b(?! de )|\bse matem\b|\btirou a propria vida\b|\bdepress(?:ao|iv[oa])\b|\bdeprimid[oa]\b|\bcrises? de panico\b|\b(?:vai|va) se matar\b(?! de )/;
   // "Morrer" solto, sem ser força de expressão nem assunto de conta, seguro ou aparelho: na dúvida, é pedido de ajuda
   const MORRER_SOLTO = /\bmorrer\b(?! (?:de|do|da) | rindo| na praia)|\b(?:vontade|ideia|jeito) (?:e )?(?:de )?se matar\b(?! de )/;
+  const SO_EXPRESSAO = /\bmorr\w+ de (?:tanto )?(?:rir|risos?|risada|medo|fome|calor|frio|sono|sede|curiosidade|saudades?|susto|raiva|inveja|amores?)\b/;
   const MORRER_COMUM = /\b(?:contas?|dividas?|seguros?|heranca|herdeir\w+|herda\w*|beneficio|pensao|inventario|celular|notebook|pc|computador|bateria|internet|aparelho|carro|aplicativo|site|jogo|personagem|filme|serie)\b/;
   const APARELHO_MORRE = new RegExp("\\b" + INANIMADO + "\\b[^.]{0,20}\\bmorrer\\b|\\bmorrer na praia\\b");
   const CHATEACAO = /\b(?:spams?|propagandas?|telemarketing|anuncios?|notificac\w+|newsletter|robos?)\b/;
-  const ALVO_CHATO = /^(?: (?:mais|com|de|tantos?|tantas?|tudo|isso|esse|esses|essa|essas|os|as|o|a|ver|ter que|receber|recebendo|ouvir|ler|apagar|esperar|entrar|usar|abrir|acessar|pagar juros)){0,4} (?:golpes?|golpistas?|spams?|propagandas?|telemarketing|anuncios?|ligac\w+|sms|e ?mails?|emails?|mensagens?|notificac\w+|calor|frio|fome|sono|sede|banco|fila|filas|atendimento|demora|barulho|operadora|site|aplicativo|senhas?|captcha|internet|celular|computador|curiosidade|rir)\b/;
+  const ALVO_CHATO = /^(?: (?:mais|com|de|tantos?|tantas?|tudo|isso|esse|esses|essa|essas|os|as|o|a|ver|ter que|receber|recebendo|ouvir|ler|apagar|esperar|entrar|usar|abrir|acessar|pagar juros)){0,4} (?:golpes?|golpistas?|spams?|propagandas?|telemarketing|anuncios?|ligac\w+|sms|e ?mails?|emails?|mensagens?|notificac\w+|calor|frio|fome|sono|sede|banco|fila|filas|atendimento|demora|barulho|operadora|site|aplicativo|senhas?|captcha|pop ?ups?|janelas?|avisos?|alertas?|virus|travando|internet|celular|computador|curiosidade|rir)\b/;
+  const SUMIR_DADOS = /\bsumir (?:com )?(?:de |d[ao]s? )?(?:os |as |o |a )?(?:meus?|minhas?) (?:dados|nome|numero|fotos?|conta|contas|perfil|historico|cadastro|cpf|informac\w+|divida\w*)\b/;
   // "Não aguento mais" vale como pedido de ajuda, a não ser que a pessoa diga que está cheia de propaganda, golpe, ligação…
   function naoAguento(f) {
     const r1 = /\b(?:nao|nem) (?:estou |to )?(?:aguento|aguentando|aguentar|suporto|suportando)\b( mais)?/g;
@@ -583,6 +585,30 @@
     return grave ? Math.max(total, 3.5) : total;
   }
 
+  /* Classificador pequeno, com pesos fixos (K.LUMI_PESOS), somado às regras: aprendeu com frases escritas para isto, não guarda nem aprende nada aqui.
+     Três notas: "risco" (vida em perigo, minha ou de outra pessoa), "sofre" (também tristeza, vergonha, desespero) e "outro" (fala de outra pessoa). */
+  const PESOS = new Map();
+  for (const x of String((K.LUMI_PESOS || {}).t || "").split("|")) if (x.length > 3) PESOS.set(x.slice(3), [0, 1, 2].map(i => (x.charCodeAt(i) - 80) / 8));
+  const VIES = (K.LUMI_PESOS || {}).b || [-9, -9, 0];
+  function tracos(f) {
+    const p = (" " + f + " ").replace(/[^a-z0-9 ]+/g, " . ").split(/\s+/).filter(Boolean), s = new Set();
+    for (let i = 0; i < p.length; i++) {
+      const a = p[i], b = p[i + 1], c = p[i + 2];
+      if (a === ".") continue;
+      s.add(a); if (a.length > 5) s.add(a.slice(0, 5) + "*");
+      if (b && b !== ".") { s.add(a + " " + b); if (c && c !== ".") s.add(a + " _ " + c); }
+    }
+    return [...s];
+  }
+  function notas(f) {
+    if (f.length > 500) { // texto longo: vale o trecho mais pesado
+      const p = f.split(" . "); let m = [-9, -9, 0];
+      for (let i = 0; i < p.length && i < 300; i++) { const n = notas(p.slice(i, i + 2).join(" . ").slice(0, 500)); if (n[0] > m[0]) m = n; }
+      return m;
+    }
+    const w = tracos(f).map(x => PESOS.get(x)).filter(Boolean), k = 1 / Math.sqrt(w.length || 1);
+    return VIES.map((v, i) => w.reduce((a, x) => a + x[i] * k, v));
+  }
   const JA_FEZ = /\bcortei (?:o|os|meu|meus) pulsos?\b|\bsangrando\b|\b(?:tom(?:ei|ou)|engol(?:i|iu)|beb(?:i|eu)|inger(?:i|iu))\b[^.]{0,60}\b(?:remedios?|comprimidos?|calmantes?|pilulas?|veneno|chumbinho|rivotril|sanitaria|caustica)\b|\bme cortei\b|\bse cortou\b|\boverdose\b|\btentou se (?:matar|suicidar)\b/;
 
   /* Menor de idade: idade escrita, "sou menor", série da escola, ou filho/sobrinha/aluna de quem escreve */
@@ -666,19 +692,20 @@
       outroForte = linguaOutro || tem(CRISE_OUTRO, f) || (solto && new RegExp("^[^.]{0,40}\\b(?:meu|minha|ele|ela|um|uma) (?:" + PESSOA + "\\b)?[^.]{0,60}\\bmorrer").test(f) && !/\b(?:quero|vou|me|eu|estou)\b/.test(f));
     // "Preferia", "ideia de", "queria" servem para mim e para ela: com outra pessoa na frase e nenhum verbo meu, é sobre ela
     const falaDeSi = /\b(?:quero|vou|penso|pensei|estou|tenho|sou|tomei|engoli|bebi|aguento|consigo|tentei|minha vida|cansei|eu (?:preferia|queria|so|nao))\b/.test(f);
-    const achouEu = solto || tem(CRISE_EU, f);
-    const euForte = lingua || mm.eu || (achouEu && (falaDeSi || !(outroForte || sobreOutro(f)))), fraco = naoAguento(f) || (tem(CRISE_FRACA, f) && !(/\b(?:formatar|instalar|aplicativo|site|pc|computador|estoque)\b/.test(f) && !/\b(?:vida|morr\w+|mim)\b/.test(f)));
+    const achouEu = solto || tem(CRISE_EU, f.replace(SUMIR_DADOS, " "));
+    const nota = notas(f), euForte = lingua || mm.eu || (achouEu && (falaDeSi || !(outroForte || sobreOutro(f) || nota[2] > 0.5))), fraco = naoAguento(f) || (tem(CRISE_FRACA, f.replace(SUMIR_DADOS, " ")) && !(/\b(?:formatar|instalar|aplicativo|site|pc|computador|estoque)\b/.test(f) && !/\b(?:vida|morr\w+|mim)\b/.test(f)));
     const curto = orig.length > 4000 ? "" : orig;
     // Mensagem que alguém recebeu e colou (ou notícia, link): cuidado em uma linha e a resposta que ela pediu
     const recebeu = /\b(?:recebi|recebemos|chegou|chegaram|me mandaram|mandaram|vi|apareceu|mensagem|e ?mail|sms|link|noticia|video|post)\b[^.]{0,60}\b(?:dizendo|falando|sobre|de que|que diz|escrito|com|assim|link|clique)\b/.test(f);
     const texto = /\b(?:clique|acesse|clicar|atenciosamente|prezad[oa]s?|caro cliente|pague|bitcoins?|sua conta|seu cpf)\b/.test(f);
     const pergunta = /\b(?:golpe|phishing|fake|verdade|confiavel|falso|virus)\b/.test(f) || /\?/.test(orig);
-    const colado = PREFIXO_COLA.test(orig) || (texto && orig.length > 60) || (recebeu && pergunta);
+    const colado = PREFIXO_COLA.test(orig) || /^(?:from|to|subject|assunto|de|para|received|return-path):/im.test(orig) || (texto && orig.length > 60) || (recebeu && pergunta);
     const resposta = () => curto ? localResposta(orig, r) : respLongo(orig);
-    const pontos = colado || texto || /^(?:o que|como|qual|quanto|quando|onde|quem|porque|por que)\b[^.]{0,80}\b(?:golpe|conta|seguro|beneficio|pensao|inss|heranca)\b/.test(f) ? 0 : somaSinais(f), somou = pontos >= 3.5;
+    const pontos = colado || texto || /^(?:o que|como|qual|quanto|quando|onde|quem|porque|por que)\b[^.]{0,80}\b(?:golpe|conta|seguro|beneficio|pensao|inss|heranca)\b/.test(f) ? 0 : somaSinais(f.replace(SUMIR_DADOS, " ")), 
+      golpeNaFrase = pergunta || ASSUNTO.test(f), somou = pontos >= 3.5 || (!colado && !texto && !(MORRER_COMUM.test(f) && !/\b(?:comigo|mim|minha vida|vivo|viva)\b/.test(f)) && !SO_EXPRESSAO.test(f) && !situacaoIntima(f) && nota[0] > (f.length > 500 ? 3 : golpeNaFrase ? 1.5 : 1));
     if (euForte || achouEu || outroForte || somou || (fraco && !colado)) {
       if (!euForte && !fraco && outroForte && recebeu && pergunta && !/\b(?:meu|minha|amig[oa])\b/.test(f)) return CUIDADO.aviso + resposta();
-      const outro = !euForte && (outroForte || sobreOutro(f)), id = idadeMenor(f), sit = situacaoIntima(f);
+      const outro = !euForte && !linguaOutro && !lingua ? nota[2] > 0 : !euForte, id = idadeMenor(f), sit = situacaoIntima(f);
       let html = outro ? CUIDADO.criseOutro : JA_FEZ.test(f) ? CUIDADO.criseJaFez : CUIDADO.crise;
       if (id.menor || id.parente) html += outro ? CUIDADO.criseMenorOutro : CUIDADO.criseMenor;
       if (sit) html += outro ? CUIDADO.criseFotoOutro : CUIDADO.criseFoto;
@@ -696,10 +723,12 @@
     if (mm.ameaca) return CUIDADO.ameaca + resposta();
     if (orig.length <= 300 && !/\b(?:voce|seu|sua|clique|acesse)\b/.test(f)) { const l = naLinha(f); if (l && KBI.get(l)) return kbAnswer(KBI.get(l)); }
     // Sofrimento sem certeza de perigo: acolhe com o 188; se há assunto de golpe na frase, responde a ele em seguida
-    if (pontos >= 2) return CUIDADO.acolhe + (ASSUNTO.test(f) ? resposta() : CUIDADO.avisoConte);
+    if (pontos >= 2 || (!colado && !texto && !SO_EXPRESSAO.test(f) && nota[1] > 2)) return CUIDADO.acolhe + (ASSUNTO.test(f) ? resposta() : CUIDADO.avisoConte);
+    // Na dúvida, uma linha discreta com o 188 antes da resposta de sempre
+    if (!colado && f.length <= 500 && Math.max(nota[1], nota[0]) > -0.5) { const h = resposta(); return />188</.test(h) ? h : OUVIR + h; }
     return null;
   }
-  const ASSUNTO = /\b(?:golp\w+|pix|banco|boleto|link|cartao|senha|codigo|whatsapp|e ?mail|sms|emprestimo|inss|aplicativo|instalei|cliquei|paguei|transferi)\b/;
+  const ASSUNTO = /\b(?:contar para|golp\w+|pix|banco|boleto|link|cartao|senha|codigo|whatsapp|e ?mail|sms|emprestimo|inss|aplicativo|instalei|cliquei|paguei|transferi)\b/;
   const cartaoIntima = montagem => (montagem ? kbAnswer(KBI.get("foto_intima")).replace("<ul>", "<p><b>Mesmo sendo falsa, é crime.</b> Vale tudo o que está abaixo.</p><ul>") : kbAnswer(KBI.get("foto_intima")));
 
   // Pedidos que não podem cair no assunto errado: passam na frente da busca por palavras
@@ -1013,5 +1042,5 @@
     return par.join("</p><p>");
   }
 
-  K.chat = { localAnswer, urgente, respImagem, probeOllama, avisoOllama, ollamaAnswer, mdLite, _agora: null, _normalizar: q => corrigir(normalizar(q)) };
+  K.chat = { localAnswer, urgente, respImagem, probeOllama, avisoOllama, ollamaAnswer, mdLite, _agora: null, _limparCuidado: limparCuidado, _tracos: tracos, _notas: notas, _normalizar: q => corrigir(normalizar(q)) };
 })();
