@@ -236,6 +236,105 @@
     return grams;
   }
 
+  /* ------------------ Histórias de golpe (v150) -----------------------
+     As regras de cima procuram expressões. Aqui cada PEÇA da história é lida sozinha (quem recebe, taxa, prêmio, pressa, desculpa…)
+     e o sinal só nasce da COMBINAÇÃO: pedido + desculpa + pressa, segredo ou troca de conta. Uma peça só não diz nada: amigo também
+     divide conta e RH também tem prazo. As peças são testes simples (sim ou não), então o custo cresce em linha reta com o texto. */
+  const PC = {
+    valor: /(?:r\$|us\$|usd|eur|€|£|\$) ?\d|\b\d[\d.,]{0,14} ?(?:reais|conto|contos|pila|mil|euros?|dolares|dollars?|%)|\bmetade\b(?! (?:pra|para) cada)|\b(?:dois|duas|tres|um|uma|primeir[oa]|segunda) (?:d[oe] )?(?:alugue(?:l|is)|parcelas?|mensalidades?|valor|semanas?)\b|\b(?:sao|custa|custam|custava|falta|faltam|faco|sai|saem|uns|umas|por|de|manda|mandar|deposita|depositar|deixar|adiantar|adianta|acertar|acerta|cobrar|receber|pagar|pague|pago|resgata|com|ficou|fica|deu|taxa|frete|documentacao|entrada|seguro|transporte|quer|pede|pedem|precisa|pix|wire|pay|send|necesito|charge|balance of)(?::| so| apenas| os| uns)? (?:\d{1,3}(?:\.\d{3})+|\d{2,6}(?:[.,]\d{2})?)\b(?! ?(?:h\b|hs?\b|horas?|dias?|min|km|kg|anos?|vezes|parcelas|pessoas|de (?:janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro))|\/|:)|(?<![\d/:.-])\b\d{2,5}(?:[.,]\d{2,3})? (?:cada|por (?:apto|apartamento|unidade|pessoa|familia|aluno)|pra|para|no pix)\b/,
+    pagar: /\b(?:pag(?:a|ar|ue|uem|uei|ando|amentos?|o|os|as)|quit(?:a|e|ar|em|arem|ando|acao)|deposit\w*|transfer\w*|transfir\w*|adiant\w*|recolh(?:a|er|imento)|acert(?:a|e|ar)|efetu(?:e|ar)|contribu\w*|repass\w*|compr(?:e|ar)|pix|arrecad\w*|purchase|wire|pay|settle|abonar|cobr(?:a|ar|amos))\b/,
+    taxa: /\b(?:taxas?|caucao|seguro|honorarios|custas|emolumentos|tarifas?|frete|despacho|licenca|matricula|book|ensaio|kit|curso|treinamento|certificado|apostilamento|legalizacao|laudo|avaliacao|vistoria|habilitacao|impostos?|guia|documentacao|selo|lance|diferenca|exame|uniforme|registro|garantia|deposito|verificacao|cadastro|vacina|material|fee|deposit|license|clearance|charge|training|transporte|nota|adesao|analise|revisao|inscricao|visita|ensaio fotografico|book|manutencao|certidao|liberacao|embarque|despacho|curso y|envio|uniforme y el curso)\b/,
+    ganho: /\b(?:vagas?|embaixador\w*|de graca|gratuit[oa]|comissao|aprovad[oa]s?|aceit[oa]|liberad[oa]s?|ganhamos|promocao|seguro do|frota|contrata\w*|parcelas atrasadas|atrasados|vistos?|selecionad[oa]s?|pre-?selecionad[oa]s?|contratad[oa]s?|passou|perfil|emprego|trabalho|salario|estagio|cache|visto|bolsa|premio|ganhou|ganhar|levou|sorteio|sorte|sortead[oa]|contemplad[oa]|carta de credito|emprestimo|saldo|ressarcid[oa]|ressarcir|devolvemos|indenizacao|heranca|herdeiros?|a receber|para receber|apolice|precatorio|causa|acao|comprador|interessad[oa]s?|filhote|gatinho|cachorro|adocao|casas? popular\w*|fornecedor|licitacao|credito|beneficio|auxilio|abono|desconto|revisao|application|approved|role|position|package|funds|compensation|inheritance|prize|puesto|empleo|consorcio|carta|liberacao|juros abusivos|devolucao|estudos|matricula|mala|caixa|encomenda|refund|savings|inscrit[oa]|reservad[oa])\b/,
+    volta: /\b(?:devolvid\w*|devolve\w*|reembolsad\w*|reembolsavel|descontad\w*|abatid\w*|ressarcid\w*|volta|retorna|refunded|returned|devuelve)\b[^.!?\n]{0,50}\b(?:primeir\w*|1o?|first|salario|holerite|contrato|escritura|assinatura|depois|parcela|entrega|week|sueldo)\b/,
+    antes: /\b(?:antes|antecipad\w*|antecipadamente|adiantad\w*|na frente|so (?:falta|precisa|depende|libera|garanto|sai|cai|tem que|faz)|falta (?:so|apenas)|faltam?|restando|resta|exig\w+|obrigatori\w*|precisa\w*|depende|mediante|depois (?:do|da) (?:pix|pagamento|deposito)|assim que|apos o|(?:para|pra) (?:cair|sair)|para (?:liberar|receber|garantir|manter|comecar|iniciar|enviarmos|emitir|habilitar|publicar|cadastro)|pra (?:liberar|receber|garantir|manter|comecar|desbloquear|segurar|abrir)|custa so|so o|sem isso|so (?:cobre|paga|pagar|depois do comprovante)|mas o|custa|se o (?:senhor|sr)|se (?:voce|vc|a senhora) adiantar|e por conta d[oa] candidat[oa]|por conta do cliente|to start|before|solo falta)\b/,
+    pressa: /\b(?:hoje|hj|agora|ja|imediat\w*|urgen\w*|emergencia\w*|correndo|senao|ultim[ao]s?|amanha cedo|ainda esta (?:manha|tarde)|ate (?:as )?\d{1,2} ?h|ate (?:amanha|quinta|sexta|a noite|o meio-?dia)|antes das?|tempo esta|logo|today|tonight|now|before midnight|hoy)\b/,
+    desculpa: /\b(?:sistema\b[^.!?\n]{0,30}\b(?:fora|caiu|travou|parad\w*)|problemas? n[oa]|deu problema|fora do ar|travou|travad\w*|congestionad\w*|(?:esta|foi|ficou|ta) bloquead\w*|nao esta aceitando|esta sem banco|por enquanto|provisori\w*|mudou|mudaram|trocou|nov[oa] (?:tesoureir\w*|gestor\w*|diretor\w*|sindic\w*|recebedor|conta|chave)|outro cnpj|mora fora|viajou|entra em ferias|ate regulariz\w*|em manutencao|passou para)\b/,
+    segredo: /\b(?:nao|sem|nem|n)\b[^.!?\n]{0,20}\b(?:lig(?:a|ue|ar)|fal(?:a|e|ar)|cont(?:a|e|ar)|avis(?:a|e|ar)|coment(?:a|e|ar)|quero que|pode saber|pode ficar sabendo|fica sabendo|diga|diz)\b[^.!?\n]{0,30}\b(?:pai|mae|mamae|papai|ninguem|familia|filh[oa]|marido|esposa|tia|avo|vovo|saiba|sabendo|diretoria|gerente)\b|\bantes de contar\b|\bdon'?t tell\b|\b(?:nao pode|nao podem) (?:ficar sabendo|saber)\b/,
+    calma: /\b(?:mesm[oa]s?(?! dia| valor| hoje)|de sempre|como sempre|que (?:voce|vc) ja (?:usou|tem|conhece|usa)|ja (?:usaram|usou)|(?:como|conforme) (?:esta )?(?:n?o )?contrato|(?:os|as|a|o) do contrato|sem pressa|quando puder\w*|quando receber\w*|na hora|la na hora|no balcao|na secretaria|na portaria|na retirada|no caixa|na entrega|sem obrigacao|quem quiser|nao precisa de nada|ja paguei|quando (?:voce )?(?:conferir|buscar|passar|terminar)|depois de (?:conferir|ver|testar|ligar)|em dinheiro|dinheiro mesmo|cartao ou dinheiro|no boleto|pelo boleto)\b/,
+    semCusto: /\b(?:nao (?:ha|tem|existe|se paga|cobramos|cobra|aceit\w+|pag\w+|segur\w+|precisa pagar|estamos recebendo)|sem (?:custo|taxa|cobranca)|(?:gratuit[oa]|de graca)(?![^\n]{0,60}\b(?:so|mas|porem|apenas)\b)|nenhuma? (?:taxa|etapa|valor|fase)|pag[oa] (?:pela empresa|por nos|pela faculdade)|por conta da (?:empresa|faculdade)|at no cost|free of charge|(?:recurso|depende de analise))\b/,
+    // Quem recebe o dinheiro é uma pessoa ou empresa no meio do caminho, e não quem está cobrando
+    terceiro: /\b(?:pix|chave|conta|cpf|deposit\w*|transfir\w*|transfer\w*|pagos?|pagas?|pagar|pague\w*|paga|pagamentos?|manda|mandar|mande|enviad[oa]s?|repasses?|vai|vao|va|quitarem|recebe|direto)\b[^.!?\n]{0,45}?\b(?:d[oa]s?|de|ao|aos|a|pro|pra|para|para [oa]|no nome d[oa])(?: (?:um|uma|nosso|nossa|novo|nova|meu|minha|seu|sua|o|a))? (?:cunhad[oa]|sobrinh[oa]|prim[oa]|irma|irmao|espos[oa]|marido|mulher|genro|nora|motorista|motoboy|monitora?|professora?|coordenadora?|tesoureir[oa]|cerimonialista|decoradora?|zeladora?|porteir[oa]|sindic[oa]|caseir[oa]|encanador|eletricista|montador|pedreiro|contadora?|despachante|procuradora?|gestora?|administradora?|recepcionista|atendente|voluntari[oa]|organizadora?|parceir[oa]|empresa (?:de cobranca|parceira|terceirizada)|exportadora|rapaz|moco|correspondente|diretora?|advogad[oa] d[oa])\b|\b(?:para|pra|na|em) (?:a )?conta (?:dele|dela|particular|pessoal)\b/,
+    paraMim: /\b(?:direto (?:pra|para|a) mim|direto comigo|comigo mesmo|(?:n[oa] |a |pel[oa] )?(?:meu pix|minha (?:chave|conta)(?: (?:particular|pessoal))?)|no pix pessoal|neste meu)\b/,
+    coleta: /\b(?:vaquinha|arrecad\w*|doac\w*|presente|caixinha|campanha|atingid\w*|ajudar|mensalidades?|anuidades?|inscric\w*|oficial)\b/,
+    // Tocar em "aceitar" ou "autorizar" no banco sempre tira dinheiro: nunca é para receber
+    aceita: /\b(?:autoriz(?:e|ar)|aceit(?:e|ar)|aprov(?:a|e|ar)|confirm(?:a|e|ar)|liber(?:e|ar))\b[^.!?\n]{0,50}\b(?:solicitacao|cobranca|pedido|devolucao|operacao|transacao|notificacao)\b|\b(?:solicitacao|cobranca|pedido|notificacao)\b[^.!?\n]{0,60}\b(?:toque|clique|toca|clica) em (?:autorizar|aceitar|aprovar|confirmar)\b/,
+    noBanco: /\b(?:app|aplicativo|banco|apareceu|aparecer|aparece|enviaremos|vai chegar|vamos enviar)\b/,
+    devolucao: /\b(?:estorn\w*|devolu\w*|devolver|devolvemos|reembols\w*|ressarc\w*|indeniza\w*|duas vezes|cobramos|duplicad\w*|receber|valor errado|a mais)\b/,
+    // Alguém quer que você leia, repita ou confirme um código que chegou para você
+    dizCodigo: /\b(?:repet(?:e|ir)|repita|le|ler|leia|diga|dizer|diz|fala|falar|inform(?:e|a|ar)|confirm(?:e|a|ar)|repass(?:a|e|ar)|pass(?:a|e|ar)|mand(?:a|e|ar)|envi(?:a|e|ar)|encaminh(?:a|e|ar)|dit(?:a|e|ar)|cont(?:e|a|ar))\b(?! (?:que|se)\b)[^.!?\n]{0,45}\b(?:codigos?|codiguinho|numeros|sequencia|digitos|senha numerica|token)\b|\b(?:codigo|numeros|sequencia|digitos)\b[^.!?\n]{0,60}\b(?:me (?:repete|le|diz|fala|passa|manda)|(?:le|ler|leia|repete|repetir|dizer|diz) (?:pra|para) mim|(?:pode|consegue) me (?:passar|mandar|dizer|falar|encaminhar))\b/,
+    codigoSeu: /\b(?:sms|torpedo|que (?:chegou|chegar|chegaram|apareceu|mandamos|enviamos|enviei|mandei|recebeu|caiu|cairam|acabou de|voce recebeu)|acabou de (?:chegar|receber)|(?:vou|vamos) (?:te |lhe )?(?:mandar|enviar) um|(?:mandei|enviei) um|mandamos (?:uns|um)|no seu celular|vai chegar)\b/,
+    codigoSemRisco: /\bcodigo\b[^.!?\n]{0,30}\b(?:de rastreio|de rastreamento|de barras|do pedido|da reserva|\d{4,8})\b|\bao entregador\b|\bo entregador\b|\bno caixa\b/,
+    parente: /(?:^|[\n.!?,\]] ?)(?:oi+e?|ola|hi|hey|hello|hola|bom dia|boa (?:tarde|noite))?,? ?(?:mae+|manhe|mamae|pai+|papai|vo|vovo|vovó|avo|tio|tia|filh[oa]|mum|mom|mother|dad|grandma|mama|padrinho|madrinha|dinda)\b/,
+    souEu: /\b(?:sou eu|e o|e a|aqui e|to|estou|tô|meu celular|my phone|my purse|i am|mi numero|meu chip|(?:grava|guarda|salva|anota) (?:esse|este) (?:contato|numero)|seu (?:pai|filho|neto)|sua (?:mae|filha|neta)|teu pai)\b/,
+    apuro: /\b(?:delegacia|policia\w*|bati (?:o|de|no|num) \w+|acidente|assalt\w*|pres[oa]|hospital|guincho|(?:celular|telefone|movil) (?:quebrou|molhou|caiu|sumiu)|(?:aparelho|cel|celular) (?:\w+ )?(?:molhou|quebrou|caiu)|perdi (?:o |meu )?celular|roub\w*|stolen|lost my|numero (?:novo|nuevo|temporario)|temporary|chip|voz (?:estranha|ruim|rouca)|sem voz|garganta|(?:banco|aplicativo|app|cartao) (?:me |foi |ta |esta )?(?:travou|travad\w*|bloque\w*)|sem carteira|socorr\w*|me ajuda|preciso de ajuda|rompio)\b/,
+    contaPagar: /\b(?:pagamento|pagar|continha|conta pra|boleto|compra pra|compra para|factura|dinheiro|transfer\w*|pix)\b/,
+    lucro: /\b(?:retorno|lucros?|ganhos?|rende\w*|saquei|ganhei|tirei|recebe|vira|viram|multiplic\w*|em dobro|recompro|premiad\w*)\b/,
+    investe: /\b(?:investiment\w*|investir|aporte|capital inicial|operar?|opera|operacoes|robo|mentor|corretora|trader|rodada|cotas?|plataforma|cripto\w*|ouro|petroleo|moedas|sinais prontos|aplicativo de tarefas?|aplicativo paga|tarefas?|nivel|mandala|milheiros|bolao)\b/,
+    convite: /\b(?:quer entrar|quer (?:o )?(?:convite|participar|que eu)|te (?:mostro|ensino|coloco|explico)|que te mostro|eu te|me ensinou|grupo (?:fechado|vip)|no grupo|por indicacao|gente indicada|aqui e (?:serio|de verdade)|vagas limitadas|poucas vagas|(?:tenho|restam) \w+ vagas|so pega|chama (?:tres|\d)|colocar? voce|rodada|desbloque\w*|abrir as tarefas|conta do (?:administrador|gestor|mentor)|por semana|semanal|toda (?:semana|sexta)|por dia|garantid\w*|garante|contrato por audio|comeca com|comecar com)\b/,
+    dobra: /\b(?:entrada de |com )?(?:r\$ ?)?\d[\d.]{0,14} (?:vira|viram|volta|voltam|rende|rendem) (?:r\$ ?)?\d|\bvolta (?:tudo )?(?:em dobro|de volta)\b|\bvem tudo de volta\b|\bdoa \d+[^.!?\n]{0,60}\brecebe \d|\b(?:invist\w+|coloque|aplique|entre com|bote) (?:r\$ ?)?\d[^.!?\n]{0,30}\b(?:receb\w+|retir\w+|sa(?:que|ca)) (?:r\$ ?)?\d|\bpago o dobro\b|\brecompro por \w+ na\b/,
+    ensina: /\b(?:me ensinou|me mostrou|te ensino|que te mostro|te mostro)\b[^.!?\n]{0,60}\b(?:operar|investir|ouro|plataforma|cripto\w*|moedas|corretora)\b|\b(?:plataforma|corretora|cripto\w*|moedas|ouro)\b[^.!?\n]{0,60}\b(?:te ensino|te mostro|me ensinou|me mostrou)\b/,
+    laranja: /\b(?:abr(?:e|a|ir)|empresta\w*|alug\w*|compro|usar|receber)\b[^.!?\n]{0,50}\b(?:conta|contas|continha|cpf)\b/,
+    laranjaUso: /\b(?:no (?:teu|seu) nome|(?:pass\w*|d[ae]|entreg\w*|mand\w*)(?: \w+)?(?: o| a)? (?:acesso|senha|login)|(?:receber|passar|resto passa)(?: \w+){0,3} (?:pagamentos?|transferencias?|valores|dinheiro)|fica com \d+ ?%)\b/,
+    laranjaPaga: /\b(?:te dou|te pago|pago|pelo favor|comissao|fica com|ganha)\b/,
+    refem: /\b(?:senao|ou (?:a |o |ele |ela )?(?:\w+ )?(?:fica|ficam|descarreg\w*|volta|cancel\w*|perde)|se nao (?:pagar|acertar|for pago)\b)[^.!?\n]{0,60}\b(?:retid[oa]|deposito|diaria|estadia|patio|aeroporto|abrigo|cancel\w*|volta|perde|fica)\b|\b(?:fica|ficam) (?:retid[oa]s?|pres[oa]s?|parad[oa]s?)\b/,
+    entrega: /\b(?:entregas?|encomendas?|pacote|package|parcel|presente|flores|cesta|delivery|motoboy|reentrega|redelivery)\b/,
+    taxaEntrega: /\b(?:taxa|fee|charge|frete)\b|\bcobrar\b[^.!?\n]{0,30}\bentrega\b/,
+    pagaEntrega: /\b(?:maquininha|no cartao|com o cartao|pague|pay|settle|reschedule|reagendar)\b/,
+    poeCartao: /\b(?:inform\w+|coloque|colocar|preench\w+|digit\w+|cadastr\w+|insir\w+|leia|confirm\w+)\b[^.!?\n]{0,60}\b(?:(?:o |do |de |os dados do )?cartao|cvv|numeracao da frente)\b/,
+    motivoCartao: /\b(?:vale|vale-compras|bonus|premio|ganhe|cashback|ressarc\w*|reembols\w*|descontos?|validar|comprovar|creditar\w*|barrar|cancelar|pessoa real|questionario|pesquisa)\b/,
+    desconto: /\b(?:quit\w*|liquid\w*|negocia\w*|acordo|mensalidades|financiamento|divida)\b[\s\S]{0,120}\b(?:\d{2} ?%|metade|abatimento)/,
+    cobrador: /\b(?:assessoria|escritorio|empresa (?:de cobranca|parceira|terceirizada)|parceir[oa]|terceirizad\w*|so por pix|via pix|por pix)\b/,
+    reserva: /\b(?:garanto|garantir|segura|segurar|reserv\w*|transfiro (?:a|depois)|envio|mando (?:a equipe|o contrato|depois)|te mando o contrato|entrega em)\b/,
+    primeiroPaga: /\b(?:depois (?:do pix|que cair|do pagamento|do deposito)|assim que o (?:valor|pix|dinheiro) (?:entrar|cair)|so (?:garanto|envio|reservo|mando|vendemos)|(?:pix|pagamento|transferencia|valor|deposito) (?:antes|primeiro)|antes da (?:visita|vistoria)|muitos interessados|pode confiar|tem print|referencias|pagamento (?:adiantado|antecipado)|(?:so )?depois do comprovante|cai primeiro|metade antes|pag[oa]s? antes de \w+|(?:pagar|fizer a transferencia|deposita|transfere) (?:primeiro|a entrada|metade|o sinal)|quem reservar primeiro|metade (?:adiantada|agora|hoje|do valor))\b/,
+    recebedorNovo: /\b(?:recebedor|favorecido|beneficiario|titular) (?:novo|mudou|e outro|diferente)\b|\bnov[oa]s? (?:recebedor|favorecido|beneficiari[oa]|chave|conta (?!corrente gratis))|\boutro (?:cnpj|favorecido|recebedor)\b|\b(?:chave|conta) antiga (?:deu|esta|foi|nao|ja)\b/,
+    saude: /\b(?:medicac\w+|medicamento|exame|cirurgia|remedio|procedimento|sangue|uti)\b/,
+    planoNega: /\b(?:convenio|plano)\b[^.!?\n]{0,30}\b(?:nego\w*|nao (?:cobre|autoriz\w+|paga|liber\w+)|recus\w+)\b/,
+    trocaConta: /\b(?:tro(?:car?|que|cou)|mud(?:ar?|e|ou)|alter(?:ar?|e|ou)|atualiz(?:ar?|e))\b[^.!?\n]{0,25}\b(?:conta|banco|dados bancarios)\b[^.!?\n]{0,30}\b(?:salario|pagamento|deposito|receb\w+|folha)\b/,
+    segueNovo: /\b(?:segue\w*|passo|novo|nova|anexo|a partir)\b/,
+    poeDados: /\b(?:inform\w+|digit\w+|envi(?:e|ar)|confirm\w+|preench\w+|cadastr\w+|enter|confirme)\b[^.!?\n]{0,40}\b(?:senhas?|cpf|dados|cartao|token|codigo|password|tarjeta|datos)\b/,
+    tenhoVideo: /\b(?:tenho|temos|gravei|gravamos|salvei|salvamos|guardei)\b[^.!?\n]{0,25}\b(?:videos?|fotos?|prints?|gravac\w+|conversas?|imagens)\b[^.!?\n]{0,25}\b(?:seus?|suas?|teus?|tuas?|voce|vc)\b/,
+    calado: /\b(?:ninguem (?:fica|vai ficar|precisa|saber\w*)|fica(?:r)? entre (?:nos|a gente)|apag(?:o|amos|ar)|mostr(?:o|ar|amos) (?:para|pra)|envi(?:o|ar|amos) (?:para|pra|a) (?:seus?|sua|todos)|espalh\w+|public(?:o|ar|amos)|sua (?:esposa|familia)|seus contatos)\b/,
+    vales: /\b(?:vales?(?: de |-)?presentes?|cart(?:ao|oes)(?: de |-)?presentes?|gift ?cards?)\b/,
+    raspa: /\b(?:rasp\w+|fotograf\w+|fotos?|codigos?|numeros? de tras|scratch|send me the)\b/,
+    telaDividida: /\b(?:divid\w+|compartilh\w+|espelh\w+|transmit\w+|share)\b[^.!?\n]{0,20}\b(?:tela|screen)\b/,
+    banco: /\b(?:banco|bank|saldo|pix|devolvo|estorno|reembolso|refund)\b/,
+    contaSegura: /\b(?:safe|secure|protected) account\b|\bconta (?:segura|de protecao|de seguranca|protegida|espelho|provisoria)\b/,
+    move: /\b(?:mov(?:a|er|e)|transfir\w*|transfer\w*|mand(?:e|ar)|pass(?:e|ar)|coloqu\w+|envi(?:e|ar)|guard(?:e|ar))\b/,
+    sobrenome: /\b(?:mesmo sobrenome|shares? your (?:surname|last name)|same (?:surname|last name)|mismo apellido)\b/,
+    partilha: /\b(?:falecid\w*|late client|deceased|fallecid\w*|partilha|heranca|inheritance|herdeiros?|dividir\w*|split)\b/,
+    achado: /\b(?:ach(?:ei|amos)|encontr(?:ei|amos)|found)\b[^.!?\n]{0,30}\b(?:iphone|celular|aparelho|telefone|phone|notebook)\b/,
+    soltaConta: /\b(?:tir(?:ar|e) da conta|remov(?:a|er|e)\b[^.!?\n]{0,20}\b(?:conta|buscar|icloud|lista)|(?:e-?mail|login|conta|id) e (?:a )?senha|codigo de desbloqueio|senha da tela)\b/,
+    pedeAjuda: /\b(?:posso contar com|conto com (?:voce|vc)|confia em mim|me ajud\w*|me socorr\w*|consegue (?:me )?(?:ajudar|resolver|mandar)|preciso de (?:voce|ajuda|alguem)|will you help|help me|alguem (?:precisa|honest\w+|de confianca)|te devolvo|devolvo tudo|quando (?:eu )?(?:chegar|voltar|pousar))\b/,
+    // Peças que só a IA usa: sozinhas ou juntas elas mudam o peso das palavras
+    apresenta: /\b(?:aqui e|aqui quem fala|quem fala|sou (?:o|a|do|da|seu|sua|corretora?|advogad[oa]|volunt\w+|missionari\w+|pilot[oa]|militar|medic[oa]|gerente)|somos d[oa]|i am|this is|soy|represento)\b/,
+    manda: /\b(?:manda|mande|envie|envia|informe|informa|passa|passe|faca|faz|responda|clique|acesse|baixe|instale|ligue|chama|chame|preencha|encaminhe|confirme|deposita|deposite|transfira|transfere|pague|digite|cadastre|entre|me ajuda|ajude|send|reply|click|download|update|enter|call)\b/,
+    noApp: /\b(?:no|pelo|na|pela|nos|pelos|use o|abra o|dentro do|proprio) (?:nosso |seu |proprio )?(?:app|aplicativo|site|portal|balcao|agencia|loja|loterica|canais oficiais|sistema|painel|intranet|mural|menu|extrato)\b|\bverso do (?:seu )?cartao\b/,
+    pessoalmente: /\b(?:tra(?:ga|z|zer)|leve|retir\w+|busc\w+|venha|vem ver|pode ver|ver antes|visita|recepcao|aqui em casa|secretaria|endereco|comparec\w+|presencial\w*|com documento|documento com foto|no local|passo ai|chego|levo)\b/,
+    naoPrecisa: /\b(?:nao precisa\w*|nenhuma acao|nao pedimos|nunca (?:pedimos|cobramos)|nao pede|nao (?:enviamos|envie|informe|compartilhe|mande|mandem|paguem?)|desconsidere|se ja pagou|ignore|so avisando|so (?:pra|para) avisar|opcional|quando quiser|no action|you can)\b/,
+    jaPago: /\b(?:ja (?:esta |foi |ta )?(?:pag[oa]|quitad[oa]|cobrad[oa])|foi pago|entrega paga|esta incluid[oa]|cobriu|ja paguei|paguei|transferi|coloquei|mandei agora|ja (?:mandei|devolvi|fiz|transferi)|fiz o pix|caiu aqui|obrigad[oa])\b/,
+    prazoLongo: /\b(?:vence(?:m|u)?(?: em| dia)?|vencimento|ate (?:dia|o dia) \d|em ate \d+ dias?|dias uteis|proximo mes|em (?:janeiro|fevereiro|marco)|calendario|parcelas|a partir d[eoa])\b/,
+    segredoConta: /\b(?:senhas?|login|acesso|token|cvv|biometria|frase|palavras|password|certificado digital|tela com|divid[eo] a tela|compartilh\w+ a tela|id e a senha)\b/,
+    cartao: /\b(?:cartao|card|validade)\b/,
+    chavePix: /\b(?:pix|chave|qr)\b/,
+    link: /https?:|www\.|\blink\b/,
+    foraDoCanal: /\b(?:fora daqui|no privado|me chama|por fora|sem nota|meu numero|meu zap|neste numero|por este (?:numero|whats\w*)|so por aqui|apenas por aqui|aqui mesmo|comigo|direto com)\b/,
+    ameaca: /\b(?:cancelad[oa]s?|suspens\w+|bloque\w+|protesto|multa|penhora|perde\w*|perder|exclu\w+|negativ\w+|processo|expira\w*|late penalty|avoid)\b/,
+    longe: /\b(?:missionari\w*|militar|embaixada|imigracao|viuv[oa]|pilot[oa]|exterior|aeroporto|congo|istambul|alfandega|customs|embarque|viajou|mudei de pais|outra cidade)\b/,
+    naoAtende: /\b(?:nao (?:consigo|posso) (?:atender|falar)|em reuniao|reuniao atras|no conselho|bateria|sem (?:sinal|voz)|nao me liga|meeting|board call)\b/,
+    grupo: /\b(?:gente|pessoal|galera|equipe|moradores|pais|familias|alunos|irmaos|condominos|turma|clientes)\b/,
+    carinho: /\b(?:amor|amiga|mana|mano|prima|primo|cara|beijos?|te amo|saudade|kkk\w*|haha\w*|filh[oa]|querid[oa])\b/,
+    confere: /\b(?:confira|confere|conferir|confirmar por telefone|ligar para conferir|avise|procure|cuidado|atencao|golpe|falsas?)\b/,
+    racha: /\b(?:cada(?: um)?|dividid[oa]|dividir|racha|rateio|a gente (?:racha|acerta|se acerta)|te devo|me deve|metade pra cada|churrasco|pelada|quadra|pizza|bar)\b/
+  };
+  // Peças do texto e pares de peças ("taxa" + "antes", "pix" + "sem pressa"): é o que a IA usa para reconhecer história com palavras que nunca viu
+  const PC_NOMES = Object.keys(PC), PESO_PECAS = 1, PESO_NB = 0.2, EPOCAS = 30, L2 = 0.0008;
+  function pecasDe(texto) {
+    const t = fold(texto.length > 4000 ? texto.slice(0, 2000) + "\n" + texto.slice(-2000) : texto), tem = [], out = [];
+    PC_NOMES.forEach((k, i) => { if (PC[k].test(t)) tem.push(i); });
+    for (let a = 0; a < tem.length; a++) { out.push(tem[a]); for (let b = a + 1; b < tem.length; b++) out.push((tem[a] + 1) * 100 + tem[b]); }
+    return out;
+  }
+
   /* --------------------------- IA local ------------------------------ */
   function buildAI(corpus) {
     const docs = corpus.map(r => tokens(r[0]));
@@ -272,33 +371,49 @@
       }
       return out;
     };
-    const vocP = new Map(), dfP = [];
-    const docsP = docs.map(pedacos);
-    docsP.forEach(t => new Set(t).forEach(x => { const i = vocP.get(x); if (i === undefined) { vocP.set(x, dfP.length); dfP.push(1); } else dfP[i]++; }));
-    // Vetor da regressão: palavras (como acima) + pedaços que aparecem em 2 textos ou mais
-    function vetorLR(palavras, peds) {
-      const ix = [], vl = [], tf = new Map();
+    const vocP = new Map(), dfP = [], vistoP = [];
+    // Cada pedaço vira um número já na primeira leitura: comparar números é bem mais rápido que comparar letras
+    const docsP = docs.map((toks, d) => pedacos(toks).map(x => {
+      let i = vocP.get(x);
+      if (i === undefined) { i = dfP.length; vocP.set(x, i); dfP.push(0); vistoP.push(-1); }
+      if (vistoP[i] !== d) { vistoP[i] = d; dfP[i]++; }
+      return i;
+    }));
+    const idfP = dfP.map(q => Math.log((1 + N) / (1 + q)) + 1), somaP = new Int32Array(dfP.length);
+    const vocM = new Map(), dfM = [], docsM = corpus.map(x => pecasDe(x[0]));
+    docsM.forEach(t => t.forEach(x => { const i = vocM.get(x); if (i === undefined) { vocM.set(x, dfM.length); dfM.push(1); } else dfM[i]++; }));
+    const iniM = V + dfP.length;
+    // Vetor da regressão: palavras (como acima) + pedaços que aparecem em 2 textos ou mais + peças da história em 3 ou mais
+    function vetorLR(palavras, peds, pecas) {
+      const ix = [], vl = [], usados = [];
       palavras.forEach((x, j) => { ix.push(j); vl.push(x); });
-      peds.forEach(x => { const i = vocP.get(x); if (i !== undefined && dfP[i] >= 2) tf.set(i, (tf.get(i) || 0) + 1); });
+      for (const i of peds) if (i !== undefined && dfP[i] >= 2 && somaP[i]++ === 0) usados.push(i);
       let n = 0; const ini = vl.length;
-      tf.forEach((q, i) => { const w = (1 + Math.log(q)) * (Math.log((1 + N) / (1 + dfP[i])) + 1); ix.push(V + i); vl.push(w); n += w * w; });
+      for (const i of usados) { const w = (1 + Math.log(somaP[i])) * idfP[i]; somaP[i] = 0; ix.push(V + i); vl.push(w); n += w * w; }
       n = Math.sqrt(n) || 1; for (let k = ini; k < vl.length; k++) vl[k] = vl[k] / n * 0.7;
-      return [Int32Array.from(ix), Float64Array.from(vl)];
+      const ms = pecas.map(x => vocM.get(x)).filter(i => i !== undefined && dfM[i] >= 3), pm = PESO_PECAS / Math.sqrt(ms.length || 1);
+      ms.forEach(i => { ix.push(iniM + i); vl.push(pm); });
+      return [ix, vl];
     }
-    const XL = X.map((v, i) => vetorLR(v, docsP[i]));
+    const XL = X.map((v, i) => vetorLR(v, docsP[i], docsM[i]));
+
+    // Todos os textos em duas listas corridas: o treino lê a memória em sequência e fica bem mais rápido
+    const fim = new Int32Array(N + 1); XL.forEach((v, i) => { fim[i + 1] = fim[i] + v[0].length; });
+    const todosIx = new Int32Array(fim[N]), todosVl = new Float32Array(fim[N]);
+    XL.forEach((v, i) => { todosIx.set(v[0], fim[i]); todosVl.set(v[1], fim[i]); });
 
     // Regressão logística (SGD esparso + L2)
-    const W = new Float64Array(V + dfP.length);
+    const W = new Float64Array(iniM + dfM.length);
     let b = 0;
     const sig = z => 1 / (1 + Math.exp(-Math.max(-30, Math.min(30, z))));
-    for (let ep = 0; ep < 60; ep++) {
-      const lr = 0.6 / (1 + ep * 0.05);
+    for (let ep = 0; ep < EPOCAS; ep++) {
+      const lr = 0.6 / (1 + ep * 3 / EPOCAS);
       for (let k = 0; k < N; k++) {
-        const i = (k * 7919 + ep * 31) % N, [ix, vl] = XL[i]; // ordem pseudo-aleatória determinística
-        let z = b; for (let q = 0; q < ix.length; q++) z += vl[q] * W[ix[q]];
-        const err = sig(z) - labels[i];
-        b -= lr * err;
-        for (let q = 0; q < ix.length; q++) W[ix[q]] -= lr * (err * vl[q] + 0.0008 * W[ix[q]]);
+        const i = (k * 7919 + ep * 31) % N, de = fim[i], ate = fim[i + 1]; // ordem pseudo-aleatória determinística
+        let z = b; for (let q = de; q < ate; q++) z += todosVl[q] * W[todosIx[q]];
+        const g = lr * (sig(z) - labels[i]), enc = 1 - lr * L2;
+        b -= g;
+        for (let q = de; q < ate; q++) { const w = todosIx[q]; W[w] = W[w] * enc - g * todosVl[q]; }
       }
     }
 
@@ -310,8 +425,8 @@
     const logPrior = prior.map(p => Math.log(p / N));
 
     // Só a nota do texto (sem procurar o golpe mais parecido, que é a parte cara): usada nas janelas
-    function notaDe(toks, vec) {
-      let z = b; { const [ix, vl] = vetorLR(vec, pedacos(toks)); for (let q = 0; q < ix.length; q++) z += vl[q] * W[ix[q]]; }
+    function notaDe(toks, vec, text) {
+      let z = b; { const [ix, vl] = vetorLR(vec, pedacos(toks).map(x => vocP.get(x)), pecasDe(text)); for (let q = 0; q < ix.length; q++) z += vl[q] * W[ix[q]]; }
       const lr = sig(z);
       // NB (temperado para não ficar superconfiante)
       let l0 = logPrior[0], l1 = logPrior[1], known = 0;
@@ -321,16 +436,16 @@
         l1 += Math.log((cnt[1][j] + 1) / (tot[1] + V));
       });
       const nb = known ? sig((l1 - l0) / Math.max(1, Math.sqrt(known))) : 0.5;
-      return { lr, nb, known, ml: known ? 0.6 * lr + 0.4 * nb : 0.5 };
+      return { lr, nb, known, ml: known ? (1 - PESO_NB) * lr + PESO_NB * nb : 0.5 };
     }
     return {
       vocabSize: V, size: N,
-      nota(text) { const toks = tokens(text); return notaDe(toks, vectorize(toks)).ml; },
+      nota(text) { const toks = tokens(text); return notaDe(toks, vectorize(toks), text).ml; },
       phishingCount: labels.filter(l => l === 1).length,
       analyze(text) {
         const toks = tokens(text);
         const vec = vectorize(toks);
-        const { lr, nb, known, ml } = notaDe(toks, vec), contrib = [];
+        const { lr, nb, known, ml } = notaDe(toks, vec, text), contrib = [];
         vec.forEach((x, j) => { contrib.push([rev[j], x * W[j]]); });
         // kNN / similaridade com campanhas
         const sims = X.map((xv, i) => {
@@ -1397,7 +1512,7 @@
     // "Eu sei sua senha ... pague em bitcoin"
     R("extortion_password", "Chantagem dizendo saber sua senha e exigindo pagamento", /\b(?:eu )?(?:sei|tenho|descobri|obtive|consegui)\b[^.\n]{0,20}\bsua senha\b[\s\S]{0,300}\b(?:bitcoin|btc|pague|pagamento|transfira|carteira)\b|\bsenha\b[^\n]{0,40}\beu (?:sei|tenho)\b[\s\S]{0,300}\b(?:bitcoin|btc|pague|pagamento|transfira|carteira)\b/g, 28, "critical", ["social_engineering"]),
     // "Mensagem de voz" com anexo que é página (.htm/.html/.svg): áudio de verdade nunca vem nesses formatos, a página abre um login falso
-    R("voice_html", "Falsa mensagem de voz com anexo que é uma página (.htm/.html/.svg)", /\b(?:mensage[nm] de voz|voicemail|recado de voz|caixa postal de voz)\b[\s\S]{0,200}?\b[\w-]+\.(?:html?|svg)\b/g, 24, "critical", ["attachment"])
+    R("voice_html", "Falsa mensagem de voz com anexo que é uma página (.htm/.html/.svg)", /\b(?:mensage[nm] de voz|voicemail|recado de voz|caixa postal de voz)\b[\s\S]{0,200}?\b[\w-]+\.(?:html?|svg)\b/g, 28, "critical", ["attachment"])
   ];
 
   // Trechos como "nunca pedimos sua senha" não devem contar como pedido de senha
@@ -1440,6 +1555,8 @@
     if (crit >= 2 || (crit >= 1 && high >= 2)) raw = Math.max(raw, P.pisoCrit2);
     // A história parece golpe E a mensagem pede algo (sinal "roteiro_golpe"): pelo menos Alto
     if (F.roteiro) raw = Math.max(raw, 0.5 + (F.ml - 0.75) * 0.6);
+    // Pedido + desculpa ou pressa já formam a história: não depende de a IA conhecer as palavras
+    if (F.historia && (!F.useML || F.ml >= 0.5)) raw = Math.max(raw, 0.52);
     if (H === 0 && (!F.useML || F.ml < 0.55)) raw = Math.min(raw, P.tetoZero);
     if (H < 12 && crit === 0) raw = Math.min(raw, P.tetoFraco);
     // Só sinais fracos, a IA acha o texto comum e ninguém pede nada: fica em Baixo
@@ -1453,7 +1570,7 @@
     // Nenhuma regra disparou, o remetente usa domínio próprio e todos os links ficam na organização dele: não há por onde enganar.
     // (Sem link nenhum a regra não vale: num print ou texto colado o link pode ter se perdido.)
     // A IA (que só compara palavras com golpes conhecidos) sozinha não sobe o risco.
-    if (F.semVetor && H === 0) raw = Math.min(raw, P.tetoZero);
+    if (F.semVetor && (H === 0 || H < 6 && high === 0 && crit === 0)) raw = Math.min(raw, P.tetoZero);
     // Aviso que só manda consultar no app oficial, sem link, telefone, Pix nem pedido, e sem sinal além de "fala de dinheiro": Baixo
     if (F.soAviso && crit === 0) raw = Math.min(raw, P.tetoZero);
     // Boletim de notícias sem nenhum sinal crítico (link imitando marca, IP, lista de golpes…): fica em Baixo
@@ -1462,7 +1579,21 @@
     if (F.soAssunto && crit === 0 && high === 0 && H < 24 && F.useML && F.ml < 0.25) raw = Math.min(raw, 0.24);
     // Quase nenhum sinal e nenhum pedido, link, telefone ou anexo: a semelhança das palavras sozinha não basta
     if (F.semPedido && F.semSaida && crit === 0 && high === 0 && (H < 6 && F.ml < 0.75 || F.oferece && H < 18)) raw = Math.min(raw, 0.24);
-    if (F.oficialSemVetor && crit === 0 && high === 0) raw = Math.min(raw, 0.24);
+    if (F.soNoCanal && crit === 0 && high === 0) raw = Math.min(raw, 0.24);
+    if (F.rotina && crit === 0 && high === 0 && (!F.useML || F.ml < 0.7)) raw = Math.min(raw, 0.24);
+    // Nenhum pedido, nem dito com outras palavras, e nada para clicar, ligar ou abrir
+    if (F.semAmplo && F.semPedido && F.semSaida && crit === 0 && high === 0 && H <= 11 && F.ml < 0.8) raw = Math.min(raw, 0.24);
+    if (F.oficialSemVetor && crit === 0 && high === 0) raw = Math.min(raw, H < 12 ? 0.12 : 0.24);
+    // Guia oficial para pagar no banco, com link só do próprio site, sem Pix, conta ou qualquer sinal: não há para onde desviar o dinheiro
+    if (F.guiaOficial && crit === 0 && high === 0) raw = Math.min(raw, 0.12);
+    // Endereço oficial e nenhuma porta: sem link, telefone, anexo nem pedido de dinheiro ou código
+    if (F.oficialSemPorta && crit === 0 && high === 0) raw = Math.min(raw, 0.24);
+    // Sem link, sem telefone de fora e sem pedido: só manda usar o app, a agência ou o número do verso do cartão. No máximo Médio
+    if (F.soCanalProprio && crit === 0 && high === 0) raw = Math.min(raw, P.tetoFraco);
+    // "Acesse o portal" sem link nenhum, sem pedido, e a IA não vê golpe: Baixo
+    if (F.soConvite && crit === 0 && high === 0 && F.ml < 0.5) raw = Math.min(raw, 0.24);
+    // Só palavras de cobrança e botão, tudo no próprio site de quem escreve, e a IA não está segura: no máximo Médio
+    if (F.casaComum && crit === 0 && high === 0 && (!F.useML || F.ml < 0.7)) raw = Math.min(raw, P.tetoFraco);
     if (F.relato && crit === 0 && high === 0) raw = Math.min(raw, 0.24);
     // Remetente que você marcou como confiável, sem nenhum sinal crítico (link imitando marca, IP, lista de golpes…): fica em Baixo
     if (F.perfilOk && crit === 0) raw = Math.min(raw, P.tetoZero);
@@ -1666,6 +1797,9 @@
   const OFERECE_PAGAR = /\b(?:me (?:passa|manda|fala|diz)|qual|passa)\b[^.!?\n]{0,20}\b(?:chave|pix)\b[^.!?\n]{0,60}\b(?:que|pra|para) eu (?:ja |te |lhe |ti )*(?:mand|pag|transfir|deposit|faz|faco|devolv)\w*(?: (?:agora|hoje|ja|amanha))?/g;
   // Os dados do cartão e os segredos da conta, com o verbo que for ("remeta os números do verso do cartão")
   const PEDE_SEGREDO = /\b(?:tres|3) (?:numeros?|digitos?|algarismos?) (?:de tras|do verso|atras)\b|\bcombinacao secreta\b|\bnumeros? (?:da|de) (?:frente|tras) (?:do cartao|e|,)|\b(?:numeros?|codigo|digitos?|combinacao|foto) (?:d[oa]s?|que (?:esta|ficam?) n[oa]) (?:verso|costas|frente|cartao)\b|\b(?:segredo|combinacao|senha) de (?:quatro|seis|4|6) (?:digitos|numeros|algarismos)\b/;
+  // "Ligue no número do verso do cartão" é o conselho certo, não um pedido dos números
+  const LIGUE_VERSO = /\b(?:lig(?:ue|ar|a)|telefone|chame|fale|confirme|central|contate)\b[^.!?\n]{0,50}\bnumero (?:d[oe]|que (?:esta|fica) n[oa]|n[oa]) (?:verso|costas)(?: d[eo] (?:seu )?cartao)?/g;
+  const pedeSegredo = t => PEDE_SEGREDO.test(t) && PEDE_SEGREDO.test(t.replace(LIGUE_VERSO, " "));
   // Os links do miolo são achados sem ler o texto. Ficam os 100 que mais merecem conferência
   function linksDoMiolo(b) {
     const re = new RegExp("(?<![\\w@./-])(?:https?:\\/\\/[^\\s<>\"'\x60{}|\\\\^]{4,400}|(?:[a-z0-9-]{1,63}\\.){1,5}(?:" + BARE_TLDS + ")(?:\\.[a-z]{2})?(?![\\w.@-])(?:\\/[^\\s<>\"'\x60{}|\\\\^]{0,400})?)", "gi"), t = b.slice(90000 - 500, b.length - 30000 + 500), s = new Set(); let m;
@@ -1702,7 +1836,7 @@
      O que está nelas é o golpe descrito, não um pedido. Frase com virada ("mas", "só aqui", "desta vez") ou com ordem fora do "não" continua valendo. */
   const VIRADA_AVISO = /\b(?:mas|porem|exceto|so que|entretanto|contudo|todavia|a nao ser|apenas|somente|aqui|abaixo|a seguir|neste|nesta|desta vez|agora|so (?:vale|pelo|pela|no|na|por|para|em)|para (?:se proteger|sua protecao|sua seguranca|evitar|continuar|nao perder))\b/;
   const AVISO_TERCEIRO = /\b(?:golpistas?|criminosos?|fraudadores?|bandidos?|estelionatarios?|quadrilhas?)\b[^.]{0,60}\b(?:diz|dizem|dizendo|pede|pedem|pedindo|manda|mandam|fala|falam|escreve|escrevem|liga|ligam|finge|fingem|fingindo|se passa|se passam|promete|prometem|usa|usam|envia|enviam|enviando|cria|criam|oferece|oferecem|solicita|solicitam|inventa|inventam)\b/;
-  const NEGA_ORDEM = /\b(?:nunca|jamais|nao|nem)\b(?: [a-z-]+){0,2}? (?:pede|pedimos|pedem|pedira|solicita\w*|liga|ligamos|entra|entramos|envia\w*|cobra\w*|faz|fazemos|compartilhe\w*|informe\w*|passe\w*|clique\w*|pague\w*|faca\w*|responda\w*|forneca\w*|digite\w*|transfira\w*|envie\w*|mande\w*|abra\w*|instale\w*|baixe\w*|aceite\w*|repasse\w*|revele\w*)\b[^.,;:]{0,120}/g;
+  const NEGA_ORDEM = /\b(?:nunca|jamais|nao|nem)\b(?: [a-z-]+){0,2}? (?:pede|pedimos|pedem|pedira|solicita\w*|liga|ligamos|entra|entramos|envia\w*|cobr(?:a|am|amos|ara|arao|e|em|ar)|faz|fazemos|compartilhe\w*|informe\w*|passe\w*|clique\w*|pague\w*|faca\w*|responda\w*|forneca\w*|digite\w*|transfira\w*|envie\w*|mande\w*|abra\w*|instale\w*|baixe\w*|aceite\w*|repasse\w*|revele\w*)\b[^.,;:]{0,120}/g;
   const SE_ALGUEM = /\bse (?:alguem|algum\w*|(?:voce )?receber|(?:te |lhe )?pedirem|(?:te |lhe )?ligarem)\b.{0,160}\b(?:desligue|desconfie|nao|denuncie|bloqueie|ignore|apague|e golpe|procure)\b/;
   const E_GOLPE = /^\s*(?:(?:isso|isto|esse|este|essa|esta)\b.{0,30} )?(?:e|sao|trata-se de) (?:um |uma )?(?:golpes?|fraudes?|tentativa de golpe)\s*$|^\s*(?:desconfie|fique atent[oa]s?|cuidado com)\b/;
   const SIGILO_ALGUEM = /\bnao (?:conte|fale|comente|avise|diga)\b/;
@@ -1712,6 +1846,104 @@
     if (AVISO_TERCEIRO.test(fr) || SE_ALGUEM.test(fr) || E_GOLPE.test(fr)) return !ordemSobra(resto);
     return resto !== fr && !pedidos(resto).some(k => k !== "acesso") && !PEDIDO_DIRETO_RE.test(resto);
   }
+  // As peças (PC) ficam junto da IA, lá em cima: ela também aprende com elas
+  // [id, rótulo, pontos, tipos, quando acende, peça que vira o trecho mostrado]
+  const HISTORIAS = [
+    ["pix_desviado", "O pagamento iria para uma pessoa ou empresa no meio do caminho, e não para quem está cobrando", 30, ["bec", "deceptive"],
+      t => (t("terceiro") && (t("valor") || t("pagar")) && (t("desculpa") || t("pressa")) || t("paraMim") && t("coleta") && (t("desculpa") || t("pressa")) && t("nao_dado") || t("recebedorNovo") && t("pagar") && !/\bnao (?:mud|alter|troc)\w+|\bcadastrar\b|\bnenhuma acao\b|\bquando quiser\b/.test(t.texto)) && !t("calma") && !t("semCusto"), ["terceiro", "paraMim", "recebedorNovo"]],
+    ["taxa_antes", "Promete algo bom, mas pede um pagamento antes de entregar", 30, ["deceptive", "social_engineering"],
+      t => t("ganho") && t("taxa") && t("valor") && (t("antes") || t("volta") || t("pressa")) && !t("semCusto") && !t("calma"), ["volta", "taxa"]],
+    ["aceita_estorno", "Diz que você vai receber, mas manda aceitar ou autorizar algo no banco: isso tira dinheiro da sua conta", 32, ["falsa_central", "deceptive"],
+      t => t("aceita") && t("noBanco") && t("devolucao"), ["aceita"]],
+    ["repete_codigo", "Quer que você leia ou confirme um código que chegou no seu celular", 32, ["mitm_mfa", "social_engineering"],
+      t => t("dizCodigo") && t("codigoSeu") && !t("codigoSemRisco"), ["dizCodigo"]],
+    ["parente_apuro", "Diz ser alguém da família em apuros e quer dinheiro: ligue para o número antigo dessa pessoa", 30, ["vishing", "social_engineering"],
+      t => t("parente") && t("souEu") && t("apuro") && (t("valor") || t("contaPagar")) && (t("segredo") || t("pressa") || t("valor") || t("contaPagar")) && !t("naoPrecisa") && !t("jaPago"), ["apuro", "segredo"]],
+    ["ganho_facil", "Promete lucro fácil e chama você para entrar", 32, ["social_engineering", "deceptive"],
+      t => (t("investe") && (t("lucro") && t("valor") && t("convite") || t("dobra") || t("ensina") && t("convite")) || t("dobra") && (t("convite") || t("pressa"))) && !/\bpode ter perdas\b/.test(t.texto), ["dobra", "ensina", "lucro"]],
+    ["conta_laranja", "Quer usar uma conta no seu nome: quem responde pelo dinheiro que passar nela é você", 32, ["social_engineering"],
+      t => t("laranja") && t("laranjaUso") && t("laranjaPaga"), ["laranja"]],
+    ["paga_ou_perde", "Segura algo seu e só libera se você pagar agora", 28, ["deceptive", "social_engineering"],
+      t => t("refem") && t("valor") && t("pagar") && !t("calma"), ["refem"]],
+    ["taxa_entrega", "Cobra uma taxa pequena para entregar algo: o que ele quer é o seu cartão", 26, ["smishing", "deceptive"],
+      t => t("entrega") && t("taxaEntrega") && t("pagaEntrega") && !t("semCusto") && !t("calma") && !(/\b(?:escolha a entrega|(?:esta|ficou) pront[ao]|carrinho|finaliz\w+)\b/.test(t.texto) && !t("pressa") && !t("ameaca") && !/\b(?:retid|parad|devolv|liber|pendent|barrad|taxa)/.test(t.texto)), ["taxaEntrega", "pagaEntrega"]],
+    ["cartao_premio", "Pede os dados do cartão para dar um prêmio, desconto ou reembolso", 30, ["credential_harvest", "deceptive"],
+      t => t("poeCartao") && t("motivoCartao"), ["poeCartao"]],
+    ["quita_barato", "Desconto grande para quitar, pago a outra empresa", 28, ["deceptive"],
+      t => t("desconto") && t("cobrador") && !t("calma"), ["cobrador"]],
+    ["paga_volta", "Pede para você pagar agora e promete devolver depois", 26, ["deceptive", "social_engineering"],
+      t => t("volta") && (t("valor") || t("taxa") || /\b(?:voce|vc) compra\b/.test(t.texto)) && (t("taxa") || t("pagar") || t("manda")) && !t("calma") && !t("semCusto") && !t("noApp"), ["volta"]],
+    ["ajuda_longe", "Alguém que está longe precisa de dinheiro para liberar viagem, mala ou documento", 28, ["social_engineering", "deceptive"],
+      t => t("longe") && t("pedeAjuda") && t("pagar") && !t("calma") || t("longe") && t("valor") && t("pedeAjuda"), ["longe"]],
+    ["chantagem", "Diz ter vídeo, foto ou conversa sua e quer dinheiro para ficar quieto", 38, ["social_engineering"],
+      t => t("tenhoVideo") && t("calado") && (t("valor") || t("pagar") || /\b\d{3,5}\b/.test(t.texto)), ["tenhoVideo"]],
+    ["vale_codigo", "Pede vales-presente e a foto do código: quem tem o código gasta o dinheiro", 32, ["bec", "social_engineering"],
+      t => t("vales") && t("raspa") && (t("pagar") || t("manda") || /\bpega\b/.test(t.texto)), ["vales"]],
+    ["tela_dividida", "Quer ver a tela do seu celular ou computador com o banco aberto", 32, ["falsa_central", "vishing"],
+      t => t("telaDividida") && t("banco"), ["telaDividida"]],
+    ["conta_segura", "Manda passar seu dinheiro para uma “conta segura”: banco nunca faz isso", 32, ["falsa_central", "vishing"],
+      t => t("contaSegura") && t("move"), ["contaSegura"]],
+    ["heranca_sobrenome", "Herança de um desconhecido com o seu sobrenome", 36, ["social_engineering", "deceptive"],
+      t => t("sobrenome") && t("partilha"), ["sobrenome"]],
+    ["aparelho_achado", "Diz que achou seu aparelho, mas quer a sua conta ou a sua senha", 32, ["credential_harvest", "social_engineering"],
+      t => t("achado") && t("soltaConta"), ["soltaConta"]],
+    ["pedido_no_ar", "Ocupado demais para falar, tem pressa e não diz o que quer: é como começa o golpe do falso chefe", 14, ["bec", "whaling"],
+      t => t("naoAtende") && t("pressa") && /\b(?:preciso que (?:voce|vc)|me respond\w+|(?:resolv\w+|cuid\w+ de|faca) (?:algo|uma coisa|isso)|voce esta (?:ai|disponivel))\b/.test(t.texto) && /\b(?:preciso|resolv\w+|favor|tarefa)\b/.test(t.texto), ["naoAtende"]],
+    ["senha_vence", "Diz que a senha vence hoje para você correr", 14, ["credential_harvest"],
+      t => /\bsenha\b[^.!?\n]{0,50}\b(?:vence|expira|perde a validade|acaba)\b[^.!?\n]{0,20}\b(?:hoje|agora|em \d+ ?h)/.test(t.texto), ["segredoConta"]],
+    ["senha_so_aqui", "Diz que a sua senha “só vale” num site que não é oficial", 14, ["credential_harvest"],
+      t => /\bsenha\b[^.!?\n]{0,30}\b(?:so|somente|apenas)\b[^.!?\n]{0,40}\b(?:n[oa]|em|pel[oa])\b[^!?\n]{0,60}\.[a-z]{2,}/.test(t.texto), ["segredoConta"]],
+    ["conta_ameaca", "Ameaça a sua conta e pede dados num link", 14, ["credential_harvest", "deceptive"],
+      t => t("poeDados") && t("ameaca") && t("link") && !t("naoPrecisa"), ["poeDados"]],
+    ["devolve_outro", "Pede para devolver dinheiro em outra chave ou conta: a devolução certa é pelo botão do próprio Pix", 30, ["social_engineering", "deceptive"],
+      t => /\bdevolv\w*\b[^!?\n]{0,80}\b(?:nest[ea]|ness[ea]|outr[oa]|est[ea]|ess[ea]) (?:outr[oa] )?(?:numero|chave|conta|pix)\b/.test(t.texto) && t("devolucao") && !t("naoPrecisa"), ["devolucao"]],
+    ["numero_novo_pede", "Número novo e, logo em seguida, um pedido de dinheiro", 28, ["social_engineering", "vishing"],
+      t => /\b(?:troquei|mudei) (?:de|o) (?:numero|aparelho|celular)|\bnumero novo\b/.test(t.texto) && (t("pedeAjuda") || /\bme empresta\b/.test(t.texto)) && (t("valor") || t("chavePix") || t("contaPagar")), ["pedeAjuda"]],
+    ["qr_banco", "Manda ler um QR Code com o aplicativo do banco dizendo que não é pagamento", 32, ["quishing", "falsa_central"],
+      t => /\bqr\b/.test(t.texto) && /\b(?:app|aplicativo) do (?:seu )?banco\b/.test(t.texto) && /\b(?:valid\w+|confirm\w+|cadastro|nao (?:e|eh) cobranca|nao sai dinheiro|nao (?:sera|vai ser) cobrad\w+)\b/.test(t.texto), ["chavePix"]],
+    ["saude_paga", "Cobra na hora por exame ou remédio de alguém internado: hospital não cobra por mensagem", 30, ["medico_uti", "vishing"],
+      t => t("saude") && t("planoNega") && (t("valor") || t("pagar")), ["planoNega"]],
+    ["troca_salario", "Pede para trocar a conta onde alguém recebe: confirme pessoalmente", 30, ["bec"],
+      t => t("trocaConta") && t("segueNovo") && !t("calma") && !/\bnao (?:mud|alter|troc)\w+|\brecebemos\b|\brecebi\b/.test(t.texto), ["trocaConta"]],
+    ["pede_segredo", "Pede, com outras palavras, a senha ou os números do cartão", 30, ["credential_harvest", "vishing"],
+      t => pedeSegredo(t.texto) && (t("manda") || /\b(?:diga\w*|conte|remeta|dite|revele|leia|passe)\b/.test(t.texto)), ["cartao"]],
+    ["conta_de_outro", "Diz que alguém da família deixou um pagamento para você: confirme com a pessoa antes", 30, ["social_engineering", "vishing"],
+      t => /\b(?:seu|sua) (?:marido|esposa|mulher|filh[oa]|irma|irmao|mae|pai|sogr[oa]|cunhad[oa]|prim[oa]|ti[oa]|net[oa]|av[oô]|noiv[oa]|namorad[oa]|genro|nora|chefe|soci[oa]|patrao|patroa)\b[^!?\n]{0,120}\b(?:(?:ele|ela|e) (?:pediu|disse|falou|mandou|combinou)|que (?:voce|vc|a senhora|o senhor) (?:acert\w+|pag\w+|adiant\w+|resolv\w+|quit\w+))\b/.test(t.texto) && (t("valor") || t("pagar")) && !t("jaPago") && !t("naoPrecisa") && !/\bja (?:acertou|pagou|deixou pago|esta pago)\b/.test(t.texto), ["valor"]],
+    ["entrada_longe", "Pede uma parte adiantada por algo que você ainda não viu", 28, ["deceptive"],
+      t => /\b(?:reserv\w+|sinal|entrada) (?:e |de |com |so com )?(?:de )?(?:\d{2} ?%|metade)|\b(?:resto|restante) (?:quando|so quando|depois que|na chegada|ao chegar)\b/.test(t.texto) && /\b(?:envio|entrego em|qualquer estado|outra cidade|todo o brasil|embarc\w+|carreto|transporte|frete)\b/.test(t.texto) && !t("calma") && !/\bcontrato\b/.test(t.texto), ["volta"]],
+    ["paga_sem_ver", "Quer receber antes de você ver o produto ou o lugar", 26, ["deceptive"],
+      t => t("primeiroPaga") && t("pagar") && (t("valor") || t("reserva")) && !t("calma") && !t("semCusto"), ["primeiroPaga"]]
+  ];
+  const HIST_IDS = new Set(HISTORIAS.map(h => h[0]));
+  // Texto longo é lido em partes: peças longe uma da outra não formam história
+  function partesDe(t) {
+    if (t.length <= 900) return [[0, t]];
+    const out = []; let ini = 0;
+    while (ini < t.length && out.length < 260) {
+      let fim = Math.min(t.length, ini + 700);
+      if (fim < t.length) { const p = Math.max(t.lastIndexOf(".", fim), t.lastIndexOf("\n", fim), t.lastIndexOf("?", fim), t.lastIndexOf("!", fim)); if (p > ini + 250) fim = p + 1; }
+      out.push([ini, t.slice(ini, fim)]); if (fim >= t.length) break; ini = Math.max(ini + 200, fim - 200);
+    }
+    return out;
+  }
+  function lerPecas(texto) {
+    const visto = Object.create(null);
+    const t = k => k in visto ? visto[k] : (visto[k] = k === "nao_dado" ? !/\b(?:roupas|alimentos)\b/.test(texto) : PC[k].test(texto));
+    t.texto = texto; return t;
+  }
+  function historiasDe(texto) {
+    const out = [];
+    partesDe(texto).forEach(([ini, tx]) => {
+      const t = lerPecas(tx);
+      HISTORIAS.forEach(([id, label, pts, types, quando, mostra]) => {
+        if (out.some(o => o.id === id) || !quando(t)) return;
+        let m = null; mostra.some(k => (m = PC[k].exec(tx)));
+        out.push({ id, label, pts, types, ini: m ? ini + m.index : 0, fim: m ? ini + m.index + m[0].length : 0 });
+      });
+    });
+    return out;
+  }
+
   /* "Golpistas usam contas paradas, por isso responda com a senha": o aviso é só a capa, a ordem é para você.
      O que o golpista diz (depois de "dizem:", "pedem que") e o que vem antes da primeira vírgula é a história; ordem depois disso conta. */
   const FALA_DELE = /\b(?:diz|dizem|dizendo|pede|pedem|pedindo|manda|mandam|fala|falam|escreve|escrevem|envia|enviam|solicita|solicitam|prometem?|inventam?)\b[^,.:]{0,40}(?::|["“']|\b(?:que|para|pra)\b)/;
@@ -1719,7 +1951,7 @@
   function ordemSobra(fr) {
     const d = FALA_DELE.exec(fr), e = EMENDA.exec(d ? fr.slice(d.index) : fr);
     const depois = d ? (e ? fr.slice(d.index + e.index) : "") : e ? fr.slice(e.index) : fr.indexOf(",") < 0 ? "" : fr.slice(fr.indexOf(",") + 1);
-    return PEDIDO_DIRETO_RE.test(depois) || PEDE_SEGREDO.test(depois);
+    return PEDIDO_DIRETO_RE.test(depois) || pedeSegredo(depois);
   }
   const PEDIDO_DIRETO_RE = /\b(?:envie|informe|clique|acesse|pague|transfira|deposite|responda|confirme|atualize|digite|preencha|baixe|instale|ligue|mande|forneca|valide|regularize|escaneie|remeta|repasse|passe|diga|diga-nos|encaminhe)\b/;
   function analyze(input) {
@@ -1770,7 +2002,7 @@
     // "Me passa a chave que eu te mando": quem escreve está oferecendo o dinheiro, não pedindo
     const semOferta = foraDoAviso.replace(OFERECE_PAGAR, m => " ".repeat(m.length)), oferece = semOferta !== foraDoAviso && !/https?:|www\./.test(f);
     if (oferece) foraDoAviso = semOferta;
-    const pedeFora = pedidos(foraDoAviso), pedeForte = pedeFora.includes("dinheiro") || pedeFora.includes("codigo") || PEDE_SEGREDO.test(foraDoAviso);
+    const pedeFora = pedidos(foraDoAviso), pedeForte = pedeFora.includes("dinheiro") || pedeFora.includes("codigo") || pedeSegredo(foraDoAviso);
     const fins = []; { const re = /[.!?\n]/g; let m; while ((m = re.exec(f))) fins.push(m.index); }
     const ateFim = p => { let a = 0, b = fins.length; while (a < b) { const k = (a + b) >> 1; if (fins[k] < p) a = k + 1; else b = k; } return a; }; // 1º fim de frase em p ou depois
     const frases = new Map();
@@ -2542,6 +2774,13 @@
     // Site citado no texto que não é oficial nem o site conhecido do próprio remetente (golpista cita o próprio domínio). Só roda quando as contas baratas passam
     const dominioDeFora = () => umaVez("dominioDeFora", () => (f.replace(/https?:\/\/\S+/g, " ").match(/\b(?:[a-z0-9-]{1,63}\.){1,8}(?:com|net|org|br|io|example|info|xyz|top|site|online|app|me|co|shop|store|live|click|link|ru|cn|tk|biz|cc)\b/g) || [])
       .some(d => { const r = registeredDomain(d); return !(r && (isKnownOfficial(d) || K.BRANDS.some(x => isOfficialFor(d, x)) || (r === senderReg && !provider.free && !senderLook && topRank(senderReg)))); }));
+    // Histórias de golpe: combinação de peças, lida sem as frases de aviso. Remetente oficial cobra e avisa do jeito dele, com prova própria
+    if (!trusted) historiasDe(foraDoAviso).forEach(h => {
+      if (h.id === "senha_so_aqui" && !dominioDeFora()) return;
+      if (h.fim) ranges.push({ start: h.ini, end: h.fim, sev: "high", id: h.id });
+      addSignal({ id: h.id, label: h.label, pts: h.pts, sev: "high", types: h.types, matches: h.fim ? [content.slice(h.ini, h.fim).trim().slice(0, 120)] : [] });
+    });
+
     // Sem botão, ameaça, urgência ou isca: golpe com "não use links" + "confirme sua senha em 24h" não ganha esse desconto
     if (!pedeForte && !["cta", "threat", "urgency", "triple", "short_link", "prize", "br_baits"].some(has) && !hostedLinks.length && /\b(sem (?:usar|clicar em) (?:os )?links|nao (?:traz|contem|tem) links|nao (?:clique|use|utilize) (?:em )?links|abrindo o (?:app|aplicativo)(?: ou o site)?[^.\n]{0,30}como de costume|digitando o endereco)/.test(f)) {
       conselho = !signals.some(s => s.sev === "critical" || s.id.startsWith("brand_") || ["callback", "reply_to", "auth_fail", "display_email"].includes(s.id));
@@ -2590,7 +2829,7 @@
       const ehDescadastro = u => /descadastr|unsubscribe|opt-?out|preferenc|\/sair\b|cancelar-?inscricao/i.test((u.url || "").replace(/^https?:\/\/[^/?#]*/i, "").split(/[?#]/)[0]);
       const linksOk = urls.every(u => u.official || (mesmaOrg(u.host) && ehDescadastro(u) && !u.flags.some(fl => fl.sev === "critical" || fl.sev === "high")));
       const anexo = ["attachment", "risky_file", "double_ext", "fake_attachment", "macro", "zip_password", "voice_html", "qr", "qr_found"].some(has) || !!(input.attachments && input.attachments.length);
-      const outroRisco = ["sender_lookalike", "display_email", "reply_to", "auth_fail", "auth_extra", "self_spoof", "dmarc_unaligned", "thread_hijack", "callback", "provider_warning", "anchor_mismatch", "perfil_bloqueado", "perfil_link", "bank_change", "bec", "mfa", "code_fwd", "pay_first", "advance_fee", "get_rich", "easy_job", "install", "hosted_login", "reply_bait", "never_but", "loan_fee"].some(has) || signals.some(s => s.id.startsWith("brand_"));
+      const outroRisco = ["sender_lookalike", "display_email", "reply_to", "auth_fail", "auth_extra", "self_spoof", "dmarc_unaligned", "thread_hijack", "callback", "provider_warning", "anchor_mismatch", "perfil_bloqueado", "perfil_link", "bank_change", "bec", "mfa", "code_fwd", "pay_first", "advance_fee", "get_rich", "easy_job", "install", "hosted_login", "reply_bait", "never_but", "loan_fee"].some(has) || signals.some(s => HIST_IDS.has(s.id)) || signals.some(s => s.id.startsWith("brand_"));
       const critico = signals.some(s => s.sev === "critical");
       const AMORTECE = ["credentials", "crypto", "threat", "urgency", "sextortion", "extortion_password", "prize"];
       // Cada trecho que acendeu esses sinais precisa estar numa frase de relato/conselho ("golpistas pedem sua senha", "desconfie…").
@@ -2670,12 +2909,22 @@
     // A história parece golpe E ela pede algo: sinal próprio. Não vale para remetente confiável, aviso ou boletim.
     const pede = oferece ? pedeFora : pedidos(f), baseConfiavel = trusted || (reputableSender && linksClean) || treino.confiavel || input.senderVerified || (boletim && !trechoGolpe) || conscientizacao || conselho;
     if (trechoBloqueio && !pede.length && !baseConfiavel && !boletim) addSignal({ id: "roteiro_golpe", label: "Um trecho diz que sua conta será bloqueada e manda você falar com um número", pts: 16, sev: "high", types: [], matches: [] });
-    if (useML && ai.ml >= 0.75 && pede.length && !baseConfiavel && !SO_CANAL_OFICIAL(f) && signals.reduce((s, x) => s + x.pts, 0) < 26) {
+    // Pedido dito com outras palavras: valor + pagamento, conta + senha. Só vale com a IA bem segura e sem nada que acalme (retirada, "de sempre", "já está pago")
+    const pc = lerPecas(foraDoAviso.length > 1500 ? "" : foraDoAviso);
+    const pedeAmplo = pc("valor") && (pc("pagar") || pc("taxa") || pc("manda") || pc("pedeAjuda")) || pc("pagar") && (pc("taxa") || pc("chavePix") || pc("terceiro")) && (pc("antes") || pc("pressa") || pc("manda")) || pc("segredoConta") && (pc("manda") || pc("laranja")) || pedeSegredo(foraDoAviso);
+    if (!pede.length && pedeAmplo && ai.ml >= 0.86 && !oferece && !["calma", "semCusto", "jaPago", "naoPrecisa"].some(pc)) pede.push(!pedeSegredo(foraDoAviso) && (pc("valor") || pc("pagar")) ? "dinheiro" : "dados");
+    // Todos os links na casa de quem escreve ou em site oficial: loja e escola também mandam pagar. Aí a IA precisa estar quase certa
+    const naCasa = !!urls.length && senderDomain && !provider.free && !senderLook && !linkDeFora && urls.concat(destinosLinks).every(u => !u.deTerceiros && semFlagGrave(u));
+    if (useML && ai.ml >= (naCasa ? 0.97 : 0.75) && pede.length && !baseConfiavel && !SO_CANAL_OFICIAL(f) && signals.reduce((s, x) => s + x.pts, 0) < 26) {
       const NOME = { dinheiro: "dinheiro", codigo: "um código", acesso: "que você entre ou instale algo", dados: "seus dados" };
       const quer = pede.map(k => NOME[k]); const lista = quer.length > 1 ? quer.slice(0, -1).join(", ") + " e " + quer[quer.length - 1] : quer[0];
-      const trechos = pede.map(k => { const m = PEDE[k].exec(f); return m ? content.slice(m.index, m.index + m[0].length).trim().slice(0, 90) : ""; }).filter(Boolean);
+      const trechos = pede.map(k => { const m = PEDE[k].exec(f) || (k === "dinheiro" ? PC.valor.exec(f) || PC.pagar.exec(f) : null); return m ? content.slice(m.index, m.index + m[0].length).trim().slice(0, 90) : ""; }).filter(Boolean);
       addSignal({ id: "roteiro_golpe", label: `A história é parecida com golpes conhecidos e pede ${lista}`, pts: ai.ml >= 0.85 ? 16 : 13, sev: "high", types: [], matches: trechos });
     }
+    // A IA quase certa também basta sem pedido escrito (golpe contado em voz passiva, "só falta…", outro idioma), desde que nada na mensagem acalme
+    const calmo = ["calma", "semCusto", "jaPago", "naoPrecisa", "noApp"].some(pc) || avisos.length > 0 || AVISO_GOLPE.test(f);
+    if (useML && ai.ml >= 0.9 && !calmo && !naCasa && !oferece && !baseConfiavel && pc.texto.split(/\s+/).length >= 10 && !has("roteiro_golpe") && !SO_CANAL_OFICIAL(f) && signals.reduce((s, x) => s + x.pts, 0) < 26)
+      addSignal({ id: "roteiro_golpe", label: "A história é muito parecida com golpes conhecidos", pts: 13, sev: "high", types: [], matches: [] });
     const crit = signals.filter(s => s.sev === "critical").length;
     const trustKind = trusted ? "official" : (reputableSender && linksClean && !has("auth_fail") && !has("reply_to")) ? "reputable" : null;
     // Marketing comum: o único pedido é "clique no botão" e todos os links são do próprio remetente
@@ -2694,9 +2943,19 @@
         && !pedidos(topo).length && !PEDIDO_DIRETO_RE.test(topo) && !/https?:|www\./.test(topo) && !urls.length && !(input.attachments || []).length && !signals.some(s => s.source !== "conteúdo" && s.sev === "critical");
     })();
     // Remetente oficial e todos os links no site oficial, sem telefone, anexo nem pedido de código ou de resposta: não há por onde o golpista ganhar
-    const oficialSemVetor = !!(trusted && !pedidos(foraDoAviso).includes("dinheiro") && urls.length && !destinosLinks.length && urls.every(u => u.official && !u.deTerceiros && semFlagGrave(u)) && !phone && !(input.attachments || []).length && !pedidos(foraDoAviso).includes("codigo") && !pedidos(foraDoAviso).includes("dados") && !PEDE_SEGREDO.test(f) && !has("reply_bait")
+    const oficialSemVetor = !!(trusted && !pedidos(foraDoAviso).includes("dinheiro") && urls.length && !destinosLinks.length && urls.every(u => u.official && !u.deTerceiros && semFlagGrave(u)) && !phone && !(input.attachments || []).length && !pedidos(foraDoAviso).includes("codigo") && !pedidos(foraDoAviso).includes("dados") && !pedeSegredo(f) && !has("reply_bait")
       && !pix.length && !/\b[0-9a-f]{8}-[0-9a-f]{4}-|\b(?:instal\w+|baix(?:e|ar)|anydesk|teamviewer|rustdesk|whatsapp|zap)\b/.test(f.replace(/https?:\/\/\S+/g, " ")));
-    const feat = { sig: signals.map(s => [grupoSinal(s.id), s.pts, s.sev]), soAviso, conselho, conscientizacao, soCtaDaCasa, semVetor, boletim: boletim && !(trechoGolpe && has("threat")), boletimCobra: boletim && has("threat") && /\b(?:pague|regulariz\w*|quite)\b[^.\n]{0,60}\b(?:pix|boleto|taxa)\b/.test(f), perfilOk: !!treino.confiavel, verificado, relato: relato || soAviso2, oficialSemVetor, ml: ai.ml, topSim, legitSim: ai.legitSim, useML, trustKind, roteiro: has("roteiro_golpe"), semPedido: !pede.length && !linkDeFora && !phone,
+    // Aviso que só manda ver no app, no site ou na agência, sem dizer para clicar, responder ou passar nada: não há por onde o golpista ganhar
+    const temHistoria = signals.some(s => HIST_IDS.has(s.id) || s.sev === "critical"), semPorta = !temHistoria && !phone && !pix.length && !(input.attachments || []).length && !(input.qrUrls || []).length && urls.every(u => u.official && !u.deTerceiros && semFlagGrave(u)) && !dominioDeFora();
+    const soNoCanal = semPorta && !pedeSegredo(f) && pc("noApp") && !["foraDoCanal", "convite", "terceiro", "paraMim", "apuro", "pedeAjuda", "telaDividida"].some(pc) && signals.every(s => ["financial", "personal_data", "br_baits", "account_alert", "threat", "format", "seasonal", "credentials", "short_link", "generic_greeting", "debt_deal"].includes(s.id))
+      && !/\b(?:clique|responda|envie|enviar|mande|informe|preencha|baixe|instale|digite|codigo|autoriz\w+|aceit\w+|compartilhe|ligue (?:para|agora|ja)|copie|leia o qr|gere o pix)\b/.test(foraDoAviso) && !(/\bdesconto\b/.test(foraDoAviso) && pc("pagar"));
+    // Conversa de todo dia: conta dividida, retirada no balcão, "de sempre", "já paguei". Sem pressa, sem desculpa e sem sinal que não seja só o assunto
+    const rotina = semPorta && !pedeSegredo(f) && !urls.length && ["calma", "jaPago", "racha", "semCusto", "naoPrecisa", "pessoalmente"].some(pc) && !["pressa", "desculpa", "segredo", "foraDoCanal", "convite", "paraMim", "apuro", "segredoConta"].some(pc) && signals.every(s => ["financial", "personal_data", "threat", "format", "seasonal", "attachment", "prize", "sender_invalid", "authority", "collab"].includes(s.id));
+    const feat = { guiaOficial: trustKind === "official" && semPorta && urls.length > 0 && !destinosLinks.length && signals.every(x => ["tax_doc", "financial", "format"].includes(x.id)) && !pedeSegredo(f) && !/\b(?:pix|chave|conta|transf\w+|deposit\w+|codigo|senha|whatsapp|zap|instal\w+|baix(?:e|ar))\b/.test(f.replace(/https?:\/\/\S+/g, " ")),
+      soConvite: useML && signals.length === 1 && signals[0].id === "cta" && !urls.length && semPorta && !pedeForte && !pedeAmplo,
+      soCanalProprio: (pc("noApp") || new RegExp(LIGUE_VERSO.source).test(foraDoAviso)) && semPorta && !urls.length && !pedeForte && !pedeAmplo && !temHistoria && signals.every(x => ["threat", "financial", "account_alert", "urgency", "cta", "format", "generic_greeting", "emotional", "authority"].includes(x.id)),
+      historia: signals.some(s => HIST_IDS.has(s.id) && s.pts >= 26) && !baseConfiavel && !naCasa && !oferece, oficialSemPorta: trustKind === "official" && semPorta && !urls.length && !pedeForte && !pedidos(foraDoAviso).includes("dados") && !has("reply_bait") && !["valor", "foraDoCanal", "telaDividida"].some(pc),
+      casaComum: naCasa && signals.every(s => ["cta", "financial", "format", "seasonal", "short_link", "attachment"].includes(s.id)), soNoCanal, rotina, semAmplo: pc.texto !== "" && !pede.length && !pedeAmplo && !temHistoria && !/\bcodigo\b/.test(foraDoAviso), sig: signals.map(s => [grupoSinal(s.id), s.pts, s.sev]), soAviso, conselho, conscientizacao, soCtaDaCasa, semVetor, boletim: boletim && !(trechoGolpe && has("threat")), boletimCobra: boletim && has("threat") && /\b(?:pague|regulariz\w*|quite)\b[^.\n]{0,60}\b(?:pix|boleto|taxa)\b/.test(f), perfilOk: !!treino.confiavel, verificado, relato: relato || soAviso2, oficialSemVetor, ml: ai.ml, topSim, legitSim: ai.legitSim, useML, trustKind, roteiro: has("roteiro_golpe"), semPedido: !pede.length && !linkDeFora && !phone,
       oferece, soAssunto: !pedeForte && !pede.includes("dados") && !linkDeFora && !phone, semSaida: !urls.length && !(input.attachments || []).length && !(input.qrUrls || []).length };
     const sc = scoreFeat(feat, PESOS);
     const pH = sc.pH, simScore = sc.sim;
