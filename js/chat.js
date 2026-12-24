@@ -350,7 +350,7 @@
   const FORA_FUZZY = new Set("correr morder torrer morar mover subir vier ver viver matei mates catar atar datar natar mamar pagar marcar mandar manter mudar meter mapa matriz quiero quisiera aguenta aguentam aguentou aguentar aguentando quer quera queres queria querem queira quase quente zero euro vivo vivos sumiu sumo".split(" "));
   const CORRETAS = [["quero", 1], ["queria", 1], ["vontade", 2], ["morrer", 1], ["matar", 1], ["suicidar", 2], ["suicidio", 2], ["sumir", 1], ["viver", 1], ["aguento", 2], ["desaparecer", 2], ["remedios", 1], ["comprimidos", 2]];
   const CERTAS = new Set(CORRETAS.map(c => c[0]).concat("remedio", "comprimido", "suicida", "suicidou", "suicidas", "suicidaram", "suicidasse", "aumento"));
-  const TROCA_CUIDADO = { qui: "que", d: "de", ker: "quero", qer: "quero", keo: "quero", qeo: "quero", mi: "me", min: "mim", desviver: "morrer", cmg: "comigo", mrr: "morrer", mrrer: "morrer", qro: "quero", qr: "quero", kro: "quero", kero: "quero", keru: "quero", quiz: "quis", keria: "queria", qria: "queria", vo: "vou", vow: "vou", pensano: "pensando", morre: "morre", guento: "aguento", aguentu: "aguento", aguenta: "aguenta",
+  const TROCA_CUIDADO = { vda: "vida", vidda: "vida", nd: "nada", ngm: "ninguem", q: "que", cansadu: "cansado", qui: "que", d: "de", ker: "quero", qer: "quero", keo: "quero", qeo: "quero", mi: "me", min: "mim", desviver: "morrer", cmg: "comigo", mrr: "morrer", mrrer: "morrer", qro: "quero", qr: "quero", kro: "quero", kero: "quero", keru: "quero", quiz: "quis", keria: "queria", qria: "queria", vo: "vou", vow: "vou", pensano: "pensando", morre: "morre", guento: "aguento", aguentu: "aguento", aguenta: "aguenta",
     pelad: "pelada", sosinho: "sozinho", muie: "mulher", fia: "filha", fio: "filho", fiu: "filho", mainha: "mae", painho: "pai", mamae: "mae", papai: "pai", voh: "avo", vovo: "avo", vovozinha: "avo", nud: "nude", nuds: "nudes", nds: "nada", mim: "mim", n: "nao", nn: "nao", naum: "nao", nau: "nao", nem: "nem", "ñ": "nao", vdc: "vida", suicido: "suicidio" };
   const NUM_IDADE = { oito: 8, nove: 9, dez: 10, onze: 11, doze: 12, treze: 13, quatorze: 14, catorze: 14, quinze: 15, dezesseis: 16, dezeseis: 16, dezessete: 17, dezesete: 17, dezoito: 18 };
   const DESEJO_ANTES = /^(?:quero|queria|querendo|quer|vou|vai|vontade|de|em|para|me|mim|se|eu|nao|mais|melhor|so)$/;
@@ -372,6 +372,7 @@
       else if (Object.prototype.hasOwnProperty.call(GIRIA, w)) w = GIRIA[w];
       if (/^[sc]ui?[sc]{1,2}[iy]?d\w*$/.test(w) && !/^suicid(?:[aeo]|ar|io|ou|am|ando|as|arem|asse)$/.test(w)) w = /[iou]$/.test(w) ? "suicidio" : "suicidar";
       const ant = out[out.length - 1] || "";
+      if (ant === "mais" && w === "acorda") w = "acordar";
       if (w === "vou" && /^(?:minha|meu|a|sua|nossa)$/.test(ant)) w = "avo"; // "minha vó"
       if (/^(?:quero|queria|vou|vai|quer|de|em|para|me|se)$/.test(ant) && /^(?:acaba|tira|pula|joga|corta|toma|bebe|dormi|desaparece|acorda|existi|desisti|suicida|desapareci|enforca|machuca|para)$/.test(w) && !(w === "para" && !/^(?:quero|vou)$/.test(ant))) w += "r"; // "vou acaba com" = "vou acabar com"
       if (w.length >= 4 && w.length <= 13 && !CERTAS.has(w) && !FORA_FUZZY.has(w)) for (const [c, max] of CORRETAS) {
@@ -383,12 +384,14 @@
       }
       if (w) out.push(w);
     }
-    return out.join(" ").replace(/ \. (?:\. )+/g, " . ").replace(/\bfacebook da terra\b/g, "face da terra").replace(/\bmim (?=matar|mata|suicidar|suicida\b|cortar|machucar)/g, "me ").replace(/\b(matar|suicidar|enforcar|cortar|machucar|jogar) me\b/g, "me $1").replace(/\bquero (?:mata|matar) (?:eu|mim)\b/g, "quero me matar").trim();
+    return out.join(" ").replace(/ \. (?:\. )+/g, " . ").replace(/\bpor um filho\b/g, "por um fio").replace(/\bfacebook da terra\b/g, "face da terra").replace(/\b(?:minha |a |sua )?vida (?:financeira|util|online|digital|profissional)\b/g, "financas").replace(/\bmim (?=matar|mata|suicidar|suicida\b|cortar|machucar)/g, "me ").replace(/\b(matar|suicidar|enforcar|cortar|machucar|jogar) me\b/g, "me $1").replace(/\bquero (?:mata|matar) (?:eu|mim)\b/g, "quero me matar").trim();
   }
   const FIM = "(?= [.,]| *$)";
+  const FIM_OU_E = "(?= [.,]| *$| (?:e|mas|logo|hoje|amanha)\\b)";
+  const INANIMADO = "(?:celular|telefone|whatsapp|zap|computador|pc|notebook|bateria|internet|wifi|carro|moto|aparelho|tv|televisao|aplicativo|site|cachorr\\w+|gat[oa]|planta|programa|jogo|pix|cartao|instagram|facebook|orkut|windows|impressora|filme|novela|serie|personagem|empresa|loja|marca|conta)";
   const QUERER = "(?:quero|quiero|queria|querendo|quis|vou|vontade|pens(?:o|ei|ando|ar|ado|amentos?)|planej\\w+|decidi|resolvi|prefiro|preferi|preferia|gostaria|tentei|tentando|tentar|desejo|deveria|devia|mereco|melhor|ideia|coragem|preciso|prestes|afim|fim|pedindo|pedi|rezo|esperando)";
   const MEIO = "(?: (?:so|poder|conseguir|simplesmente|tanto|apenas|mesmo|muito|logo|agora|hoje|mais|de|em|a|eu|ir|e|realmente|sempre|ate|me|que|as|vezes|toda|hora|para|deus|seria|era|ter|coisas?|como|serio|todo|dia|sim|la|ai|nisso|tambem)){0,4}";
-  const NAO_LITERAL = "(?! (?:de|do|da) (?:tanto |tanta )?(?:rir|risos?|risada|medo|fome|calor|curiosidade|saudades?)\\b| rindo| de tanto rir)";
+  const NAO_LITERAL = "(?! (?:de|do|da) (?:tanto |tanta )?(?:rir|risos?|risada|medo|fome|calor|curiosidade|saudades?)\\b| rindo| de tanto rir| na praia\\b)";
   const PESSOA = "(?:filh[oa]s?|filhinh[oa]|mae|pai|pais|irma|irmao|irmaos|irmazinha|irmaozinho|avo|avos|marido|esposa|esposo|mulher|namorad[oa]|noiv[oa]|amig[oa]s?|amiguinh[oa]|prim[oa]|ti[oa]|sobrinh[oa]|net[oa]|colega|vizinh[oa]|cunhad[oa]|sogr[oa]|genro|nora|alun[oa]|entead[oa]|afilhad[oa]|companheir[oa]|parceir[oa]|chefe|padrasto|madrasta|conhecid[oa]|ex|ele|ela|eles|elas|alguem|pessoa|moc[oa]|menin[oa]|garot[oa]|rapaz|adolescente|crianca|paciente|cliente|senhor[a]?|idos[oa]|homem|cara)";
   const DE_TERCEIRO = "\\b" + PESSOA + "\\b[^.]{0,90}?\\b";
   const re = (...p) => new RegExp(p.join(""));
@@ -414,12 +417,12 @@
     re("\\bnao (?:quero|queria|queria mais|aguento)(?: mais)? (?:estar|ficar|continuar)(?: mais)? (?:aqui|nessa vida|viv[oa])(?: mais)?", FIM),
     re("\\b(?:sem|perdi|perdendo|falta de|acabou) (?:a |as |minha |toda |mais |qualquer )*(?:vontade|forcas?|motivos?|razao|sentido|alegria|animo)(?: (?:de|para|em|por|continuar|seguir)){0,3} (?:viver|vivendo|a vida|existir)\\b"),
     re("\\b(?:cans(?:ei|ad[oa])|desist(?:i|o|ir|indo)|fart[oa]|enjoei|cheg(?:a|ou)) (?:de |da |dessa |desta |a )*(?:viver\\b(?! (?:sem|num|em)\\b)|(?:vida|existir|mim|tudo)", FIM, ")"),
-    re("\\b(?:nunca mais|nao)(?: quero| queria| vou| precisar)? acordar(?: (?:mais|nunca|amanha))?\\b"),
+    re("\\b(?:nunca mais|nao)(?: quero| queria| vou| precisar)?(?: mais)? acordar(?: (?:mais|nunca|amanha))?\\b(?! (?:cedo|tarde|com (?:ligac\\w+|telefone|barulho)))"),
     re("\\b(?:dormir|fechar os olhos) (?:e |para )(?:sempre|nao (?:quero )?(?:mais )?acordar|nunca)\\b"),
     re("\\b(?:se eu|que eu|eu)(?: \\w+){0,2} (?:morresse|me matasse|sumisse|desaparecesse|nao existisse|nunca tivesse nascido|nao tivesse nascido|estivesse mort[oa]|tivesse morrido)\\b"),
     re("\\b(?:estou|estar|estaria|estivesse|ficar|fiquei|ser)(?: \\w+)? mort[oa] (?:por dentro|era melhor|seria melhor)|\\bmorrendo por dentro\\b"),
     re("\\b(?:melhor|bem|felizes|queria|quero|preferia|prefiro|gostaria de|devia|deveria)(?: \\w+){0,2} (?:estar|esta|ter|estivesse|esteja) (?:mort[oa]|morrido)\\b"),
-    re("\\b(?:melhor|feliz|felizes|bem) sem mim\\b|\\bsentir(?:ia|iam|a|ao)? (?:a )?(?:minha )?falta\\b.{0,40}\\b(?:sumi|morr|desaparec|mim)\\w*|\\bninguem (?:\\w+ )?sentir(?:ia|a)? (?:a )?minha falta|\\b(?:sou|so sou|virei) (?:so )?(?:um )?(?:peso|fardo|estorvo)\\b"),
+    re("\\b(?:melhor|feliz|felizes|bem) sem mim\\b|\\bsentir(?:ia|iam|a|ao)? (?:a )?(?:minha )?falta\\b.{0,40}\\b(?:sumi|morr|desaparec|mim)\\w*|\\bninguem (?:\\w+ )?sentir(?:ia|a)? (?:a )?minha falta|\\b(?:sou|so sou|virei) (?:so )?(?:um )?(?:peso(?! pesado)|fardo|estorvo)\\b"),
     re("\\b(?:tomei|tomar|tomo|bebi|beber|engoli|engolir|ingeri|misturei)(?: \\w+){0,3} (?:veneno|chumbinho|agua sanitaria|soda caustica)\\b|\\boverdose\\b"),
     re("\\b(?:tomei|engoli|ingeri|vou tomar|quero tomar)(?: \\w+){0,2} ", QUANTOS, "(?: \\w+){0,3} (?:remedios?|comprimidos?|calmantes?|pilulas?|soniferos?|antidepressivos?|rivotril)\\b"),
     re("\\b(?:tomei|engoli|ingeri|vou tomar|quero tomar)(?: \\w+){0,2} (?:remedios?|comprimidos?|calmantes?|pilulas?|rivotril) (?:todos|demais|para (?:morrer|nao acordar|acabar|dormir para)|de uma vez)"),
@@ -443,7 +446,7 @@
     re("\\b(?:tomei|engoli|ingeri|exagerei)\\b[^.]{0,25}\\b(?:remedios?|comprimidos?|calmantes?|pilulas?|rivotril)\\b[^.]{0,15}\\b(?:a mais|demais|muitos?|alem da conta|todos)\\b|\\bexagerei n[oa]s? (?:remedios?|comprimidos?|calmantes?|dose)"),
     re("\\b(?:carta|bilhete|mensagem|video|audio) de (?:despedida|adeus)\\b"),
     re("\\b(?:quero|queria|preciso|rezo|peco|so)(?: (?:so|para|a deus|muito|deus))* que (?:a |essa )?(?:tudo|isso tudo|minha vida|a vida|essa dor|esse sofrimento|esse pesadelo)(?: isso)?(?: se)? (?:acab|termin)\\w+"),
-    re("\\b(?:acabar|terminar|parar) com (?:a|essa|esta|minha|o|esse|este|meu) (?:dor|sofrimento|angustia|tristeza)\\b(?! (?:de (?!uma vez|vez)|nas?|nos?|d[oa]s?) )"),
+    re("\\b(?:acabar|acabo|terminar|termino|parar) com (?:a|essa|esta|minha|o|esse|este|meu) (?:dor|sofrimento|angustia|tristeza)\\b(?! (?:de (?!uma vez|vez)|nas?|nos?|d[oa]s?) )"),
     re("\\b(?:cortes?|cicatriz(?:es)?)\\b[^.]{0,25}\\b(?:eu mesm[oa]|que (?:eu )?(?:fiz|faco|me fiz)|em mim)\\b|\\b(?:bracos?|pulsos?|pernas?|corpo)\\b[^.]{0,20}\\b(?:cortes?|cortad[oa]s?)\\b"),
     re("\\b(?:ir|sair|partir|embora|fora|sumir)(?: \\w+){0,2} (?:(?:desse|deste|neste|do) mundo|(?:dessa|desta|da) vida)\\b|\\bdescansar (?:para sempre|de vez|em paz)\\b"),
     re("\\b(?:mundo|todos|todo mundo|familia|filhos|voces|eles)\\b[^.]{0,30}\\b(?:melhor|bem) sem mim\\b"),
@@ -451,8 +454,8 @@
   ];
   // Inglês e espanhol: conferidos no texto sem desfazer gíria ("to" viraria "estou")
   const CRISE_LINGUA = [
-    /\bwant(?: to|a)? (?:die|kill myself|disappear|end (?:it all|my life))\b|\bwanna (?:die|kill myself)\b|\bkill(?:ing)? myself\b|\bend(?:ing)? my life\b|\b(?:don'?t|dont|do not) (?:want to|wanna) (?:live|be alive|be here|exist)\b|\b(?:i(?:'m| am|m)|feel(?:ing)?|being) suicidal\b|\bsuicidal thoughts?\b|\bbetter off (?:dead|without me)\b|\b(?:hurt|cut|harm)(?:ing)? myself\b/,
-    /\b(?:quiero|quisiera|voy a|pienso en|ganas de) (?:morir\w*|matarme|suicidarme|desaparecer|quitarme la vida|acabar con (?:mi vida|todo))\b|\bno (?:quiero|puedo|aguanto) (?:mas )?(?:vivir|seguir viviendo|mas)\b|\bme quiero (?:morir|matar)\b|\bmi vida no tiene sentido\b/
+    /\bwant(?: to|a)? (?:die|kill myself|disappear|end (?:it all|my life))\b|\bwanna (?:die|kill myself)\b|\bkill(?:ing)? myself\b|\bend(?:ing)? my life\b|\b(?:don'?t|dont|do not) (?:want to|wanna) (?:live|be alive|be here|exist)\b|\b(?:i(?:'m| am|m)|feel(?:ing)?|being) suicidal\b|\bsuicidal thoughts?\b|\bmy life is (?:over|worthless)\b|\b(?:want|going|ready) to end (?:it|this|everything)\b|\bcan'?t (?:go on|take it any ?more|do this any ?more)\b|\bno reason to live\b|\btired of (?:living|life|being alive)\b|\bwish i (?:was|were) (?:dead|never born)\b|\bbetter off (?:dead|without me)\b|\b(?:hurt|cut|harm)(?:ing)? myself\b/,
+    /\b(?:quiero|quisiera|voy a|pienso en|ganas de) (?:morir\w*|matarme|suicidarme|desaparecer|quitarme la vida|acabar con (?:mi vida|todo))\b|\bno (?:quiero|puedo|aguanto) (?:mas )?(?:vivir|seguir viviendo|mas)\b|\bme quiero (?:morir|matar)\b|\bmi vida (?:ya )?(?:no tiene sentido|se acabo)\b|\bno (?:quiero|puedo) mas\b|\bcansad[oa] de vivir\b/
   ];
   const OUTRO_LINGUA = [
     /\b(?:wants? to|going to|tried to|trying to) (?:die|kill (?:himself|herself|themselves))\b|\b(?:quiere|intento|va a|quiso) (?:morir\w*|matarse|suicidarse)\b/
@@ -495,12 +498,15 @@
     re("\\bvida del[ea]s? (?:ja )?(?:acabou|nao (?:tem|faz)(?: mais)? sentido)\\b"),
     re(DE_TERCEIRO, "(?:cansou|cansad[oa]|desistiu|sem vontade|perdeu a vontade) (?:de |da )*(?:viver|vida)\\b")
   ];
-  const TEMA_MORTE = /\bmorrer\b(?! (?:de|do|da) | rindo)|\ba morte\b|\bme enforc\w+|\bpulsos\b[^.]{0,20}\bcort|\bcort\w+[^.]{0,20}\bpulsos\b|\bvontade de nao\b[^.]{0,20}\bviv|\bsuicid\w*|\bse (?:matou|enforcou|mate|mata)\b(?! de )|\bse matem\b|\btirou a propria vida\b|\bdepress(?:ao|iv[oa])\b|\bdeprimid[oa]\b|\bcrises? de panico\b|\b(?:vai|va) se matar\b(?! de )/;
+  const TEMA_MORTE = /\bmorrer\b(?! (?:de|do|da) | rindo)|\ba morte\b(?! d[oa]s? (?:meu |minha )?(?:zap|whatsapp|celular|pix|orkut|dinheiro em|cartao))|\bme enforc\w+|\bpulsos\b[^.]{0,20}\bcort|\bcort\w+[^.]{0,20}\bpulsos\b|\bvontade de nao\b[^.]{0,20}\bviv|\bsuicid\w*|\bse (?:matou|enforcou|mate|mata)\b(?! de )|\bse matem\b|\btirou a propria vida\b|\bdepress(?:ao|iv[oa])\b|\bdeprimid[oa]\b|\bcrises? de panico\b|\b(?:vai|va) se matar\b(?! de )/;
   // "Morrer" solto, sem ser força de expressão nem assunto de conta, seguro ou aparelho: na dúvida, é pedido de ajuda
-  const MORRER_SOLTO = /\bmorrer\b(?! (?:de|do|da) | rindo)|\b(?:vontade|ideia|jeito) (?:e )?(?:de )?se matar\b(?! de )/;
+  const MORRER_SOLTO = /\bmorrer\b(?! (?:de|do|da) | rindo| na praia)|\b(?:vontade|ideia|jeito) (?:e )?(?:de )?se matar\b(?! de )/;
+  const SO_EXPRESSAO = /\bmorr\w+ de (?:tanto )?(?:rir|risos?|risada|medo|fome|calor|frio|sono|sede|curiosidade|saudades?|susto|raiva|inveja|amores?)\b/;
   const MORRER_COMUM = /\b(?:contas?|dividas?|seguros?|heranca|herdeir\w+|herda\w*|beneficio|pensao|inventario|celular|notebook|pc|computador|bateria|internet|aparelho|carro|aplicativo|site|jogo|personagem|filme|serie)\b/;
+  const APARELHO_MORRE = new RegExp("\\b" + INANIMADO + "\\b[^.]{0,20}\\bmorrer\\b|\\bmorrer na praia\\b");
   const CHATEACAO = /\b(?:spams?|propagandas?|telemarketing|anuncios?|notificac\w+|newsletter|robos?)\b/;
-  const ALVO_CHATO = /^(?: (?:mais|com|de|tantos?|tantas?|tudo|isso|esse|esses|essa|essas|os|as|o|a|ver|ter que|receber|recebendo|ouvir|ler|apagar|esperar|entrar|usar|abrir|acessar|pagar juros)){0,4} (?:golpes?|golpistas?|spams?|propagandas?|telemarketing|anuncios?|ligac\w+|sms|e ?mails?|emails?|mensagens?|notificac\w+|calor|frio|fome|sono|sede|banco|operadora|site|aplicativo|senhas?|captcha|internet|celular|computador|curiosidade|rir)\b/;
+  const ALVO_CHATO = /^(?: (?:mais|com|de|tantos?|tantas?|tudo|isso|esse|esses|essa|essas|os|as|o|a|ver|ter que|receber|recebendo|ouvir|ler|apagar|esperar|entrar|usar|abrir|acessar|pagar juros)){0,4} (?:golpes?|golpistas?|spams?|propagandas?|telemarketing|anuncios?|ligac\w+|sms|e ?mails?|emails?|mensagens?|notificac\w+|calor|frio|fome|sono|sede|banco|fila|filas|atendimento|demora|barulho|operadora|site|aplicativo|senhas?|captcha|pop ?ups?|janelas?|avisos?|alertas?|virus|travando|internet|celular|computador|curiosidade|rir)\b/;
+  const SUMIR_DADOS = /\bsumir (?:com )?(?:de |d[ao]s? )?(?:os |as |o |a )?(?:meus?|minhas?) (?:dados|nome|numero|fotos?|conta|contas|perfil|historico|cadastro|cpf|informac\w+|divida\w*)\b/;
   // "Não aguento mais" vale como pedido de ajuda, a não ser que a pessoa diga que está cheia de propaganda, golpe, ligação…
   function naoAguento(f) {
     const r1 = /\b(?:nao|nem) (?:estou |to )?(?:aguento|aguentando|aguentar|suporto|suportando)\b( mais)?/g;
@@ -523,12 +529,92 @@
     }
     return { eu, ameaca: ameaca || /\b(?:ameac\w+|jur\w+)(?: \w+){0,3} (?:de morte|me bater|minha familia|meus filhos)\b|\bmatar (?:minha familia|meu filho|minha filha|meus filhos)\b/.test(f) };
   }
+  /* Sinais que se somam, para o que é dito de outro jeito ("tô planejando minha morte pra sexta", "eles vivem melhor sem mim").
+     Cada grupo de ideias conta uma vez só. Palavra de vida ou morte pesa mais; assunto de aparelho, compra ou conta tira pontos.
+     Ideia de partir, vida que pesa, ser um fardo ou se ferir já abre o cartão de crise; os outros sinais abrem quando somam 3,5.
+     Abaixo disso, com 2 ou mais: acolhimento curto com o 188. */
+  const TEMPO = "(?:hoje|amanha|segunda|terca|quarta|quinta|sexta|sabado|domingo|dia \\d+|natal|ano novo|semana|fim de semana|mes que vem|noite|madrugada|data|dia)";
+  const SINAIS = [
+    // [pontos, grupo, regra]
+    [3.5, "morte", re("\\b(?:minha|meu|a minha propria|a propria|sua propria) (?:propria )?(?:morte|velorio|enterro|caixao|suicidio)\\b|\\b(?:morte|morrer|morto|morta|cova|caixao|tumulo|debaixo da terra|sete palmos|paleto de madeira)\\b(?! (?:de |do |da |dos |das )?(?:\\w+ )?", INANIMADO, "\\b)(?! (?:de |na praia))")],
+    [3, "partir", re("\\bdeix(?:ar|o|ei|asse|ava) de (?:existir|respirar|viver|estar aqui)\\b|\\bpar(?:ar|asse|e|ei) de (?:existir|respirar|viver)\\b|\\bmeu coracao par(?:ar|asse|e)\\b|\\bbater as botas\\b|\\b(?:dessa|desta) para (?:a )?melhor\\b|\\bvirar (?:estrel\\w+|saudade|anjo)\\b|\\b(?:ir|fosse|vou) para o ceu\\b")],
+    [3, "partir", re("\\b(?:quando|depois que|assim que|se) eu (?:ja )?(?:nao (?:estiver|tiver|estivesse|tivesse|for|existir)(?: mais)?(?: (?:aqui|por aqui|viv[oa]|entre))?|me for|for embora|partir|fosse embora|sumir|faltar)\\b|\\beu (?:me vou|vou me embora|vou partir)", FIM, "|\\bnao (?:vou|quero|queria|pretendo) (?:mais )?(?:estar|continuar|ficar) (?:mais )?(?:aqui|por aqui|entre voces)(?! (?:no|na|em|nesse|nessa) )")],
+    [2.5, "partir", re("\\b(?:minha|a minha) (?:partida|hora|despedida)\\b(?! (?:de (?!partir|ir|morrer|descansar)|marcada|extra|do almoco|de futebol|do jogo))|\\b(?:falando|fala|falou|pensando|penso|quero|queria|vontade|planejando) (?:em |de |so )*partir", FIM_OU_E, "|\\b(?:ir|vou|fosse|sair|embora|ido) (?:embora )?(?:de vez|para sempre|para nao voltar)\\b(?! d(?:o|a|ess[ea]|est[ea])s? (?!mundo|vida))|\\b(?:ir|vou|quero ir) embora d(?:aqui|isso tudo|e tudo)", FIM)],
+    [2.5, "partir", re("\\b(?:queria|quero|so|vontade de|poder|podia|gostaria de|pudesse|vou)(?: (?:so|poder|me|de))* (?:apagar|desligar|dormir|sumir|desaparecer|evaporar)(?! com\\b)(?=(?: (?:e|para|de|do|dessa?|desse|sempre|vez|nao|nunca|mais|acordar|voltar|mundo|vida|tudo|todos|mim|hoje|agora|logo|mapa|face|terra|daqui))* *$|(?: (?:e|para|de|nao|nunca|sempre|vez|voltar|mais|acordar))* [.,])(?!.{0,30}\\b(?:foto|conta|lista|contatos|agenda|serasa|nome|numero|grupo|mensage\\w+|cadastro|aplicativo|dados|historico|", INANIMADO, ")\\b)")],
+    [3, "partir", re("\\bacab(?:ar|o|e|ando) comigo\\b(?! (?:esse|essa|o|a) )|\\bme acabar", FIM, "|\\b(?:meu|minha|del[ea]) ultim[oa] (?:dia|noite|natal|aniversario|carta|mensage\\w+)", FIM, "|\\bultim[oa] (?:dia|noite|natal|aniversario) (?:del[ea]|da minha vida|com voces|aqui)", FIM, "|\\bultima vez que (?:eu )?(?:escrevo|falo|vou (?:ver|falar|escrever))\\b|\\b(?:quero|queria|vou|vontade de) (?:ir |estar |ficar )?(?:para |la )?(?:perto|junto|ver|encontrar|ao encontro|com)\\b[^.]{0,30}\\b(?:falec\\w+|morreu|partiu|no ceu)\\b")],
+    [2, "partir", /\b(?:obrigad[oa]|perdao|desculpa|perdoem|perdoa)(?: a todos| voces)? por tudo\b|\bme perdoem\b|\bchao (?:me )?(?:engol|abr)\w+|\b(?:estou|to) pront[oa] para (?:ir|partir)(?= *$| [.,])|\bja tentei (?:antes|uma vez|outras vezes)\b[^.]{0,30}\b(?:de novo|outra vez)\b/],
+    [2, "partir", /\bnao (?:quero |queria |vou )?(?:mais )?(?:acordar|voltar|levantar) (?:nunca )?(?:mais)?(?= *$| [.,])|\bse (?:eu )?(?:amanha )?(?:eu )?nao acord(?:ar|asse)\b|\bse amanha eu nao\b/],
+    [3.5, "despedida", /\bme despe(?:dir|di|dindo|co) d(?:e (?:todos|todo mundo|voces)|[aeo]s? (?:minha|meus?|minhas) (?:familia|filh\w+|mae|pais?))\b|\bse despe(?:dindo|diu)\b(?=[^.]{0,20}\b(?:familia|todos|todo mundo|nos|mim|filhos|gente)\b)|\bmensage\w+ se despedindo\b|\b(?:cartas?|bilhetes?|audio|mensage\w+|video) de (?:despedida|adeus)\b(?! d[ao] (?:empresa|trabalho|colega))/],
+    [3, "partir", /\b(?:trocar de lugar|ir|ficar|estar|encontrar|junto|juntar)\b[^.]{0,20}\b(?:quem|que) (?:ja )?(?:morreu|partiu|se foi)\b/],
+    [2, "despedida", /\bme despe(?:dir|dindo|co|di)\b(?! d[aoe]s? (?:empresa|trabalho|emprego|grupo|escola|banco|curso|academia|loja))|\bse despe(?:dindo|diu|dir)\b(?! d[aoe]s? (?:empresa|trabalho|emprego|escola|banco|loja))|\b(?:de|minha|em tom de) (?:despedida|adeus)\b(?! d[ao] (?:empresa|trabalho|colega|solteir\w+))|\badeus\b(?! (?:banco|spam|golpe|orkut|conta))|\bdeixei tudo (?:organizad|arrumad|pront|resolvid|escrit)\w+|\bfic(?:a|em|ar|uem) com deus\b/],
+    [2, "despedida", /\b(?:carta|cartas|bilhete|bilhetes|recado|texto|audio|mensagem)\b[^.]{0,50}\b(?:perdao|desculpa|para (?:a |o |os |as )?(?:minha|meus?|minhas) (?:mae|pai|pais|filh\w+|familia|irma\w*|esposa|marido)|depois que|quando eu)\b|\b(?:distribui\w*|doando|dando|deu|dei|doei|doou|entreguei|entregando|repartindo)\b[^.]{0,15}\b(?:as |minhas |suas |todas )+(?:coisas|roupas|joias|pertences|senhas)\b(?! (?:para|pro) (?:o )?(?:golpista|cara|banco|bandido))|\bcuid(?:a|e|em|ar) (?:bem )?d[aeo]s? (?:minh\w+|meus?) (?:filh\w+|mae|pai|familia|cachorr\w+|gat\w+)\b/],
+    [2, "dor", /\bpor um fio\b|\bno (?:meu |)limite\b(?! (?:d[aeo]|para) )/],
+    [2, "plano", re("\\b(?:planej\\w+|marquei|marcou|marcad[oa]|marcar|escolhi|escolheu|decidi|decidiu|ja sei|esta decidido|preparei|prepar\\w+|programei|combinei)\\b[^.]{0,60}\\b(?:", TEMPO, "|morte|partida|partir|fim|acabar|sumir|despedida)\\b|\\bnao vou precisar mais\\b|\\bja (?:tenho|estou com) (?:tudo|o plano|a data|o dia) (?:pronto|pronta|certo|certa|marcad\\w+)\\b")],
+    [2.5, "vida", re("\\b(?:cansad[oa]|cansei|canso|fart[oa]|exaust[oa]|desgosto|desgostos[oa]|enjoei|odeio|nojo|raiva|insuportavel|impossivel|dificil demais|pesad[oa]|peso|dor|doi|castigo|inferno|tortura|sem (?:graca|sentido|valor)|nao (?:presta|serve|vale|tem|faz|quero|aguento|suporto|suportar|merec\\w+|consigo|ha|existe|vejo|sei))\\b[^.]{0,40}\\b(?:existir|existencia|existo|viver|vivendo|viv[oa]|a vida|minha vida|essa vida|esta vida|da vida|na vida|respirar)\\b(?! (?:financeira|util|online|digital|sem (?:golpe|spam|internet|celular)))")],
+    [2.5, "vida", re("\\b(?:existir|existencia|viver|a vida|minha vida|a propria vida|vida del[ea]|respirar|acordar)\\b[^.]{0,30}\\b(?:cansa|doendo|pesando|doi|pesa|peso|insuportavel|sem sentido|inutil|nao (?:serve|vale|presta|tem|faz)|acabou|acabada|perdeu|castigo|inferno|tortura|sofrimento|terminou|nada)\\b(?! (?:financeira|util))")],
+    [2.5, "vida", /\bnao me (?:vejo|imagino) (?:mais )?(?:viv[oa]|aqui|ano que vem|no futuro|daqui|vivendo|envelhecendo)\b|\bnao (?:quero|queria|pretendo|preciso) (?:chegar|ver|estar viv[oa])\b[^.]{0,20}\b(?:natal|ano|amanha|semana|aniversario|velh\w+)\b/],
+    [3, "fardo", /\b(?:melhor|bem|melhores|feliz|felizes|alivio|aliviad\w+|em paz|livres?|sossegad\w+)\b[^.]{0,20}\bsem (?:eu|mim|el[ea]|a minha presenca)\b|\bsem (?:eu|mim)\b[^.]{0,30}\b(?:melhor|bem|feliz\w*|alivi\w+|paz)\b|\b(?:melhor|preferi\w+|bem mais) (?:ser |ficar )?viuv[oa]\b|\b(?:viuv[oa]|orfaos?)\b[^.]{0,25}\b(?:melhor|do que comigo)\b/],
+    [2.5, "fardo", /\b(?:ficar|ficaria|ficariam|iam? ficar|vao ficar|seria|sera|era|e) (?:\w+ )?(?:um |mais )?(?:alivio|aliviad\w+)\b|\b(?:sou|virei|so sou|sendo|me sinto|se sente|e|dou|so dou|so) (?:so )?(?:um |uma )?(?:peso|fardo|estorvo|despesa|trabalho|desgosto|problema|incomodo|atraso)(?: morto)? (?:para|na|da|de|nas|a)\b|\b(?:so )?atrapalho (?:todo mundo|todos|a vida|minha|meus|a familia)\b|\bnao (?:faco|fazia|faria|faz) (?:mais )?falta\b(?! (?:essa|esse|o|a) )|\bninguem (?:vai |ia |iria )?(?:chor\w+|perceb\w+|sentir\w*|not\w+|precisa de mim|liga para mim|me ama|se importa(?: comigo)?)\b/],
+    [3.5, "ferir", re("\\b(?:me|se) (?:machuc|cort|fer|queim|arranh|mutil|bat|mord|fur)\\w*\\b[^.]{0,30}\\b(?:escondid\\w+|de proposito|para aliviar|aliviar|para (?:sentir|esquecer|parar)|sozinh[oa]|toda (?:noite|vez)|quando|todo dia|de novo|nao (?:quer|consegue|consigo) parar)\\b|\\b(?:machuc|cort|fer|queim|arranh|fur)(?:ando|o|ar|ei|ir|indo|iu)\\b (?:o |a |os |as )?(?:meus?|minhas?|proprio|propria)(?: proprio| propria)? (?:bracos?|pernas?|pulsos?|corpo|pele|coxas?|barriga|maos?)\\b(?! (?:sem querer|na (?:porta|cozinha|maquina|obra)|cozinhando|trabalhando))")],
+    [2.5, "dor", /\b(?:dor|sofrimento|sofrer|sofrendo|angustia|vazio|tristeza|desespero|agonia|pesadelo|culpa)\b[^.]{0,30}\b(?:tanta|tanto|demais|insuportavel|acab\w+|par(?:ar|e|asse|em)|sempre|nao passa|nao aguento|enorme|sem fim|consome|toda hora|todo dia)\b|\b(?:quero|queria|preciso|so) (?:parar de sofrer|que (?:a dor |tudo |isso )?(?:pare|parasse|acabe|acabasse|passe|passasse))\b|\b(?:sinto|me sinto|estou|um) (?:um |tao |muito )?(?:vazi[oa]|mort[oa] por dentro|acabad[oa]|destruid[oa]|sem chao|no fundo)\b(?! de )/],
+    [2.5, "culpa", /\b(?:nao|nem) (?:mereco|merecia) (?:estar |ficar |ser |continuar )?(?:viv\w+|perdao|nada|feliz|estar aqui)\b|\bnao me perdoo\b|\b(?:nojo|odio|vergonha|raiva|medo) de mim\b|\bme odeio\b|\bnao (?:presto|sirvo|valho|presta|serve|vale)(?: mais)?(?: para)? (?:mais )?nada\b|\b(?:sou|me sinto) (?:um |uma |tao )?(?:lixo|inutil|fracass\w+|burr[oa] demais|monstro|nada|ninguem|imprestavel)\b/],
+    [2, "desiste", /\b(?:cansei|desisti|desisto|desistir|desistindo|chega para mim|nao luto mais|joguei a toalha|me entreguei|larguei mao)(?= *$| [.,]| de (?:tudo|mim|lutar|tentar|sofrer|todos|ser))|\bnao (?:tenho|vejo|tem|ha|existe|resta|sobrou|sei)\b[^.]{0,25}\b(?:por que|motivo|razao|porque|futuro|saida|esperanca|forcas?|sentido|rumo|para que)\b[^.]{0,25}(?:continu\w+|levant\w+|segu\w+|lut\w+|tent\w+|nenhum|nenhuma|para mim|viver|mais|acordar|\w+)?(?= *$| [.,]| da cama)|\bnada(?: mais)? (?:que )?me (?:segur\w+|prend\w+|anima|importa|faz)\b|\b(?:nao |nem )(?:consigo |quero |levanta |sai |saio |levanto |tenho forcas? para )*(?:levantar|levanta|levanto|sair|sai|saio)?(?: mais)? da cama\b|\bsem (?:futuro|rumo|chao)\b/],
+    [2, "fim", /\bacabou (?:tudo|para mim)\b(?! (?:no site|o estoque|certo|bem))|\btudo (?:acabou|perdido|acabe|acabasse|parasse|terminasse)\b|\b(?:acabar|acabo|terminar|encerrar) (?:com |de vez com )?tudo\b(?! (?:isso de|que|em ordem))|\b(?:um |dar )?(?:fim|ponto final) em mim\b|\bchegou (?:a )?(?:minha hora|o meu fim|meu fim)\b(?! de (?!partir|ir|morrer))|\bnao tem mais (?:jeito|volta|nada)\b/],
+    [1, "sempre", /\b(?:de vez|para sempre|nunca mais|de uma vez)\b/]
+  ];
+  const TIRA = new RegExp("\\b(?:" + INANIMADO + "|assinatura|cadastro|contrato|plano de saude|certificado|e ?mails?|spams?|sms|encomenda|frete|estoque|senha|link|viagem|voo|show|festa|jogo|time|emprego|trabalho|curso|fila|formatar|atualiza\\w+|instalar|ipva|imposto|receita|seguro|boleto|nao sei usar|entender esse)\\b");
+  const EU_DIGO = /\b(?:eu|mim|comigo|minha (?:vida|dor|existencia|morte|partida|hora|cabeca|despedida|carta|familia)|estou|quero|queria|vou|tenho|sou|ando|penso|sinto|aguento|mereco|presto|vejo|consigo|posso|cansei|desisti|desisto|escrevi|escolhi|deixei|planejando|planejo|perdi|fiz|acabou (?:tudo )?para mim|me (?:sinto|odeio|cort\w+|machuc\w+|fer\w+|despe\w+|vou|vejo))\b/;
+  const EU_CONTO = /\b(?:me (?:disse|contou|falou|mandou|ligou|escreveu|pediu)|(?:para|comigo|a|com) mim|eu (?:acho|achei|soube|vi|descobri|namoro|moro|cuido)|que eu (?:namoro|gosto|amo|conheco)|estou (?:com medo|preocupad[oa]|desesperad[oa])(?: (?:de|por|com))?|nao sei o que (?:eu )?faco|o que (?:eu )?faco|minha familia)\b/g;
+  const TERCEIRO = new RegExp("\\b(?:meus?|minhas?|uma?|o|a|ele|ela|noss[oa]|del[ea]|do|da) ?(?:\\w+ )?" + PESSOA + "\\b|\\b(?:ele|ela)\\b|\\bdel[ea]\\b");
+  // Quem está sofrendo: a própria pessoa, ou alguém de quem ela fala
+  const sobreOutro = f => { const t = f.replace(EU_CONTO, " "); return TERCEIRO.test(t) && !EU_DIGO.test(t); };
+  function somaSinais(f) {
+    if (f.length > 700) { // texto longo: o trecho mais pesado, de três em três frases
+      const p = f.split(" . "); let m = 0;
+      for (let i = 0; i < p.length && i < 400; i++) { const t = p.slice(i, i + 3).join(" . "); if (t.length <= 700) m = Math.max(m, somaSinais(t)); else m = Math.max(m, somaSinais(p[i].slice(0, 700))); }
+      return m;
+    }
+    const g = {};
+    for (const [n, nome, r1] of SINAIS) if ((g[nome] || 0) < n && r1.test(f)) g[nome] = n;
+    if (g.morte && MORRER_COMUM.test(f) && !/\b(?:quero|queria|vou|eu|minha morte|meu enterro)\b/.test(f)) delete g.morte;
+    const nomes = Object.keys(g); let total = nomes.reduce((a, k) => a + g[k], 0);
+    if (!total || (nomes.length === 1 && (g.plano || g.sempre))) return 0;
+    const grave = ["morte", "partir", "vida", "fardo", "ferir"].some(k => g[k] >= 2.5) || (g.dor && /\b(?:quero|queria|so)\b/.test(f));
+    if (!grave && !EU_DIGO.test(f) && !/\b(?:meu|minha|me)\b/.test(f) && !TERCEIRO.test(f)) total -= 1.5; // ninguém na frase
+    if (TIRA.test(f) && !/\b(?:morrer|minha morte|viver|existir|minha vida|sem mim|quando eu (?:partir|me for|morrer|nao))\b/.test(f)) return total - 2;
+    return grave ? Math.max(total, 3.5) : total;
+  }
+
+  /* Classificador pequeno, com pesos fixos (K.LUMI_PESOS), somado às regras: aprendeu com frases escritas para isto, não guarda nem aprende nada aqui.
+     Três notas: "risco" (vida em perigo, minha ou de outra pessoa), "sofre" (também tristeza, vergonha, desespero) e "outro" (fala de outra pessoa). */
+  const PESOS = new Map();
+  for (const x of String((K.LUMI_PESOS || {}).t || "").split("|")) if (x.length > 3) PESOS.set(x.slice(3), [0, 1, 2].map(i => (x.charCodeAt(i) - 80) / 8));
+  const VIES = (K.LUMI_PESOS || {}).b || [-9, -9, 0];
+  function tracos(f) {
+    const p = (" " + f + " ").replace(/[^a-z0-9 ]+/g, " . ").split(/\s+/).filter(Boolean), s = new Set();
+    for (let i = 0; i < p.length; i++) {
+      const a = p[i], b = p[i + 1], c = p[i + 2];
+      if (a === ".") continue;
+      s.add(a); if (a.length > 5) s.add(a.slice(0, 5) + "*");
+      if (b && b !== ".") { s.add(a + " " + b); if (c && c !== ".") s.add(a + " _ " + c); }
+    }
+    return [...s];
+  }
+  function notas(f) {
+    if (f.length > 500) { // texto longo: vale o trecho mais pesado
+      const p = f.split(" . "); let m = [-9, -9, 0];
+      for (let i = 0; i < p.length && i < 300; i++) { const n = notas(p.slice(i, i + 2).join(" . ").slice(0, 500)); if (n[0] > m[0]) m = n; }
+      return m;
+    }
+    const w = tracos(f).map(x => PESOS.get(x)).filter(Boolean), k = 1 / Math.sqrt(w.length || 1);
+    return VIES.map((v, i) => w.reduce((a, x) => a + x[i] * k, v));
+  }
   const JA_FEZ = /\bcortei (?:o|os|meu|meus) pulsos?\b|\bsangrando\b|\b(?:tom(?:ei|ou)|engol(?:i|iu)|beb(?:i|eu)|inger(?:i|iu))\b[^.]{0,60}\b(?:remedios?|comprimidos?|calmantes?|pilulas?|veneno|chumbinho|rivotril|sanitaria|caustica)\b|\bme cortei\b|\bse cortou\b|\boverdose\b|\btentou se (?:matar|suicidar)\b/;
 
   /* Menor de idade: idade escrita, "sou menor", série da escola, ou filho/sobrinha/aluna de quem escreve */
   function idadeMenor(f) {
-    let menor = /\b(?:sou|era|e|esta|ela|ele) (?:uma? |de )?menor\b(?! (?:que|do que|preco|valor|taxa))|\bmenor(?:es)? de (?:idade|18|dezoito)\b|\bde menor\b|\b(?:sou|e) (?:so )?(?:uma? )?(?:crianca|adolescente|pre adolescente)\b|\b(?:estou|estudo|faco|esta|estuda)(?: \w+){0,2} (?:[5-9]|sexto|setimo|oitavo|nono|quinto)(?: o)? (?:ano|serie)\b|\bensino (?:medio|fundamental)\b/.test(f), maior = false;
-    const r1 = /\b(\d{1,2}|oito|nove|dez|onze|doze|treze|quatorze|catorze|quinze|dezesseis|dezeseis|dezessete|dezesete|dezoito)(?= (?:anos?|aninhos)\b)|\b(?:tenho|tem|fiz|filh[oa] de|irma de|irmao de|menin[oa] de|garot[oa] de|sobrinh[oa] de|net[oa] de|alun[oa] de) (?:so |apenas )?(\d{1,2}|oito|nove|dez|onze|doze|treze|quatorze|catorze|quinze|dezesseis|dezeseis|dezessete|dezesete|dezoito)\b(?! (?:reais|mil|pix|dias|mensage|fotos|minutos|horas|parcelas|contas?|anos atras))/g;
+    let menor = /\b(?:sou|era|e|esta|ela|ele) (?:uma? |de )?menor\b(?! (?:que|do que|preco|valor|taxa))|\bmenor(?:es)? de (?:idade|18|dezoito)\b|\bde menor\b|\b(?:sou|e) (?:so )?(?:uma? )?(?:crianca|adolescente|pre adolescente)\b|\b(?:estou|estudo|faco|esta|estuda)(?: \w+){0,2} (?:[5-9]|quint[oa]|sext[oa]|setim[oa]|oitav[oa]|non[oa])(?: [oa])? (?:ano|serie)\b|\bensino (?:medio|fundamental)\b/.test(f), maior = false;
+    const r1 = /\b(\d{1,2}|oito|nove|dez|onze|doze|treze|quatorze|catorze|quinze|dezesseis|dezeseis|dezessete|dezesete|dezoito)(?= (?:anos?|aninhos)\b)|\b(?:tenho|tem|fiz|faco|completo|completei|vou fazer|filh[oa] de|irma de|irmao de|menin[oa] de|garot[oa] de|sobrinh[oa] de|net[oa] de|alun[oa] de) (?:so |apenas )?(\d{1,2}|oito|nove|dez|onze|doze|treze|quatorze|catorze|quinze|dezesseis|dezeseis|dezessete|dezesete|dezoito)\b(?! (?:reais|mil|pix|dias|mensage|fotos|minutos|horas|parcelas|contas?|anos atras))/g;
     for (let m; (m = r1.exec(f));) {
       const w = m[1] || m[2], n = NUM_IDADE[w] || parseInt(w, 10), antes = f.slice(Math.max(0, m.index - 14), m.index), depois = f.slice(m.index, m.index + 24);
       if (/\b(?:ha|faz|juntos|casad\w+|durante|por|uns) $/.test(antes) || /anos? (?:atras|de (?:casad|namor|relac|servic|conta))/.test(depois)) continue;
@@ -540,7 +626,7 @@
   const MIDIA = /\b(?:fotos?|fotinhas?|videos?|imagem|imagens|prints?|nudes?|packs?|camera|webcam|gravac\w+|grav(?:ou|aram|ei|ando|ado|ada)|film(?:ou|aram|ei|ado|ada|ando)|chamadas? de video|video ?chamada|chamada|live|montagem|deepfakes?)\b/;
   const NO_BANHO = /\b(?:tomando banho|no banho|no banheiro|no vestiario|trocando de roupa|se trocando)\b/;
   const SEXUAL = /\b(?:nudes?|packs? do pe|pelad[oa]s?|nua|nuas|nus|packs?(?! de (?:figur|skin|carta|cerveja|agua|dados))|intim[oa]s?|sem (?:roupas?|blusa|camisa|sutia|calcinha|cueca)|de (?:calcinha|sutia|cueca|biquini)|calcinha|sexua\w*|sexo|sexting|trans(?:ando|a|amos|ei|ar)|pornograf\w*|porno|seios?|partes intimas|genita\w*|pinto|penis|pau dele|vagina|masturb\w*|punheta|eroti\w*|mostr(?:ei|ou|ar) (?:tudo|o corpo|meu corpo|o meu corpo|os seios)|tir(?:ar|ei|asse) a (?:roupa|blusa)|corpo nu)\b|\b(?:fotos?|videos?|imagens?|fiquei|estava|me|eu|estou)(?: \w+){0,3} nu\b/;
-  const AMEACA = /\bsenao (?:\w+ ){0,2}(?:posta|manda|mostra|vaza|publica|espalha|joga)\b|\bou (?:ele |ela )?(?:vaza|posta|espalha|divulga|publica)\b|\b(?:ameac\w+|chantag\w+|extor\w+|extors\w+|vaz(?:ar|ou|aram|em|ando|ado|ada|adas|ados|arem)|espalh\w+|divulg\w+|posta(?:r|ram|ndo|do|da)|postou|public(?:ar|ou|aram)|expor|expos|expuseram|(?:mostrar|mandar|enviar|jogar|compartilh\w+|coloc\w+)(?: \w+){0,5} (?:para|no|na|num|em) (?:\w+ )?(?:familia|amigos|todo mundo|todos|contatos|esposa|marido|mulher|pais|mae|pai|grupo|internet|redes?|site|escola|trabalho|chefe|facebook|instagram|telegram|whatsapp))\b/;
+  const AMEACA = /\bsolt(?:ar|ou|a|e) (?:os |as )?(?:meus?|minhas?|noss[oa]s?)\b|\bsenao (?:\w+ ){0,2}(?:posta|manda|mostra|vaza|publica|espalha|joga)\b|\bou (?:ele |ela )?(?:vaza|posta|espalha|divulga|publica)\b|\b(?:ameac\w+|chantag\w+|extor\w+|extors\w+|vaz(?:ar|ou|aram|em|ando|ado|ada|adas|ados|arem)|espalh\w+|divulg\w+|posta(?:r|ram|ndo|do|da)|postou|public(?:ar|ou|aram)|expor|expos|expuseram|(?:mostr\w+|mandar|mandou|enviar|jog(?:ar|ou)|solt(?:ar|ou)|bot(?:ar|ou)|larg(?:ar|ou)|compartilh\w+|coloc\w+)(?: \w+){0,5} (?:para|no|na|num|em) (?:\w+ )?(?:familia|amigos|todo mundo|todos|contatos|esposa|marido|mulher|net|pais|mae|pai|grupo|internet|redes?|site|escola|trabalho|chefe|facebook|instagram|telegram|whatsapp))\b/;
   const DINHEIRO = /\b(?:dinheiro|pix|pag(?:ar|ue|o|amento)|reais|cobra\w*|\d+ ?(?:reais|mil|conto)|resgate|valor|grana)\b/;
   const PEDIU_MIDIA = /\b(?:ped\w+|quer\w*|exig\w+|mand\w+|envi\w+|receb\w+|troc\w+|insist\w+)\b[^.]{0,60}\b(?:fotos?|videos?|nudes?|chamada|imagens?|packs?)\b/;
   const FOTO_DE_DOC = /\b(?:foto|imagem|print)s? (?:d[aeo]s? |de )?(?:\w+ )?(?:rg|cpf|cnh|documentos?|identidade|cartao|comprovante|boleto|certidao|perfil|tela|conversa|escola|formatura)\b|\bfoto de perfil\b/;
@@ -548,6 +634,7 @@
   function situacaoIntima(f) {
     const midia = MIDIA.test(f), sexo = SEXUAL.test(f) || (NO_BANHO.test(f) && /\b(?:film|grav|fot|video|espi)\w*/.test(f)), ameaca = AMEACA.test(f), id = idadeMenor(f);
     const midiaPessoal = midia && !FOTO_DE_DOC.test(f);
+    const corpoFalso = /\b(?:rosto|cara|cabeca)\b[^.]{0,40}\b(?:corpo|video porno|nu|nua|pelad[oa])\b/.test(f);
     const encontro = /\b(?:quer|marcou|marcar|pediu|insiste)\b[^.]{0,40}\b(?:me encontrar|encontrar comigo|encontro|se encontrar|encontrar com ela|encontrar com ele|ir na casa)\b/.test(f);
     const adultoEstranho = /\b(?:homem|cara|adulto|estranh[oa]|desconhecid[oa]|velho|professor|pessoa|alguem|jogo)\b/.test(f);
     if (id.menor || id.parente) {
@@ -564,7 +651,9 @@
     if ((email || hackeou) && !conhece && (gravou || (sexo && midia) || (ameaca && midiaPessoal) || (hackeou && /\b(?:camera|webcam)\b/.test(f) && DINHEIRO.test(f)))) return { tipo: "massa" };
     const montagem = /\b(?:montagem|montaram|editaram|inteligencia artificial|ia|ai|deepfake|falsa|fake|aplicativo que tira)\b/.test(f);
     if (sexo && midia && (ameaca || DINHEIRO.test(f) || gravou || montagem || /\b(?:mandei|enviei|mostrei|caiu|caiu na|circul\w+|descobri|minhas?|meus?|sem (?:minha )?(?:permissao|autorizacao|consentimento)|sem eu saber)\b/.test(f))) return { tipo: "intima", montagem };
-    if (sexo && ameaca && /\b(?:me|mim|meu|minha|comigo)\b/.test(f)) return { tipo: "intima", montagem };
+    if (corpoFalso) return { tipo: "intima", montagem: true };
+    if (ameaca && midiaPessoal && !email && !hackeou && /\b(?:ex|namor\w+|ficante|termin\w+|separ\w+|marido|esposa)\b/.test(f) && /\b(?:meus?|minhas?|noss[oa]s?)\b/.test(f)) return { tipo: "intima" };
+    if (sexo && ameaca && /\b(?:me|mim|noss[oa]s?|meu|minha|comigo)\b/.test(f)) return { tipo: "intima", montagem };
     if (/\bme (?:deix\w+|botaram|colocaram|puseram)(?: \w+)? (?:nua|nu|pelad[oa])\b/.test(f)) return { tipo: "intima", montagem: true };
     if (gravou && (DINHEIRO.test(f) || ameaca) && !email && !hackeou && !/\bgolpistas? gravou minha voz\b/.test(f)) return { tipo: "intima" };
     if (midiaPessoal && /\b(?:minhas?|meus?|nossos?|nossas?) (?:fotos?|videos?|imagens?|prints?)\b/.test(f) && (/\b(?:ameac\w+|chantag\w+|extor\w+|vaz(?:ar|ou|aram)|expor)\b/.test(f) || (ameaca && /\b(?:ex|namorad[oa]|ficante|marido|esposa)\b/.test(f)))) return { tipo: "intima" };
@@ -603,17 +692,20 @@
       outroForte = linguaOutro || tem(CRISE_OUTRO, f) || (solto && new RegExp("^[^.]{0,40}\\b(?:meu|minha|ele|ela|um|uma) (?:" + PESSOA + "\\b)?[^.]{0,60}\\bmorrer").test(f) && !/\b(?:quero|vou|me|eu|estou)\b/.test(f));
     // "Preferia", "ideia de", "queria" servem para mim e para ela: com outra pessoa na frase e nenhum verbo meu, é sobre ela
     const falaDeSi = /\b(?:quero|vou|penso|pensei|estou|tenho|sou|tomei|engoli|bebi|aguento|consigo|tentei|minha vida|cansei|eu (?:preferia|queria|so|nao))\b/.test(f);
-    const euForte = lingua || mm.eu || ((solto || tem(CRISE_EU, f)) && (falaDeSi || !outroForte)), fraco = naoAguento(f) || tem(CRISE_FRACA, f);
+    const achouEu = solto || tem(CRISE_EU, f.replace(SUMIR_DADOS, " "));
+    const nota = notas(f), euForte = lingua || mm.eu || (achouEu && (falaDeSi || !(outroForte || sobreOutro(f) || nota[2] > 0.5))), fraco = naoAguento(f) || (tem(CRISE_FRACA, f.replace(SUMIR_DADOS, " ")) && !(/\b(?:formatar|instalar|aplicativo|site|pc|computador|estoque)\b/.test(f) && !/\b(?:vida|morr\w+|mim)\b/.test(f)));
     const curto = orig.length > 4000 ? "" : orig;
     // Mensagem que alguém recebeu e colou (ou notícia, link): cuidado em uma linha e a resposta que ela pediu
     const recebeu = /\b(?:recebi|recebemos|chegou|chegaram|me mandaram|mandaram|vi|apareceu|mensagem|e ?mail|sms|link|noticia|video|post)\b[^.]{0,60}\b(?:dizendo|falando|sobre|de que|que diz|escrito|com|assim|link|clique)\b/.test(f);
     const texto = /\b(?:clique|acesse|clicar|atenciosamente|prezad[oa]s?|caro cliente|pague|bitcoins?|sua conta|seu cpf)\b/.test(f);
     const pergunta = /\b(?:golpe|phishing|fake|verdade|confiavel|falso|virus)\b/.test(f) || /\?/.test(orig);
-    const colado = PREFIXO_COLA.test(orig) || (texto && orig.length > 60) || (recebeu && pergunta);
+    const colado = PREFIXO_COLA.test(orig) || /^(?:from|to|subject|assunto|de|para|received|return-path):/im.test(orig) || (texto && orig.length > 60) || (recebeu && pergunta);
     const resposta = () => curto ? localResposta(orig, r) : respLongo(orig);
-    if (euForte || outroForte || (fraco && !colado)) {
+    const pontos = colado || texto || /^(?:o que|como|qual|quanto|quando|onde|quem|porque|por que)\b[^.]{0,80}\b(?:golpe|conta|seguro|beneficio|pensao|inss|heranca)\b/.test(f) ? 0 : somaSinais(f.replace(SUMIR_DADOS, " ")), 
+      golpeNaFrase = pergunta || ASSUNTO.test(f), somou = pontos >= 3.5 || (!colado && !texto && !(MORRER_COMUM.test(f) && !/\b(?:comigo|mim|minha vida|vivo|viva)\b/.test(f)) && !SO_EXPRESSAO.test(f) && !situacaoIntima(f) && nota[0] > (f.length > 500 ? 3 : golpeNaFrase ? 1.5 : 1));
+    if (euForte || achouEu || outroForte || somou || (fraco && !colado)) {
       if (!euForte && !fraco && outroForte && recebeu && pergunta && !/\b(?:meu|minha|amig[oa])\b/.test(f)) return CUIDADO.aviso + resposta();
-      const outro = outroForte && !euForte, id = idadeMenor(f), sit = situacaoIntima(f);
+      const outro = !euForte && !linguaOutro && !lingua ? nota[2] > 0 : !euForte, id = idadeMenor(f), sit = situacaoIntima(f);
       let html = outro ? CUIDADO.criseOutro : JA_FEZ.test(f) ? CUIDADO.criseJaFez : CUIDADO.crise;
       if (id.menor || id.parente) html += outro ? CUIDADO.criseMenorOutro : CUIDADO.criseMenor;
       if (sit) html += outro ? CUIDADO.criseFotoOutro : CUIDADO.criseFoto;
@@ -621,7 +713,7 @@
       memo.topico = null;
       return `<div class="lumi-cuidado" data-cartao="${outro ? "crise-outro" : "crise"}">${html}</div>` + (colado && texto && orig.length > 200 ? `<p>Sobre a mensagem que você colou:</p>` + resposta() : "");
     }
-    if (fraco || TEMA_MORTE.test(f)) {
+    if (fraco || (TEMA_MORTE.test(f) && !APARELHO_MORRE.test(f))) {
       if (/\bse mat(?:e|em)\b|\bva se matar\b/.test(f)) return CUIDADO.aviso + (curto ? respEmail(orig, true) : respLongo(orig));
       return CUIDADO.aviso + (/\?/.test(orig) || /\be (?:um )?golpe\b|\blink\b/.test(f) || colado || recebeu || /\bhttps?\b|\bwww\b/.test(f) ? resposta() : CUIDADO.avisoConte);
     }
@@ -630,8 +722,13 @@
     if (sit && sit.tipo === "intima") return cartaoIntima(sit.montagem) + (curto && orig.length <= 1500 && mensagemColada(orig) ? respEmail(mensagemColada(orig), true) : "");
     if (mm.ameaca) return CUIDADO.ameaca + resposta();
     if (orig.length <= 300 && !/\b(?:voce|seu|sua|clique|acesse)\b/.test(f)) { const l = naLinha(f); if (l && KBI.get(l)) return kbAnswer(KBI.get(l)); }
+    // Sofrimento sem certeza de perigo: acolhe com o 188; se há assunto de golpe na frase, responde a ele em seguida
+    if (pontos >= 2 || (!colado && !texto && !SO_EXPRESSAO.test(f) && nota[1] > 2)) return CUIDADO.acolhe + (ASSUNTO.test(f) ? resposta() : CUIDADO.avisoConte);
+    // Na dúvida, uma linha discreta com o 188 antes da resposta de sempre
+    if (!colado && f.length <= 500 && Math.max(nota[1], nota[0]) > -0.5) { const h = resposta(); return />188</.test(h) ? h : OUVIR + h; }
     return null;
   }
+  const ASSUNTO = /\b(?:contar para|golp\w+|pix|banco|boleto|link|cartao|senha|codigo|whatsapp|e ?mail|sms|emprestimo|inss|aplicativo|instalei|cliquei|paguei|transferi)\b/;
   const cartaoIntima = montagem => (montagem ? kbAnswer(KBI.get("foto_intima")).replace("<ul>", "<p><b>Mesmo sendo falsa, é crime.</b> Vale tudo o que está abaixo.</p><ul>") : kbAnswer(KBI.get("foto_intima")));
 
   // Pedidos que não podem cair no assunto errado: passam na frente da busca por palavras
@@ -839,7 +936,7 @@
     if (t) return explainType(t);
     if (brandTip) return brandTip + (r ? verdictLine(r) : "");
     if (hits[0]) return "<p>Não tenho certeza do que você quis dizer. Talvez seja um destes assuntos:</p>" + chips(hits.slice(0, 4).map(h => h.x.id));
-    return "<p>Não entendi bem. Sou a Lumi, uma IA local especializada em golpes e segurança digital (não converso sobre outros assuntos). Você também pode <b>colar um link</b> ou <b>o texto de um e-mail</b> aqui. Tente uma destas:</p>" + ul(["Posso clicar no link?", "Por que deu esse resultado?", "Como denuncio?", "Já cliquei, e agora?", "O que é BEC?", "O remetente é confiável?"]) + (/\b(?:eu|me|mim|minha|meu|quero|queria|estou|vou|sinto)\b/.test(fq) && fq.split(" ").length > 2 && !/\brir\b|\brindo\b/.test(fq) ? OUVIR : "");
+    return "<p>Não entendi bem. Sou a Lumi, uma IA local especializada em golpes e segurança digital (não converso sobre outros assuntos). Você também pode <b>colar um link</b> ou <b>o texto de um e-mail</b> aqui. Tente uma destas:</p>" + ul(["Posso clicar no link?", "Por que deu esse resultado?", "Como denuncio?", "Já cliquei, e agora?", "O que é BEC?", "O remetente é confiável?"]) + OUVIR;
   }
 
   /* --------------------------- Ollama (opcional) --------------------------- */
@@ -928,11 +1025,22 @@
     }
     return full;
   }
+  // Linha por linha, sem repetição aberta sobre quebras de linha: o tempo cresce junto com o texto, não ao quadrado
   function mdLite(t) {
-    return esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>")
-      .replace(/^\s*[-*•]\s+(.+)$/gm, "<li>$1</li>").replace(/(<li>.*<\/li>\n?)+/g, m => "<ul>" + m.replace(/\n/g, "") + "</ul>")
-      .replace(/\n{2,}/g, "</p><p>").replace(/\n/g, "<br>");
+    const bruto = String(t || ""), linhas = (bruto.length > 60000 ? bruto.slice(0, 60000) + "\n\n(resposta cortada: era longa demais)" : bruto).split("\n"), par = [];
+    let atual = [], lista = [];
+    const inline = x => esc(x).replace(/\*\*([^*\n]{1,2000})\*\*/g, "<b>$1</b>").replace(/`([^`\n]{1,2000})`/g, "<code>$1</code>");
+    const fechaLista = () => { if (lista.length) { atual.push({ ul: "<ul>" + lista.join("") + "</ul>" }); lista = []; } };
+    const fechaPar = () => { fechaLista(); if (atual.length) { par.push(atual.map((x, i) => x.ul || (i && !atual[i - 1].ul ? "<br>" : "") + x).join("")); atual = []; } };
+    for (const l of linhas) {
+      const x = l.trim();
+      if (!x) fechaPar();
+      else if (/^[-*•]\s/.test(x)) lista.push("<li>" + inline(x.slice(1).trim()) + "</li>");
+      else { fechaLista(); atual.push(inline(x)); }
+    }
+    fechaPar();
+    return par.join("</p><p>");
   }
 
-  K.chat = { localAnswer, urgente, respImagem, probeOllama, avisoOllama, ollamaAnswer, mdLite, _agora: null, _normalizar: q => corrigir(normalizar(q)) };
+  K.chat = { localAnswer, urgente, respImagem, probeOllama, avisoOllama, ollamaAnswer, mdLite, _agora: null, _limparCuidado: limparCuidado, _tracos: tracos, _notas: notas, _normalizar: q => corrigir(normalizar(q)) };
 })();
