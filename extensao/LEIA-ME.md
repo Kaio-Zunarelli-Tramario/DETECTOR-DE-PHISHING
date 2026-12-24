@@ -68,6 +68,8 @@ Baixe o .zip de novo pelo site (ou rode `python tools/montar-extensao.py`, que c
 e refaz o .zip), troque a pasta e clique em **Recarregar** na página de extensões. A verificação automática do GitHub falha se o
 .zip publicado ficar diferente da extensão.
 
+Nota (24/12/2026, versão 1.8.2): endereços como `google.zip` não passam mais por Google, a idade do domínio só vale se a resposta for sobre o domínio perguntado, e nomes de remetente gigantes não travam a página.
+
 Nota (24/12/2026, versão 1.8.1): link que imita o redirecionador do Google é julgado pelo site verdadeiro, remetente com dois endereços no Outlook vira “não confirmado”, e-mail só com imagem, fundo ou anexo é avisado, e e-mails com muitos links abrem mais rápido.
 
 Nota (23/12/2026, versão 1.8.0): reforço de segurança. O remetente e o selo só saem do cabeçalho, a nota de um e-mail não aparece em outro, texto invisível não conta, a conversa inteira aberta é lida e o que não deu para ler é avisado.
