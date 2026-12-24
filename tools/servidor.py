@@ -17,6 +17,7 @@ HOSTS = {"127.0.0.1:%d" % PORTA, "localhost:%d" % PORTA}
 
 class Isca(SimpleHTTPRequestHandler):
     server_version, sys_version = "ISCA", ""
+    timeout = 10  # conexão parada é fechada
     # Tipos fixos: no Windows o registro pode dizer que .js é texto, e o navegador não rodaria
     extensions_map = {
         "": "application/octet-stream", ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
