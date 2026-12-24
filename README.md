@@ -149,9 +149,9 @@ O [`SECURITY.md`](SECURITY.md) explica o que o ISCA garante, o que ele não gara
 
 | | Antes (v149) | Agora (v150) |
 |---|---|---|
-| Golpes pegos (50% ou mais) | 78 de 100 (69 a 85) | **93 de 100 (86 a 97)** |
-| Legítimos com alarme falso (50% ou mais) | 6 de 100 (3 a 12) | 5 de 100 (2 a 11) |
-| Legítimos em Baixo | 76 de 100 (67 a 83) | 83 de 100 (74 a 89) |
+| Golpes pegos (50% ou mais) | 78 de 100 (69 a 85) | **94 de 100 (88 a 97)** |
+| Legítimos com alarme falso (50% ou mais) | 6 de 100 (3 a 12) | 6 de 100 (3 a 12) |
+| Legítimos em Baixo | 76 de 100 (67 a 83) | 81 de 100 (72 a 87) |
 
 Outra prova cega, com 160 casos mais difíceis: golpes pegos de 59 para **68 de 80**; alarmes falsos de 7 para 2 em 80. As mensagens são inventadas. Numa caixa de e-mail real, o resultado pode ser diferente. As provas 7 e 8 não estão no repositório, para o motor não ser ajustado olhando para elas.
 
