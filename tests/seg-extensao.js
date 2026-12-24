@@ -183,7 +183,10 @@ for(const n of [30,80,150,299]){const v=nota(gmail("Novidades",msg("ana@loja-ana
  confere("treino gravado uma vez",s.gravou.filter(x=>x==="treino").length===1);
  let n=0;const rt=s.E.retrain;s.E.retrain=x=>{n++;rt(x)};s.ouve[0]({treino:{newValue:s.store.treino}},"local");s.passa(10);confere("a aba que gravou não treina de novo",n===0);
  s.doc.hidden=true;s.ouve[0]({treino:{newValue:{...s.store.treino,aba:"outra"}}},"local");s.passa(10);const esc=n;s.doc.hidden=false;s.doc.lis.visibilitychange[0]();confere("outra aba só treina quando está à vista",esc===0&&n===1,esc+","+n);
- const store={treino:s.store.treino},dep=nota(clinica,{store});confere(`clínica citada no golpe: ${antes}% -> ${dep}%`,dep===antes);
+ const store={treino:s.store.treino},dep=nota(clinica,{store});const dono=/href='https?:\/\/([^/']+)/.exec(clinica);
+ // O defeito era o site honesto citado no golpe ir para a lista de bloqueio (95%). Ensinar um texto parecido move a IA 1 ou 2 pontos: isso é normal
+ confere(`clínica citada no golpe: ${antes}% -> ${dep}%, continua em baixo`,dep<25&&dep-antes<=5&&/BAIXO/.test(abre(clinica,{store}).fab()));
+ confere("clínica citada no golpe não vai para a lista de bloqueio",!!dono&&!JSON.stringify(s.store.treino.bloqueados).includes(s.E.registeredDomain(dono[1])),JSON.stringify(s.store.treino.bloqueados));
  // máscara e dados guardados com defeito
  {const m=abre(gmail("Dados",msg("x@g.example","X","<p>"+["cartao 4111 1111 1111 1111","cartao 4111-1111-1111-1111","CNPJ 11.222.333/0001-81","CPF 111.444.777-35","CPF 111 444 777 35","tel (11) 90000-1234","tel 11 9 0000 1234","email ana@mail.example","conta 12345-6","RG 12.345.678-9","valor R$ 1.500,00"].join("</p><p>")+"</p>")));m.painel();m.sh.getElementById("t1").click();const g=m.store.treino.exemplos[0][0];confere("treino: números pessoais mascarados, valor intacto",!/\d/.test(g.replace("1.500,00",""))&&g.includes("1.500,00"),g);
   for(const n of [1484,4470]){const c=abre(gmail("D",msg("x@g.example","X","<p>"+"a ".repeat(n/2)+"111.444.777-35 fim</p>")));c.painel();c.sh.getElementById("t1").click();const e=c.store.treino.exemplos[0][0];confere("CPF no corte do texto não escapa ("+n+")",!/\d/.test(e)&&e.length<=1500,e.slice(-30))}
