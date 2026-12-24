@@ -113,8 +113,14 @@
     catch { return new TextDecoder("utf-8").decode(bytes); }
   }
   function decodeQP(s, charset) {
-    const bin = s.replace(/=\r?\n/g, "").replace(/=([0-9A-F]{2})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)));
-    return decodeBytes(bytesFromBinaryString(bin), charset);
+    const t = s.replace(/=\r?\n/g, ""), b = new Uint8Array(t.length); let n = 0; // letra por letra: 20 MB cheios de "=41" sem uma função por código
+    const hex = c => c >= 48 && c <= 57 ? c - 48 : c >= 65 && c <= 70 ? c - 55 : c >= 97 && c <= 102 ? c - 87 : -1;
+    for (let i = 0; i < t.length; i++) {
+      const c = t.charCodeAt(i);
+      if (c === 61 && i + 2 < t.length) { const a = hex(t.charCodeAt(i + 1)), d = hex(t.charCodeAt(i + 2)); if (a >= 0 && d >= 0) { b[n++] = a * 16 + d; i += 2; continue; } }
+      b[n++] = c & 255;
+    }
+    return decodeBytes(b.subarray(0, n), charset);
   }
   function decodeB64(s, charset) {
     try { 

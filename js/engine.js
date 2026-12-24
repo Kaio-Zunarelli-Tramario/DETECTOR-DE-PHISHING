@@ -413,16 +413,18 @@
   }
   const nonAscii = s => /[^\x00-\x7f]/.test(s);
 
+  const LINHA_A = [], LINHA_B = []; // reaproveitadas: a conta roda dezenas de milhares de vezes por mensagem
   function levenshtein(a, b) {
     if (a === b) return 0;
     const m = a.length, n = b.length;
     if (Math.abs(m - n) > 2) return Math.abs(m - n); // só interessa diferença de até 2 letras
     if (!m) return n; if (!n) return m;
-    let prev = Array.from({ length: n + 1 }, (_, i) => i);
+    let prev = LINHA_A, cur = LINHA_B; for (let j = 0; j <= n; j++) prev[j] = j;
     for (let i = 1; i <= m; i++) {
-      const cur = [i];
-      for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-      prev = cur;
+      const c = a.charCodeAt(i - 1); let menor = cur[0] = i;
+      for (let j = 1; j <= n; j++) { let v = prev[j - 1] + (c === b.charCodeAt(j - 1) ? 0 : 1); if (prev[j] + 1 < v) v = prev[j] + 1; if (cur[j - 1] + 1 < v) v = cur[j - 1] + 1; cur[j] = v; if (v < menor) menor = v; }
+      if (menor > 2) return 3; // já passou de 2: a conta exata não muda nada
+      const t = prev; prev = cur; cur = t;
     }
     return prev[n];
   }
@@ -1419,7 +1421,7 @@
   const PEDE = {
     dinheiro: /\b(?:mand[ae]r?|transfer\w*|transfir\w*|pag(?:a|ue|uem|ar|ando|amento)|quit(?:e|ar|ando)|deposit(?:a|e|ar)|recolh(?:a|er)|repass(?:a|e|ar)|adiant(?:a|e|ar|ad[ao])|contribu\w+|acerta|cobre|enviem|juntem|(?:faz|faca|fazer) (?:o |um )?(?:pix|sinal|deposito)|cai (?:o |um )?pix|compr(?:a|e|ar|as) (?:pra|para) mim|me ajuda com|(?:me )?ajudar? (?:com|a pagar)|me empresta\w*|socorrer com|rateio de|send|pay|wire|ingres(?:e|ar))\b[^.!?\n]{0,70}(?:r\$ ?\d|\b\d{2,}(?:[.,]\d+)?\b|\b(?:pix|sinal|taxa|metade|entrada|diferenca|chave|frete|envio|deposito|carreto|caucao|material|antes|adiantado|cart(?:ao|oes) (?:de presente|daqueles)|iban)\b)|(?:r\$ ?\d[\d.,]*|\b\d{2,}\b|\b(?:sinal|taxa|metade|entrada|deposito|caucao|frete|dinheiro)\b)[^.!?\n]{0,60}\b(?:adiantad[ao]|no pix|via pix|por pix|(?:pra|para) (?:reservar|garantir|segurar|liberar|comecar))\b|\b(?:taxa|dinheiro|valor)\b[^.!?\n]{0,40}\b\d{2,} ?(?:reais|conto|pila)\b/,
     codigo: /\b(?:me (?:fala|diz|dita|manda|passa|conta)|fala|dita|digite|digita|informe|informa|responda|confirma|confirme|envie|manda|passa|coloca|coloque|tell me|enter)\b[^.!?\n]{0,60}\b(?:codigo|numeros?|numerozinho|digitos?|letras|token|protocolo|code|senha)\b|\b(?:codigo|numerozinho|numeros|digitos|letras)\b[^.!?\n]{0,50}\b(?:chegou|chegaram|chegar|recebeu|enviado)\b/,
-    acesso: /\b(?:entre(?! (?:as?|os?|las?|los|\d+|eu|mim|voces?|nos|si|outr\w+|eles?|elas?|dias?|amigos)\b)|entrar|acesse|acessar|login|sign(?:ing)? in|log in|autentique\w*|autorize|permita|permitir|identifique-se|usuario e senha|e-?mail e (?:a )?senha|conecte|conectar|escaneie|escanear|escanea|apontando a camera|scan|instale|instalar|instala|baixe|baixar|baixa|abra no navegador|execute|rode|cole o texto|abra a pagina|abrir o link|aparelhos conectados|ingrese|acceder|seleccione su|escolha o seu provedor|arquivo compactado)\b/,
+    acesso: /\b(?:entre(?! (?:as?|os?|las?|los|\d+|eu|mim|voces?|nos|si|outr\w+|eles?|elas?|dias?|amigos)\b)|entrar|acesse|acessar|(?<!\d\/)login|sign(?:ing)? in|log in|autentique\w*|autorize|permita|permitir|identifique-se|usuario e senha|e-?mail e (?:a )?senha|conecte|conectar|escaneie|escanear|escanea|apontando a camera|scan|instale|instalar|instala|baixe|baixar|baixa|abra no navegador|execute|rode|cole o texto|abra a pagina|abrir o link|aparelhos conectados|ingrese|acceder|seleccione su|escolha o seu provedor|arquivo compactado)\b/,
     dados: /\b(?:me (?:manda|envie|encaminhe|passa)|envie|mande|informe|preencha|responda com|diga|pede copia|copia d[oa]|complete)\b[^.!?\n]{0,60}\b(?:documentos?|cpf|rg|selfie|foto|dados|comprovante|zap|whats\w*|faturas|passaporte|telefone|identidade)\b|\bme cham[ae]\b|\bchama (?:no|la|aqui)\b/
   };
   const pedidos = f => Object.keys(PEDE).filter(k => PEDE[k].test(f));
