@@ -18,15 +18,20 @@
     try {
       const x = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(u) ? u : "http://" + u), h = x.hostname.replace(/\.$/, "").toLowerCase();
       if (!/^https?:$/.test(x.protocol) || !h || redeInterna(h)) return "";
-      let cam = x.pathname; try { for (let i = 0; i < 3 && /%[0-9a-f]{2}/i.test(cam); i++) cam = decodeURIComponent(cam); } catch { cam = "@"; }
-      const pessoal = /@/.test(cam) || /\d{3}\D?\d{3}\D?\d{3}\D?\d{2}/.test(cam) || /[a-z0-9]{20,}/i.test(cam) || /[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}/i.test(cam);
+      // Nome do site com CPF, CNPJ ou telefone dentro: não dá para tirar só essa parte, então não sai
+      if (/(?:\d[-.]?){11,}/.test(h) && !/^\d+(?:\.\d+){3}$/.test(h)) return "";
+      let cam = x.pathname; try { for (let i = 0; i < 8 && /%[0-9a-f]{2}/i.test(cam); i++) cam = decodeURIComponent(cam); } catch { cam = "@"; }
+      if (/%[0-9a-f]{2}/i.test(cam)) cam = "@"; // codificado vezes demais: não arrisca
+      // Pedaço do caminho que parece código: letras e números misturados, com ou sem hífen
+      const codigo = cam.split("/").some(p => { const c = p.replace(/[-_.~=]/g, ""), n = (c.match(/\d/g) || []).length; return /[a-z0-9]{20,}/i.test(p) || (c.length >= 16 && n >= 1 && /[a-z]/.test(c) && /[A-Z]/.test(c)) || (c.length >= 16 && n >= 6 && /[a-z]/i.test(c)); });
+      const pessoal = /@/.test(cam) || /(?<!\d)(?:\d[-._ /]?){10,}\d/.test(cam) || codigo || /[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}/i.test(cam) || /;\s*[a-z]*(?:session|token|sid)/i.test(cam);
       return x.protocol + "//" + h + (pessoal ? "/" : x.pathname);
     } catch { return ""; }
   };
   const TELAS = { pc: { q: "?w=1280&h=960", min: 1000, nome: "Computador" }, cel: { q: "?vpw=390&vph=844&w=390&h=844", min: 380, nome: "Celular" } };
   let alvo = ""; try { alvo = decodeURIComponent(location.hash.slice(1)); } catch { alvo = ""; }
   const inicio = limpar(alvo);
-  if (!inicio) { caixa.innerHTML = `<div class="erro">Não dá para mostrar este endereço: ou ele não é válido, ou é da rede da sua casa ou empresa.</div>`; return; }
+  if (!inicio) { caixa.innerHTML = `<div class="erro">Não dá para mostrar este endereço: ele não é válido, é da rede da sua casa ou empresa, ou tem um dado pessoal no nome.</div>`; return; }
   caixa.innerHTML = `<div class="aviso"><b>Antes de continuar:</b> a prévia é feita pelo WordPress mShots, um serviço de fora. Ele abre o link no servidor dele e devolve só uma foto da página. Nada é aberto no seu computador e o ISCA envia apenas este endereço:
     <code>${esc(inicio)}</code><span class="faint">O que vinha depois do “?” ou do “#” fica de fora, e também o caminho quando parece ter um dado seu.</span>
     <p style="margin-top:12px"><button id="sim">Mostrar a prévia</button><button class="ghost" id="nao">Fechar</button></p></div>`;

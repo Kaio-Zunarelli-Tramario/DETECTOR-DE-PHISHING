@@ -14,6 +14,8 @@
    ===================================================================== */
 const LISTA_URL = "https://raw.githubusercontent.com/openphish/public_feed/refs/heads/main/feed.txt";
 const DIA = 24 * 60 * 60 * 1000;
+// Guardado há menos de 24 h. Data no futuro (relógio que estava adiantado) não vale: senão o registro nunca venceria
+const recente = em => Number.isFinite(em) && em <= Date.now() && Date.now() - em < DIA;
 const LISTA = { bytes: 5 * 1024 * 1024, max: 50000, min: 100, letras: 2000 };
 
 // Baixa um texto. O limite de tempo vale até o fim do corpo (não só do cabeçalho) e a leitura para no máximo de bytes.
@@ -50,17 +52,21 @@ async function atualizarLista() {
     const urls = [...new Set(r.texto.split(/\r?\n/).map(s => s.trim()).filter(s => s.length <= LISTA.letras && /^https?:\/\/\S+$/i.test(s)))].slice(0, LISTA.max);
     // Lista curta demais é sinal de defeito ou de troca maldosa: fica a anterior
     if (urls.length < LISTA.min) throw new Error("lista com só " + urls.length + " endereços");
+    // Queda grande de um dia para o outro também: só vale se a anterior já for velha (7 dias)
+    const { ameacas: antes } = await chrome.storage.local.get("ameacas"), idade = Date.now() - ((antes && antes.em) || 0);
+    if (antes && Array.isArray(antes.urls) && urls.length < antes.urls.length / 2 && idade >= 0 && idade < 7 * DIA) throw new Error("a lista encolheu demais");
     await chrome.storage.local.set({ ameacas: { urls, fonte: "OpenPhish", em: Date.now() } });
   } catch (e) {
     // Sem internet, fonte fora do ar ou lista estranha: fica a última lista baixada; tenta de novo no próximo alarme
-    await chrome.storage.local.set({ ameacasErro: { msg: String(e && e.message || e), em: Date.now() } });
+    await chrome.storage.local.set({ ameacasErro: { msg: String(e && e.message || e), em: Date.now() } }).catch(() => {}); // disco cheio
   }
 }
 chrome.runtime.onInstalled.addListener(() => { chrome.alarms.create("lista", { periodInMinutes: 24 * 60 }); atualizarLista(); });
 chrome.runtime.onStartup.addListener(async () => {
   limparIdades().catch(() => {});
   const { ameacas } = await chrome.storage.local.get("ameacas");
-  if (!ameacas || Date.now() - ameacas.em > DIA) atualizarLista();
+  if (!(await chrome.alarms.get("lista"))) chrome.alarms.create("lista", { periodInMinutes: 24 * 60 }); // o navegador pode perder o alarme
+  if (!ameacas || !recente(ameacas.em)) atualizarLista();
 });
 chrome.alarms.onAlarm.addListener(a => { if (a.name === "lista") { limparIdades().catch(() => {}); atualizarLista(); } });
 
@@ -70,7 +76,7 @@ const DOMINIO_OK = /^(?=.{3,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a
 // Roda no alarme diário, ao abrir o navegador e a cada consulta; por isso nada passa de 48 h com o navegador aberto.
 async function limparIdades() {
   const tudo = await chrome.storage.local.get(null);
-  const velhas = Object.keys(tudo).filter(k => k.startsWith("rdap:") && !(tudo[k] && Date.now() - tudo[k].em < DIA));
+  const velhas = Object.keys(tudo).filter(k => k.startsWith("rdap:") && !(tudo[k] && recente(tudo[k].em)));
   if (velhas.length) await chrome.storage.local.remove(velhas);
 }
 async function idadeDominio(dominio) {
@@ -79,15 +85,17 @@ async function idadeDominio(dominio) {
   if (!DOMINIO_OK.test(dominio)) return { erro: "Domínio inválido." };
   const chave = "rdap:" + dominio;
   const salvo = (await chrome.storage.local.get(chave))[chave];
-  if (salvo && Date.now() - salvo.em < DIA) return Object.assign({ cache: true }, salvo);
+  if (salvo && recente(salvo.em)) return Object.assign({ cache: true }, salvo);
   const url = /\.br$/.test(dominio) ? "https://rdap.registro.br/domain/" + dominio : "https://rdap.org/domain/" + dominio;
   try {
     const r = await baixar(url, 3000, 1024 * 1024);
     if (r.status === 404) { const res = { naoExiste: true, em: Date.now(), fonte: new URL(r.url).hostname }; await chrome.storage.local.set({ [chave]: res }); return res; }
     if (!r.ok) return { erro: "O serviço de registro não respondeu (HTTP " + r.status + ")." };
     const d = JSON.parse(r.texto);
-    const ev = ((d && d.events) || []).find(e => e.eventAction === "registration");
-    if (!ev || !ev.eventDate) return { erro: "O registro não informa a data de criação deste domínio." };
+    const ev = (Array.isArray(d && d.events) ? d.events : []).find(e => e && e.eventAction === "registration");
+    // Data impossível (texto solto, ano 1, futuro) não pode virar "existe desde…"
+    const criado = ev && typeof ev.eventDate === "string" && ev.eventDate.length <= 40 ? Date.parse(ev.eventDate) : NaN;
+    if (!(criado >= Date.UTC(1985, 0, 1) && criado <= Date.now() + DIA)) return { erro: "O registro não informa a data de criação deste domínio." };
     const res = { criado: ev.eventDate, em: Date.now(), fonte: new URL(r.url).hostname };
     await chrome.storage.local.set({ [chave]: res });
     return res;

@@ -9,7 +9,7 @@ Usa o mesmo motor do site e a análise roda **só no seu computador**: nada do e
 |---|---|---|
 | `raw.githubusercontent.com` (lista pública de golpes, OpenPhish) | **Sozinho**: ao instalar, uma vez por dia e ao abrir o navegador, se a lista tiver mais de 24 h | Nada seu. É só um download; a conferência dos links é feita aqui |
 | `rdap.registro.br` (domínios `.br`) ou `rdap.org` (os demais) | Só quando você clica em **Consultar idade de …** | O nome do domínio (ex.: `golpe.xyz`). O `rdap.org` repassa a pergunta ao registro responsável |
-| `s0.wp.com` (WordPress mShots, foto da página) | Só quando você pede a prévia e confirma na aba que abre | O endereço `https://site/caminho`, sem usuário e senha, porta, `?` nem `#`. Se o caminho parecer ter e-mail, CPF ou código, vai só o site |
+| `s0.wp.com` (WordPress mShots, foto da página) | Só quando você pede a prévia e confirma na aba que abre | O endereço `https://site/caminho`, sem usuário e senha, porta, `?` nem `#`. Se o caminho parecer ter e-mail, CPF, CNPJ ou código, vai só o site. Se o próprio nome do site tiver um número assim, nada é enviado |
 | `browserling.com` (navegador isolado) | Só quando você clica em **Quero clicar nos botões** e confirma | O mesmo endereço da linha de cima |
 
 Como em qualquer acesso à internet, esses serviços veem o endereço IP da sua conexão. O texto, o assunto e o remetente do
@@ -17,9 +17,9 @@ e-mail nunca saem. Endereços da rede da sua casa ou empresa (`192.168…`, `loc
 
 **O que fica guardado neste navegador:**
 - a lista de golpes e a preferência de aviso;
-- a idade dos domínios que você consultou, apagada em até 48 horas (com o navegador fechado, assim que ele abrir de novo);
-- o seu treino, se você clicar em “Era golpe” ou “Era legítimo”: o texto e o assunto do e-mail, com e-mails, telefones, CPFs e
-  números longos trocados por marcas. **Nomes de pessoas continuam no texto.** O arquivo exportado leva a mesma coisa.
+- a idade dos domínios que você consultou, apagada em até 48 horas (com o navegador fechado, assim que ele abrir de novo; se o relógio do computador estava adiantado, na limpeza seguinte);
+- o seu treino, se você clicar em “Era golpe” ou “Era legítimo”: o texto e o assunto do e-mail, com e-mails, telefones, CPFs,
+  CNPJs, RGs, cartões e números longos trocados por marcas. **Nomes de pessoas, endereços e senhas escritas em palavras continuam no texto.** O arquivo exportado leva a mesma coisa.
 
 **Permissões pedidas:** `storage` (guardar o que está na lista acima), `alarms` (a tarefa diária) e acesso a
 `raw.githubusercontent.com/openphish`, `rdap.registro.br` e `rdap.org`.
@@ -38,8 +38,10 @@ Por segurança, nenhum navegador deixa um site instalar extensões sozinho; por 
 
 ## Usar
 - Ao abrir um e-mail, o botão já mostra a % (ex.: `ISCA · ALTO 72%`).
-- Um **?** ao lado da nota avisa que uma parte não foi lida (e-mail cortado pelo Gmail, conteúdo só em imagem, links demais,
-  remetente não encontrado). O painel diz o que faltou. Nesse caso, nota baixa não quer dizer que é seguro.
+- Um **?** ao lado da nota avisa que uma parte não foi lida (e-mail cortado pelo Gmail, conteúdo só em imagem ou anexo, nada escrito,
+  links demais, remetente não confirmado). O painel diz o que faltou. Nesse caso, nota baixa não quer dizer que é seguro.
+- **Outlook:** quem envia escolhe o próprio nome, e ele pode imitar um endereço. Se aparecem dois endereços diferentes perto do nome, o ISCA não confia em nenhum e avisa. Se o Outlook mostrar só o nome falso, sem o endereço verdadeiro em lugar nenhum, a extensão não tem como perceber: passe o mouse no nome e confira.
+- Anexos não são abertos nem lidos; o painel avisa quando há um.
 - Conversa com várias mensagens abertas: o ISCA lê até 5 e mostra a pior nota, dizendo de quem é a mensagem.
 - Se algo der errado, o botão mostra **Não deu para analisar**, sem número. Trate como suspeito.
 - Clique no botão (ou `Alt+Shift+I`) para ver o resumo, os sinais, o destino real dos links e o que a instituição diz oficialmente.
@@ -65,6 +67,8 @@ Por segurança, nenhum navegador deixa um site instalar extensões sozinho; por 
 Baixe o .zip de novo pelo site (ou rode `python tools/montar-extensao.py`, que copia o motor atualizado para `extensao/isca/`
 e refaz o .zip), troque a pasta e clique em **Recarregar** na página de extensões. A verificação automática do GitHub falha se o
 .zip publicado ficar diferente da extensão.
+
+Nota (24/12/2026, versão 1.8.1): link que imita o redirecionador do Google é julgado pelo site verdadeiro, remetente com dois endereços no Outlook vira “não confirmado”, e-mail só com imagem, fundo ou anexo é avisado, e e-mails com muitos links abrem mais rápido.
 
 Nota (23/12/2026, versão 1.8.0): reforço de segurança. O remetente e o selo só saem do cabeçalho, a nota de um e-mail não aparece em outro, texto invisível não conta, a conversa inteira aberta é lida e o que não deu para ler é avisado.
 
