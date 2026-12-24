@@ -9,7 +9,7 @@
   /* Tetos: mensagem de verdade não chega perto deles; texto feito para travar, sim.
      O que passa do teto fica de fora e entra em "incompleto", para a tela avisar. Nunca em silêncio. */
   const MB = 1024 * 1024;
-  const TETO = { texto: 500000, linha: 2000, cabecalho: 256 * 1024, campo: 8000, anexoHtml: MB, codificado: 20 * MB, virouTexto: 2 * MB, links: 2000, partes: 400, imagem: 20 * MB, pixels: 40e6, ladoQr: 1200 };
+  const TETO = { texto: 500000, linha: 2000, cabecalho: 256 * 1024, campo: 8000, anexoHtml: MB, codificado: 20 * MB, virouTexto: 2 * MB, links: 2000, partes: 400, imagem: 20 * MB, pixels: 40e6, ladoQr: 1200, tags: 11000 };
   const marca = (info, motivo) => { const l = info.incompleto = info.incompleto || []; if (!l.includes(motivo)) l.push(motivo); };
   // Corta o miolo e guarda as duas pontas: o pedido do golpe costuma estar numa delas
   function cortar(t, max, info, motivo, emenda = "\n\n") {
@@ -118,8 +118,11 @@
   }
   function decodeB64(s, charset) {
     try { 
-      // Como os programas de e-mail: para na linha em branco, ignora caractere estranho e lê bloco por bloco
-      const blocos = s.replace(/^\s+/, "").replace(/\n[ \t]*\r?\n[\s\S]*$/, "").replace(/[^A-Za-z0-9+/=]/g, "").match(/[A-Za-z0-9+/]+=*/g) || [];
+      // Ignora caractere estranho e lê bloco por bloco. Depois de uma linha em branco só continua se ainda for código:
+      // o rodapé que a lista de e-mails cola no fim é texto, com espaços
+      const partes = s.replace(/^\s+/, "").split(/\n[ \t]*\r?\n/), junto = [partes[0]];
+      for (let i = 1; i < partes.length; i++) { const p = partes[i].trim(); if (!p) continue; if (!/^[A-Za-z0-9+/=_\r\n-]+$/.test(p) || p.replace(/\s/g, "").length < 8) break; junto.push(p); }
+      const blocos = junto.join("\n").replace(/[^A-Za-z0-9+/=]/g, "").match(/[A-Za-z0-9+/]+=*/g) || [];
       return decodeBytes(bytesFromBinaryString(blocos.map(x => { x = x.replace(/=+$/, ""); return atob(x.length % 4 === 1 ? x.slice(0, -1) : x); }).join("")), charset);
     } catch { return s; }
   }
@@ -173,7 +176,16 @@
   // Lê o HTML como a pessoa vê, sem executar nada nem carregar imagem (DOMParser só monta a árvore)
   function htmlToText(html, anchors, info) {
     info = info || {};
-    const doc = new DOMParser().parseFromString(cortar(String(html || ""), TETO.virouTexto, info, "corpo"), "text/html");
+    html = cortar(String(html || ""), TETO.virouTexto, info, "corpo");
+    // Etiquetas demais travam o navegador (o tempo cresce com o quadrado). O começo e o fim são lidos como sempre; o miolo passa pelo
+    // leitor simples, que é linear: o texto e os links dele continuam na análise
+    let miolo = null;
+    { let n = 0; for (let i = html.indexOf("<"); i >= 0; i = html.indexOf("<", i + 1)) n++;
+      if (n > TETO.tags) {
+        let a = -1, b = html.length; for (let k = 0; k < TETO.tags * 0.7; k++) a = html.indexOf("<", a + 1); for (let k = 0; k < TETO.tags * 0.3; k++) b = html.lastIndexOf("<", b - 1);
+        miolo = E.lerHtml("<p>" + html.slice(a, b) + "</p><br>"); html = html.slice(0, a) + "\n" + html.slice(b); marca(info, "corpo");
+      } }
+    const doc = new DOMParser().parseFromString(html, "text/html");
     const todos = (sel, max = Infinity, motivo = "corpo") => {
       const l = [...chamarDoc(doc, "querySelectorAll", sel)]; if (l.length <= max) return l;
       marca(info, motivo); const fim = Math.floor(max / 4); return l.slice(0, max - fim).concat(l.slice(-fim)); // começo e fim da lista
@@ -185,7 +197,7 @@
     const resolver = h => {
       h = String(h || "").replace(/[\u0000-\u001f\u007f]/g, "").trim();
       if (/^(?:https?:|www\.)/i.test(h)) return h;
-      if (/^(?:javascript|vbscript|data|blob|file):/i.test(h)) return h; // não é site: só vira sinal (E.linksPerigosos), nunca link
+      if (/^(?:javascript|vbscript|data|blob|file|search-ms|search|ms-[a-z]+):/i.test(h)) return h; // não é site: só vira sinal (E.linksPerigosos), nunca link
       if (/^\/\/[^/]/.test(h)) return "https:" + h;
       if (/^https?:\/\//i.test(base) && h && !/^(?:[a-z][a-z0-9+.-]*:|#)/i.test(h)) { try { return new URL(h, base).href; } catch { return ""; } }
       return "";
@@ -196,26 +208,46 @@
     if (senha) { info.formSenha = true; cada([senha], s => { const fm = chamar(s, "closest", "form"); info.formSenha = (fm && resolver(atr(fm, "action"))) || true; }); }
     cada(todos('meta[http-equiv="refresh" i]', TETO.links, "links"), m => { const u = resolver(((atr(m, "content") || "").match(/url\s*=\s*['"]?([^'"]+)/i) || [])[1]); if (u) anchors.push({ text: "[redirecionamento automático]", href: u }); });
     const folha = todos("style").some(s => /background/i.test(textoDe(s))); // o fundo pode vir da folha de estilo
-    cada(todos("script,style,head,template,noscript"), n => chamar(n, "remove"));
+    cada(todos("script,style,head,template"), n => chamar(n, "remove"));
+    // Texto que a pessoa vê, mas escrito dentro do estilo (::before { content: "…" })
+    const doEstilo = (html.match(/content\s*:\s*(?:"[^"<>]{20,2000}"|'[^'<>]{20,2000}')/gi) || []).slice(0, 50).map(x => x.replace(/^[^"']*["']|["']$/g, "")).filter(x => PEDE.test(E.fold(x)));
     // O que o e-mail esconde (texto invisível) não é o que a pessoa lê
-    const ESCONDE = /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden|font-size\s*:\s*0(?:px|pt|em|%)?\s*(?:;|!|$)|opacity\s*:\s*0(?:\.0+)?\s*(?:;|!|$)|max-height\s*:\s*0(?:px)?\s*(?:;|!|$))/i;
+    // Como no navegador: valor que não existe é ignorado e, entre os que valem, vence o último (ou o que tem !important)
+    const VALE = { display: /^(?:none|block|inline|inline-block|flex|inline-flex|grid|inline-grid|flow-root|contents|list-item|table|inline-table|table-(?:row|cell|caption|column|row-group|header-group|footer-group|column-group)|initial|inherit|unset|revert)$/, visibility: /^(?:hidden|visible|collapse|initial|inherit|unset|revert)$/,
+      "font-size": /^(?:0|\+?\d*\.?\d+(?:px|pt|pc|em|rem|ex|ch|cm|mm|in|vw|vh|%)|(?:xx?-)?(?:small|large)|medium|smaller|larger|initial|inherit|unset|revert|calc\(.*\))$/, opacity: /^\d*\.?\d+%?$/, "max-height": /^(?:0|\+?\d*\.?\d+[a-z%]+|none|auto|initial|inherit|unset)$/, overflow: /^(?:hidden|clip|visible|auto|scroll)(?: \w+)?$/ };
+    const regras = css => {
+      const o = {}, forte = {};
+      css.replace(/\/\*[\s\S]*?\*\//g, "").split(";").forEach(x => {
+        const k = x.indexOf(":"); if (k < 0) return; const p = x.slice(0, k).trim().toLowerCase(); let v = x.slice(k + 1).trim().toLowerCase(); if (!VALE[p]) return;
+        const imp = /\s*!\s*important$/.test(v); v = v.replace(/\s*!\s*important$/, ""); if (!VALE[p].test(v) || (forte[p] && !imp)) return; o[p] = v; forte[p] = imp;
+      });
+      return o;
+    };
+    const zero = v => v !== undefined && parseFloat(v) === 0;
+    const escondeCss = o => o.display === "none" || /^(?:hidden|collapse)$/.test(o.visibility || "") || zero(o["font-size"]) || zero(o.opacity) || (zero(o["max-height"]) && /^(?:hidden|clip)/.test(o.overflow || ""));
     const FORA_DA_TELA = /(?:^|;)\s*(?:text-indent|(?:margin-)?(?:left|top))\s*:\s*-\d{3,}/i;
-    const comEstilo = todos("[style]").map(n => { let css = ""; try { css = estiloDe(n); } catch { marca(info, "corpo"); } return { n, css, fonte: parseFloat((css.match(/font-size\s*:\s*(\d{0,4}(?:\.\d+)?)(?:px|pt)/i) || [])[1]) }; });
+    const comEstilo = todos("[style]").map(n => { let css = ""; try { css = estiloDe(n); } catch { marca(info, "corpo"); } return { n, css, r: regras(css), fonte: parseFloat((css.match(/font-size\s*:\s*(\d{0,4}(?:\.\d+)?)(?:px|pt)/i) || [])[1]) }; });
     // Truque comum de layout: letra 0 no pai e tamanho normal no filho. Marca quem tem filho legível
-    const filhoLegivel = new Set(), filhoComLetra = new Set();
+    const filhoLegivel = new Set(), filhoComLetra = new Set(), filhoVisivel = new Set();
     comEstilo.forEach(x => {
       const sobe = (marcados, sim) => { if (sim) for (let p = ler(x.n, "parentNode"); p && !marcados.has(p); p = ler(p, "parentNode")) marcados.add(p); };
-      try { sobe(filhoLegivel, x.fonte > 2); sobe(filhoComLetra, /font-size\s*:\s*[1-9]/i.test(x.css)); } catch { marca(info, "corpo"); }
+      try { sobe(filhoLegivel, x.fonte > 2); sobe(filhoComLetra, /^[1-9]/.test(x.r["font-size"] || "")); sobe(filhoVisivel, x.r.visibility === "visible"); } catch { marca(info, "corpo"); }
     });
     const escondido = [];
     const tirar = (n, semPedido) => {
       const t = textoDe(n).replace(/\s+/g, " ").trim();
       // Só o jeito de esconder que pode enganar o próprio leitor passa por aqui: se o trecho pede algo, continua na análise
-      if (semPedido && PEDE.test(E.fold(t))) return;
+      // (o resto sai mesmo pedindo "clique": é a prévia comum de loja; mas pedido de senha, código ou dinheiro nunca some)
+      if ((semPedido ? PEDE : PEDE_GRAVE).test(E.fold(t.slice(0, 200000)))) return;
       if (t) escondido.push(t); chamar(n, "remove");
     };
-    cada(comEstilo, ({ n, css }) => { if (ESCONDE.test(css) && ler(n, "isConnected") && !(/font-size/i.test(css) && filhoComLetra.has(n))) tirar(n); });
-    cada(todos("[hidden]"), n => { if (ler(n, "isConnected")) tirar(n); });
+    cada(comEstilo, ({ n, r }) => {
+      if (!escondeCss(r) || !ler(n, "isConnected")) return;
+      if (r.display !== "none" && !zero(r.opacity) && (filhoComLetra.has(n) && !/^(?:hidden|collapse)$/.test(r.visibility || "") || filhoVisivel.has(n))) return;
+      tirar(n);
+    });
+    // style="display:block" vence o atributo hidden
+    cada(todos("[hidden]"), n => { const v = regras(estiloDe(n)).display; if (ler(n, "isConnected") && (!v || v === "none")) tirar(n); });
     cada(comEstilo, ({ n, css, fonte }) => {
       if (!ler(n, "isConnected") || !textoDe(n).trim()) return;
       const some = (fonte <= 2 && !filhoLegivel.has(n)) || (FORA_DA_TELA.test(css) && (/position\s*:\s*(?:absolute|fixed)/i.test(css) || /text-indent|margin-/i.test(css)))
@@ -232,7 +264,11 @@
     });
     const imagens = todos("img");
     // Imagem que a pessoa vê (fora o ponto de 1 pixel que só conta aberturas e os ícones)
-    cada(imagens, img => { const l = parseInt(atr(img, "width"), 10), a = parseInt(atr(img, "height"), 10); if (!(l <= 32 || a <= 32)) info.temImagem = true; });
+    const medida = (n, k) => { const v = valorCss(estiloDe(n), k); return /^\s*\d+(?:\.\d+)?px/i.test(v) ? parseFloat(v) : parseInt(atr(n, k), 10); }; // o estilo vence o atributo
+    const viu = (n, fundo) => { const l = medida(n, "width"), a = medida(n, "height"); if (l <= 32 || a <= 32) return; info.temImagem = true; if (!fundo && (l > 260 || a > 90) && !(l <= 260 || a <= 90)) info.imagemGrande = true; }; // até esse tamanho, ou sem tamanho escrito, pode ser só o logotipo
+    cada(imagens, img => viu(img)); cada(todos('svg, input[type="image" i]'), n => viu(n)); cada(todos("[background]"), n => viu(n, true));
+    cada(comEstilo, ({ n, css }) => { if (/background(?:-image)?\s*:[^;]{0,300}url\(/i.test(css) && ler(n, "isConnected")) viu(n, true); });
+    if (folha && todos("style").length === 0 && /<style[^>]*>[^<]{0,200000}url\(/i.test(html)) info.temImagem = true;
     cada(todos("a[href], area[href]", TETO.links, "links"), a => {
       const href = resolver(atr(a, "href")); if (!href) return;
       const visto = textoDe(a).trim(), alt = [atr(a, "alt")].concat([...chamar(a, "querySelectorAll", "img")].map(i => atr(i, "alt"))).map(altDeLink).filter(Boolean).join(" ");
@@ -244,7 +280,8 @@
     cada(imagens, img => { const alt = atr(img, "alt"); chamar(img, "replaceWith", chamarDoc(doc, "createTextNode", alt ? `[imagem: ${alt}]` : "")); });
     cada(todos("br"), b => chamar(b, "replaceWith", "\n"));
     cada(todos("p,div,tr,li,h1,h2,h3,h4,table"), b => chamar(b, "append", "\n"));
-    const corpo = lerDoc(doc, "body"), texto = (corpo ? textoDe(corpo) : "").replace(/[ \t]+/g, " ").replace(/\n\s*\n\s*\n+/g, "\n\n").trim();
+    if (miolo) miolo.anchors.forEach(a => { if (anchors.length < TETO.links) anchors.push(a); else marca(info, "links"); });
+    const corpo = lerDoc(doc, "body"), texto = ((corpo ? textoDe(corpo) : "") + (miolo ? "\n" + miolo.texto : "") + (doEstilo.length ? "\n" + doEstilo.join("\n") : "")).replace(/[ \t]+/g, " ").replace(/\n\s*\n\s*\n+/g, "\n\n").trim();
     // Muito texto escondido que não aparece na parte visível: é para os filtros, não para a pessoa
     const oculto = escondido.join(" ").slice(0, 50000), n = palavras(oculto);
     if (n > 50) { info.textoEscondido = (info.textoEscondido || 0) + n; if (parteEmComum(oculto, texto) < 0.5) info.partesDiferentes = true; }
@@ -292,15 +329,29 @@
     return l.length ? "[Convite de agenda]\n" + l.join("\n") : "";
   }
 
+  // Um leitor só para os parâmetros do MIME: aceita espaço em volta do "=", comentário (entre parênteses), aspas e valor dividido (nome*0, nome*1)
+  function semComentario(v) {
+    let out = "", n = 0, aspas = false;
+    for (let i = 0; i < v.length; i++) { const c = v[i]; if (c === "\\") { if (!n) out += c + (v[i + 1] || ""); i++; continue; } if (c === '"' && !n) aspas = !aspas; if (!aspas && c === "(") { n++; continue; } if (!aspas && c === ")" && n) { n--; continue; } if (!n) out += c; }
+    return out;
+  }
+  function parametro(campo, nome) {
+    const re = /;\s*([\w-]+)(?:\*(\d{1,2}))?(\*)?\s*=\s*(?:"((?:[^"\\]|\\.)*)"|([^;\s"]*))/g, v = semComentario(String(campo || "").slice(0, TETO.campo)), partes = []; let m, inteiro;
+    while ((m = re.exec(v))) { if (m[1].toLowerCase() !== nome) continue; let x = m[4] !== undefined ? m[4].replace(/\\(.)/g, "$1") : m[5]; if (m[3]) { x = x.replace(/^[\w-]*'[^']*'/, ""); try { x = decodeURIComponent(x); } catch { /* fica como veio */ } } if (m[2] !== undefined) partes[+m[2]] = x; else if (inteiro === undefined) inteiro = x; }
+    return inteiro !== undefined ? inteiro : partes.join("");
+  }
   const contentType = h => String((h["content-type"] || ["text/plain"])[0] || "").slice(0, TETO.campo).trim();
-  const codificacao = h => ((String((h["content-transfer-encoding"] || [""])[0] || "").slice(0, 200).trim().toLowerCase().match(/^[a-z0-9-]+/) || [""])[0]);
+  const codificacao = h => ((String((h["content-transfer-encoding"] || [""]).map(x => semComentario(String(x || "").slice(0, 200)).trim()).find(x => /^(?:base64|quoted-printable|7bit|8bit|binary)\b/i.test(x)) || semComentario(String((h["content-transfer-encoding"] || [""])[0] || "").slice(0, 200)).trim()).toLowerCase().match(/^[a-z0-9-]+/) || [""])[0]);
   const EH_HTML = /^(?:text\/(?:[\w.-]*html)|application\/xhtml\+xml)/i;
   const EH_CORPO = /^(?:text\/|application\/xhtml\+xml)/i;
 
+  const CIFRADO = /^(?:multipart\/encrypted|application\/(?:x-)?pkcs7-mime(?!.*signed-data)|application\/pgp-encrypted)/i;
   function extractBody(headers, rawBody, anchors, info, prof) {
     prof = prof || 0;
     const ct = contentType(headers);
-    const boundary = (ct.match(/boundary="([^"]+)"/i) || ct.match(/boundary=([^";\s]+)/i) || [])[1];
+    const boundary = parametro(ct, "boundary") || (ct.match(/boundary="([^"]+)"/i) || ct.match(/boundary=([^";\s]+)/i) || [])[1];
+    if (/multipart\//i.test(ct) && !boundary) marca(info, "corpo");
+    if (CIFRADO.test(ct)) { marca(info, "cifrado"); return ""; }
     if (/multipart\//i.test(ct) && boundary && prof < 12) {
       const pedacos = rawBody.split("--" + boundary); if (pedacos.length > 202) marca(info, "corpo");
       const parts = pedacos.slice(1, 201).filter(p => !/^--\s*$/.test(p.trim()) && p.trim() !== "--");
@@ -322,10 +373,14 @@
           const nome = fname || "(anexo sem nome)"; info.attachments.push(nome);
           if (/\.(?:x?html?|shtml|svgz?|mht(?:ml)?)$/i.test(nome) || /text\/html|image\/svg|xhtml/i.test(pct)) examinarAnexo(nome, decodePart(ph, pb, info, "anexo"), info);
           // e-mail anexado (.eml): o texto dele também conta
-          if (/message\/rfc822/i.test(pct)) extra += "\n\n" + anexado(pb, anchors, info, prof);
+          if (/message\/rfc822/i.test(pct) || /\.eml$/i.test(nome)) { extra += "\n\n" + anexado(decodePart(ph, pb, info), anchors, info, prof); return; }
+          // bilhete em .txt que pede senha, código ou dinheiro: a mensagem de verdade está nele
+          if (/^text\/plain/i.test(pct) || /\.txt$/i.test(nome)) { const t = decodePart(ph, pb, info, "anexo"); if (PEDE_GRAVE.test(E.fold(t.slice(0, 50000)))) extra += "\n\n" + t.slice(0, 50000); }
+          if (/^image\//i.test(pct)) info.imagemAnexa = true;
           if (!/multipart/i.test(pct)) return;
         }
-        if (/message\/rfc822/i.test(pct)) { extra += "\n\n" + anexado(pb, anchors, info, prof); return; }
+        if (/message\/rfc822/i.test(pct)) { extra += "\n\n" + anexado(decodePart(ph, pb, info), anchors, info, prof); return; }
+        if (/^image\//i.test(pct)) info.imagemAnexa = true; // imagem mostrada no corpo
         if (/multipart\//i.test(pct)) { const sub = extractBody(ph, pb, anchors, info, prof + 1); if (sub) { if (!plain && !html) plain = sub; else extra += "\n\n" + sub; } return; }
         if (!noCorpo) return;
         const dec = decodePart(ph, pb, info);
@@ -365,7 +420,8 @@
     return m ? decodeWords(m[1] || m[2]).trim() : "";
   }
   function decodePart(ph, pb, info, motivo) {
-    const cs = (contentType(ph).match(/charset="?([^";\s]{1,60})"?/i) || [])[1], enc = codificacao(ph);
+    const cs = parametro(contentType(ph), "charset").trim().slice(0, 60) || undefined, b64 = (ph["content-transfer-encoding"] || []).length > 1 && /base64/i.test(ph["content-transfer-encoding"].join()) && /^[A-Za-z0-9+/=\s]{16,}$/.test(pb.slice(0, 5000)), enc = b64 ? "base64" : codificacao(ph); // codificação repetida: vale a que combina com o conteúdo
+    if (enc && !/^(?:base64|quoted-printable|7bit|8bit|binary)$/.test(enc)) marca(info, motivo || "corpo"); // codificação que ninguém conhece: o texto pode ter saído ilegível
     motivo = motivo || "corpo";
     // Tetos somados do arquivo inteiro: quanto se decodifica e quanto disso vira texto
     const resta = Math.max(0, TETO.codificado - (info.codificado || 0)), gasto = info.virouTexto = info.virouTexto || {}, maxTexto = Math.max(0, TETO.virouTexto - (gasto[motivo] || 0)); // anexo gigante não gasta o espaço da mensagem
@@ -394,8 +450,16 @@
     const anchors = [];
     const body = extractBody(h, bodyRaw, anchors, info);
     let text = cortar(body.trim(), TETO.texto, info, "corpo");
-    // E-mail que é só uma imagem com link: o texto está desenhado e ninguém leu. É aviso, não acusação
-    if (info.temImagem && info.temLink && palavras(text.replace(/https?:\/\/\S+|\[imagem: [^\]\n]*\]/g, " ")) < 15) marca(info, "imagem");
+    // Imagem no lugar do texto: a mensagem está desenhada e ninguém leu. É aviso, não acusação. Bilhete curto com o logotipo da empresa não conta,
+    // e o rodapé ("para sair da lista…", "todos os direitos reservados") não vale como mensagem
+    const RODAPE = /descadastr|cancelar (?:a )?(?:inscri|assinatura)|sair d(?:a|esta) lista|nao (?:deseja|quer) (?:mais )?receber|unsubscribe|view (?:it )?in (?:your )?browser|(?:visualizar|ver) (?:no|pelo) navegador|nao (?:consegue|esta) (?:ver|vendo|visualiza)|direitos reservados|all rights reserved|politica de privacidade|privacy policy|e-?mail (?:automatico|foi enviado)|nao responda/;
+    const semLinks = text.slice(0, 20000).replace(/https?:\/\/\S+|\[imagem: [^\]\n]*\]|\( *\)/g, " "), lidas = palavras(semLinks), uteis = palavras(semLinks.split(/(?<=[.!?\n])/).filter(x => !RODAPE.test(E.fold(x))).join(" "));
+    const temFigura = info.temImagem || info.imagemAnexa;
+    if (temFigura && (uteis < 5 || (info.imagemGrande || info.temLink) && uteis < 15)) marca(info, "imagem");
+    if (/-----BEGIN PGP MESSAGE-----/.test(text)) marca(info, "cifrado");
+    const estranhas = (raw.slice(0, 20000).match(/[\u0000-\u0008\u000e-\u001a\u001c-\u001f\ufffd]/g) || []).length;
+    if (/^(?:PK\u0003\u0004|%PDF-|\u00d0\u00cf\u0011\u00e0)/.test(raw) || estranhas > 20 && estranhas > Math.min(raw.length, 20000) * 0.02) marca(info, "ilegivel");
+    else if (lidas < 1 && !info.incompleto.length) marca(info, info.attachments.length ? "anexo" : "vazio");
     if (info.attachments.length) text += "\n\n[Anexos: " + info.attachments.join(", ") + "]";
     // Links que não aparecem no texto (atrás de imagem, mapa ou formulário)
     const noTexto = new Set(text.match(/(?:https?:|www\.)\S+/gi) || []), fora = [];
@@ -448,7 +512,10 @@
   // Pode abrir esta imagem? Devolve o aviso para a pessoa, ou "" se estiver tudo bem
   async function imagemGrande(file) {
     if (file.size > TETO.imagem) return "Imagem grande demais (mais de 20 MB). Tire um print só da mensagem.";
-    let m = null; try { m = medidasDaImagem(new Uint8Array(await (file.slice ? file.slice(0, MB) : file).arrayBuffer())); } catch { /* formato sem medidas no começo: confere depois de abrir */ }
+    let m = null; try {
+      const b = new Uint8Array(await (file.slice ? file.slice(0, MB) : file).arrayBuffer()); m = medidasDaImagem(b);
+      if (!m && file.size > MB && b[0] === 0xff && b[1] === 0xd8) m = medidasDaImagem(new Uint8Array(await file.arrayBuffer())); // JPEG com muito enfeite antes das medidas: procura no arquivo inteiro (até 20 MB)
+    } catch { /* formato sem medidas no começo: confere depois de abrir */ }
     return m && m[0] * m[1] > TETO.pixels ? "Imagem com pontos demais para ler aqui. Tire um print só da mensagem." : "";
   }
   async function decodeQrFromFile(file) {
@@ -460,6 +527,7 @@
       const found = new Set(), lados = [];
       if (bmp.width * bmp.height > TETO.pixels) { if (bmp.close) bmp.close(); return recusa("Imagem com pontos demais para ler aqui. Tire um print só da mensagem."); }
       const tryScale = (scale) => {
+        const t0 = Date.now();
         const w = Math.max(1, Math.round(bmp.width * scale)), h = Math.max(1, Math.round(bmp.height * scale));
         const c = document.createElement("canvas"); c.width = w; c.height = h;
         const ctx = c.getContext("2d", { willReadFrequently: true });
@@ -467,14 +535,17 @@
         const data = ctx.getImageData(0, 0, w, h);
         const r = jsQR(data.data, w, h, { inversionAttempts: "attemptBoth" });
         if (r && r.data) found.add(r.data.trim());
+        return Date.now() - t0;
       };
-      // No máximo duas tentativas: é o jsQR que pesa, e ele roda com a tela parada
-      const maxSide = Math.max(bmp.width, bmp.height);
-      lados.push(Math.min(maxSide, TETO.ladoQr)); if (maxSide > 700) lados.push(600);
-      for (const l of lados) { tryScale(l / maxSide); if (found.size) break; }
+      // No máximo duas tentativas: é o jsQR que pesa, e ele roda com a tela parada. A primeira é a barata; a segunda (QR pequeno num print grande)
+      // só acontece se a primeira foi rápida. Imagem cheia de ruído demora já na primeira, e aí a tela avisa que não leu
+      const maxSide = Math.max(bmp.width, bmp.height); let gasto = 0, pulou = false;
+      lados.push(Math.min(maxSide, 700)); if (maxSide > 700) lados.push(Math.min(maxSide, TETO.ladoQr));
+      for (const l of lados) { if (gasto > 500) { pulou = true; break; } gasto = tryScale(l / maxSide); if (found.size) break; }
       if (bmp.close) bmp.close();
       // Código do Pix volta como texto (quem recebe aparece no resultado); endereço de site volta como link
-      return [...found].filter(d => /^000201/.test(d) || /^(https?:\/\/|www\.)/i.test(d) || /\.[a-z]{2,}\//i.test(d));
+      const lidos = [...found].filter(d => /^000201/.test(d) || /^(https?:\/\/|www\.)/i.test(d) || /\.[a-z]{2,}\//i.test(d));
+      return pulou && !lidos.length ? Object.assign(lidos, { incompleto: ["imagem"] }) : lidos;
     } catch { return []; }
   }
 
