@@ -1662,6 +1662,134 @@
     const resto = fr.replace(NEGA_ORDEM, " ");
     return resto !== fr && !pedidos(resto).some(k => k !== "acesso") && !PEDIDO_DIRETO_RE.test(resto);
   }
+  /* ------------------ Histórias de golpe (v150) -----------------------
+     As regras de cima procuram expressões. Aqui cada PEÇA da história é lida sozinha (quem recebe, taxa, prêmio, pressa, desculpa…)
+     e o sinal só nasce da COMBINAÇÃO: pedido + desculpa + pressa, segredo ou troca de conta. Uma peça só não diz nada: amigo também
+     divide conta e RH também tem prazo. As peças são testes simples (sim ou não), então o custo cresce em linha reta com o texto. */
+  const PC = {
+    valor: /(?:r\$|us\$|usd|eur|€|£|\$) ?\d|\b\d[\d.,]* ?(?:reais|conto|contos|pila|mil|euros?|dolares|dollars?|%)|\b(?:sao|custa|custam|custava|falta|faltam|faco|sai|saem|uns|umas|por|de|manda|mandar|deposita|depositar|deixar|adiantar|adianta|acertar|acerta|cobrar|receber|pagar|pague|pago|resgata|com|ficou|fica|deu|taxa|frete|documentacao|entrada|seguro|transporte|quer|pede|pedem|precisa|pix|wire|pay|send|necesito)(?: so| apenas| os| uns)? \d{2,6}(?:[.,]\d{2,3})?\b(?! ?(?:h\b|hs?\b|horas?|dias?|min|km|kg|anos?|vezes|parcelas|pessoas|de (?:janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro))|\/|:)|(?<![\d/:.-])\b\d{2,5}(?:[.,]\d{2,3})? (?:cada|por (?:apto|apartamento|unidade|pessoa|familia|aluno)|pra|para|no pix)\b/,
+    pagar: /\b(?:pag(?:a|ar|ue|uem|uei|ando|amentos?|o|os|as)|quit(?:a|e|ar|em|arem|ando|acao)|deposit\w*|transfer\w*|transfir\w*|adiant\w*|recolh(?:a|er|imento)|acert(?:a|e|ar)|efetu(?:e|ar)|contribu\w*|repass\w*|compr(?:e|ar)|pix|arrecad\w*|purchase|wire|pay|settle|abonar|cobr(?:a|ar|amos))\b/,
+    taxa: /\b(?:taxas?|caucao|seguro|honorarios|custas|emolumentos|tarifas?|frete|despacho|licenca|matricula|book|ensaio|kit|curso|treinamento|certificado|apostilamento|legalizacao|laudo|avaliacao|vistoria|habilitacao|impostos?|guia|documentacao|selo|lance|diferenca|exame|uniforme|registro|garantia|deposito|verificacao|cadastro|vacina|material|fee|deposit|license|clearance|charge|training|transporte|nota|adesao|analise|revisao|inscricao|visita|ensaio fotografico|book|manutencao|certidao|liberacao|embarque|despacho|curso y|uniforme y el curso)\b/,
+    ganho: /\b(?:vagas?|aprovad[oa]s?|aceit[oa]|liberad[oa]s?|ganhamos|promocao|seguro do|frota|contrata\w*|parcelas atrasadas|atrasados|vistos?|selecionad[oa]s?|pre-?selecionad[oa]s?|contratad[oa]s?|passou|perfil|emprego|trabalho|salario|estagio|cache|visto|bolsa|premio|ganhou|ganhar|levou|sorteio|sorte|sortead[oa]|contemplad[oa]|carta de credito|emprestimo|saldo|ressarcid[oa]|ressarcir|devolvemos|indenizacao|heranca|herdeiros?|a receber|para receber|apolice|precatorio|causa|acao|comprador|interessad[oa]s?|filhote|gatinho|cachorro|adocao|casas? popular\w*|fornecedor|licitacao|credito|beneficio|auxilio|abono|desconto|revisao|application|approved|role|position|package|funds|compensation|inheritance|prize|puesto|empleo|consorcio|carta|liberacao|juros abusivos|devolucao|estudos|matricula|mala|caixa|encomenda|refund|savings|inscrit[oa]|reservad[oa])\b/,
+    volta: /\b(?:devolvid\w*|devolve\w*|reembolsad\w*|reembolsavel|descontad\w*|abatid\w*|ressarcid\w*|volta|retorna|refunded|returned|devuelve)\b[^.!?\n]{0,50}\b(?:primeir\w*|1o?|first|salario|holerite|contrato|escritura|assinatura|depois|parcela|entrega|week|sueldo)\b/,
+    antes: /\b(?:antes|antecipad\w*|antecipadamente|adiantad\w*|na frente|so (?:falta|precisa|depende|libera|garanto|sai|cai|tem que|faz)|falta (?:so|apenas)|faltam?|restando|resta|exig\w+|obrigatori\w*|precisa\w*|depende|mediante|depois (?:do|da) (?:pix|pagamento|deposito)|assim que|apos o|para (?:liberar|receber|garantir|manter|comecar|iniciar|enviarmos|emitir|habilitar|publicar|cadastro)|pra (?:liberar|receber|garantir|manter|comecar|desbloquear|segurar|abrir)|custa so|so o|sem isso|se o (?:senhor|sr)|se (?:voce|vc|a senhora) adiantar|e por conta d[oa] candidat[oa]|por conta do cliente|to start|before|solo falta)\b/,
+    pressa: /\b(?:hoje|hj|agora|ja|imediat\w*|urgen\w*|emergencia\w*|correndo|senao|ultim[ao]s?|amanha cedo|ainda esta (?:manha|tarde)|ate (?:as )?\d{1,2} ?h|ate (?:amanha|quinta|sexta|a noite|o meio-?dia)|antes das?|tempo esta|logo|today|tonight|now|before midnight|hoy)\b/,
+    desculpa: /\b(?:sistema\b[^.!?\n]{0,30}\b(?:fora|caiu|travou|parad\w*)|problemas? n[oa]|deu problema|fora do ar|travou|travad\w*|congestionad\w*|(?:esta|foi|ficou|ta) bloquead\w*|nao esta aceitando|esta sem banco|por enquanto|provisori\w*|mudou|mudaram|trocou|nov[oa] (?:tesoureir\w*|gestor\w*|diretor\w*|sindic\w*|recebedor|conta|chave)|outro cnpj|mora fora|viajou|entra em ferias|ate regulariz\w*|em manutencao|passou para)\b/,
+    segredo: /\b(?:nao|sem|nem|n)\b[^.!?\n]{0,20}\b(?:lig(?:a|ue|ar)|fal(?:a|e|ar)|cont(?:a|e|ar)|avis(?:a|e|ar)|coment(?:a|e|ar)|quero que|pode saber|pode ficar sabendo|fica sabendo|diga|diz)\b[^.!?\n]{0,30}\b(?:pai|mae|mamae|papai|ninguem|familia|filh[oa]|marido|esposa|tia|avo|vovo|saiba|sabendo|diretoria|gerente)\b|\bantes de contar\b|\bdon'?t tell\b|\b(?:nao pode|nao podem) (?:ficar sabendo|saber)\b/,
+    calma: /\b(?:mesm[oa]s?(?! dia| valor| hoje)|de sempre|como sempre|que (?:voce|vc) ja (?:usou|tem|conhece|usa)|ja (?:usaram|usou)|(?:que|do) contrato|conforme o contrato|sem pressa|quando puder\w*|quando receber\w*|na hora|la na hora|no balcao|na secretaria|na portaria|na retirada|no caixa|na entrega|sem obrigacao|quem quiser|nao precisa de nada|ja paguei|quando (?:voce )?(?:conferir|buscar|passar|terminar)|depois de (?:conferir|ver|testar|ligar)|em dinheiro|dinheiro mesmo|cartao ou dinheiro|no boleto|pelo boleto)\b/,
+    semCusto: /\b(?:nao (?:ha|tem|existe|se paga|cobramos|cobra|aceit\w+|pag\w+|segur\w+|precisa pagar|estamos recebendo)|sem (?:custo|taxa|cobranca)|gratuit[oa]|de graca|nenhuma? (?:taxa|etapa|valor|fase)|pag[oa] (?:pela empresa|por nos|pela faculdade)|por conta da (?:empresa|faculdade)|at no cost|free of charge|(?:recurso|depende de analise))\b/,
+    // Quem recebe o dinheiro é uma pessoa ou empresa no meio do caminho, e não quem está cobrando
+    terceiro: /\b(?:pix|chave|conta|cpf|deposit\w*|transfir\w*|transfer\w*|pagos?|pagas?|pagar|pague\w*|paga|pagamentos?|manda|mandar|mande|enviad[oa]s?|repasses?|vai|vao|va|quitarem|recebe)\b[^.!?\n]{0,45}?\b(?:d[oa]s?|de|ao|aos|a|pro|pra|para|para [oa]|no nome d[oa])(?: (?:um|uma|nosso|nossa|novo|nova|meu|minha|seu|sua|o|a))? (?:cunhad[oa]|sobrinh[oa]|prim[oa]|irma|irmao|espos[oa]|marido|mulher|genro|nora|motorista|motoboy|monitora?|professora?|coordenadora?|tesoureir[oa]|cerimonialista|decoradora?|zeladora?|porteir[oa]|sindic[oa]|caseir[oa]|encanador|eletricista|montador|pedreiro|contadora?|despachante|procuradora?|gestora?|administradora?|recepcionista|secretaria d\w+|atendente|voluntari[oa]|organizadora?|parceir[oa]|empresa (?:de cobranca|parceira|terceirizada)|exportadora|rapaz|moco|correspondente|diretora?|advogad[oa] d[oa])\b/,
+    paraMim: /\b(?:direto (?:pra|para|a) mim|direto comigo|(?:n[oa] |a |pel[oa] )?(?:meu pix|minha (?:chave|conta)(?: (?:particular|pessoal))?)|no pix pessoal|neste meu)\b/,
+    coleta: /\b(?:vaquinha|arrecad\w*|doac\w*|presente|caixinha|campanha|atingid\w*|ajudar|mensalidades?|anuidades?|inscric\w*|oficial)\b/,
+    // Tocar em "aceitar" ou "autorizar" no banco sempre tira dinheiro: nunca é para receber
+    aceita: /\b(?:autoriz(?:e|ar)|aceit(?:e|ar)|aprov(?:a|e|ar)|confirm(?:a|e|ar)|liber(?:e|ar))\b[^.!?\n]{0,50}\b(?:solicitacao|cobranca|pedido|devolucao|operacao|transacao|notificacao)\b|\b(?:solicitacao|cobranca|pedido|notificacao)\b[^.!?\n]{0,60}\b(?:toque|clique|toca|clica) em (?:autorizar|aceitar|aprovar|confirmar)\b/,
+    noBanco: /\b(?:app|aplicativo|banco|apareceu|aparecer|aparece|enviaremos|vai chegar|vamos enviar)\b/,
+    devolucao: /\b(?:estorn\w*|devolu\w*|devolver|devolvemos|reembols\w*|ressarc\w*|indeniza\w*|duas vezes|cobramos|duplicad\w*|receber|valor errado|a mais)\b/,
+    // Alguém quer que você leia, repita ou confirme um código que chegou para você
+    dizCodigo: /\b(?:repet(?:e|ir)|repita|le|ler|leia|diga|dizer|diz|fala|falar|inform(?:e|a|ar)|confirm(?:e|a|ar)|repass(?:a|e|ar)|pass(?:a|e|ar)|mand(?:a|e|ar)|envi(?:a|e|ar)|encaminh(?:a|e|ar)|dit(?:a|e|ar))\b(?! (?:que|se)\b)[^.!?\n]{0,45}\b(?:codigos?|codiguinho|numeros|sequencia|digitos|senha numerica|token)\b|\b(?:codigo|numeros|sequencia|digitos)\b[^.!?\n]{0,60}\b(?:me (?:repete|le|diz|fala|passa|manda)|(?:le|ler|leia|repete|repetir|dizer|diz) (?:pra|para) mim)\b/,
+    codigoSeu: /\b(?:sms|torpedo|que (?:chegou|chegar|chegaram|apareceu|mandamos|enviamos|enviei|recebeu|caiu|cairam|acabou de|voce recebeu)|acabou de (?:chegar|receber)|(?:vou|vamos) (?:te |lhe )?(?:mandar|enviar) um|mandamos (?:uns|um)|no seu celular|vai chegar)\b/,
+    codigoSemRisco: /\bcodigo\b[^.!?\n]{0,30}\b(?:de rastreio|de rastreamento|de barras|do pedido|da reserva|\d{4,8})\b|\bao entregador\b|\bo entregador\b|\bno caixa\b/,
+    parente: /(?:^|[\n.!?,\]] ?)(?:oi+e?|ola|hi|hey|hello|hola|bom dia|boa (?:tarde|noite))?,? ?(?:mae+|manhe|mamae|pai+|papai|vo|vovo|vovó|avo|tio|tia|filh[oa]|mum|mom|mother|dad|grandma|mama|padrinho|madrinha|dinda)\b/,
+    souEu: /\b(?:sou eu|e o|e a|aqui e|to|estou|tô|meu celular|my phone|my purse|i am|mi numero|meu chip|esse contato|seu (?:pai|filho|neto)|sua (?:mae|filha|neta)|teu pai)\b/,
+    apuro: /\b(?:delegacia|policia\w*|bati (?:o|de|no|num) \w+|acidente|assalt\w*|pres[oa]|hospital|guincho|(?:celular|telefone|movil) (?:quebrou|molhou|caiu|sumiu)|meu celular molhou|perdi (?:o |meu )?celular|roub\w*|stolen|lost my|numero (?:novo|nuevo|temporario)|temporary|chip|voz (?:estranha|ruim|rouca)|sem voz|garganta|(?:banco|aplicativo|app|cartao) (?:me |foi |ta |esta )?(?:travou|travad\w*|bloque\w*)|sem carteira|socorr\w*|me ajuda|preciso de ajuda|rompio)\b/,
+    contaPagar: /\b(?:pagamento|pagar|continha|conta pra|boleto|compra pra|compra para|factura|dinheiro|transfer\w*|pix)\b/,
+    lucro: /\b(?:retorno|lucros?|ganhos?|rende\w*|saquei|ganhei|tirei|recebe|vira|viram|multiplic\w*|em dobro|recompro|premiad\w*)\b/,
+    investe: /\b(?:investiment\w*|investir|aporte|capital inicial|operar?|opera|operacoes|robo|mentor|corretora|trader|rodada|cotas?|plataforma|cripto\w*|ouro|petroleo|moedas|sinais prontos|aplicativo de tarefas?|aplicativo paga|tarefas?|nivel|mandala|milheiros|bolao)\b/,
+    convite: /\b(?:quer entrar|quer (?:o )?(?:convite|participar|que eu)|te (?:mostro|ensino|coloco|explico)|que te mostro|eu te|me ensinou|grupo (?:fechado|vip)|no grupo|por indicacao|gente indicada|poucas vagas|(?:tenho|restam) \w+ vagas|so pega|chama (?:tres|\d)|colocar? voce|rodada|desbloque\w*|abrir as tarefas|conta do (?:administrador|gestor|mentor)|por semana|semanal|toda (?:semana|sexta)|por dia|garantid\w*|garante|contrato por audio|comeca com|comecar com)\b/,
+    dobra: /\b(?:entrada de |com )?(?:r\$ ?)?\d[\d.]* (?:vira|viram|volta|voltam|rende|rendem) (?:r\$ ?)?\d|\bvolta (?:tudo )?(?:em dobro|de volta)\b|\bvem tudo de volta\b|\bdoa \d+[^.!?\n]{0,60}\brecebe \d/,
+    ensina: /\b(?:me ensinou|me mostrou|te ensino|que te mostro|te mostro)\b[^.!?\n]{0,60}\b(?:operar|investir|ouro|plataforma|cripto\w*|moedas|corretora)\b|\b(?:plataforma|corretora|cripto\w*|moedas|ouro)\b[^.!?\n]{0,60}\b(?:te ensino|te mostro|me ensinou|me mostrou)\b/,
+    laranja: /\b(?:abr(?:e|a|ir)|empresta\w*|alug\w*|compro|usar|receber)\b[^.!?\n]{0,50}\b(?:conta|contas|continha|cpf)\b/,
+    laranjaUso: /\b(?:no (?:teu|seu) nome|(?:pass\w*|d[ae]|entreg\w*|mand\w*)(?: \w+)?(?: o| a)? (?:acesso|senha|login)|(?:receber|passar|resto passa)(?: \w+){0,3} (?:pagamentos?|transferencias?|valores|dinheiro)|fica com \d+ ?%)\b/,
+    laranjaPaga: /\b(?:te dou|te pago|pago|pelo favor|comissao|fica com|ganha)\b/,
+    refem: /\b(?:senao|ou (?:a |o |ele |ela )?(?:\w+ )?(?:fica|ficam|descarreg\w*|volta|cancel\w*|perde)|se nao (?:pagar|acertar|for pago)\b)[^.!?\n]{0,60}\b(?:retid[oa]|deposito|diaria|estadia|patio|aeroporto|abrigo|cancel\w*|volta|perde|fica)\b|\b(?:fica|ficam) (?:retid[oa]s?|pres[oa]s?|parad[oa]s?)\b/,
+    entrega: /\b(?:entregas?|encomendas?|pacote|package|parcel|presente|flores|cesta|delivery|motoboy|reentrega|redelivery)\b/,
+    taxaEntrega: /\b(?:taxa|fee|charge|frete)\b|\bcobrar\b[^.!?\n]{0,30}\bentrega\b/,
+    pagaEntrega: /\b(?:maquininha|no cartao|com o cartao|pague|pay|settle|reschedule|reagendar)\b/,
+    poeCartao: /\b(?:inform\w+|coloque|colocar|preench\w+|digit\w+|cadastr\w+|insir\w+|leia|confirm\w+)\b[^.!?\n]{0,60}\b(?:(?:o |do |de |os dados do )?cartao|cvv|numeracao da frente)\b/,
+    motivoCartao: /\b(?:vale|vale-compras|bonus|premio|ganhe|cashback|ressarc\w*|reembols\w*|descontos?|validar|comprovar|creditar\w*|barrar|cancelar|pessoa real|questionario|pesquisa)\b/,
+    desconto: /\b(?:quit\w*|liquid\w*|negocia\w*|acordo|mensalidades|financiamento|divida)\b[\s\S]{0,120}\b(?:\d{2} ?%|metade|abatimento)/,
+    cobrador: /\b(?:assessoria|escritorio|empresa (?:de cobranca|parceira|terceirizada)|parceir[oa]|terceirizad\w*|so por pix|via pix|por pix)\b/,
+    reserva: /\b(?:garanto|garantir|segura|segurar|reserv\w*|transfiro (?:a|depois)|envio|mando (?:a equipe|o contrato|depois)|te mando o contrato|entrega em)\b/,
+    primeiroPaga: /\b(?:depois (?:do pix|que cair|do pagamento|do deposito)|assim que o (?:valor|pix|dinheiro) (?:entrar|cair)|so (?:garanto|envio|reservo|mando|vendemos)|(?:pix|pagamento|transferencia|valor|deposito) (?:antes|primeiro)|antes da (?:visita|vistoria)|muitos interessados|pode confiar|tem print|referencias|metade (?:adiantada|agora|hoje|do valor))\b/,
+    // Peças que só a IA usa: sozinhas ou juntas elas mudam o peso das palavras
+    apresenta: /\b(?:aqui e|aqui quem fala|quem fala|sou (?:o|a|do|da|seu|sua|corretora?|advogad[oa]|volunt\w+|missionari\w+|pilot[oa]|militar|medic[oa]|gerente)|somos d[oa]|i am|this is|soy|represento)\b/,
+    manda: /\b(?:manda|mande|envie|envia|informe|informa|passa|passe|faca|faz|responda|clique|acesse|baixe|instale|ligue|chama|chame|preencha|encaminhe|confirme|deposita|deposite|transfira|transfere|pague|digite|cadastre|entre|me ajuda|ajude|send|reply|click|download|update|enter|call)\b/,
+    noApp: /\b(?:no|pelo|na|pela|nos|pelos|use o|abra o|dentro do|proprio) (?:nosso |seu |proprio )?(?:app|aplicativo|site|portal|balcao|agencia|loja|loterica|canais oficiais|sistema|painel|intranet|mural|menu|extrato)\b|\bverso do (?:seu )?cartao\b/,
+    pessoalmente: /\b(?:tra(?:ga|z|zer)|leve|retir\w+|busc\w+|venha|vem ver|pode ver|ver antes|visita|recepcao|aqui em casa|secretaria|endereco|comparec\w+|presencial\w*|com documento|documento com foto|no local|passo ai|chego|levo)\b/,
+    naoPrecisa: /\b(?:nao precisa\w*|nenhuma acao|nao pedimos|nunca (?:pedimos|cobramos)|nao pede|nao (?:enviamos|envie|informe|compartilhe|mande|mandem|paguem?)|desconsidere|se ja pagou|ignore|so avisando|so (?:pra|para) avisar|opcional|quando quiser|no action|you can)\b/,
+    jaPago: /\b(?:ja (?:esta |foi |ta )?(?:pag[oa]|quitad[oa]|cobrad[oa])|foi pago|entrega paga|esta incluid[oa]|cobriu|ja paguei|paguei|mandei agora|ja mandei|caiu aqui|obrigad[oa])\b/,
+    prazoLongo: /\b(?:vence(?:m|u)?(?: em| dia)?|vencimento|ate (?:dia|o dia) \d|em ate \d+ dias?|dias uteis|proximo mes|em (?:janeiro|fevereiro|marco)|calendario|parcelas|a partir d[eoa])\b/,
+    segredoConta: /\b(?:senhas?|login|acesso|token|cvv|biometria|frase|palavras|password|certificado digital|tela com|divid[eo] a tela|compartilh\w+ a tela|id e a senha)\b/,
+    cartao: /\b(?:cartao|card|validade)\b/,
+    chavePix: /\b(?:pix|chave|qr)\b/,
+    link: /https?:|www\.|\blink\b/,
+    foraDoCanal: /\b(?:fora daqui|no privado|me chama|por fora|sem nota|meu numero|meu zap|neste numero|por este (?:numero|whats\w*)|so por aqui|apenas por aqui|aqui mesmo|comigo|direto com)\b/,
+    ameaca: /\b(?:cancelad[oa]s?|suspens\w+|bloque\w+|protesto|multa|penhora|perde\w*|perder|exclu\w+|negativ\w+|processo|expira\w*|late penalty|avoid)\b/,
+    longe: /\b(?:missionari\w*|militar|embaixada|imigracao|viuv[oa]|pilot[oa]|exterior|aeroporto|congo|istambul|alfandega|customs|embarque|viajou|mudei de pais|outra cidade)\b/,
+    naoAtende: /\b(?:nao (?:consigo|posso) (?:atender|falar)|em reuniao|no conselho|bateria|sem (?:sinal|voz)|nao me liga|meeting|board call)\b/,
+    grupo: /\b(?:gente|pessoal|galera|equipe|moradores|pais|familias|alunos|irmaos|condominos|turma|clientes)\b/,
+    carinho: /\b(?:amor|amiga|mana|mano|prima|primo|cara|beijos?|te amo|saudade|kkk\w*|haha\w*|filh[oa]|querid[oa])\b/,
+    confere: /\b(?:confira|confere|conferir|confirmar por telefone|ligar para conferir|avise|procure|cuidado|atencao|golpe|falsas?)\b/,
+    racha: /\b(?:cada(?: um)?|dividid[oa]|dividir|racha|rateio|a gente (?:racha|acerta|se acerta)|te devo|me deve|metade pra cada|churrasco|pelada|quadra|pizza|bar)\b/
+  };
+  // [id, rótulo, pontos, tipos, quando acende, peça que vira o trecho mostrado]
+  const HISTORIAS = [
+    ["pix_desviado", "O pagamento iria para uma pessoa ou empresa no meio do caminho, e não para quem está cobrando", 30, ["bec", "deceptive"],
+      t => (t("terceiro") && (t("valor") || t("pagar")) && (t("desculpa") || t("pressa")) || t("paraMim") && t("coleta") && (t("desculpa") || t("pressa")) && t("nao_dado")) && !t("calma") && !t("semCusto"), ["terceiro", "paraMim"]],
+    ["taxa_antes", "Promete algo bom, mas pede um pagamento antes de entregar", 30, ["deceptive", "social_engineering"],
+      t => t("ganho") && t("taxa") && t("valor") && (t("antes") || t("volta") || t("pressa")) && !t("semCusto") && !t("calma"), ["volta", "taxa"]],
+    ["aceita_estorno", "Diz que você vai receber, mas manda aceitar ou autorizar algo no banco: isso tira dinheiro da sua conta", 32, ["falsa_central", "deceptive"],
+      t => t("aceita") && t("noBanco") && t("devolucao"), ["aceita"]],
+    ["repete_codigo", "Quer que você leia ou confirme um código que chegou no seu celular", 32, ["mitm_mfa", "social_engineering"],
+      t => t("dizCodigo") && t("codigoSeu") && !t("codigoSemRisco"), ["dizCodigo"]],
+    ["parente_apuro", "Diz ser alguém da família em apuros e quer dinheiro: ligue para o número antigo dessa pessoa", 30, ["vishing", "social_engineering"],
+      t => t("parente") && t("souEu") && t("apuro") && (t("valor") || t("contaPagar")) && (t("segredo") || t("pressa") || t("valor") || t("contaPagar")) && !t("calma"), ["apuro", "segredo"]],
+    ["ganho_facil", "Promete lucro fácil e chama você para entrar", 28, ["social_engineering", "deceptive"],
+      t => (t("investe") && (t("lucro") && t("valor") && t("convite") || t("dobra") || t("ensina") && t("convite")) || t("dobra") && t("convite")) && !/\bpode ter perdas\b/.test(t.texto), ["dobra", "ensina", "lucro"]],
+    ["conta_laranja", "Quer usar uma conta no seu nome: quem responde pelo dinheiro que passar nela é você", 32, ["social_engineering"],
+      t => t("laranja") && t("laranjaUso") && t("laranjaPaga"), ["laranja"]],
+    ["paga_ou_perde", "Segura algo seu e só libera se você pagar agora", 28, ["deceptive", "social_engineering"],
+      t => t("refem") && t("valor") && t("pagar") && !t("calma"), ["refem"]],
+    ["taxa_entrega", "Cobra uma taxa pequena para entregar algo: o que ele quer é o seu cartão", 26, ["smishing", "deceptive"],
+      t => t("entrega") && t("taxaEntrega") && t("pagaEntrega") && !t("semCusto") && !t("calma"), ["taxaEntrega", "pagaEntrega"]],
+    ["cartao_premio", "Pede os dados do cartão para dar um prêmio, desconto ou reembolso", 30, ["credential_harvest", "deceptive"],
+      t => t("poeCartao") && t("motivoCartao"), ["poeCartao"]],
+    ["quita_barato", "Desconto grande para quitar, pago a outra empresa", 28, ["deceptive"],
+      t => t("desconto") && t("cobrador") && !t("calma"), ["cobrador"]],
+    ["paga_sem_ver", "Quer receber antes de você ver o produto ou o lugar", 26, ["deceptive"],
+      t => t("reserva") && t("primeiroPaga") && t("valor") && t("pagar") && !t("calma") && !t("semCusto"), ["primeiroPaga"]]
+  ];
+  const HIST_IDS = new Set(HISTORIAS.map(h => h[0]));
+  // Texto longo é lido em partes: peças longe uma da outra não formam história
+  function partesDe(t) {
+    if (t.length <= 900) return [[0, t]];
+    const out = []; let ini = 0;
+    while (ini < t.length && out.length < 260) {
+      let fim = Math.min(t.length, ini + 700);
+      if (fim < t.length) { const p = Math.max(t.lastIndexOf(".", fim), t.lastIndexOf("\n", fim), t.lastIndexOf("?", fim), t.lastIndexOf("!", fim)); if (p > ini + 250) fim = p + 1; }
+      out.push([ini, t.slice(ini, fim)]); if (fim >= t.length) break; ini = Math.max(ini + 200, fim - 200);
+    }
+    return out;
+  }
+  function lerPecas(texto) {
+    const visto = Object.create(null);
+    const t = k => k in visto ? visto[k] : (visto[k] = k === "nao_dado" ? !/\b(?:roupas|alimentos)\b/.test(texto) : PC[k].test(texto));
+    t.texto = texto; return t;
+  }
+  function historiasDe(texto) {
+    const out = [];
+    partesDe(texto).forEach(([ini, tx]) => {
+      const t = lerPecas(tx);
+      HISTORIAS.forEach(([id, label, pts, types, quando, mostra]) => {
+        if (out.some(o => o.id === id) || !quando(t)) return;
+        let m = null; mostra.some(k => (m = PC[k].exec(tx)));
+        out.push({ id, label, pts, types, ini: m ? ini + m.index : 0, fim: m ? ini + m.index + m[0].length : 0 });
+      });
+    });
+    return out;
+  }
+
   const PEDIDO_DIRETO_RE = /\b(?:envie|informe|clique|acesse|pague|transfira|deposite|responda|confirme|atualize|digite|preencha|baixe|instale|ligue|mande|forneca|valide|regularize|escaneie|remeta|repasse|passe|diga|diga-nos|encaminhe)\b/;
   function analyze(input) {
     limparMemo();
@@ -2444,6 +2572,12 @@
       addSignal({ id: "triple", label: "Combinação clássica: urgência + ameaça/recompensa + pedido de ação", pts: 10, sev: "high", types: ["social_engineering"], matches: [] });
     }
 
+    // Histórias de golpe: combinação de peças, lida sem as frases de aviso. Remetente oficial cobra e avisa do jeito dele, com prova própria
+    if (!trusted) historiasDe(foraDoAviso).forEach(h => {
+      if (h.fim) ranges.push({ start: h.ini, end: h.fim, sev: "high", id: h.id });
+      addSignal({ id: h.id, label: h.label, pts: h.pts, sev: "high", types: h.types, matches: h.fim ? [content.slice(h.ini, h.fim).trim().slice(0, 120)] : [] });
+    });
+
     // Aviso de segurança/vazamento: fala muito de senha e dados, mas manda NÃO usar links e não tem botão de ação.
     // Golpe precisa do seu clique ou resposta; quem diz "abra o app como de costume, sem usar links" não está pescando.
     let conselho = false;
@@ -2498,7 +2632,7 @@
       const ehDescadastro = u => /descadastr|unsubscribe|opt-?out|preferenc|\/sair\b|cancelar-?inscricao/i.test((u.url || "").replace(/^https?:\/\/[^/?#]*/i, "").split(/[?#]/)[0]);
       const linksOk = urls.every(u => u.official || (mesmaOrg(u.host) && ehDescadastro(u) && !u.flags.some(fl => fl.sev === "critical" || fl.sev === "high")));
       const anexo = ["attachment", "risky_file", "double_ext", "fake_attachment", "macro", "zip_password", "voice_html", "qr", "qr_found"].some(has) || !!(input.attachments && input.attachments.length);
-      const outroRisco = ["sender_lookalike", "display_email", "reply_to", "auth_fail", "auth_extra", "self_spoof", "dmarc_unaligned", "thread_hijack", "callback", "provider_warning", "anchor_mismatch", "perfil_bloqueado", "perfil_link", "bank_change", "bec", "mfa", "code_fwd", "pay_first", "advance_fee", "get_rich", "easy_job", "install", "hosted_login", "reply_bait", "never_but", "loan_fee"].some(has) || signals.some(s => s.id.startsWith("brand_"));
+      const outroRisco = ["sender_lookalike", "display_email", "reply_to", "auth_fail", "auth_extra", "self_spoof", "dmarc_unaligned", "thread_hijack", "callback", "provider_warning", "anchor_mismatch", "perfil_bloqueado", "perfil_link", "bank_change", "bec", "mfa", "code_fwd", "pay_first", "advance_fee", "get_rich", "easy_job", "install", "hosted_login", "reply_bait", "never_but", "loan_fee"].some(has) || signals.some(s => HIST_IDS.has(s.id)) || signals.some(s => s.id.startsWith("brand_"));
       const critico = signals.some(s => s.sev === "critical");
       const AMORTECE = ["credentials", "crypto", "threat", "urgency", "sextortion", "extortion_password", "prize"];
       // Cada trecho que acendeu esses sinais precisa estar numa frase de relato/conselho ("golpistas pedem sua senha", "desconfie…").
