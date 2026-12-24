@@ -439,7 +439,8 @@
     let c = x.pathname; try { for (let i = 0; i < 3 && /%[0-9a-f]{2}/i.test(c); i++) c = decodeURIComponent(c); } catch { c = "@"; } // não deu para ler: não arrisca
     const token = (c.match(/[\w-]{20,}/g) || []).some(p => /[a-z]/.test(p) && /[A-Z]/.test(p) && /\d/.test(p));
     if (/%(?![0-9a-f]{2})/i.test(c)) c = "@";
-    if (/@|\d{3}\.?\d{3}\.?\d{3}-?\d{2}|[a-z0-9]{20,}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-/i.test(c) || token) x.pathname = "/";
+    const junto = c.replace(/(\d)[\s._()+-]+(?=\d)/g, "$1"); // CPF, telefone e cartão com ponto, hífen, espaço ou "_" no meio
+    if (/\d{11}/.test(junto) || /(?:^|\D)\d{2}\)?[\s._-]?\d{4}[\s._-]\d{4}(?!\d)/.test(c) || /@|[a-z0-9]{20,}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-/i.test(c) || token) x.pathname = "/";
     return x.toString();
   }
   function urlPrevia(alvo, tela) {
@@ -634,6 +635,8 @@
       const t = $("ld-txt").textContent, rot = b.querySelector("span");
       (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { rot.textContent = "Copiado!"; setTimeout(() => { rot.textContent = "Copiar desarmado"; }, 1500); }, () => { rot.textContent = "Selecione e copie"; });
     });
+    // Endereço novo no campo: o veredito do anterior sai na hora
+    $("ld-url").addEventListener("input", () => { if (!$("ld-out").querySelector(".ld-res, .alert")) return; render(null); if (K.lumiImg && (K.lumiImg.fonteAtual() || {}).tipo === "link") K.lumiImg.usar(null); });
     // isca/#link=<endereço>: o que vem depois do # nunca sai do navegador (não vai nem para o servidor do site)
     const h = location.hash.match(/^#link=(.+)$/);
     if (h) {

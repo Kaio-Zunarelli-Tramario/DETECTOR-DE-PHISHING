@@ -2271,7 +2271,25 @@
     L("O complemento do endereço não estava na etiqueta, mas o porteiro recebeu o pacote por você. Está na portaria", "Entrega — com o porteiro"),
     P("Chegou um recado de voz de 42 segundos. Abra o arquivo mensagem.htm e entre com seu e-mail para escutar", "Recado de voz em página anexa", "credential_harvest"),
     P("Ligação perdida às 9h14. A gravação está no anexo audio_914.html, válida até hoje", "Gravação em página anexa", "credential_harvest"),
-    L("Ligação perdida às 9h14 do ramal 220. Para ouvir o recado, disque 5 no aparelho da sua mesa", "Recado de voz — ouvir no ramal")
+    L("Ligação perdida às 9h14 do ramal 220. Para ouvir o recado, disque 5 no aparelho da sua mesa", "Recado de voz — ouvir no ramal"),
+    L("A guia do imposto do seu MEI foi emitida. O vencimento é dia 20 e dá para pagar em qualquer banco ou lotérica", "Guia do MEI — pagar no banco"),
+    L("O documento de arrecadação de novembro está no portal do governo. Quem já pagou não precisa fazer nada", "Guia oficial — no portal"),
+    L("O carnê do IPTU chega pelos Correios em janeiro. A segunda via sai no site da prefeitura e o pagamento é no seu banco", "IPTU — carnê e segunda via"),
+    P("Sua guia de imposto foi recalculada. Pague com desconto pelo Pix desta mensagem, o valor antigo não vale mais", "Guia falsa — Pix com desconto"),
+    L("Na hora de pagar, olhe o visor da maquininha. Se não der para ler o valor, peça outra e não passe o cartão", "Dica — olhar o visor"),
+    L("Dica para as compras de fim de ano: não entregue o cartão na mão do vendedor e cubra o teclado ao digitar", "Dica — cartão na mão"),
+    L("Antes de digitar a senha na loja, leia o valor em voz alta. Tela quebrada ou coberta é motivo para desistir da compra", "Dica — tela coberta"),
+    L("Nas festas, confira o comprovante e o valor cobrado antes de guardar o cartão. Em caso de erro, peça o cancelamento na hora", "Dica — conferir o comprovante"),
+    L("Se o aparelho do vendedor estiver com o visor apagado, não pague nem digite sua senha. Procure outra loja", "Dica — visor apagado"),
+    P("O visor da minha maquininha apagou, mas o valor é 32 mesmo. Pode digitar a senha que eu te mostro depois", "Maquininha com visor apagado"),
+    P("Um arquivo foi compartilhado em seu nome. Entre com seu e-mail para visualizar: https://arquivos-equipe.example/ver", "Arquivo em seu nome — pede login", "credential_harvest"),
+    P("Existe um documento pendente no seu nome. Confira antes que expire: https://docs-assinar.example/abrir", "Documento pendente — link", "credential_harvest"),
+    P("Sua ficha de colaborador foi atualizada em uma pasta na nuvem. Faça login com o e-mail do trabalho para conferir", "Ficha na nuvem — pede login", "credential_harvest"),
+    P("A lista com os novos salários está neste link. Use sua conta da empresa para abrir a tabela", "Tabela de salários — pede login", "credential_harvest"),
+    L("A pasta do projeto mudou de lugar no servidor. Quem não achar, fale comigo na sala 12", "Pasta do projeto — novo lugar"),
+    P("Compra de notebook em análise no seu cartão. Caso não reconheça, chame nossa central no 4003-0000 para cancelar", "Falsa compra — central curta", "callback"),
+    L("Compra de R$ 45,00 aprovada na farmácia. Se não foi você, bloqueie o cartão no aplicativo do banco", "Compra aprovada — bloqueio no app"),
+    L("O contrato que você pediu está pronto. Pode passar no cartório para assinar, de segunda a sexta", "Cartório — contrato pronto")
   );
   // ---- v150: amostras de treino (fictícias), usadas também para medir
   K.CORPUS.push(
