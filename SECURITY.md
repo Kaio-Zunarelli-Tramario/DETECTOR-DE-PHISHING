@@ -37,7 +37,8 @@ Partimos do princípio de que **quem escreveu a mensagem conhece o ISCA e quer e
 - num `.eml`, o texto em HTML e o texto simples são comparados: uma parte inocente não esconde a outra;
 - só vale o resultado de SPF, DKIM e DMARC escrito pelo servidor que recebeu o e-mail. Texto parecido dentro de comentário ou endereço é ignorado;
 - endereço digitado à mão nunca é tratado como remetente confirmado;
-- links, remetentes e textos enormes têm limite, para a página não travar.
+- links, remetentes, imagens e textos enormes têm limite, para a página não travar. O que ficou sem ler aparece como **não li tudo**, nunca como seguro;
+- a confiança só vem de prova (autenticação, domínio conferido), nunca do que a mensagem diz sobre si mesma.
 
 ## O que ele não faz
 
@@ -47,6 +48,12 @@ Partimos do princípio de que **quem escreveu a mensagem conhece o ISCA e quer e
 - Mensagem muito curta tem pouca pista.
 - Não confere a assinatura do DKIM: lê o que o servidor de e-mail anotou no cabeçalho.
 - Não substitui o filtro de e-mail da empresa, a equipe de segurança nem o banco.
+
+## Testes de invasão
+
+Em 24/12/2026, agentes de IA atacaram o ISCA em duas ondas: script na página, travamento, engano do motor, extensão, atualização das listas e uso por gente comum. Das falhas da primeira onda, 58 foram confirmadas. Nenhuma executou código nem fez a página enviar dados. As correções têm testes próprios, que rodam a cada envio (`tests/seg-*.js`).
+
+Isso não substitui uma auditoria feita por pessoas. Gmail e Outlook reais não entraram no teste: a extensão foi testada com páginas imitadas.
 
 ## Números
 

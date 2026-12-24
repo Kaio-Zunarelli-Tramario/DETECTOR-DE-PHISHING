@@ -1,5 +1,42 @@
 # Mudanças do ISCA
 
+## 24/12/2026 — Teste de invasão, correções e mais acertos
+
+Uma equipe de agentes de IA tentou enganar, travar e invadir o ISCA em duas ondas. Outra corrigiu as falhas, numa ordem decidida por um agente juiz. Na primeira onda, 58 falhas foram confirmadas (1 crítica e 15 altas). Nenhum ataque executou código nem fez a página enviar dados.
+
+**Mais difícil de enganar**
+
+- **Confiança só com prova:** nome, aviso ou texto escritos pelo golpista não baixam mais a nota.
+- **Golpe escondido** em comentário, formatação, meio de texto gigante, redirecionador ou parte estranha do `.eml` agora é lido.
+- **Golpes por história:** o ISCA reconhece combinações de pretexto, pressa, sigilo e pedido. A IA local aprendeu com mais de 500 exemplos novos (2.374 no total).
+- **Prova cega 8** (200 casos, só medida): golpes pegos de 78 para **93 de 100**; alarmes falsos de 6 para 5 em 100.
+
+**Mais difícil de travar**
+
+- Textos, links, cabeçalhos e imagens feitos para congelar a página têm limite. Um texto que levava até 25 segundos agora leva 0,1.
+- A leitura de print tem limite de tempo e botão **Cancelar**.
+
+**Mais honesto**
+
+- **"Não li tudo":** mensagem só com imagem, protegida por senha, vazia, só com anexo ou grande demais recebe um aviso. O ISCA não diz mais que parece segura.
+- **A nota é sempre da última mensagem:** digitar, colar ou abrir outro arquivo tira a nota anterior na hora.
+- Se a análise falha, a tela diz que falhou e que isso não quer dizer que a mensagem é segura.
+
+**Lumi**
+
+- Reconhece quando a pessoa está em sofrimento, é menor de idade ou sofre ameaça com foto íntima. Mostra primeiro onde buscar ajuda (CVV 188, SAMU 192, 190). O 188 fica sempre no rodapé.
+- Esse reconhecimento é automático e pode falhar. Ele não substitui ajuda profissional.
+- **Ollama:** modelo que roda na nuvem é recusado, e dados pessoais são cobertos antes do envio ao modelo local.
+
+**Privacidade e projeto**
+
+- **Modo avó:** a voz do computador é a padrão. A voz online só fala se você a escolher.
+- **Prévia de link:** tira usuário, senha, código e dados pessoais do endereço antes do envio.
+- **Extensão:** lê melhor o remetente no Outlook, marca com "?" o que não conseguiu ler e apaga as consultas de idade em até 48 horas.
+- jsPDF 4.2.1, ações do GitHub fixadas por versão exata e seis testes de segurança novos (`tests/seg-*.js`).
+
+**O que ainda escapa:** alguns golpes em espanhol e inglês, cobrança pequena com pretexto banal e site próprio sem marca conhecida. Número no lugar de letra ainda derruba a nota: 35 de 40 golpes pegos, contra 37 na versão anterior.
+
 ## 23/12/2026 (noite) — Auditoria de segurança, golpes disfarçados e IA nova
 
 - **Falhas corrigidas.** Uma auditoria tentou enganar e travar o ISCA. Foram corrigidos:

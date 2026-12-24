@@ -29,7 +29,7 @@ Tudo (bibliotecas, fontes e o modelo de OCR) vem dentro do projeto, na pasta `ve
 - **OCR local** (Tesseract, modelo “best” de português) com tratamento automático do print: amplia imagens pequenas, inverte tema escuro, aumenta o contraste e corrige erros típicos (`@` lido como `Q`, ponto lido como espaço em links). Também lê **QR Code** dentro do print (quishing).
 - **Plataforma:** detecta Gmail, Outlook/Microsoft 365, Yahoo, Apple/iCloud, Proton, UOL/BOL/Terra (ou escolha manual).
 - **Análise:** 30+ regras baseadas na Microsoft, Fortinet e Access Security; golpe do adiantamento (promessa de milhões em herança, doação ou prêmio), domínios que imitam marcas (paypa1, itau-seguranca…), links com IP/encurtador/redirect, texto do link ≠ destino (sem contar o rastreador de cliques da própria empresa, como `empresa.plataforma.io` → `email.plataforma.com.br`), SPF/DKIM/DMARC, Reply-To trocado, BEC, callback, anexos/macros, arquivo com dupla extensão (`fatura.pdf.html`), aviso do próprio Gmail/Outlook no print, IP de rede interna em alerta de login falso, link de outro país em nome de empresa brasileira (letra miúda de promoção, como "limitado aos estoques", "3 meses grátis" ou "processo seletivo encerrado", não conta como ameaça ou prêmio), "PDF" citado no texto que na verdade é link para outro site, nome da marca na frente de outro domínio (`marca.qualquer.rest`), pedido de login com a conta institucional/da universidade etc. Em newsletter longa, marca citada de passagem ("full steam ahead") não conta como imitação: ela precisa estar no remetente, no assunto, no começo/fim do texto ou se repetir. Com selo de verificado, o domínio curto da própria marca (`letterboxd.com` → `boxd.it`) conta como link da marca. Base de conhecimento dos vídeos analisados: [`BASE_CONHECIMENTO_ISCA.md`](BASE_CONHECIMENTO_ISCA.md).
-- **IA local:** TF-IDF + Regressão Logística + Naive Bayes (palavras e pedaços de palavras) treinados no próprio navegador com mais de 1.800 exemplos (1.815 em 23/12/2026): golpes reais parafraseados (a maioria registrada no Catálogo de Fraudes da RNP entre jun e out/2026: Correios/Receita, pedágio, CNH, DAS, Desenrola, pontos BB/Livelo, Claro, Netflix…) e e-mails legítimos "difíceis" (fatura, extrato, alerta de login real, NF-e, guia do contador). Em 06/12/2026 a base ganhou 290 exemplos escritos à mão por tipo de golpe (bancos, governo, entregas, BEC, vagas falsas, falso parente, cripto, SMS curtos) e de mensagens legítimas parecidas com golpe (promoções reais, códigos de verificação, contas de consumo, recados de trabalho). A IA compara palavras, então nunca decide sozinha: se nenhuma regra disparou, o remetente usa domínio próprio e todos os links ficam na organização dele, o e-mail fica em Baixo mesmo que o texto lembre um golpe.
+- **IA local:** TF-IDF + Regressão Logística + Naive Bayes (palavras e pedaços de palavras) treinados no próprio navegador com mais de 2.300 exemplos (2.374 em 24/12/2026): golpes reais parafraseados (a maioria registrada no Catálogo de Fraudes da RNP entre jun e out/2026: Correios/Receita, pedágio, CNH, DAS, Desenrola, pontos BB/Livelo, Claro, Netflix…) e e-mails legítimos "difíceis" (fatura, extrato, alerta de login real, NF-e, guia do contador). Em 06/12/2026 a base ganhou 290 exemplos escritos à mão por tipo de golpe (bancos, governo, entregas, BEC, vagas falsas, falso parente, cripto, SMS curtos) e de mensagens legítimas parecidas com golpe (promoções reais, códigos de verificação, contas de consumo, recados de trabalho). A IA compara palavras, então nunca decide sozinha: se nenhuma regra disparou, o remetente usa domínio próprio e todos os links ficam na organização dele, o e-mail fica em Baixo mesmo que o texto lembre um golpe.
 - **Listas embutidas (offline):** Public Suffix List (domínio real de qualquer endereço), Tranco top 10 mil (reputação do domínio e imitações de sites populares) e caracteres confundíveis do Unicode (detecta `аpple.com` com “а” cirílico, `itaú-…` etc.).
 - **Fatos oficiais com fonte:** quando a mensagem cita Receita, Correios, Nubank, Santander, Itaú ou Febraban, o resultado mostra o que a instituição diz que **nunca** faz, e acusa quando o e-mail pede justamente isso.
 - **Resultado:** % de chance de phishing — Baixo (0–24), Médio (25–49), Alto (50–74), Extremo (75–100) — com tipo de ataque provável, checklist dos 10 sinais da Microsoft e plano de ação (agora / denunciar na sua plataforma / acessar com segurança / se já clicou).
@@ -127,7 +127,7 @@ O laudo PDF também traz a turma: o recado do Tico depois do veredito, o Doutor 
 
 O [`SECURITY.md`](SECURITY.md) explica o que o ISCA garante, o que ele não garante e como conferir.
 
-**Golpes disfarçados (23/12/2026).** `tests/evasao.js` pega 40 golpes conhecidos e aplica 11 truques usados para escapar de filtros:
+**Golpes disfarçados (24/12/2026).** `tests/evasao.js` pega 40 golpes conhecidos e aplica 11 truques usados para escapar de filtros:
 
 | Disfarce | Golpes ainda pegos | Pontos perdidos em média |
 |---|---|---|
@@ -139,13 +139,23 @@ O [`SECURITY.md`](SECURITY.md) explica o que o ISCA garante, o que ele não gara
 | letras matemáticas em negrito | 40 de 40 | 0,0 |
 | letras largas (fullwidth) | 40 de 40 | 0,0 |
 | texto riscado (0336) | 40 de 40 | 0,0 |
-| números no lugar de letras | 37 de 40 | 17,9 |
+| números no lugar de letras | 35 de 40 | 19,9 |
 | letras separadas | 40 de 40 | 0,1 |
-| texto comum colado no fim | 39 de 40 | 17,7 |
+| texto comum colado no fim | 40 de 40 | 11,4 |
 
 ## Precisão medida
 
-**Prova cega 6 (23/12/2026, 120 casos: 60 golpes e 60 legítimos).** Escrita por um agente de IA separado, sem ver o motor, e só medida, sem olhar os erros. É o número mais honesto do projeto. Entre parênteses, a margem de erro de 95% (Wilson):
+**Prova cega 8 (24/12/2026, 200 casos: 100 golpes e 100 legítimos).** Escrita por um agente de IA separado, sem ver o motor. Só os totais foram olhados, nunca os erros. É o número mais honesto do projeto. Entre parênteses, a margem de erro de 95% (Wilson):
+
+| | Antes (v149) | Agora (v150) |
+|---|---|---|
+| Golpes pegos (50% ou mais) | 78 de 100 (69 a 85) | **93 de 100 (86 a 97)** |
+| Legítimos com alarme falso (50% ou mais) | 6 de 100 (3 a 12) | 5 de 100 (2 a 11) |
+| Legítimos em Baixo | 76 de 100 (67 a 83) | 83 de 100 (74 a 89) |
+
+Outra prova cega, com 160 casos mais difíceis: golpes pegos de 59 para **68 de 80**; alarmes falsos de 7 para 2 em 80. As mensagens são inventadas. Numa caixa de e-mail real, o resultado pode ser diferente. As provas 7 e 8 não estão no repositório, para o motor não ser ajustado olhando para elas.
+
+**Prova cega 6 (23/12/2026, 120 casos: 60 golpes e 60 legítimos).** Escrita por um agente de IA separado, sem ver o motor, e só medida, sem olhar os erros. Entre parênteses, a margem de erro de 95% (Wilson):
 
 | | Antes (v148) | Agora (v149) |
 |---|---|---|
