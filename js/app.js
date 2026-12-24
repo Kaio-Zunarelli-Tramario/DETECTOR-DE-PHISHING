@@ -410,7 +410,7 @@
   }
 
   // Partes da mensagem que o ISCA não leu: uma linha curta embaixo do veredito, e nada de verde
-  const NAO_LI = { imagem: "A mensagem é uma imagem: mande o print.", corpo: "Só li parte do texto.", links: "Só li parte dos links.", conversa: "Só li parte da conversa.", anexo: "Não li os anexos.", cabecalho: "Só li parte dos cabeçalhos.", erro: "Não consegui ler uma parte." };
+  const NAO_LI = { imagem: "A mensagem é uma imagem: mande o print.", corpo: "Só li parte do texto.", links: "Só li parte dos links.", conversa: "Só li parte da conversa.", anexo: "Não li os anexos.", cabecalho: "Só li parte dos cabeçalhos.", erro: "Não consegui ler uma parte.", cifrado: "O texto está protegido por senha.", vazio: "Não achei texto na mensagem.", ilegivel: "O arquivo não parece um e-mail." };
   function naoLido(r) { return (r && r.meta && r.meta.incompleto) || []; }
 
   const SEVC = { critical: ["CRÍTICO", "var(--extreme)"], high: ["ALTO", "var(--high)"], med: ["MÉDIO", "var(--med)"], low: ["BAIXO", "var(--low)"] };
