@@ -8,7 +8,7 @@
   const icons = () => { if (window.lucide) window.lucide.createIcons(); };
 
   const VERSAO = "150"; // a mesma do sw.js (tests/seg-tela.js confere)
-  const state = { ocrText: "", source: "texto", incompleto: [], analisado: "", vez: 0, qrUrls: [], anchors: [], last: null, history: [], thumbUrl: null, chat: [], ollamaModel: "" };
+  const state = { ocrText: "", source: "texto", incompleto: [], analisado: "", partes: null, vez: 0, lendo: null, qrUrls: [], anchors: [], last: null, history: [], thumbUrl: null, chat: [], ollamaModel: "" };
 
   /* ------------------------------ Presets ------------------------------ */
   const PRESETS = [
@@ -156,13 +156,50 @@
   // O que está escrito agora e se a pessoa escreveu algo que ainda não foi analisado
   const campos = () => ["sender", "subject", "body", "headers"].map(id => $(id).value).join("\n\n");
   const temRascunho = () => !!campos().trim() && campos() !== state.analisado;
-  function limparCampos() { ["sender", "subject", "body", "headers"].forEach(id => { $(id).value = ""; }); }
+  function limparCampos() { ["sender", "subject", "body", "headers"].forEach(id => { $(id).value = ""; }); updateCount(); }
+
+  // Chegou outra mensagem: remetente, assunto e cabeçalhos que ainda são os da última analisada não valem para ela
+  function largarAnterior() {
+    const p = state.partes; if (!p) return;
+    const herdados = ["sender", "subject", "headers"].filter(id => $(id).value && $(id).value === p[id]);
+    herdados.forEach(id => { $(id).value = ""; });
+    resetInputExtras(); state.partes = null;
+    if (herdados.length) toast("Tirei o remetente e os dados da mensagem anterior");
+  }
+  // O corpo virou outro texto, ou é só um ajuste no mesmo? (o que sobrou igual no começo e no fim)
+  function outroTexto(antes, agora) {
+    if (!antes) return false;
+    const menor = Math.min(antes.length, agora.length), basta = 0.3 * Math.max(1, menor); let n = 0;
+    while (n < menor && n < basta && antes[n] === agora[n]) n++;
+    for (let i = 1; n < basta && i <= menor - n && antes[antes.length - i] === agora[agora.length - i];) { n++; i++; }
+    return n < basta;
+  }
+  // Mexeu em qualquer campo: a nota que estava ali não é mais do que está escrito
+  ["sender", "subject", "body", "headers"].forEach(id => $(id).addEventListener("input", e => {
+    const veioPronto = /^insertFromDrop/.test(e.inputType || "") || String(e.data || "").length >= 20; // arrastado ou colado pelo teclado do celular
+    if (id === "body" && state.partes && (veioPronto || outroTexto(state.partes.body, $("body").value))) largarAnterior();
+    if (state.last || state.lendo || !$("falha").classList.contains("hidden")) esconderResultado({ manterLugar: true });
+  }));
+
+  // Só uma leitura de arquivo por vez: qualquer entrada nova muda state.vez e a leitura anterior desiste em silêncio
+  function cancelarLeitura() {
+    state.vez++;
+    const job = state.lendo; if (!job) return;
+    state.lendo = null; pararJob(job); busy(false); resetDrop();
+  }
+  function pararJob(job) { job.cancelado = true; if (job.parar) job.parar(); }
 
   /* Toda entrada nova começa por aqui: o resultado anterior nunca fica ao lado de outra mensagem.
      Se a leitura ou a análise falhar, aparece o aviso neutro, sem nota: falhar não quer dizer "seguro". */
-  function esconderResultado() {
-    state.vez++; state.last = null;
-    recolherEntrada(false); layoutEl.classList.remove("tem-resultado");
+  function esconderResultado({ manterLugar = false, mesma = false } = {}) {
+    const tinha = !!state.last;
+    cancelarLeitura(); state.last = null;
+    if (!manterLugar) { recolherEntrada(false); layoutEl.classList.remove("tem-resultado"); } // enquanto a pessoa digita, a tela não muda de lugar
+    // Tudo que mostra o veredito fecha junto
+    if (K.vovo) K.vovo.fechar();
+    const zoom = $("rt-zoom"), x = zoom && zoom.querySelector('[data-z="x"]'); if (x) x.click();
+    if (!mesma) $("treino-aviso").classList.add("hidden");
+    if (tinha && !mesma && state.chat.length) cortarConversa();
     $("result").classList.add("hidden"); $("falha").classList.add("hidden");
     $("boleto-box").innerHTML = "";
     if (K.lumiImg && (K.lumiImg.fonteAtual() || {}).tipo === "msg") K.lumiImg.usar(null);
@@ -173,6 +210,12 @@
     $("falha-motivo").textContent = motivo || ""; $("ocr-error").classList.add("hidden"); // o motivo aparece uma vez só, no cartão
     layoutEl.classList.add("tem-resultado"); $("falha").classList.remove("hidden"); // role="alert": o leitor de tela lê sozinho
     if (window.innerWidth < 1020) irAte($("falha"));
+  }
+  // Na Lumi, a conversa fica, mas marcada: avisos, mapas e respostas de cima são da mensagem anterior
+  function cortarConversa() {
+    const c = $("chat-body"); if (c.lastElementChild && c.lastElementChild.classList.contains("chat-corte")) return;
+    const d = document.createElement("div"); d.className = "chat-corte"; d.textContent = "Daqui para cima, a conversa é sobre a mensagem anterior.";
+    c.appendChild(d);
   }
   $("btn-falha-print").addEventListener("click", () => $("file-input").click());
 
@@ -192,8 +235,10 @@
   $("body").addEventListener("paste", e => {
     const t = e.clipboardData && e.clipboardData.getData("text/plain");
     if (!t || [...(e.clipboardData.items || [])].some(i => i.type.startsWith("image/"))) return;
-    esconderResultado();
+    const todo = $("body").selectionStart === 0 && $("body").selectionEnd === $("body").value.length;
+    esconderResultado({ manterLugar: true });
     let parsed = null;
+    if (todo || t.trim().length >= 20) largarAnterior(); // colar uma palavra no meio é só ajuste
     try { parsed = P.parsePasted(t); } catch (err) { console.error(err); } // não separou os campos: o texto entra como foi colado
     if (parsed) {
       e.preventDefault();
@@ -290,6 +335,7 @@
   async function receberCompartilhado() {
     if (location.hash !== "#compartilhado" || !("caches" in window)) return;
     history.replaceState(null, "", location.pathname + location.search);
+    const vez = state.vez;
     try {
       const c = await caches.open("isca-compartilhado");
       const rj = await c.match("compartilhado.json"), rb = await c.match("compartilhado.bin");
@@ -297,8 +343,8 @@
       if (!rj && !rb) return;
       const d = rj ? await rj.json() : {}, blob = rb ? await rb.blob() : null;
       // Um site também pode mandar algo para cá: o que a pessoa escreveu só sai se ela deixar
-      if (temRascunho() && !confirm("Recebido pelo Compartilhar. Trocar o texto que você escreveu por ele?")) return;
-      esconderResultado();
+      if ((temRascunho() || vez !== state.vez) && !confirm("Recebido pelo Compartilhar. Trocar o texto que você escreveu por ele?")) return;
+      esconderResultado(); largarAnterior();
       usarCompartilhado(d, blob, rb && rb.headers.get("x-nome"));
     } catch (err) { console.error(err); mostrarFalha(); }
   }
@@ -327,7 +373,7 @@
   /* ------------------------------ Análise ------------------------------ */
   // Devolve true só quando há um resultado novo na tela
   function run(save = true) {
-    esconderResultado();
+    esconderResultado({ mesma: campos() === state.analisado });
     try { return analisar(save); }
     catch (err) { console.error(err); mostrarFalha(); return false; }
   }
@@ -339,7 +385,7 @@
     };
     if (!input.sender.trim() && !input.subject.trim() && !input.body.trim() && !input.headers.trim()) { $("form-error").classList.remove("hidden"); $("body").focus(); return false; }
     $("form-error").classList.add("hidden");
-    state.analisado = campos();
+    state.analisado = campos(); state.partes = { sender: input.sender, subject: input.subject, body: input.body, headers: input.headers };
     const r = E.analyze(input);
     if (!r || !Number.isFinite(r.percent)) throw new Error("análise sem resultado");
     if (!naoLido(r).length && state.incompleto.length) r.meta.incompleto = state.incompleto.slice();
@@ -571,7 +617,7 @@
   $("history").addEventListener("click", e => {
     const b = e.target.closest("[data-h]"); if (!b) return;
     const h = state.history[+b.dataset.h]; if (!h) return;
-    esconderResultado();
+    esconderResultado(); resetDrop();
     $("sender").value = h.input.sender; $("subject").value = h.input.subject; $("body").value = h.input.body; $("headers").value = h.input.headers || "";
     state.ocrText = h.input.uiText || ""; state.qrUrls = h.input.qrUrls || []; state.anchors = h.input.anchors || []; state.attachments = h.input.attachments || []; state.eml = h.input.eml || null; state.incompleto = h.input.incompleto || []; state.source = h.input.source;
     updateCount(); run(false);
@@ -589,15 +635,16 @@
   const agora = () => new Date().toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
   $("btn-copy").addEventListener("click", async () => {
     const r = state.last; if (!r) return;
+    const d = K.lumiImg.desarmaTexto; // nada do que veio da mensagem sai clicável
     const txt = [
       `ISCA — Análise de phishing: ${r.percent}% (${r.level.label})`,
       `Gerado em ${agora()} | ISCA versão ${VERSAO} | Confiança da análise: ${r.confidence}`,
       ...naoLido(r).filter(k => NAO_LI[k]).map(k => "Atenção: " + NAO_LI[k]),
-      `Remetente: ${r.sender.raw || "-"} | Assunto: ${r.subject || "-"}`,
+      `Remetente: ${d(r.sender.raw) || "-"} | Assunto: ${d(r.subject) || "-"}`,
       `Plataforma: ${r.platform.name} | Tipo provável: ${r.attackTypes.map(t => t.name).join(", ") || "-"}`,
-      "", "Sinais:", ...r.signals.map(s => `- [${s.sev}] ${s.label}`),
-      "", "Links (desarmados):", ...(r.urls.length ? r.urls.map(u => `- ${u.defanged}${u.flags.length ? " — " + u.flags.map(f => f.label).join("; ") : ""}`) : ["- nenhum"]),
-      "", "O que fazer:", ...r.recommendations.now.map(s => "- " + s),
+      "", "Sinais:", ...r.signals.map(s => `- [${s.sev}] ${d(s.label)}`),
+      "", "Links (desarmados):", ...(r.urls.length ? r.urls.map(u => `- ${u.defanged}${u.flags.length ? " — " + u.flags.map(f => d(f.label)).join("; ") : ""}`) : ["- nenhum"]),
+      "", "O que fazer:", ...r.recommendations.now.map(s => "- " + d(s)),
       "", "Resultado indicativo, gerado localmente."
     ].join("\n");
     try { await navigator.clipboard.writeText(txt); toast("Resumo copiado"); }
@@ -606,13 +653,13 @@
   // Indicadores para profissionais: colunas por tabulação, links e domínios desarmados, sem fórmula de planilha
   K.indicadores = r => {
     const h = r.headers || {}, d = s => String(s || "").replace(/\./g, "[.]").replace(/^http/i, "hxxp");
-    const cel = v => { const t = String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]+/g, " ").trim(); return /^[=+\-@]/.test(t) ? "'" + t : t; };
-    return [["tipo", "valor", "contexto"], ["gerado em", agora(), "ISCA versão " + VERSAO], ["risco", r.percent + "%", r.level.label], ["remetente", d(r.sender.email), r.sender.display || ""], ["dominio", d(r.sender.reg), "remetente"],
+    const cel = v => { const t = String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]+/g, " ").trim(); return /^["']?[=+\-@]/.test(t) ? "'" + t : t; };
+    return [["tipo", "valor", "contexto"], ["gerado em", agora(), "ISCA versão " + VERSAO], ["risco", r.percent + "%", r.level.label], ["remetente", d(r.sender.email), K.lumiImg.desarmaTexto(r.sender.display)], ["dominio", d(r.sender.reg), "remetente"],
       ["reply-to", d(h.replyTo), ""], ["return-path", d(h.returnPath), ""], ["message-id", d(h.messageId), ""],
       ...["spf", "dkim", "dmarc"].map(k => [k, (h.auth || {})[k] || "", "cabeçalho"]),
       ...(h.received || []).filter(x => x && x.ip).map(x => ["ip", d(x.ip), "Received"]),
-      ...r.urls.map(u => ["url", u.defanged, u.flags.map(f => f.label).join("; ")]),
-      ...r.signals.map(s => ["sinal", s.id, s.label])].filter(l => l[1]).map(l => l.map(cel).join("\t")).join("\n");
+      ...r.urls.map(u => ["url", u.defanged, K.lumiImg.desarmaTexto(u.flags.map(f => f.label).join("; "))]),
+      ...r.signals.map(s => ["sinal", s.id, K.lumiImg.desarmaTexto(s.label)])].filter(l => l[1]).map(l => l.map(cel).join("\t")).join("\n");
   };
   $("btn-ioc").addEventListener("click", async () => {
     if (!state.last) return;
@@ -632,6 +679,8 @@
 
   async function handleFile(file) {
     if (!file) return;
+    // Depois de cada espera: se a pessoa já mandou outra coisa (ou cancelou), esta leitura para aqui, sem tocar na tela
+    const vez = state.vez, job = state.lendo || {}, passou = () => vez !== state.vez;
     const isEml = /\.(eml|txt|ics)$/i.test(file.name || "") || file.type === "text/calendar" || file.type === "message/rfc822" || file.type === "text/plain";
     if (isEml) {
       if (file.size > 40 * 1024 * 1024) { dzError("Arquivo grande demais (mais de 40 MB). Cole só o texto da mensagem."); return; }
@@ -639,13 +688,15 @@
       busy(true);
       try {
         text = await file.text();
+        if (passou()) return;
         parsed = /^\s*BEGIN:VCALENDAR/i.test(text) ? { sender: ((text.replace(/\r?\n[ \t]/g, "").match(/^ORGANIZER[^\n]*?mailto:([^\s;]+)/im) || [])[1] || ""), subject: "", body: P.lerConvite(text) || text } : P.looksLikeRawEmail(text) ? P.parseRawEmail(text) : (P.parsePasted(text) || { sender: "", subject: "", body: text });
       } catch (err) {
+        if (passou()) return;
         console.error(err);
         resetDrop(); // libera o campo para escolher o mesmo arquivo de novo
         dzError(text === undefined ? "Não consegui abrir este arquivo. Ele pode ter sido movido, apagado ou estar em uso. Escolha o arquivo de novo ou cole o texto da mensagem." : "Não consegui entender este arquivo: ele parece danificado. Baixe o e-mail de novo ou cole o texto da mensagem.");
         return;
-      } finally { busy(false); }
+      } finally { if (!passou()) busy(false); }
       resetInputExtras();
       state.source = "arquivo " + (file.name || ".eml"); state.ocrText = text.slice(0, 20000);
       $("sender").value = ""; $("subject").value = ""; $("headers").value = "";
@@ -656,6 +707,7 @@
     if (!file.type.startsWith("image/")) { $("ocr-error-msg").textContent = "Use uma imagem (PNG, JPG, WebP) ou um arquivo .eml."; $("ocr-error").classList.remove("hidden"); return; }
     resetDrop();
     const grande = P.imagemGrande ? await P.imagemGrande(file).catch(() => "") : ""; // antes de abrir: imagem gigante derruba a aba
+    if (passou()) return;
     if (grande) { dzError(grande); return; }
     state.thumbUrl = URL.createObjectURL(file);
     $("ocr-thumb").src = state.thumbUrl;
@@ -663,43 +715,54 @@
     busy(true);
     try {
     setProg(6, "Procurando QR Codes…", "OCR no seu navegador — a imagem não sai do computador");
-    state.qrUrls = await P.decodeQrFromFile(file);
+    const qr = await lerQr(file, job);
+    if (passou()) return;
+    if (qr.aviso) { dzError(qr.aviso); return; }
     if (typeof Tesseract === "undefined") { dzError("O módulo de OCR não carregou. Preencha os campos manualmente."); return; }
     if (location.protocol === "file:") { dzError("Para ler prints, abra pelo “Abrir ISCA.bat”, pelo site ou pelo app instalado (o navegador bloqueia o OCR em arquivos abertos com duplo clique). Você ainda pode colar o texto."); return; }
     try {
       setProg(10, "Melhorando a imagem para leitura…");
+      await respirar();
+      if (passou()) return;
       const prep = await preprocessImage(file);
+      if (passou()) return;
       setProg(14, "Carregando modelo de leitura (OCR)…");
-      const worker = await getOcrWorker();
-      ocrProgress = m => {
+      const result = await lerOcr(prep.canvas, job, m => {
+        if (passou()) return;
         if (m.status === "recognizing text") setProg(Math.max(20, Math.round(m.progress * 100)), "Lendo texto do print…"); // a barra mostra o avanço; o leitor de tela não fala cada número
-      };
-      const result = await worker.recognize(prep.canvas);
-      ocrProgress = null;
+      });
+      if (passou()) return;
       const raw = ((result && result.data && result.data.text) || "").trim();
       state.ocrConfidence = result && result.data ? Math.round(result.data.confidence) : null;
-      if (!raw && !state.qrUrls.length) { dzError("Não encontrei texto legível. Tente um print mais nítido ou cole o texto."); $("ocr-status").textContent = "Nenhum texto encontrado"; return; }
+      if (!raw && !qr.length) { dzError("Não encontrei texto legível. Tente um print mais nítido ou cole o texto."); $("ocr-status").textContent = "Nenhum texto encontrado"; return; }
       // Só vira análise o que parece mensagem (e-mail, SMS, chat, ligação, anúncio). Uma imagem qualquer não ganha porcentagem.
       const pm = P.pareceMensagem(raw, state.ocrConfidence);
       // Foto de boleto também vale (não é "mensagem", mas o ISCA confere a linha digitável)
-      if (!state.qrUrls.length && !pm.ok && !(K.boleto && K.boleto.ler(raw))) { naoMensagem(raw, prep, pm.motivo); return; }
-      aplicarOcr(raw, prep);
+      if (!qr.length && !pm.ok && !(K.boleto && K.boleto.ler(raw))) { naoMensagem(raw, prep, pm.motivo); return; }
+      aplicarOcr(raw, prep, qr);
     } catch (err) {
+      if (passou()) return;
       console.error(err);
-      dzError("Falha ao ler a imagem localmente. Tente outro print ou preencha os campos.");
+      dzError(err.message === "tempo" ? "A leitura demorou demais e parou. Tente um print menor, só da mensagem, ou cole o texto." : "Falha ao ler a imagem localmente. Tente outro print ou preencha os campos.");
       $("ocr-status").textContent = "Falha no OCR";
     }
-    } finally { busy(false); }
+    } finally { if (!passou()) busy(false); }
   }
   // Usados pela leitura da tela e pela câmera (js/capturar.js)
   // Porta única dos arquivos: some o resultado antigo e, se nada foi analisado, a tela avisa
   async function abrirArquivo(file) {
     if (!file) return;
-    esconderResultado();
-    const vez = state.vez;
+    // O texto da mensagem anterior sai já: se esta leitura falhar, "Escanear" não pode analisar a antiga. O que a pessoa escreveu e não analisou fica.
+    const rascunho = temRascunho();
+    esconderResultado(); largarAnterior(); resetInputExtras();
+    if (!rascunho) limparCampos();
+    const vez = state.vez, job = state.lendo = {};
     try { await handleFile(file); }
-    catch (err) { console.error(err); dzError("Não consegui ler este arquivo. Tente outro print ou cole o texto da mensagem."); }
-    if (vez === state.vez) mostrarFalha($("ocr-error").classList.contains("hidden") ? "" : $("ocr-error-msg").textContent); // ninguém analisou nada desde então
+    catch (err) { if (vez === state.vez) { console.error(err); dzError("Não consegui ler este arquivo. Tente outro print ou cole o texto da mensagem."); } }
+    if (vez !== state.vez) return;
+    if (state.lendo === job) state.lendo = null;
+    busy(false);
+    mostrarFalha($("ocr-error").classList.contains("hidden") ? "" : $("ocr-error-msg").textContent); // ninguém analisou nada desde então
   }
   K.analisarArquivo = f => abrirArquivo(f);
   // Da análise técnica (05 · Links) direto para o Detector de links
@@ -713,10 +776,11 @@
     resetInputExtras(); $("sender").value = ""; $("subject").value = ""; $("headers").value = "";
     $("body").value = texto; state.source = fonte || "câmera"; updateCount(); if (run()) toast("Lido pela câmera e analisado");
   };
-  function aplicarOcr(raw, prep) {
-    $("ocr-error").classList.add("hidden");
+  function aplicarOcr(raw, prep, qr) {
+    state.lendo = null; busy(false); // terminou de ler: daqui para a frente é a análise
+    $("ocr-error").classList.add("hidden"); state.qrUrls = [...qr];
     state.ocrText = raw; state.source = "print (OCR)"; state.anchors = []; state.attachments = []; state.eml = null; // eram da mensagem anterior
-    const parsed = P.parseVisibleEmail(raw); state.incompleto = parsed.incompleto || [];
+    const parsed = P.parseVisibleEmail(raw); state.incompleto = (parsed.incompleto || []).concat(qr.incompleto || []);
     $("headers").value = "";
     $("sender").value = parsed.sender; $("subject").value = parsed.subject; const qrPix = state.qrUrls.filter(u => /^000201/.test(u)), qrLinks = state.qrUrls.filter(u => !/^000201/.test(u));
     $("body").value = parsed.body + (qrLinks.length ? "\n\n[QR Code na imagem aponta para: " + qrLinks.join(" , ") + "]" : "") + qrPix.map(x => "\n\n[QR Code de Pix na imagem]\n" + x).join("");
@@ -728,7 +792,7 @@
   function naoMensagem(raw, prep, motivo) {
     // Imagem que não é mensagem não é aceita: erro, sem porcentagem. Quem tem uma mensagem de verdade pode colar o texto.
     setProg(100, "Imagem não aceita", "Nenhuma porcentagem foi dada");
-    if (motivo === "isca") state.vez++; // print do próprio ISCA: não há mensagem para tratar como suspeita
+    if (motivo === "isca") { state.lendo = null; busy(false); state.vez++; } // print do próprio ISCA: não há mensagem para tratar como suspeita
     $("ocr-error-msg").textContent = motivo === "isca"
       ? "Imagem não aceita: é um print do próprio ISCA, não de uma mensagem. Envie o print do e-mail, SMS ou conversa que você quer conferir."
       : "Imagem não aceita: ela não mostra um e-mail, SMS, conversa ou anúncio. O ISCA só analisa mensagens. Envie outro print ou cole o texto da mensagem nos campos.";
@@ -740,7 +804,9 @@
     if (!b) return;
     b.classList.toggle("is-loading", on); b.disabled = on;
     if (on) b.setAttribute("aria-busy", "true"); else b.removeAttribute("aria-busy");
+    $("btn-cancelar-leitura").classList.toggle("hidden", !on); $("btn-remove-print").classList.toggle("hidden", on);
   }
+  $("btn-cancelar-leitura").addEventListener("click", e => { e.stopPropagation(); esconderResultado(); toast("Leitura cancelada"); $("dropzone").focus(); });
 
   /* ---------- OCR: worker reaproveitado + pré-processamento da imagem ---------- */
   let ocrWorkerP = null, ocrProgress = null;
@@ -760,6 +826,66 @@
     return ocrWorkerP;
   }
 
+  // Uma leitura de cada vez, com limite de tempo e que dá para cancelar. Parar encerra o leitor; o próximo print abre outro.
+  const OCR_LIMITE = 30000, OCR_CARREGAR = 60000, QR_LIMITE = 8000; // ms (carregar o modelo na primeira vez pode depender da internet)
+  const respirar = () => new Promise(r => setTimeout(r, 0)); // deixa a tela atender um clique entre duas contas pesadas
+  let filaOcr = Promise.resolve();
+  function lerOcr(canvas, job, progresso) {
+    const minha = filaOcr.then(() => umOcr(canvas, job, progresso));
+    filaOcr = minha.catch(() => {});
+    return minha;
+  }
+  function umOcr(canvas, job, progresso) {
+    return new Promise((certo, erro) => {
+      if (job.cancelado) { erro(new Error("cancelado")); return; }
+      let acabou = false, relogio;
+      const fim = (f, v) => { if (acabou) return; acabou = true; clearTimeout(relogio); job.parar = null; ocrProgress = null; f(v); };
+      const encerrar = motivo => { const w = ocrWorkerP; ocrWorkerP = null; if (w) w.then(x => x.terminate()).catch(() => {}); fim(erro, new Error(motivo)); };
+      job.parar = () => encerrar("cancelado");
+      relogio = setTimeout(() => encerrar("tempo"), OCR_CARREGAR);
+      getOcrWorker().then(w => {
+        if (acabou) return null;
+        clearTimeout(relogio); relogio = setTimeout(() => encerrar("tempo"), OCR_LIMITE);
+        ocrProgress = progresso;
+        return w.recognize(canvas);
+      }).then(r => fim(certo, r), e => fim(erro, e));
+    });
+  }
+
+  /* QR Code fora da linha da tela: numa imagem cheia de ruído, o jsQR leva segundos e congelaria a página.
+     Se o navegador não deixar abrir o ajudante, cai na leitura comum de parsers.js. */
+  async function lerQr(file, job) {
+    if (typeof Worker !== "function" || location.protocol === "file:") return P.decodeQrFromFile(file);
+    let bmp, w, endereco;
+    try {
+      bmp = await createImageBitmap(file);
+      if (bmp.width * bmp.height > P.TETO.pixels) return Object.assign([], { aviso: "Imagem com pontos demais para ler aqui. Tire um print só da mensagem." });
+      const maior = Math.max(bmp.width, bmp.height), lados = [Math.min(maior, P.TETO.ladoQr)].concat(maior > 700 ? [600] : []);
+      const codigo = `importScripts(${JSON.stringify(new URL("vendor/jsQR.min.js", location.href).href)});onmessage=e=>{const m=e.data,r=jsQR(new Uint8ClampedArray(m.d),m.w,m.h,{inversionAttempts:"attemptBoth"});postMessage(r&&r.data?r.data:"")}`;
+      endereco = URL.createObjectURL(new Blob([codigo], { type: "text/javascript" })); w = new Worker(endereco);
+      let achado = "", demorou = false;
+      const prazo = Date.now() + QR_LIMITE;
+      for (const lado of lados) {
+        if (job.cancelado || achado || demorou) break;
+        const k = lado / maior, c = document.createElement("canvas"); c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k));
+        const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(bmp, 0, 0, c.width, c.height);
+        const d = x.getImageData(0, 0, c.width, c.height).data.buffer;
+        achado = await new Promise((certo, erro) => {
+          const t = setTimeout(() => { demorou = true; certo(""); }, Math.max(0, prazo - Date.now()));
+          job.parar = () => { clearTimeout(t); certo(""); };
+          w.onmessage = e => { clearTimeout(t); certo(String(e.data || "").trim()); };
+          w.onerror = () => { clearTimeout(t); erro(new Error("ajudante do QR não abriu")); };
+          w.postMessage({ d, w: c.width, h: c.height }, [d]);
+        });
+      }
+      const bom = /^000201/.test(achado) || /^(https?:\/\/|www\.)/i.test(achado) || /\.[a-z]{2,}\//i.test(achado); // Pix ou endereço, como em parsers.js
+      return Object.assign(bom ? [achado] : [], demorou ? { incompleto: ["erro"] } : {});
+    } catch (err) {
+      if (job.cancelado) return [];
+      return P.decodeQrFromFile(file);
+    } finally { job.parar = null; if (w) w.terminate(); if (endereco) URL.revokeObjectURL(endereco); if (bmp && bmp.close) bmp.close(); }
+  }
+
   // Amplia prints pequenos, converte para tons de cinza, inverte tema escuro e aumenta o contraste
   async function preprocessImage(file) {
     const bmp = await createImageBitmap(file);
@@ -775,7 +901,8 @@
     if (bmp.close) bmp.close();
     const img = ctx.getImageData(0, 0, w, h), d = img.data;
     const hist = new Uint32Array(256); let sum = 0;
-    for (let i = 0; i < d.length; i += 4) { const y = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000 | 0; d[i] = y; hist[y]++; sum += y; }
+    const FATIA = 4e6; // 1 milhão de pontos por vez: imagem grande não prende a tela
+    for (let i = 0; i < d.length; i += 4) { if (i && i % FATIA === 0) await respirar(); const y = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000 | 0; d[i] = y; hist[y]++; sum += y; }
     const n = d.length / 4, mean = sum / n, dark = mean < 110;
     // limites para esticar o contraste (ignora 1% mais claro e mais escuro)
     let lo = 0, hi = 255, acc = 0;
@@ -783,6 +910,7 @@
     acc = 0; for (let v = 255; v >= 0; v--) { acc += hist[v]; if (acc > n * 0.01) { hi = v; break; } }
     const range = Math.max(30, hi - lo);
     for (let i = 0; i < d.length; i += 4) {
+      if (i && i % FATIA === 0) await respirar();
       let y = (d[i] - lo) * 255 / range; y = y < 0 ? 0 : y > 255 ? 255 : y;
       if (dark) y = 255 - y;
       d[i] = d[i + 1] = d[i + 2] = y; d[i + 3] = 255;
@@ -796,7 +924,7 @@
 
   dz.addEventListener("click", e => { if (e.target.closest("#btn-remove-print")) return; $("file-input").click(); });
   dz.addEventListener("keydown", e => { if (e.target !== dz) return; if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("file-input").click(); } });
-  $("btn-remove-print").addEventListener("click", e => { e.stopPropagation(); resetDrop(); state.qrUrls = []; });
+  $("btn-remove-print").addEventListener("click", e => { e.stopPropagation(); esconderResultado(); resetDrop(); state.qrUrls = []; });
   $("file-input").addEventListener("change", () => abrirArquivo($("file-input").files[0]));
   ["dragenter", "dragover"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add("drag"); }));
   ["dragleave", "drop"].forEach(ev => dz.addEventListener(ev, () => dz.classList.remove("drag")));
@@ -827,7 +955,7 @@
       document.querySelector('[data-view="analyze"]').click();
       // Remetente e cabeçalho da mensagem já analisada não valem para a nova
       if (!temRascunho()) limparCampos();
-      esconderResultado(); resetInputExtras();
+      esconderResultado(); largarAnterior(); resetInputExtras();
       let parsed;
       try { parsed = P.parsePasted(t); } catch (err) { console.error(err); $("body").value = t; updateCount(); mostrarFalha(); return; }
       if (parsed) { state.source = "e-mail colado"; state.ocrText = t; $("sender").value = ""; $("subject").value = ""; $("headers").value = ""; fillFields(parsed); }
@@ -971,7 +1099,7 @@
   const fecharChat = () => { $("chat-panel").classList.add("hidden"); $("chat-fab").classList.remove("hidden"); $("chat-fab").focus(); };
   $("chat-close").addEventListener("click", fecharChat);
   $("chat-panel").addEventListener("keydown", e => { if (e.key === "Escape") fecharChat(); });
-  $("chat-clear").addEventListener("click", () => { $("chat-body").innerHTML = ""; state.chat = []; botMsg(K.chat.localAnswer("oi", state.last)); });
+  $("chat-clear").addEventListener("click", () => { pararImagemChat(); $("chat-body").innerHTML = ""; state.chat = []; botMsg(K.chat.localAnswer("oi", state.last)); });
   $("ollama-model").addEventListener("change", e => {
     state.ollamaModel = e.target.value;
     $("chat-engine").textContent = state.ollamaModel ? "Ollama neste computador · " + state.ollamaModel : "Motor local (offline)";
@@ -988,20 +1116,31 @@
   function botMsg(html) { return addMsg("bot", html); }
 
   // Imagem mandada para a Lumi (clipe, Ctrl+V ou arrastar): QR Code + OCR aqui no computador; nada sai daqui
+  let jobChat = null;
+  // Outra imagem, "Limpar conversa" ou o botão Cancelar param a leitura anterior
+  function pararImagemChat(texto) { const j = jobChat; jobChat = null; if (!j) return; pararJob(j); if (j.balao && texto) j.balao.innerHTML = `<p>${texto}</p>`; }
+  $("chat-body").addEventListener("click", e => { if (e.target.closest("[data-parar-img]")) pararImagemChat("Leitura cancelada."); });
   async function lerImagemChat(file) {
     if (!file) return;
+    pararImagemChat("Parei de ler esta imagem: você mandou outra.");
     if (!/^image\//.test(file.type || "")) { botMsg("<p>Só consigo ler imagens (PNG, JPG ou WebP). Para e-mail em arquivo .eml, use a tela <b>Análise</b>.</p>"); return; }
+    const job = jobChat = {}, passou = () => jobChat !== job;
     const grande = P.imagemGrande ? await P.imagemGrande(file).catch(() => "") : "";
-    if (grande) { botMsg(`<p>${esc(grande)}</p>`); return; }
+    if (passou()) return;
+    if (grande) { jobChat = null; botMsg(`<p>${esc(grande)}</p>`); return; }
     const url = URL.createObjectURL(file);
     addMsg("user", `<img class="msg-img" src="${url}" alt="Imagem enviada para a Lumi" />`);
-    const typing = botMsg(`<p class="faint"><span class="typing"><span></span><span></span><span></span></span> Lendo a imagem aqui no seu computador…</p>`);
+    const typing = botMsg(`<p class="faint"><span class="typing"><span></span><span></span><span></span></span> Lendo a imagem aqui no seu computador…</p><button type="button" class="btn ghost sm" data-parar-img>Cancelar</button>`); job.balao = typing;
     try {
-      const qr = await P.decodeQrFromFile(file).catch(() => []);
+      const qr = await lerQr(file, job).catch(() => []);
+      if (passou()) return;
+      if (qr.aviso) { typing.innerHTML = `<p>${esc(qr.aviso)}</p>`; return; }
       let texto = "", conf = null;
       if (typeof Tesseract !== "undefined" && location.protocol !== "file:") {
-        const prep = await preprocessImage(file), w = await getOcrWorker();
-        const res = await w.recognize(prep.canvas);
+        const prep = await preprocessImage(file);
+        if (passou()) return;
+        const res = await lerOcr(prep.canvas, job, null);
+        if (passou()) return;
         texto = ((res && res.data && res.data.text) || "").trim(); conf = res && res.data ? Math.round(res.data.confidence) : null;
       } else if (!qr.length) {
         typing.innerHTML = "<p>O leitor de imagens não funciona com o ISCA aberto direto do arquivo. Abra pelo site ou pelo app instalado, ou cole o texto da mensagem aqui.</p>"; return;
@@ -1010,9 +1149,10 @@
       typing.innerHTML = K.chat.respImagem({ texto, qr, ok: pm.ok, motivo: pm.motivo, conf });
       state.chat.push({ role: "user", content: "[imagem enviada] " + texto.slice(0, 600) });
     } catch (err) {
+      if (passou()) return;
       console.error(err);
-      typing.innerHTML = "<p>Não consegui ler essa imagem. Tente outro print ou cole o texto da mensagem aqui.</p>";
-    }
+      typing.innerHTML = err.message === "tempo" ? "<p>A leitura demorou demais e parou. Mande um print menor, só da mensagem, ou cole o texto aqui.</p>" : "<p>Não consegui ler essa imagem. Tente outro print ou cole o texto da mensagem aqui.</p>";
+    } finally { if (!passou()) jobChat = null; }
     icons(); $("chat-body").scrollTop = 1e9;
   }
   $("chat-anexo").addEventListener("click", () => $("chat-file").click());
@@ -1023,17 +1163,22 @@
 
   // Imagens que a Lumi desenha (mapa do ataque e aviso para o grupo), sem internet
   const IMGS = [];
+  const MUDOU = "<p>Você trocou de mensagem enquanto eu desenhava. Peça de novo para eu fazer com a nova.</p>";
   async function respImagemLumi(tipo) {
     const I = K.lumiImg; if (!I) return null;
     if (tipo === "mapa") {
       if (!state.last) return "<p>Para desenhar o <b>mapa do ataque</b>, analise uma mensagem primeiro (aba Análise). Aí eu mostro, em 6 passos, do golpista até você.</p>";
-      const url = await I.mapaAtaque(state.last); IMGS.push({ url, nome: "isca-mapa-do-ataque.png", txt: "" });
+      const r = state.last, url = await I.mapaAtaque(r);
+      if (state.last !== r) return MUDOU;
+      IMGS.push({ url, nome: "isca-mapa-do-ataque.png", txt: "" });
       return `<p>Aqui está o <b>mapa do ataque</b>, no mesmo estilo do laudo: quem o golpista finge ser, por onde chegou, a isca, o que ele quer, para onde leva e o que você faz agora.</p>${imgHtml(IMGS.length - 1)}<p class="faint">Desenhei no seu computador; nada foi enviado. Quer avisar alguém? Peça “aviso para o grupo”.</p>`;
     }
     const f = I.fonteAtual();
     if (!f) return "<p>Para fazer o <b>aviso para o grupo</b>, analise uma mensagem ou um link primeiro. Aí eu monto uma imagem pronta para mandar no WhatsApp, com o link desarmado para ninguém clicar sem querer.</p>";
     const tom = I.tomFonte(f), opts = I.opcoesAviso({}, tom);
-    const url = await I.avisoGrupo(f, opts); IMGS.push({ url, nome: "isca-aviso-para-o-grupo.png", txt: I.textoAviso(f, opts), fonte: f, opts, tom });
+    const url = await I.avisoGrupo(f, opts);
+    if (I.fonteAtual() !== f) return MUDOU;
+    IMGS.push({ url, nome: "isca-aviso-para-o-grupo.png", txt: I.textoAviso(f, opts), fonte: f, opts, tom });
     return `<p>Pronto! Um <b>aviso para mandar no grupo</b> ${f.tipo === "link" ? "sobre o link que você conferiu" : "sobre a mensagem que você analisou"}. O link vai desarmado (hxxp e [.]), então ninguém abre sem querer. Toque em <b>Personalizar</b> para mudar o título, o recado ou para quem é.</p>${imgHtml(IMGS.length - 1)}<p class="faint">Sem nomes nem dados seus na imagem. Confira antes de mandar.</p>`;
   }
   const imgHtml = i => { const it = IMGS[i], P = K.lumiImg.PUBLICOS; return `<figure class="lumi-img"><img src="${it.url}" alt="Imagem feita pela Lumi" data-img="${i}" title="Clique para ampliar" /></figure><div class="lumi-img-acoes"><a class="btn sm" href="${it.url}" download="${it.nome}" data-img-dl="${i}"><i data-lucide="download" class="i"></i>Baixar</a><button class="btn sm" type="button" data-img-share="${i}"><i data-lucide="share-2" class="i"></i>Compartilhar</button>${it.txt ? `<button class="btn sm" type="button" data-img-txt="${i}"><i data-lucide="copy" class="i"></i>Copiar texto</button>` : ""}${it.opts ? `<button class="btn sm" type="button" data-img-edit="${i}" aria-expanded="false"><i data-lucide="pencil" class="i"></i>Personalizar</button>` : ""}</div>${it.opts ? `<form class="lumi-img-form hidden" data-img-form="${i}">
