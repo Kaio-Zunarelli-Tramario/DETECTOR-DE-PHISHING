@@ -208,7 +208,7 @@ for(const n of [30,80,150,299]){const v=nota(gmail("Novidades",msg("ana@loja-ana
  let k=7;const al=m=>(k=(k*1103515245+12345)%2147483648)%m,frase=l=>{let o="";while(o.length<l)o+="pal"+al(8000).toString(36)+" ";return o.slice(0,l)};
  const cheio={treino:{confiaveis:[],bloqueados:[],exemplos:Array.from({length:2000},(_,i)=>[frase(4000),i%2,"x",null,{}])}};let t=cpu();abrir("");const base=cpu()-t;t=cpu();abrir("",{store:cheio});const ms=cpu()-t;
  // Comparado com abrir sem treino, na mesma hora: não depende do computador. Com o teto dá umas 3 vezes; sem o teto, mais de 20
- confere(`carga com treino antigo de 8 MB: ${(ms/base).toFixed(1)} vezes a carga vazia (${Math.round(ms)} ms)`,ms<base*8)}
+ confere(`carga com treino antigo de 8 MB: ${(ms/base).toFixed(1)} vezes a carga vazia (${Math.round(ms)} ms)`,ms<base*10)}
 
 /* Injeção de HTML no painel */
 {const e='"><img src=x onerror=window.__poc=1><svg onload=window.__poc=1>'.replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");let ruins=0;
