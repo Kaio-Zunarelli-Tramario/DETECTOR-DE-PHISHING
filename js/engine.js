@@ -1800,7 +1800,7 @@
   /* Texto gigante: do miolo entram só os trechos que pedem senha, código ou dinheiro (até 20 mil letras). O resto fica sem ler, e isso é avisado */
   const OFERECE_PAGAR = /\b(?:me (?:passa|manda|fala|diz)|qual|passa)\b[^.!?\n]{0,20}\b(?:chave|pix)\b[^.!?\n]{0,60}\b(?:que|pra|para) eu (?:ja |te |lhe |ti )*(?:mand|pag|transfir|deposit|faz|faco|devolv)\w*(?: (?:agora|hoje|ja|amanha))?/g;
   // Os dados do cartão e os segredos da conta, com o verbo que for ("remeta os números do verso do cartão")
-  const PEDE_SEGREDO = /\b(?:tres|3) (?:numeros?|digitos?|algarismos?) (?:de tras|do verso|atras)\b|\bcombinacao secreta\b|\bnumeros? (?:da|de) (?:frente|tras) (?:do cartao|e|,)|\b(?:numeros?|codigo|digitos?|combinacao|foto) (?:d[oa]s?|que (?:esta|ficam?) n[oa]) (?:verso|costas|frente|cartao)\b|\b(?:segredo|combinacao|senha) de (?:quatro|seis|4|6) (?:digitos|numeros|algarismos)\b/;
+  const PEDE_SEGREDO = /\b(?:tres|3) (?:numeros?|digitos?|algarismos?) (?:de tras|do verso|atras)\b|\bcombinacao secreta\b|\bnumeros? (?:da|de) (?:frente|tras) (?:do cartao|e|,)|\b(?:numeros?|codigo|digitos?|combinacao|foto(?:grafia|s)?) (?:d[oa]s?|(?:que (?:esta|estao|ficam?)|gravad[oa]s?|impress[oa]s?|escrit[oa]s?)(?: gravad[oa]s?| impress[oa]s?| escrit[oa]s?)? n?[oa]s?) (?:verso|costas|frente|cartao)\b|\b(?:segredo|combinacao|senha) de (?:quatro|seis|4|6) (?:digitos|numeros|algarismos)\b/;
   // "Ligue no número do verso do cartão" é o conselho certo, não um pedido dos números
   const LIGUE_VERSO = /\b(?:lig(?:ue|ar|a)|telefone|chame|fale|confirme|central|contate)\b[^.!?\n]{0,50}\bnumero (?:d[oe]|que (?:esta|fica) n[oa]|n[oa]) (?:verso|costas)(?: d[eo] (?:seu )?cartao)?/g;
   const pedeSegredo = t => PEDE_SEGREDO.test(t) && PEDE_SEGREDO.test(t.replace(LIGUE_VERSO, " "));
@@ -1972,7 +1972,7 @@
   const soConsola = fr => {
     if (!/[a-z]/.test(fr) || /https?:|www\.|@/.test(fr)) return false;
     const s = fr.replace(OFERECE_PAGAR, " "); if (s === fr && !CONSOLO.some(k => PC[k].test(fr)) && ![AVISO_GOLPE, CANAL_OFICIAL, NUNCA_PEDE, SE_RECEBER, CONSELHO_PAGAR].some(re => re.test(fr)) && fr.replace(LIGUE_VERSO, "") === fr && !ehAviso(fr)) return false;
-    return !pedidos(s.replace(NEGA_ORDEM, " ")).some(k => k !== "acesso") && !pedeSegredo(s);
+    return !pedidos(s.replace(NEGA_ORDEM, " ")).some(k => k !== "acesso") && !pedeSegredo(s) && !/\b(?:instal\w+|baix(?:e|ar|a)|execut\w+|rode|cole|escane\w+|autoriz\w+|aceit(?:e|ar))\b/.test(s);
   };
   function semConsolo(t) {
     const f = fold(t); if (f.length !== t.length || f.length > 20000) return t;
@@ -1984,7 +1984,7 @@
     const r = analisar(input);
     if (!r.temConsolo) { delete r.temConsolo; return r; }
     const p = analisar(Object.assign({}, input, { _semConsolo: true })); delete r.temConsolo; delete p.temConsolo;
-    return p.percent >= 50 && p.percent > r.percent && (r.percent >= 50 || p.feat.temDestino && (!p.feat.semPedido || p.feat.ml >= 0.7)) ? p : r;
+    return p.percent >= 50 && p.percent > r.percent && (r.percent >= 50 || p.feat.temDestino && (!p.feat.semPedido || p.feat.ml >= 0.7 || p.signals.some(s => HIST_IDS.has(s.id)))) ? p : r;
   }
   function analisar(input) {
     limparMemo();
@@ -2999,8 +2999,8 @@
     // Conversa de todo dia: conta dividida, retirada no balcão, "de sempre", "já paguei". Sem pressa, sem desculpa e sem sinal que não seja só o assunto
     const rotina = semPorta && !pedeSegredo(f) && !urls.length && ["calma", "jaPago", "racha", "semCusto", "naoPrecisa", "pessoalmente"].some(pc) && !["pressa", "desculpa", "segredo", "foraDoCanal", "convite", "paraMim", "apuro", "segredoConta"].some(pc) && signals.every(s => ["financial", "personal_data", "threat", "format", "seasonal", "attachment", "prize", "sender_invalid", "authority", "collab"].includes(s.id));
     // Há por onde o dinheiro ou o segredo sair: link de fora, telefone, outra pessoa, chave, segredo. "Pague até sexta, segunda via no app" não tem
-    const temDestino = linkDeFora || urls.some(u => !u.official && !mesmaOrg(u.host)) || !!phone || pix.length > 0 || pedeSegredo(foraDoAviso) || pedidos(foraDoAviso).includes("codigo") || ["terceiro", "paraMim", "recebedorNovo", "chavePix", "contaSegura", "foraDoCanal", "segredo", "pedeAjuda", "dizCodigo", "reserva", "primeiroPaga"].some(pc)
-      || signals.some(s => s.sev === "critical" || HIST_IDS.has(s.id) || s.sev === "high" && ["secrecy", "crypto", "pedido_no_ar", "personal_data", "reply_bait", "relato_pedido"].includes(s.id));
+    const temDestino = linkDeFora || urls.some(u => !u.official && !mesmaOrg(u.host)) || !!phone || pix.length > 0 || pedeSegredo(foraDoAviso) || pedidos(foraDoAviso).includes("codigo") || ["terceiro", "paraMim", "recebedorNovo", "chavePix", "contaSegura", "foraDoCanal", "segredo", "pedeAjuda", "dizCodigo", "reserva", "primeiroPaga", "laranjaUso", "trocaConta"].some(pc) || pc("valor") && (pc("investe") || pc("pagar") && ["desculpa", "parente", "apuro"].some(pc))
+      || signals.some(s => s.sev === "critical" || HIST_IDS.has(s.id) || s.sev === "high" && ["secrecy", "crypto", "pedido_no_ar", "personal_data", "reply_bait", "relato_pedido", "install", "bank_change", "thread_hijack", "callback"].includes(s.id));
     const feat = { temDestino, guiaOficial: trustKind === "official" && semPorta && urls.length > 0 && !destinosLinks.length && signals.every(x => ["tax_doc", "financial", "format"].includes(x.id)) && !pedeSegredo(f) && !/\b(?:pix|chave|conta|transf\w+|deposit\w+|codigo|senha|whatsapp|zap|instal\w+|baix(?:e|ar))\b/.test(f.replace(/https?:\/\/\S+/g, " ")),
       soConvite: useML && signals.length === 1 && signals[0].id === "cta" && !urls.length && semPorta && !pedeForte && !pedeAmplo,
       soCanalProprio: (pc("noApp") || new RegExp(LIGUE_VERSO.source).test(foraDoAviso)) && semPorta && !urls.length && !pedeForte && !pedeAmplo && !temHistoria && signals.every(x => ["threat", "financial", "account_alert", "urgency", "cta", "format", "generic_greeting", "emotional", "authority"].includes(x.id)),
