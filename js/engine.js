@@ -1993,7 +1993,7 @@
     if (!r.temConsolo) { delete r.temConsolo; return r; }
     const p = analisar(Object.assign({}, input, { _semConsolo: true })); delete r.temConsolo; delete p.temConsolo;
     if (r.percent >= 50) return p.percent - r.percent > 15 ? p : r; // já é Alto: só troca se a frase tirou muito
-    return p.percent >= 50 && ( p.feat.temDestino && (!p.feat.semPedido || p.feat.ml >= 0.7 || p.signals.some(s => HIST_IDS.has(s.id)))) ? p : r;
+    return p.percent >= 50 && (p.feat.roteiro && p.feat.ml >= 0.9 || p.signals.some(s => s.id === "thread_hijack" || s.id === "reply_to") || p.feat.temDestino && (!p.feat.semPedido || p.feat.ml >= 0.7 || p.signals.some(s => HIST_IDS.has(s.id)))) ? p : r;
   }
   function analisar(input) {
     limparMemo();

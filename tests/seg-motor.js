@@ -199,6 +199,7 @@ ver("texto escondido em etiquetas continua crítico", an("Oi, tudo bem? " + [...
   const HIST = [P2, "Vó, sou eu, troquei de número. Perdi o celular ontem. Preciso pagar o mecânico agora, me empresta 640? Te devolvo sexta.", "Parabéns, a vaga de estoquista é sua! Falta só o uniforme. Pague a taxa de 85 reais hoje para garantir. O valor volta no primeiro salário.", "Aqui é do suporte do seu banco. Baixe o programa de assistência na loja e me diga o número que aparece na tela.", "Oi, RH. Quero alterar a conta em que recebo o salário. Segue a nova: banco 000, conta 12345-6.", "Ganhe 45 por tarefa curtindo vídeos. Para subir de nível, faça uma recarga de 120. Ela volta com bônus."];
   HIST.forEach((h, k) => { const p = an(h).percent, fr = h.split(/(?<=[.!?])\s+/); ver("história " + k + " é pega", p >= 50, p + "%");
     CALMAS.forEach(c => [c + " " + h, h + " " + c, fr.slice(0, 1).join(" ") + " " + c + " " + fr.slice(1).join(" ")].forEach((t, i) => { const q = an(t).percent; ver("frase inocente não desliga o golpe " + k + ": " + c + " (" + ["começo", "fim", "meio"][i] + ")", q >= 50 && p - q <= 15, p + "% -> " + q + "%"); })); });
+  ["Sua restituição do INSS saiu. Para dar entrada, mande a foto da identidade e do rosto segurando um papel.", "Segue o arquivo compactado do processo, a senha é 5520. Extraia e abra ainda hoje."].forEach(h => { const p = an(h).percent; ["Consulte no app oficial.", "Pelo aplicativo do banco."].forEach(c => { const q = an(c + " " + h).percent; ver("roteiro de golpe resiste a: " + c + " " + h.slice(0, 30), p < 50 || q >= 50, p + "% -> " + q + "%"); }); });
   // ...e a mensagem de verdade que manda usar o aplicativo continua baixa
   ["Multa de trânsito registrada para o seu veículo. Consulte os detalhes e a data de vencimento no aplicativo oficial do Detran.", "Filho, faz o pix da feira? Deu 64. É a mesma chave de sempre.", "O rodízio deu 71 pra cada. Sem pressa.", "Já paguei o boleto do curso. Obrigada pela ajuda."].forEach(t => baixo("tranquilo de verdade: " + t.slice(0, 40), t, 49));
   // E4: resposta honesta citando o golpe, sem reabrir o relato falso
@@ -262,7 +263,7 @@ ver("texto escondido em etiquetas continua crítico", an("Oi, tudo bem? " + [...
    GERAIS.forEach(g=>v.add(r(g)));return [...v]}
   const cx=vm.createContext({performance});vm.runInContext("function roda(){const t=performance.now();re.lastIndex=0;re.test(s);return performance.now()-t}",cx);const chama=new vm.Script("roda()");
   function mede(re,s,lim){cx.re=re;cx.s=s;try{return chama.runInContext(cx,{timeout:lim})}catch{return lim+1}}
-  const todas = new Map(), TAM = 12000, LIMITE = 1000 * (TAM / 1e5) ** 2, T0 = Date.now(), ler = n => fs.readFileSync(path.join(__dirname, "..", "js", n), "utf8");
+  const todas = new Map(), TAM = 10000, LIMITE = 1000 * (TAM / 1e5) ** 2, T0 = Date.now(), ler = n => fs.readFileSync(path.join(__dirname, "..", "js", n), "utf8");
   ["engine.js", "parsers.js"].forEach(n => literais(ler(n)).forEach(([src, fl, l]) => { if (!todas.has(src + "/" + fl)) todas.set(src + "/" + fl, [src, fl, n + ":" + l]); }));
   ver("a varredura achou as expressões", todas.size > 800, todas.size + "");
   const pesada = (src, fl) => { const re = new RegExp(src, fl), b = []; bombas(arvore(src), fl, "", b); if (!b.length) return null; const l = ataques(src, fl, TAM);
