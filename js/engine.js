@@ -934,7 +934,7 @@
       if (/^\/v2\//.test(p)) d = dePct(d.replace(/-/g, "%").replace(/_/g, "/"));
       d = soHttp(d); return d ? { url: d, via: "Proofpoint URL Defense" } : null;
     }
-    if (h === "urldefense.com" && (m = raw.match(/\/v3\/__(.+?)__;([^\s]*)/))) {
+    if (h === "urldefense.com" && (m = raw.match(/\/v3\/__(.{1,2000}?)__;([^\s]*)/))) {
       let d = m[1];
       if (d.includes("*")) { const seg = deB64((m[2].split("!")[0]) || ""), n = (d.match(/\*/g) || []).length; if (seg && seg.length === n) { let i = 0; d = d.replace(/\*/g, () => seg[i++]); } }
       d = soHttp(d); return d ? { url: d, via: "Proofpoint URL Defense" } : null;
@@ -1281,7 +1281,7 @@
   function paginaPlantada(host, reg, path) {
     if (!host || isKnownOfficial(host) || topRank(reg)) return "";
     const p = (path || "").toLowerCase();
-    if (/\/wp-(?:includes|content|admin)\/.*\.(?:php|html?)$/.test(p)) return "página dentro de uma pasta interna do site (wp-…), onde só deveria haver arquivos do sistema";
+    if (/\/wp-(?:includes|content|admin)\//.test(p) && /\.(?:php|html?)$/.test(p)) return "página dentro de uma pasta interna do site (wp-…), onde só deveria haver arquivos do sistema";
     const d = (p.match(/(?:^|[/._-])((?:www\.)?[a-z0-9-]{1,63}\.(?:com\.br|gov\.br|com|co))(?=[/?]|$)/) || [])[1];
     if (d && K.BRANDS.some(b => b.domains.includes(d.replace(/^www\./, "")))) return `escreve “${d}” no meio do endereço, mas o site real é ${reg}`;
     return "";
@@ -1349,7 +1349,7 @@
   /* ---------------------- Plataforma / provedor ---------------------- */
   const PLATFORMS = {
     gmail: { name: "Gmail", header: [/mx\.google\.com/, /x-gm-message-state/, /x-google-smtp-source/, /^arc-seal:[^\n]{0,1000}google\.com/m], ui: [/\bpara mim\b/, /\bto me\b/, /\bgmail\b/, /mostrar original/, /caixa de entrada\s*[x×]/, /\bmostrar detalhes\b/, /denunciar spam/, /\bmarcadores\b/, /show original/] },
-    outlook: { name: "Outlook / Microsoft 365", header: [/protection\.outlook\.com/, /x-ms-exchange/, /x-microsoft-antispam/, /x-forefront/, /outbound\.protection/], ui: [/\boutlook\b/, /lixo eletronico/, /\bitens enviados\b/, /\bcaixa de entrada prioritaria\b/, /\bfoco\b\s+\boutros\b/, /\bfocused\b\s+\bother\b/, /\bjunk email\b/, /\bresponder a todos\b.*\bencaminhar\b/] },
+    outlook: { name: "Outlook / Microsoft 365", header: [/protection\.outlook\.com/, /x-ms-exchange/, /x-microsoft-antispam/, /x-forefront/, /outbound\.protection/], ui: [/\boutlook\b/, /lixo eletronico/, /\bitens enviados\b/, /\bcaixa de entrada prioritaria\b/, /\bfoco\b\s+\boutros\b/, /\bfocused\b\s+\bother\b/, /\bjunk email\b/, /\bresponder a todos\b.{0,1000}\bencaminhar\b/] },
     yahoo: { name: "Yahoo Mail", header: [/x-ymail/, /yahoo\.com/, /x-yahoo/, /yahoodns/], ui: [/\byahoo\b/, /\bymail\b/, /yahoo mail/] },
     apple: { name: "Apple Mail / iCloud", header: [/icloud\.com/, /x-apple-/, /me\.com/, /mail\.me\.com/], ui: [/\bicloud\b/, /mail do icloud/, /enviado do meu iphone/, /sent from my iphone/] },
     proton: { name: "Proton Mail", header: [/protonmail/, /proton\.me/], ui: [/proton ?mail/] },
@@ -2392,7 +2392,7 @@
     const cbCortesia = t => /\b(?:se precisar|caso precise|se tiver (?:alguma )?duvida|em caso de (?:duvidas?|emergencia)|emergencias?|qualquer duvida|duvidas|para mais informacoes)\b[^.\n]{0,20}$/.test(t);
     // Relato de golpe ("golpistas mandam e-mails e pedem para você ligar"): descreve o pedido de outra pessoa, não pede nada
     const cbRelato = t => /\b(?:pedem|pedindo|dizem|dizendo|mandam|mandando|orientam|instruem|solicitam)\s+(?:para|pra|que)\s+(?:(?:voce|vc|a vitima|as pessoas|o cliente)\s+)?$/.test(t)
-      || /\b(?:golpistas?|criminosos?|fraudadores?|bandidos?)\b[^.\n]*\b(?:pedem|dizem|mandam|orientam|enviam|fingem|ligam|usam)\b/.test(t);
+      || /\b(?:golpistas?|criminosos?|fraudadores?|bandidos?)\b[^.\n]{0,300}\b(?:pedem|dizem|mandam|orientam|enviam|fingem|ligam|usam)\b/.test(t);
     // "Se não reconhece esta compra, ligue para a central": aviso de compra de banco. Só é cortesia sem link, sem pressa
     // na frase e sem outro sinal de risco já aceso; o golpe do callback costuma vir com "ligue agora" e outros sinais.
     const cbRiscoAntes = signals.some(s => (s.id !== "account_alert" && (s.sev === "high" || s.sev === "critical")) || ["urgency", "threat"].includes(s.id));
@@ -2534,7 +2534,7 @@
       const interno = (por) => !por || /(^|\.)(local|internal|localhost|lan)$/i.test(por) || /^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)/.test(por);
       const rcv = (headers["received"] || []).slice(0, MAX_RECEBIDO).map(l => {
         l = l.slice(0, 1000);
-        const m = l.match(/\bfrom\s+(\S+)\s{0,20}(\([^)]{0,1000}\))?[\s\S]{0,2000}?\bby\s+(\S+)/i);
+        const m = l.match(/\bfrom\s+(\S+)\s{0,20}(\([^)]{0,1000}\))?[\s\S]{0,500}?\bby\s+(\S+)/i);
         if (!m) return null;
         const ipm = m[2] ? m[2].match(ipRe) : null;
         return { de: m[1].replace(/[;,]$/, ""), ip: ipm ? ipm[1] : null, por: m[3].replace(/[;,]$/, "") };
@@ -2979,7 +2979,7 @@
       const topo = fold(body.slice(0, m.index)), cit = m[1].split("\n").filter(l => l.trim());
       return cit.length > 0 && cit.every(l => /^\s*>/.test(l)) && /\b(?:e|eh|parece|muito) (?:um |uma |claramente |mais um )?(?:tentativa de )?(?:golpe|phishing|fraude|fals[oa]|fake|spam)\b|\bnao (?:clique|clica|abra|abre|caia|cai|responda|responde)\b/.test(topo) && !/\b(?:nao (?:e|eh|parece)|achei|achava|pensei|verdade|verdadeir[oa]|real|seguro|faz|faca|pode)\b/.test(topo) && !VIRADA_AVISO.test(topo.replace(/\baqui\b/g, " "))
         && /\b(?:iss[oa]|ess[ea]|est[ea]|isto|aquil[oa])\b[^.!?\n]{0,30}\b(?:e|eh|parece) /.test(topo) && !phone && !pix.length && !SIGILO_ALGUEM.test(f)
-        && !pedidos(topo).length && !PEDIDO_DIRETO_RE.test(topo) && !/https?:|www\./.test(topo) && !urls.length && !(input.attachments || []).length && !signals.some(s => s.source !== "conteúdo" && s.sev === "critical");
+        && !pedidos(topo).length && !PEDIDO_DIRETO_RE.test(topo.replace(/\bnao (?:clique|clica|abra|abre|caia|cai|responda|responde)\b/g, " ")) && !/https?:|www\./.test(topo) && !urls.length && !(input.attachments || []).length && !signals.some(s => s.source !== "conteúdo" && s.sev === "critical");
     })();
     // Resposta de quem já tratou a mensagem como golpe ("isso é golpe, já apaguei", "não clique"): os sinais vêm da parte citada. Só vale se a citação
     // não deixa caminho nenhum para o golpista (telefone, conta, chave, programa, visita, "responda") e quem escreve não pede nada

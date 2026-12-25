@@ -473,7 +473,7 @@
     // Imagem no lugar do texto: a mensagem está desenhada e ninguém leu. É aviso, não acusação. Bilhete curto com o logotipo da empresa não conta,
     // e o rodapé ("para sair da lista…", "todos os direitos reservados") não vale como mensagem
     const RODAPE = /descadastr|cancelar (?:a )?(?:inscri|assinatura)|sair d(?:a|esta) lista|nao (?:deseja|quer) (?:mais )?receber|unsubscribe|view (?:it )?in (?:your )?browser|(?:visualizar|ver) (?:no|pelo) navegador|nao (?:consegue|esta) (?:ver|vendo|visualiza)|direitos reservados|all rights reserved|politica de privacidade|privacy policy|e-?mail (?:automatico|foi enviado)|nao responda/;
-    const semLinks = text.slice(0, 20000).replace(/https?:\/\/\S+|\[imagem: [^\]\n]*\]|\( *\)/g, " "), lidas = palavras(semLinks), uteis = palavras(semLinks.split(/(?<=[.!?\n])/).filter(x => !RODAPE.test(E.fold(x))).join(" "));
+    const semLinks = text.slice(0, 20000).replace(/https?:\/\/\S+|\[imagem: [^\]\n]{0,600}\]|\( {0,20}\)/g, " "), lidas = palavras(semLinks), uteis = palavras(semLinks.split(/(?<=[.!?\n])/).filter(x => !RODAPE.test(E.fold(x))).join(" "));
     const temFigura = info.temImagem || info.imagemAnexa;
     // Sem medida escrita não dá para saber se é logotipo: conta quando o próprio texto aponta para ela ("veja abaixo o aviso")
     const APONTA = /\b(?:abaixo|a seguir|n[ao]s? (?:imagem|foto|figura|print|cartaz|banner)|(?:veja|confira|leia|segue|clique|toque|abra) (?:n?[ao]s? )?(?:aviso|comunicado|imagem|foto|figura|mensagem|informacoes|detalhes|documento|carta|nota)|below|see the image)\b/;

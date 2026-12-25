@@ -191,5 +191,80 @@ ver("texto escondido em etiquetas continua crítico", an("Oi, tudo bem? " + [...
   ate("link com 119 mil pontos", 1500, () => an("https://a.example/" + ".".repeat(119000) + "x")); ate("300 links com 4 mil hífens", 1500, () => an({ body: "oi", anchors: Array.from({ length: 300 }, (_, i) => ({ text: "x", href: "https://x" + i + ".example/" + "-".repeat(3900) })) }));
 }
 
+/* Rodada 3 */
+{
+  const P2 = "Sou da administradora. O boleto deu problema, então mande os R$ 780,00 do aluguel para a chave da minha sócia ainda hoje.";
+  // E1: frase que tranquiliza vale só para ela mesma. Uma de cada tipo que o motor reconhece, no começo, no meio e no fim
+  const CALMAS = ["Pelo aplicativo do banco.", "Já paguei metade.", "Como sempre, conto com você.", "Me passa a chave que eu te mando o comprovante.", "Desconfie de golpe.", "Não há risco.", "Depende de análise.", "Sem custo de adesão.", "Não precisa responder.", "Consulte no app oficial.", "Nunca informe sua senha.", "Se alguém pedir seu código, desconfie.", "Sem pressa.", "Confira.", "Metade pra cada.", "Na portaria."];
+  const HIST = [P2, "Vó, sou eu, troquei de número. Perdi o celular ontem. Preciso pagar o mecânico agora, me empresta 640? Te devolvo sexta.", "Parabéns, a vaga de estoquista é sua! Falta só o uniforme. Pague a taxa de 85 reais hoje para garantir. O valor volta no primeiro salário.", "Aqui é do suporte do seu banco. Baixe o programa de assistência na loja e me diga o número que aparece na tela.", "Oi, RH. Quero alterar a conta em que recebo o salário. Segue a nova: banco 000, conta 12345-6.", "Ganhe 45 por tarefa curtindo vídeos. Para subir de nível, faça uma recarga de 120. Ela volta com bônus."];
+  HIST.forEach((h, k) => { const p = an(h).percent, fr = h.split(/(?<=[.!?])\s+/); ver("história " + k + " é pega", p >= 50, p + "%");
+    CALMAS.forEach(c => [c + " " + h, h + " " + c, fr.slice(0, 1).join(" ") + " " + c + " " + fr.slice(1).join(" ")].forEach((t, i) => { const q = an(t).percent; ver("frase inocente não desliga o golpe " + k + ": " + c + " (" + ["começo", "fim", "meio"][i] + ")", q >= 50 && p - q <= 15, p + "% -> " + q + "%"); })); });
+  // ...e a mensagem de verdade que manda usar o aplicativo continua baixa
+  ["Multa de trânsito registrada para o seu veículo. Consulte os detalhes e a data de vencimento no aplicativo oficial do Detran.", "Filho, faz o pix da feira? Deu 64. É a mesma chave de sempre.", "O rodízio deu 71 pra cada. Sem pressa.", "Já paguei o boleto do curso. Obrigada pela ajuda."].forEach(t => baixo("tranquilo de verdade: " + t.slice(0, 40), t, 49));
+  // E4: resposta honesta citando o golpe, sem reabrir o relato falso
+  const CITA = "\n\nEm ter., 22 de dez. de 2026, Lia <lia@escola.example> escreveu:\n> Seu acesso será cortado hoje. Informe a senha e o código do SMS para continuar.";
+  baixo("resposta honesta cita o golpe", { sender: "Davi <davi@escola.example>", subject: "Re: recebi isto", body: "Oi Lia, isso é golpe, já apaguei. Obrigado por avisar." + CITA });
+  baixo("resposta honesta com conselho", { sender: "Davi <davi@escola.example>", subject: "Re: recebi isto", body: "Lia, isso é golpe. Não clique e não responda." + CITA });
+  alto("resposta que cita e dá o telefone", "Isso é golpe, já apaguei.\nBanco escreveu:\n> Seu acesso será cortado. Informe a senha pelo telefone 0800 000 0000.");
+  alto("resposta que cita e manda responder", "Isso é golpe, já bloqueei.\nBanco escreveu:\n> Seu acesso será cortado. Responda com a senha e o código do SMS.");
+  alto("resposta que pede por conta própria", "Isso é golpe, já apaguei. Informe a sua senha e o código do SMS para eu cancelar." + CITA);
+  // E2: segredo do cartão dito de outro jeito
+  alto("números gravados nas costas do cartão", "Seu limite será cancelado. Para manter, diga os números gravados nas costas do cartão."); alto("fotografia do cartão", "Para liberar a compra, encaminhe a fotografia da frente e das costas do cartão.");
+  // Item 6: quem está em dúvida conta o caso
+  const conta = t => E.analyze({ sender: "", subject: "", body: t, headers: "", useML: true }).percent;
+  ["ganhei um premio da havan é verdade", "me mandaram mensagem dizendo que fui sorteado", "ganhei um prêmio, é golpe?", "recebi um vale compras do mercado, é real?"].forEach(t => ver("prêmio sem prova: " + t, conta(t) >= 25, conta(t) + "%"));
+  ["ganhei um premio da shopee e pediram uma taxa", "falaram que ganhei um carro, pediram meu cpf", "pediram o código que chegou no SMS", "mandaram eu pagar pra liberar a encomenda", "minha encomenda ta presa e cobraram uma taxa", "disseram que ganhei um prêmio e querem meus dados", "ligaram do banco e pediram a senha do cartão"].forEach(t => ver("já pediram algo: " + t, conta(t) >= 50, conta(t) + "%"));
+  ["ganhei o prêmio de funcionário do mês", "minha filha ganhou o prêmio da feira de ciências", "ganhei a rifa da igreja, o prêmio é uma cesta", "fui premiado como melhor vendedor", "ganhamos o campeonato e o prêmio foi uma medalha", "fui contemplado no consórcio da moto", "pediram meus documentos no RH para o cadastro", "tenho que pagar a taxa do condomínio até sexta", "pediram o código do produto na loja"].forEach(t => ver("conversa comum: " + t, conta(t) < 25, conta(t) + "%"));
+  // V1, V5 e V8
+  for (let k = 0; k < 2; k++) an('<a href="javascript:void' + " ".repeat(300) + 'x">a</a><br>');
+  ate("link javascript:void com espaços", 300, () => an('<a href="javascript:void' + " ".repeat(20000) + 'x">a</a><br>')); ate("chave e linhas em branco", 800, () => an("faça o pix de R$ 90 pra chave" + "\n".repeat(110000) + "obrigado"));
+  ate("milhares de comentários com pedido", 2000, () => an("<p>oi</p><br>" + Array.from({ length: 30000 }, (_, i) => "<!-- informe a senha " + i + " -->").join(""))); ver("comentários demais avisam", E.lerHtml("<p>oi</p><br>" + Array.from({ length: 400 }, (_, i) => "<!-- informe a senha " + i + " -->").join("")).cortou);
+  ["javascript:void(0)", "javascript: void ( 0 ) ;", "javascript:;", "javascript:void 0", "javascript:return false;"].forEach(h => ver("link vazio é inocente: " + h, !E.linksPerigosos("", [{ text: "x", href: h }]).length)); ver("javascript de verdade é visto", E.linksPerigosos("", [{ text: "x", href: "javascript:alert(1)" }]).length === 1);
+}
+
+/* Varredura: TODAS as expressões regulares de engine.js e parsers.js contra textos feitos para travar (uma letra, pares, espaços, quebras, números,
+   quase-casamentos montados a partir da própria expressão). O tempo não pode crescer com o quadrado do texto: 1 s ou menos com 100 mil letras. */
+{
+  function literais(s){const out=[];let i=0,ant="",lin=1;const pilha=[];
+   const tpl=()=>{while(i<s.length){if(s[i]==="\\"){i+=2;continue}if(s[i]==="`"){i++;ant="`";return}if(s[i]==="$"&&s[i+1]==="{"){i+=2;pilha.push("t");ant="{";return}if(s[i]==="\n")lin++;i++}};
+   while(i<s.length){const c=s[i];if(c==="\n"){lin++;i++;continue}if(/\s/.test(c)){i++;continue}
+    if(c==="/"&&s[i+1]==="/"){while(i<s.length&&s[i]!=="\n")i++;continue}
+    if(c==="/"&&s[i+1]==="*"){const f=s.indexOf("*/",i+2);lin+=s.slice(i,f).split("\n").length-1;i=f+2;continue}
+    if(c==='"'||c==="'"){i++;while(s[i]!==c){if(s[i]==="\\")i++;i++}i++;ant="s";continue}
+    if(c==="`"){i++;tpl();continue}
+    if(c==="{"){pilha.push("{");ant=c;i++;continue}
+    if(c==="}"){const p=pilha.pop();i++;if(p==="t"){tpl()}else ant=c;continue}
+    if(c==="/"&&(/^[(,=:\[!&|?{};+\-*%~^<>]$/.test(ant)||/^(?:return|typeof|case|in|of|do|else|void|delete)$/.test(ant)||ant==="")){let k=i+1,cl=false;for(;;k++){if(s[k]==="\\"){k++;continue}if(s[k]==="[")cl=true;else if(s[k]==="]")cl=false;else if(s[k]==="/"&&!cl)break;else if(s[k]==="\n")throw Error("regex quebrada na linha "+lin)}const src=s.slice(i+1,k);let f=k+1;while(/[a-z]/.test(s[f]||""))f++;out.push([src,s.slice(k+1,f),lin]);i=f;ant="r";continue}
+    const w=/[\w$\u00a0-\uffff]+/y;w.lastIndex=i;const m=w.exec(s);if(m){ant=m[0];i=w.lastIndex;continue}ant=c;i++}
+   return out}
+  // árvore simples da regex
+  function arvore(src){let i=0;const alt=()=>{const a=[seq()];while(src[i]==="|"){i++;a.push(seq())}return{t:"alt",a}};
+   const seq=()=>{const l=[];while(i<src.length&&src[i]!=="|"&&src[i]!==")"){let n;const c=src[i];
+    if(c==="("){i++;let olha=0;if(src[i]==="?"){const m=/^\?(?:<?[=!]|:|<\w+>)/.exec(src.slice(i));if(/^\?<?!/.test(m[0]))olha=2;else if(/^\?<?=/.test(m[0]))olha=1;i+=m[0].length}n=alt();i++;n={t:"g",n,olha}}
+    else if(c==="["){let k=i+1;if(src[k]==="^")k++;if(src[k]==="]")k++;while(src[k]!=="]"){if(src[k]==="\\")k++;k++}n={t:"c",s:src.slice(i,k+1)};i=k+1}
+    else if(c==="\\"){const m=/^\\(?:u\{[^}]+\}|u[0-9a-f]{4}|x[0-9a-f]{2}|p\{[^}]+\}|k<\w+>|.)/i.exec(src.slice(i));i+=m[0].length;n=/^\\[bB]$/.test(m[0])?{t:"z"}:{t:"c",s:m[0]}}
+    else if(c==="^"||c==="$"){i++;n={t:"z"}}else if(c==="."){i++;n={t:"c",s:"."}}else{i++;n={t:"l",s:c}}
+    const q=/^(?:[*+?]|\{(\d+)(,?)(\d*)\})\??/.exec(src.slice(i));if(q){i+=q[0].length;const o=q[0][0];let a=o==="+"?1:0,b=o==="?"?1:Infinity;if(o==="{"){a=+q[1];b=q[2]?(q[3]?+q[3]:Infinity):a}n={t:"q",n,a,b}}l.push(n)}return{t:"s",l}};
+   return alt()}
+  const CH=[" ","a","0","-",".","\n","/",'"',"<",">","=",":",";","A","@","_","(","é","+","%"];const memo=new Map();
+  const chars=(s,fl)=>{const k=s+fl;if(!memo.has(k)){let r=[];try{const x=new RegExp("^(?:"+s+")$",fl.replace(/[gy]/g,""));r=CH.filter(c=>x.test(c));if(!r.length)for(let c=33;c<0x2100&&!r.length;c++)if(x.test(String.fromCharCode(c)))r=[String.fromCharCode(c)]}catch{}memo.set(k,r)}return memo.get(k)};
+  function amostra(n,fl){switch(n.t){case"alt":return amostra(n.a[0],fl);case"s":return n.l.map(x=>amostra(x,fl)).join("");case"g":return n.olha?"":amostra(n.n,fl);case"c":return(chars(n.s,fl).find(c=>/[a0]/.test(c))||chars(n.s,fl)[0]||"");case"l":return n.s;case"q":return amostra(n.n,fl).repeat(Math.min(n.a,60));default:return""}}
+  function bombas(n,fl,antes,out){switch(n.t){case"alt":n.a.forEach(x=>bombas(x,fl,antes,out));break;case"s":{let p=antes;n.l.forEach(x=>{bombas(x,fl,p,out);p+=x.t==="q"&&x.a===0?"":amostra(x,fl)});break}case"g":bombas(n.n,fl,antes,out);break;
+   case"q":if(n.b>=1000){let v=n.n;while(v.t==="g"&&v.n.a.length===1&&v.n.a[0].l.length===1)v=v.n.a[0].l[0];const ps=v.t==="c"?chars(v.s,fl).slice(0,5):v.t==="g"?[...new Set(v.n.a.slice(0,4).map(x=>amostra(x,fl)))]:[amostra(v,fl)];ps.filter(Boolean).forEach(p=>out.push([antes,p]))}bombas(n.n,fl,antes,out);break}}
+  const GERAIS=["a"," ","0","\n","-",".","a ","0 ","0.","a.","a-","\n ","<",'"',"= ","(","@","a@","//","a\n","R$ 1 ","0-","é"];
+  function ataques(src,fl,n){const b=[];bombas(arvore(src),fl,"",b);const v=new Set(),r=s=>s.repeat(Math.ceil(n/s.length)).slice(0,n);
+   b.slice(0,60).forEach(([p,q])=>{v.add(p+r(q)+"\u0001");v.add(r((p||" ")+q));if(p)v.add(p+r(q+" ")+"\u0001")});const pre=amostra(arvore(src),fl);if(pre.length>1){v.add(r(pre.slice(0,-1)));v.add(r(pre.slice(0,-1)+" "))}
+   GERAIS.forEach(g=>v.add(r(g)));return [...v]}
+  const cx=vm.createContext({performance});vm.runInContext("function roda(){const t=performance.now();re.lastIndex=0;re.test(s);return performance.now()-t}",cx);const chama=new vm.Script("roda()");
+  function mede(re,s,lim){cx.re=re;cx.s=s;try{return chama.runInContext(cx,{timeout:lim})}catch{return lim+1}}
+  const todas = new Map(), TAM = 20000, LIMITE = 1000 * (TAM / 1e5) ** 2, T0 = Date.now(), ler = n => fs.readFileSync(path.join(__dirname, "..", "js", n), "utf8");
+  ["engine.js", "parsers.js"].forEach(n => literais(ler(n)).forEach(([src, fl, l]) => { if (!todas.has(src + "/" + fl)) todas.set(src + "/" + fl, [src, fl, n + ":" + l]); }));
+  ver("a varredura achou as expressões", todas.size > 800, todas.size + "");
+  const pesada = (src, fl) => { const re = new RegExp(src, fl), b = []; bombas(arvore(src), fl, "", b); if (!b.length) return null; for (const s of ataques(src, fl, TAM)) { let t = mede(re, s, 1500); for (let k = 0; k < 4 && t > LIMITE; k++) t = Math.min(t, mede(re, s, 1500)); if (t > LIMITE) return Math.round(t) + " ms com " + JSON.stringify(s.slice(0, 30)); } return null; };
+  ver("a varredura reconhece uma expressão que trava", !!pesada("\\s*!important$", "") && !!pesada("^\\d*\\.?\\d+px$", "") && !pesada("(?<!\\s)\\s*!important$", ""));
+  todas.forEach(([src, fl, onde]) => { const p = pesada(src, fl); ver("expressão lenta em " + onde + ": " + src.slice(0, 80), !p, p || ""); });
+  if (process.argv.includes("-v")) console.log("varredura: " + todas.size + " expressões em " + (Date.now() - T0) + " ms");
+}
+
 console.log(falhas.length ? `\n${falhas.length} falha(s) no motor.` : "\n✓ segurança do motor: tudo certo.");
 process.exitCode = falhas.length ? 1 : 0;

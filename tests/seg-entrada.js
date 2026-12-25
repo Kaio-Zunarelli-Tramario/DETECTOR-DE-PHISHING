@@ -259,6 +259,32 @@ teste("R2 imagem: medida depois de muito enfeite e ruído com aviso", async () =
   try { const r = await P.decodeQrFromFile(new Blob(["x"])); certo(cont.lados.length === 1 && cont.lados[0] <= 800 && r.incompleto.includes("imagem"), "imagem lenta: " + cont.lados + " " + r.incompleto); } finally { ctx.jsQR = real; }
 });
 
+/* ------------------------------ Rodada 3 ------------------------------ */
+const duas = (t, h) => P.parseRawEmail(CAB + 'Content-Type: multipart/alternative; boundary="q"\n\n--q\nContent-Type: text/plain; charset=utf-8\n\n' + t + "\n--q\nContent-Type: text/html; charset=utf-8\n\n" + h + "\n--q--");
+teste("R3 golpe só na versão em texto puro entra na análise", () => {
+  const BOM = "<p>Oi, segue a lista de livros do clube de leitura. Até quinta, Rosa</p>", limpo = "Oi, segue a lista de livros do clube de leitura. Até quinta, Rosa";
+  ["Seu cartão foi bloqueado hoje. Ligue agora para 0800 000 0000 e regularize.", "Sua conta será suspensa. Entre em https://bradesco-seguro.top/login", "Pai, troquei de número, me empresta 850 hoje? A chave é da Carla.", "Encomenda retida: acerte a tarifa de 31,40 em https://correios-tarifa.top/p"].forEach(g => {
+    const so = nota({ body: g }), a = duas(g, BOM), b = duas(limpo + "\n" + g, BOM); certo(nota(a) >= 50, "sumiu: " + g.slice(0, 40) + " " + so + " -> " + nota(a)); certo(nota(b) >= 50, "sumiu junto do texto igual: " + g.slice(0, 40) + " " + nota(b)); certo(a.eml.partesDiferentes, "sem o sinal de versões diferentes");
+  });
+  // boletim de verdade: o texto puro é um resumo, com outro link e outro rodapé
+  const loja = "<h1>Ofertas da semana</h1><p>Cadernos com 20% de desconto até domingo.</p><p>Canetas coloridas a partir de R$ 4,90.</p><p>Mochilas em até 3 vezes sem juros.</p><a href=\"https://papelaria-sol.example/ofertas\">Ver ofertas</a>";
+  ["Veja este e-mail no navegador: https://papelaria-sol.example/n/88", "Papelaria Sol\nOfertas da semana: cadernos, canetas e mochilas.\nPara ver as imagens, abra https://papelaria-sol.example/n/88\nPara sair da lista: https://papelaria-sol.example/sair", "Seu programa não mostra HTML. Acesse https://papelaria-sol.example/n/88"].forEach(t => { const r = duas(t, loja), h = nota(html(loja)); certo(!r.eml.partesDiferentes && nota(r) <= Math.max(24, h), "boletim acusado: " + nota(r) + " (só HTML: " + h + ") " + t.slice(0, 40)); });
+});
+teste("R3 imagem que pode ser a mensagem avisa; logotipo e assinatura não", () => {
+  const im = r => r.incompleto.includes("imagem"), png = (l, a) => { const b = Buffer.alloc(40); b.writeUInt32BE(0x89504e47, 0); b.writeUInt32BE(0x0d0a1a0a, 4); b.writeUInt32BE(l, 16); b.writeUInt32BE(a, 20); return b.toString("base64"); };
+  const cid = (h, l, a) => P.parseRawEmail(CAB + 'Content-Type: multipart/related; boundary="q"\n\n--q\nContent-Type: text/html; charset=utf-8\n\n' + h + "\n--q\nContent-Type: image/png\nContent-ID: <1>\nContent-Transfer-Encoding: base64\n\n" + png(l, a) + "\n--q--");
+  const OLHA = "<p>Olá, veja abaixo o comunicado importante sobre o seu cadastro.</p>", FALA = "<p>Oi, a reunião ficou para terça às 19h. Abraço, Rui</p>";
+  certo(im(html(OLHA + '<img src="x">')), "sem medida"); certo(im(cid(OLHA + '<img src="cid:1">', 900, 1200)) && im(cid(FALA + '<img src="cid:1">', 900, 1200)), "imagem de dentro do e-mail"); certo(im(html(OLHA + '<p>Esperamos que esteja tudo bem com você.</p><img src="x" width="600" height="800">')), "16 palavras");
+  certo(!im(html(FALA + '<img src="logo">')) && !im(html(FALA + '<img src="logo" width="200" height="60">')) && !im(cid(FALA + '<img src="cid:1">', 240, 80)), "assinatura com logotipo"); certo(!im(html("<p>" + COMUM + '</p><img src="foto" width="600" height="400">')), "foto da notícia");
+});
+teste("R3 estilo e cor feitos para travar", () => {
+  const t = Date.now(); html('<font color="a' + " ".repeat(200000) + 'b">oi</font>'); html(('<p style="font-size:' + "1".repeat(3900) + '!">oi</p>').repeat(400)); html(('<p style="opacity:1!' + " ".repeat(3900) + 'x">oi</p>').repeat(400)); 
+  // O DOM de teste também travaria com as etiquetas abertas: aqui ele lê só o começo, para medir só o ISCA
+  const lido = ctx.DOMParser.prototype.parseFromString; ctx.DOMParser.prototype.parseFromString = function (h) { return lido.call(this, h.slice(0, 200)); };
+  try { html("<style>a{background:red}</style>" + "<style".repeat(9000) + "a".repeat(600000)); } finally { ctx.DOMParser.prototype.parseFromString = lido; }
+  certo(Date.now() - t < 2500, Date.now() - t + " ms");
+});
+
 /* ------------------------------ B5 ------------------------------ */
 teste("B5 treino com defeito ou grande demais é recusado inteiro", async () => {
   FB.limpar(); FB.confiar("escola.example", "Escola");
