@@ -460,6 +460,8 @@
     ["Manda passar o dinheiro para uma “conta segura” (isso não existe em banco nenhum)", "Tells you to move money to a “safe account” (no bank does this)", "Pide pasar el dinero a una “cuenta segura” (eso no existe en ningún banco)"],
     ["Um trecho diz que sua conta será bloqueada e manda você falar com um número", "One part says your account will be blocked and tells you to contact a number", "Una parte dice que tu cuenta será bloqueada y te pide contactar un número"],
     ["A história é muito parecida com golpes conhecidos", "The story closely matches known scams", "La historia se parece mucho a estafas conocidas"],
+    ["Você conta que pediram taxa, dado ou código: é assim que esse golpe funciona. Não pague nem passe nada", "You say they asked for a fee, data or a code: that is how this scam works. Do not pay or share anything", "Cuentas que pidieron una tasa, datos o un código: así funciona esta estafa. No pagues ni compartas nada"],
+    ["Você conta que ganhou um prêmio sem esperar: confirme no site ou na loja antes de acreditar", "You say you won an unexpected prize: check with the website or store before believing it", "Cuentas que ganaste un premio inesperado: confirma en el sitio o la tienda antes de creerlo"],
     ["Só li parte da conversa.", "I only read part of the conversation.", "Solo leí parte de la conversación."],
     ["Não li os anexos.", "I didn't read the attachments.", "No leí los adjuntos."],
     ["Só li parte dos cabeçalhos.", "I only read part of the headers.", "Solo leí parte de los encabezados."],

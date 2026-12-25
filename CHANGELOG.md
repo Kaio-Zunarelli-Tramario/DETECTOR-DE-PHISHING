@@ -2,14 +2,15 @@
 
 ## 24/12/2026 — Teste de invasão, correções e mais acertos
 
-Uma equipe de agentes de IA tentou enganar, travar e invadir o ISCA em duas ondas. Outra corrigiu as falhas, numa ordem decidida por um agente juiz. Na primeira onda, 58 falhas foram confirmadas (1 crítica e 15 altas). Nenhum ataque executou código nem fez a página enviar dados.
+Uma equipe de agentes de IA tentou enganar, travar e invadir o ISCA em três ondas. Outra corrigiu as falhas, numa ordem decidida por um agente juiz. Na primeira onda, 58 falhas foram confirmadas (1 crítica e 15 altas). Nenhum ataque executou código nem fez a página enviar dados.
 
 **Mais difícil de enganar**
 
 - **Confiança só com prova:** nome, aviso ou texto escritos pelo golpista não baixam mais a nota.
 - **Golpe escondido** em comentário, formatação, meio de texto gigante, redirecionador ou parte estranha do `.eml` agora é lido.
+- **Frase que tranquiliza não desliga o alerta:** “já paguei metade” ou “pelo aplicativo do banco” só valem para aquele trecho.
 - **Golpes por história:** o ISCA reconhece combinações de pretexto, pressa, sigilo e pedido. A IA local aprendeu com mais de 500 exemplos novos (2.374 no total).
-- **Prova cega 8** (200 casos, só medida): golpes pegos de 78 para **94 de 100**; alarmes falsos, 6 em 100 antes e depois.
+- **Prova cega 8** (200 casos, só medida): golpes pegos de 78 para **95 de 100**; alarmes falsos de 6 para 7 em 100. Nas cinco provas cegas somadas, os alarmes falsos caíram de 17 para 13 em 314.
 
 **Mais difícil de travar**
 
@@ -25,6 +26,7 @@ Uma equipe de agentes de IA tentou enganar, travar e invadir o ISCA em duas onda
 **Lumi**
 
 - Reconhece quando a pessoa está em sofrimento, é menor de idade ou sofre ameaça com foto íntima. Mostra primeiro onde buscar ajuda (CVV 188, SAMU 192, 190). O 188 fica sempre no rodapé.
+- **Chantagem emocional:** quando a mensagem usa suicídio ou UTI para pedir dinheiro, a Lumi mostra o apoio primeiro e o alerta de golpe logo abaixo.
 - Esse reconhecimento é automático e pode falhar. Ele não substitui ajuda profissional.
 - **Ollama:** modelo que roda na nuvem é recusado, e dados pessoais são cobertos antes do envio ao modelo local.
 

@@ -52,7 +52,7 @@ Partimos do princípio de que **quem escreveu a mensagem conhece o ISCA e quer e
 
 ## Testes de invasão
 
-Em 24/12/2026, agentes de IA atacaram o ISCA em duas ondas: script na página, travamento, engano do motor, extensão, atualização das listas e uso por gente comum. Das falhas da primeira onda, 58 foram confirmadas. Nenhuma executou código nem fez a página enviar dados. As correções têm testes próprios, que rodam a cada envio (`tests/seg-*.js`).
+Em 24/12/2026, agentes de IA atacaram o ISCA em três ondas: script na página, travamento, engano do motor, extensão, atualização das listas e uso por gente comum. Das falhas da primeira onda, 58 foram confirmadas. Nenhuma executou código nem fez a página enviar dados. As correções têm testes próprios, que rodam a cada envio (`tests/seg-*.js`).
 
 Isso não substitui uma auditoria feita por pessoas. Gmail e Outlook reais não entraram no teste: a extensão foi testada com páginas imitadas.
 
