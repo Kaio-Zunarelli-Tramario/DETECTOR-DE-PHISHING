@@ -148,10 +148,11 @@ for line in open(dl + "/confusables.txt", encoding="utf-8-sig"):
 novo = {"sufixos": rules, "hospedagens": hosting, "sites": top, "letras": conf}
 ref = ler_referencia()
 # Fora do topo, site novo com cara de golpe fica de fora: não ganha confiança, e o robô segue. No topo, conferir() para tudo
-fora = [d for d in top[TOPO:] if suspeito(d, set(ref["sites"]))]
+na_ref = set(ref["sites"])
+fora = [d for d in top[TOPO:] if suspeito(d, na_ref)]
 if fora:
     print("Sites novos deixados de fora por cautela (%d). Para incluir, uma pessoa confere e usa --aceitar: %s" % (len(fora), ", ".join(d[:80] for d in fora)))
-    novo["sites"] = top = [d for d in top if d not in set(fora)]
+    sfora = set(fora); novo["sites"] = top = [d for d in top if d not in sfora]
 parar(conferir(novo, ler_js(out), ref))
 js = escrever_js(novo, datetime.date.today().isoformat())
 open(out, "w", encoding="utf-8", newline="\n").write(js)
