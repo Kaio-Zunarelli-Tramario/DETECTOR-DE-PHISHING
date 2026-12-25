@@ -73,7 +73,7 @@
         if (RECIPIENT.test(l)) continue;
         const m = l.length < 140 && l.match(EMAIL_RE);
         if (m) {
-          sender = l.replace(/\s*(para mim|to me).*$/i, "").replace(/\s*\d{1,2}[:h]\d{2}.*$/, "").trim();
+          sender = l.replace(/(?<!\s)\s*(para mim|to me).*$/i, "").replace(/(?<!\s)\s*\d{1,2}[:h]\d{2}.*$/, "").trim();
           if (!/[<>]/.test(sender) && sender !== m[0]) sender = sender.replace(m[0], "").replace(/[()]/g, "").trim() + " <" + m[0] + ">";
           senderIdx = i;
           // Assunto costuma vir antes do remetente (Gmail/Outlook)
@@ -81,7 +81,7 @@
             for (let j = i - 1; j >= 0; j--) {
               const c = body[j];
               const fc = E.fold(c);
-              if (c.length >= 6 && c.length <= 140 && !UI_NOISE.test(fc) && !EMAIL_RE.test(c) && !/^https?:/i.test(c)) { subject = c.replace(/\s+(caixa de entrada|inbox)\s*[x×]?$/i, ""); body.splice(j, 1); i--; senderIdx = i; break; }
+              if (c.length >= 6 && c.length <= 140 && !UI_NOISE.test(fc) && !EMAIL_RE.test(c) && !/^https?:/i.test(c)) { subject = c.replace(/(?<!\s)\s+(caixa de entrada|inbox)\s*[x×]?$/i, ""); body.splice(j, 1); i--; senderIdx = i; break; }
             }
           }
           body.splice(i, 1);
@@ -129,7 +129,7 @@
       const partes = s.replace(/^\s+/, "").split(/\n[ \t]*\r?\n/), junto = [partes[0]];
       for (let i = 1; i < partes.length; i++) { const p = partes[i].trim(); if (!p) continue; if (!/^[A-Za-z0-9+/=_\r\n-]+$/.test(p) || p.replace(/\s/g, "").length < 8) break; junto.push(p); }
       const blocos = junto.join("\n").replace(/[^A-Za-z0-9+/=]/g, "").match(/[A-Za-z0-9+/]+=*/g) || [];
-      return decodeBytes(bytesFromBinaryString(blocos.map(x => { x = x.replace(/=+$/, ""); return atob(x.length % 4 === 1 ? x.slice(0, -1) : x); }).join("")), charset);
+      return decodeBytes(bytesFromBinaryString(blocos.map(x => { x = x.replace(/(?<!=)=+$/, ""); return atob(x.length % 4 === 1 ? x.slice(0, -1) : x); }).join("")), charset);
     } catch { return s; }
   }
   function decodeWords(s) {
@@ -154,11 +154,11 @@
   // Cor escrita no estilo → [r, g, b]; "" quando não dá para saber
   const CORES = { white: [255, 255, 255], black: [0, 0, 0] };
   function lerCor(v) {
-    v = String(v || "").trim().toLowerCase().replace(/\s*!important$/, "");
+    v = String(v || "").trim().toLowerCase().replace(/(?<!\s)\s*!important$/, "");
     if (CORES[v]) return CORES[v];
     let m = v.match(/^#?([0-9a-f]{3}|[0-9a-f]{6})$/);
     if (m) { const h = m[1].length === 3 ? m[1].replace(/./g, "$&$&") : m[1]; return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); }
-    m = v.match(/^rgb\(\s*(\d{1,3})\s*[, ]\s*(\d{1,3})\s*[, ]\s*(\d{1,3})\s*\)$/);
+    m = v.match(/^rgb\(\s*(\d{1,3})(?:\s+|\s*,\s*)(\d{1,3})(?:\s+|\s*,\s*)(\d{1,3})\s*\)$/);
     return m ? [+m[1], +m[2], +m[3]] : "";
   }
   const valorCss = (css, prop) => (css.match(new RegExp("(?:^|;)\\s*" + prop + "\\s*:\\s*([^;]{1,200})", "i")) || [])[1] || "";
@@ -220,12 +220,12 @@
     // O que o e-mail esconde (texto invisível) não é o que a pessoa lê
     // Como no navegador: valor que não existe é ignorado e, entre os que valem, vence o último (ou o que tem !important)
     const VALE = { display: /^(?:none|block|inline|inline-block|flex|inline-flex|grid|inline-grid|flow-root|contents|list-item|table|inline-table|table-(?:row|cell|caption|column|row-group|header-group|footer-group|column-group)|initial|inherit|unset|revert)$/, visibility: /^(?:hidden|visible|collapse|initial|inherit|unset|revert)$/,
-      "font-size": /^(?:0|\+?\d*\.?\d+(?:px|pt|pc|em|rem|ex|ch|cm|mm|in|vw|vh|%)|(?:xx?-)?(?:small|large)|medium|smaller|larger|initial|inherit|unset|revert|calc\(.*\))$/, opacity: /^\d*\.?\d+%?$/, "max-height": /^(?:0|\+?\d*\.?\d+[a-z%]+|none|auto|initial|inherit|unset)$/, overflow: /^(?:hidden|clip|visible|auto|scroll)(?: \w+)?$/ };
+      "font-size": /^(?:0|\+?(?:\d+(?:\.\d+)?|\.\d+)(?:px|pt|pc|em|rem|ex|ch|cm|mm|in|vw|vh|%)|(?:xx?-)?(?:small|large)|medium|smaller|larger|initial|inherit|unset|revert|calc\(.*\))$/, opacity: /^(?:\d+(?:\.\d+)?|\.\d+)%?$/, "max-height": /^(?:0|\+?(?:\d+(?:\.\d+)?|\.\d+)[a-z%]+|none|auto|initial|inherit|unset)$/, overflow: /^(?:hidden|clip|visible|auto|scroll)(?: \w+)?$/ };
     const regras = css => {
       const o = {}, forte = {};
-      css.replace(/\/\*[\s\S]*?\*\//g, "").split(";").forEach(x => {
+      css.replace(/\/\*[\s\S]*?(?:\*\/|$)/g, "").split(";").forEach(x => {
         const k = x.indexOf(":"); if (k < 0) return; const p = x.slice(0, k).trim().toLowerCase(); let v = x.slice(k + 1).trim().toLowerCase(); if (!VALE[p]) return;
-        const imp = /\s*!\s*important$/.test(v); v = v.replace(/\s*!\s*important$/, ""); if (!VALE[p].test(v) || (forte[p] && !imp)) return; o[p] = v; forte[p] = imp;
+        const imp = /!\s*important$/.test(v); v = v.replace(/(?<!\s)\s*!\s*important$/, ""); if (!VALE[p].test(v) || (forte[p] && !imp)) return; o[p] = v; forte[p] = imp;
       });
       return o;
     };
@@ -274,7 +274,7 @@
     const viu = (n, fundo) => { const l = medida(n, "width"), a = medida(n, "height"); if (l <= 32 || a <= 32) return; info.temImagem = true; if (!fundo && (l > 260 || a > 90) && !(l <= 260 || a <= 90)) info.imagemGrande = true; }; // até esse tamanho, ou sem tamanho escrito, pode ser só o logotipo
     cada(imagens, img => viu(img)); cada(todos('svg, input[type="image" i]'), n => viu(n)); cada(todos("[background]"), n => viu(n, true));
     cada(comEstilo, ({ n, css }) => { if (/background(?:-image)?\s*:[^;]{0,300}url\(/i.test(css) && ler(n, "isConnected")) viu(n, true); });
-    if (folha && todos("style").length === 0 && /<style[^>]*>[^<]{0,200000}url\(/i.test(html)) info.temImagem = true;
+    if (folha && todos("style").length === 0 && /<style[^>]{0,500}>[^<]{0,200000}url\(/i.test(html)) info.temImagem = true;
     cada(todos("a[href], area[href]", TETO.links, "links"), a => {
       const href = resolver(atr(a, "href")); if (!href) return;
       const visto = textoDe(a).trim(), alt = [atr(a, "alt")].concat([...chamar(a, "querySelectorAll", "img")].map(i => atr(i, "alt"))).map(altDeLink).filter(Boolean).join(" ");
@@ -301,8 +301,14 @@
   function parteEmComum(a, b) { const x = vocabulario(a), y = vocabulario(b); if (!x.size) return 1; let n = 0; x.forEach(w => { if (y.has(w)) n++; }); return n / x.size; }
   // Uma versão diz outra coisa e pede algo: entra na análise junto com a que aparece. Texto puro antigo ou curto, sem pedido, não entra
   function outraVersaoPede(outra, vista) {
-    if (parteEmComum(outra, vista) >= 0.4) return false;
-    const f = E.fold(outra.slice(0, 50000)); return PEDE_GRAVE.test(f) || (palavras(outra) >= 30 && PEDE.test(f));
+    if (parteEmComum(outra, vista) < 0.4) { const f = E.fold(outra.slice(0, 50000)); if (PEDE_GRAVE.test(f) || (palavras(outra) >= 30 && PEDE.test(f))) return true; }
+    // Só o que a versão que aparece não diz. Conta bloqueada com um 0800, link falso, parente pedindo dinheiro: se isso sozinho já é golpe, entra
+    const tem = vocabulario(vista), links = new Set(E.extractUrls(vista.slice(0, 100000)).map(u => E.inspectUrl(u).host));
+    const so = outra.slice(0, 20000).split(/(?<=[.!?])\s+|\n+/).filter(fr => {
+      if (E.extractUrls(fr).some(u => !links.has(E.inspectUrl(u).host))) return true;
+      const v = [...vocabulario(fr)]; return v.length ? v.filter(w => tem.has(w)).length / v.length < 0.6 : /\d/.test(fr) && !vista.includes(fr.trim());
+    }).join("\n");
+    return palavras(so) >= 4 && E.analyze({ useML: true, body: so }).percent >= 50 ? "golpe" : false;
   }
 
   // As duas versões do e-mail (texto puro e HTML) dizem coisas diferentes? Compara as palavras
@@ -351,6 +357,11 @@
   const EH_HTML = /^(?:text\/(?:[\w.-]*html)|application\/xhtml\+xml)/i;
   const EH_CORPO = /^(?:text\/|application\/xhtml\+xml)/i;
 
+  // Imagem que veio dentro do e-mail, com tamanho de página e não de logotipo: as medidas estão no começo do arquivo
+  function imagemDesenhada(ph, pb) {
+    if (codificacao(ph) !== "base64") return false;
+    try { const s = atob(pb.slice(0, 90000).replace(/[^A-Za-z0-9+/]/g, "").replace(/^((?:.{4})*).{0,3}$/, "$1")), m = medidasDaImagem(bytesFromBinaryString(s)); return m ? m[0] > 260 && m[1] > 250 : pb.length > 120000; } catch { return false; }
+  }
   const CIFRADO = /^(?:multipart\/encrypted|application\/(?:x-)?pkcs7-mime(?!.*signed-data)|application\/pgp-encrypted)/i;
   function extractBody(headers, rawBody, anchors, info, prof) {
     prof = prof || 0;
@@ -386,7 +397,7 @@
           if (!/multipart/i.test(pct)) return;
         }
         if (/message\/rfc822/i.test(pct)) { extra += "\n\n" + anexado(decodePart(ph, pb, info), anchors, info, prof); return; }
-        if (/^image\//i.test(pct)) info.imagemAnexa = true; // imagem mostrada no corpo
+        if (/^image\//i.test(pct)) { info.imagemAnexa = true; if (imagemDesenhada(ph, pb)) info.imagemGrande = true; } // imagem mostrada no corpo
         if (/multipart\//i.test(pct)) { const sub = extractBody(ph, pb, anchors, info, prof + 1); if (sub) { if (!plain && !html) plain = sub; else extra += "\n\n" + sub; } return; }
         if (!noCorpo) return;
         const dec = decodePart(ph, pb, info);
@@ -403,7 +414,7 @@
         if (alternativa && plain) {
           if (partesDiferentes(plain, html)) info.partesDiferentes = true;
           // Quem lê em texto puro (ou só vê a notificação) recebe esta outra versão
-          if (outraVersaoPede(plain, html)) corpo += "\n\n" + plain;
+          const pede = outraVersaoPede(plain, html); if (pede) corpo += "\n\n" + plain; if (pede === "golpe") info.partesDiferentes = true;
         }
       }
       return corpo + extra;
@@ -462,9 +473,11 @@
     // Imagem no lugar do texto: a mensagem está desenhada e ninguém leu. É aviso, não acusação. Bilhete curto com o logotipo da empresa não conta,
     // e o rodapé ("para sair da lista…", "todos os direitos reservados") não vale como mensagem
     const RODAPE = /descadastr|cancelar (?:a )?(?:inscri|assinatura)|sair d(?:a|esta) lista|nao (?:deseja|quer) (?:mais )?receber|unsubscribe|view (?:it )?in (?:your )?browser|(?:visualizar|ver) (?:no|pelo) navegador|nao (?:consegue|esta) (?:ver|vendo|visualiza)|direitos reservados|all rights reserved|politica de privacidade|privacy policy|e-?mail (?:automatico|foi enviado)|nao responda/;
-    const semLinks = text.slice(0, 20000).replace(/https?:\/\/\S+|\[imagem: [^\]\n]*\]|\( *\)/g, " "), lidas = palavras(semLinks), uteis = palavras(semLinks.split(/(?<=[.!?\n])/).filter(x => !RODAPE.test(E.fold(x))).join(" "));
+    const semLinks = text.slice(0, 20000).replace(/https?:\/\/\S+|\[imagem: [^\]\n]{0,600}\]|\( {0,20}\)/g, " "), lidas = palavras(semLinks), uteis = palavras(semLinks.split(/(?<=[.!?\n])/).filter(x => !RODAPE.test(E.fold(x))).join(" "));
     const temFigura = info.temImagem || info.imagemAnexa;
-    if (temFigura && (uteis < 5 || (info.imagemGrande || info.temLink) && uteis < 15)) marca(info, "imagem");
+    // Sem medida escrita não dá para saber se é logotipo: conta quando o próprio texto aponta para ela ("veja abaixo o aviso")
+    const APONTA = /\b(?:abaixo|a seguir|n[ao]s? (?:imagem|foto|figura|print|cartaz|banner)|(?:veja|confira|leia|segue|clique|toque|abra) (?:n?[ao]s? )?(?:aviso|comunicado|imagem|foto|figura|mensagem|informacoes|detalhes|documento|carta|nota)|below|see the image)\b/;
+    if (temFigura && (uteis < 5 || (info.imagemGrande || info.temLink) && uteis < 15 || uteis < 25 && APONTA.test(E.fold(semLinks)))) marca(info, "imagem");
     if (/-----BEGIN PGP MESSAGE-----/.test(text)) marca(info, "cifrado");
     const estranhas = (raw.slice(0, 20000).match(/[\u0000-\u0008\u000e-\u001a\u001c-\u001f\ufffd]/g) || []).length;
     if (/^(?:PK\u0003\u0004|%PDF-|\u00d0\u00cf\u0011\u00e0)/.test(raw) || estranhas > 20 && estranhas > Math.min(raw.length, 20000) * 0.02) marca(info, "ilegivel");
