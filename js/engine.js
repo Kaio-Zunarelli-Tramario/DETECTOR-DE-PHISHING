@@ -1978,7 +1978,7 @@
      feito em outra frase. A mensagem é lida também sem essas frases, e vale a leitura pior. */
   const CONSOLO = ["calma", "semCusto", "jaPago", "naoPrecisa", "noApp", "racha", "pessoalmente", "confere"];
   const soConsola = fr => {
-    if (!/[a-z]/.test(fr) || /https?:|www\.|@/.test(fr)) return false;
+    if (!/[a-z]/.test(fr) || /https?:|www\.|@/.test(fr) || /\b(?:porem|mas|contudo|entretanto|so que)\b[^.!?\n]{0,40}\b(?:precis\w+|necessit\w+|solicit\w+|pedimos|queremos)\b/.test(fr)) return false; // "não pedimos, porém hoje precisamos…" pede
     const s = fr.replace(OFERECE_PAGAR, " "); if (s === fr && !CONSOLO.some(k => PC[k].test(fr)) && ![AVISO_GOLPE, CANAL_OFICIAL, NUNCA_PEDE, SE_RECEBER, CONSELHO_PAGAR].some(re => re.test(fr)) && fr.replace(LIGUE_VERSO, "") === fr && !ehAviso(fr)) return false;
     return !pedidos(s.replace(NEGA_ORDEM, " ")).some(k => k !== "acesso") && !pedeSegredo(s) && !/\b(?:instal\w+|baix(?:e|ar|a)|execut\w+|rode|cole|escane\w+|autoriz\w+|aceit(?:e|ar))\b/.test(s);
   };
