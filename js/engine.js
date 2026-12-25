@@ -1960,10 +1960,10 @@
   // Relato em primeira pessoa de quem recebeu a mensagem
   const PREMIO_MEU = /\b(?:(?:eu )?(?:(?:ganhei|ganhamos)(?: \S+){0,4} (?:premio|sorteio|brinde)|(?:ganhei|recebi)(?: \S+){0,3} (?:premio|vale[ -]?(?:compras?|presente)))|(?:fui|fomos) (?:sortead|contemplad|premiad)\w+|(?:falaram|disseram|dizendo|diz|dizem|avisaram|falando)(?: \S+){0,3} (?:que )?(?:eu )?(?:ganhei|fui sortead[oa]))\b/;
   // Prêmio que a pessoa sabe de onde veio
-  const PREMIO_COMUM = /\b(?:funcionari\w+|escola\w*|colegio|feira|ciencias|concurso|trabalho|empresa|firma|chefe|campeonato|torneio|olimpiadas?|rifa|bingo|bolao|livro|literari\w+|faculdade|universidade|igreja|melhor|competicao|corrida|futebol|jogo|gincana|festa|amigo secreto|redacao|poesia|danca|desenho|merito|carreira|equipe|vendedor\w*)\b/;
+  const PREMIO_COMUM = /\b(?:funcionari\w+|escola\w*|colegio|feira|ciencias|concurso|trabalho|empresa|firma|chefe|campeonato|torneio|olimpiadas?|rifa|bingo|bolao|livro|literari\w+|faculdade|universidade|igreja|melhor|competicao|corrida|futebol|jogo|gincana|festa|amigo secreto|redacao|poesia|danca|desenho|merito|carreira|equipe|consorci\w+|administradora|vendedor\w*)\b/;
   const ELES = "\\b(?:pediram|pedem|pediu|pedindo|exigiram|exigem|mandaram|cobraram|cobrando|querem|quer que eu|(?:falaram|disseram|dizem|fala|diz) (?:pra|para|que) (?:eu )?|tenho (?:que|de)|preciso|so (?:falta|libera\\w*|entregam?))\\b[^.!?\\n]{0,50}";
   const PEDIRAM_ALGO = new RegExp(ELES + "\\b(?:taxa|frete|imposto|valor|pagar|pague|pagamento|deposit\\w+|transfer\\w+|pix|codigo|senha|cpf|dados|cartao|documentos?|selfie|adiantad\\w+)\\b");
-  const PEDIRAM_SEGREDO = /\b(?:pediram|pedem|pediu|pedindo|exigiram|querem|mandaram|quer que eu)\b[^.!?\n]{0,40}\b(?:codigo\b[^.!?\n]{0,30}\b(?:sms|chegou|whats\w*|zap|celular|recebi|seis digitos|6 digitos)|(?:minha|a) senha(?: do (?:banco|cartao|aplicativo|app|email|e-mail|whats\w*))?(?=\s*(?:$|,|e\b|para|pra|do\b))|(?:numero|dados|foto|codigo) (?:do|de tras do) (?:meu )?cartao)\b/;
+  const PEDIRAM_SEGREDO = /\b(?:pediram|pedem|pediu|pedindo|exigiram|querem|mandaram|quer que eu)\b[^.!?\n]{0,40}\b(?:codigo\b[^.!?\n]{0,30}\b(?:sms|chegou|whats\w*|zap|celular|recebi|seis digitos|6 digitos)|(?<!\b(?:trocar|mudar|redefinir|criar|recuperar|lembrar) )(?:minha|a) senha(?: do (?:banco|cartao|aplicativo|app|email|e-mail|whats\w*))?(?=\s*(?:$|,|e\b|para|pra|do\b))|(?:numero|dados|foto|codigo) (?:do|de tras do) (?:meu )?cartao)\b/;
   const PARA_LIBERAR = /\b(?:liberar|desbloquear|receber|retirar|garantir|soltar)\b[^.!?\n]{0,30}\b(?:encomenda|pacote|entrega|objeto|emprestimo|dinheiro|saque|beneficio|vaga|carga|processo|indenizacao|premio|valor)\b|\b(?:encomenda|pacote|emprestimo|beneficio|indenizacao)\b[^.!?\n]{0,60}\b(?:preso|presa|parad[oa]|retid[oa]|liberar|aprovado)\b/;
   const PEDIDO_DIRETO_RE = /\b(?:envie|informe|clique|acesse|pague|transfira|deposite|responda|confirme|atualize|digite|preencha|baixe|instale|ligue|mande|forneca|valide|regularize|escaneie|remeta|repasse|passe|diga|diga-nos|encaminhe)\b/;
   /* Frase que só tranquiliza ("pelo aplicativo do banco", "já paguei metade", "desconfie de golpe") vale para ela mesma: não apaga o pedido
@@ -1984,7 +1984,7 @@
     const r = analisar(input);
     if (!r.temConsolo) { delete r.temConsolo; return r; }
     const p = analisar(Object.assign({}, input, { _semConsolo: true })); delete r.temConsolo; delete p.temConsolo;
-    return p.percent >= 50 && p.percent > r.percent && (r.percent >= 50 || !p.feat.semPedido || p.signals.some(s => s.sev === "critical" || HIST_IDS.has(s.id))) ? p : r;
+    return p.percent >= 50 && p.percent > r.percent && (r.percent >= 50 || p.feat.temDestino && (!p.feat.semPedido || p.feat.ml >= 0.7)) ? p : r;
   }
   function analisar(input) {
     limparMemo();
@@ -2761,7 +2761,7 @@
       if (cp && (PEDE.dinheiro.test(foraDoAviso) || /\b(?:mov(?:a|er|imente)|pass(?:e|ar)|transf\w+|envi(?:e|ar)|mand(?:e|ar)|lev(?:e|ar))\b[^.!?\n]{0,30}\b(?:saldo|dinheiro|valor(?:es)?|economias)\b/.test(foraDoAviso)) && !has("falsa_central")) addSignal({ id: "conta_protecao", label: "Manda passar o dinheiro para uma “conta segura” (isso não existe em banco nenhum)", pts: 28, sev: "critical", types: ["social_engineering", "deceptive"], matches: [cp[0]] });
     }
     // A pessoa em dúvida conta o que aconteceu com ela, sem colar a mensagem. Só em recado curto, sem remetente
-    if (!senderEmail && !headersRaw && f.length <= 400) {
+    if (!senderEmail && !headersRaw && f.length <= 400 && !/\b(?:alerta|golpistas|criminosos|cuidado|fals[ao]s|desconfiem?|nunca|nao (?:pede|pedimos|solicita\w*))\b/.test(f)) {
       const premio = PREMIO_MEU.test(f) && !PREMIO_COMUM.test(f), pediu = f.split(/[.!?\n]+/).some(x => PEDIRAM_SEGREDO.test(x) && !/\b(?:wi-?fi|nao pediram|nem pediram|rastreio)\b/.test(x)) || (premio || PARA_LIBERAR.test(f)) && PEDIRAM_ALGO.test(f) && !/\bnao (?:me )?(?:pediram|cobraram)\b/.test(f);
       if (pediu) addSignal({ id: "relato_pedido", label: "Você conta que pediram taxa, dado ou código: é assim que esse golpe funciona. Não pague nem passe nada", pts: 26, sev: "high", types: ["deceptive", "social_engineering"], matches: [] });
       else if (premio) addSignal({ id: "relato_premio", label: "Você conta que ganhou um prêmio sem esperar: confirme no site ou na loja antes de acreditar", pts: 8, sev: "med", types: ["deceptive"], matches: [] });
@@ -2998,7 +2998,10 @@
       && !/\b(?:clique|responda|envie|enviar|mande|informe|preencha|baixe|instale|digite|codigo|autoriz\w+|aceit\w+|compartilhe|ligue (?:para|agora|ja)|copie|leia o qr|gere o pix)\b/.test(foraDoAviso) && !(/\bdesconto\b/.test(foraDoAviso) && pc("pagar"));
     // Conversa de todo dia: conta dividida, retirada no balcão, "de sempre", "já paguei". Sem pressa, sem desculpa e sem sinal que não seja só o assunto
     const rotina = semPorta && !pedeSegredo(f) && !urls.length && ["calma", "jaPago", "racha", "semCusto", "naoPrecisa", "pessoalmente"].some(pc) && !["pressa", "desculpa", "segredo", "foraDoCanal", "convite", "paraMim", "apuro", "segredoConta"].some(pc) && signals.every(s => ["financial", "personal_data", "threat", "format", "seasonal", "attachment", "prize", "sender_invalid", "authority", "collab"].includes(s.id));
-    const feat = { guiaOficial: trustKind === "official" && semPorta && urls.length > 0 && !destinosLinks.length && signals.every(x => ["tax_doc", "financial", "format"].includes(x.id)) && !pedeSegredo(f) && !/\b(?:pix|chave|conta|transf\w+|deposit\w+|codigo|senha|whatsapp|zap|instal\w+|baix(?:e|ar))\b/.test(f.replace(/https?:\/\/\S+/g, " ")),
+    // Há por onde o dinheiro ou o segredo sair: link de fora, telefone, outra pessoa, chave, segredo. "Pague até sexta, segunda via no app" não tem
+    const temDestino = linkDeFora || urls.some(u => !u.official && !mesmaOrg(u.host)) || !!phone || pix.length > 0 || pedeSegredo(foraDoAviso) || pedidos(foraDoAviso).includes("codigo") || ["terceiro", "paraMim", "recebedorNovo", "chavePix", "contaSegura", "foraDoCanal", "segredo", "pedeAjuda", "dizCodigo", "reserva", "primeiroPaga"].some(pc)
+      || signals.some(s => s.sev === "critical" || HIST_IDS.has(s.id) || s.sev === "high" && ["secrecy", "crypto", "pedido_no_ar", "personal_data", "reply_bait", "relato_pedido"].includes(s.id));
+    const feat = { temDestino, guiaOficial: trustKind === "official" && semPorta && urls.length > 0 && !destinosLinks.length && signals.every(x => ["tax_doc", "financial", "format"].includes(x.id)) && !pedeSegredo(f) && !/\b(?:pix|chave|conta|transf\w+|deposit\w+|codigo|senha|whatsapp|zap|instal\w+|baix(?:e|ar))\b/.test(f.replace(/https?:\/\/\S+/g, " ")),
       soConvite: useML && signals.length === 1 && signals[0].id === "cta" && !urls.length && semPorta && !pedeForte && !pedeAmplo,
       soCanalProprio: (pc("noApp") || new RegExp(LIGUE_VERSO.source).test(foraDoAviso)) && semPorta && !urls.length && !pedeForte && !pedeAmplo && !temHistoria && signals.every(x => ["threat", "financial", "account_alert", "urgency", "cta", "format", "generic_greeting", "emotional", "authority"].includes(x.id)),
       historia: signals.some(s => HIST_IDS.has(s.id) && s.pts >= 26) && !baseConfiavel && !naCasa && !oferece, oficialSemPorta: trustKind === "official" && semPorta && !urls.length && !pedeForte && !pedidos(foraDoAviso).includes("dados") && !has("reply_bait") && !["valor", "foraDoCanal", "telaDividida"].some(pc),
