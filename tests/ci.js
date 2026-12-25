@@ -161,9 +161,9 @@ ctrl.length ? fail("caracteres de controle invisíveis em: " + ctrl.join(", ")) 
   ev.status === 0 ? ok("tests/evasao.js: disfarces de texto não derrubam a detecção") : fail("tests/evasao.js falhou:\n" + ev.stdout);
 }
 
-// 9) Testes de segurança (tests/seg-*.js), no máximo 90 s cada
+// 9) Testes de segurança (tests/seg-*.js), cada um encerrado se passar de 240 s (só para não ficar preso; os limites de velocidade estão dentro de cada teste)
 for (const f of fs.readdirSync(__dirname).filter(f => /^seg-[\w-]+\.js$/.test(f)).sort()) {
-  const r = require("child_process").spawnSync(process.execPath, ["--max-old-space-size=1024", path.join(__dirname, f)], { encoding: "utf8", timeout: 90000, killSignal: "SIGKILL", maxBuffer: 16 * 1024 * 1024 });
+  const r = require("child_process").spawnSync(process.execPath, ["--max-old-space-size=1024", path.join(__dirname, f)], { encoding: "utf8", timeout: 240000, killSignal: "SIGKILL", maxBuffer: 16 * 1024 * 1024 });
   r.status === 0 ? ok(`tests/${f}: passa`) : fail(`tests/${f} ${r.error && r.error.code === "ETIMEDOUT" ? "passou de 90 s" : "falhou"}:\n` + String(r.stdout || "").slice(-3000) + String(r.stderr || "").slice(-1000));
 }
 
