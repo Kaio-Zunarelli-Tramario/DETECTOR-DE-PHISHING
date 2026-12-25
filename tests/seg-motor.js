@@ -257,10 +257,17 @@ ver("texto escondido em etiquetas continua crítico", an("Oi, tudo bem? " + [...
    GERAIS.forEach(g=>v.add(r(g)));return [...v]}
   const cx=vm.createContext({performance});vm.runInContext("function roda(){const t=performance.now();re.lastIndex=0;re.test(s);return performance.now()-t}",cx);const chama=new vm.Script("roda()");
   function mede(re,s,lim){cx.re=re;cx.s=s;try{return chama.runInContext(cx,{timeout:lim})}catch{return lim+1}}
-  const todas = new Map(), TAM = 20000, LIMITE = 1000 * (TAM / 1e5) ** 2, T0 = Date.now(), ler = n => fs.readFileSync(path.join(__dirname, "..", "js", n), "utf8");
+  const todas = new Map(), TAM = 12000, LIMITE = 1000 * (TAM / 1e5) ** 2, T0 = Date.now(), ler = n => fs.readFileSync(path.join(__dirname, "..", "js", n), "utf8");
   ["engine.js", "parsers.js"].forEach(n => literais(ler(n)).forEach(([src, fl, l]) => { if (!todas.has(src + "/" + fl)) todas.set(src + "/" + fl, [src, fl, n + ":" + l]); }));
   ver("a varredura achou as expressões", todas.size > 800, todas.size + "");
-  const pesada = (src, fl) => { const re = new RegExp(src, fl), b = []; bombas(arvore(src), fl, "", b); if (!b.length) return null; for (const s of ataques(src, fl, TAM)) { let t = mede(re, s, 1500); for (let k = 0; k < 4 && t > LIMITE; k++) t = Math.min(t, mede(re, s, 1500)); if (t > LIMITE) return Math.round(t) + " ms com " + JSON.stringify(s.slice(0, 30)); } return null; };
+  const pesada = (src, fl) => { const re = new RegExp(src, fl), b = []; bombas(arvore(src), fl, "", b); if (!b.length) return null; const l = ataques(src, fl, TAM);
+    for (let i = 0; i < l.length; i++) {
+      let t = mede(re, l[i], 1500); for (let k = 0; k < 4 && t > LIMITE; k++) t = Math.min(t, mede(re, l[i], 1500));
+      if (t <= LIMITE) continue;
+      // Suspeita: confirma com 100 mil letras, que é a regra
+      const g = ataques(src, fl, 1e5)[i] || l[i]; let u = Infinity; for (let k = 0; k < 3 && u > 1000; k++) u = Math.min(u, mede(re, g, 3000)); if (u > 1000) return Math.round(u) + " ms com " + JSON.stringify(g.slice(0, 30));
+    }
+    return null; };
   ver("a varredura reconhece uma expressão que trava", !!pesada("\\s*!important$", "") && !!pesada("^\\d*\\.?\\d+px$", "") && !pesada("(?<!\\s)\\s*!important$", ""));
   todas.forEach(([src, fl, onde]) => { const p = pesada(src, fl); ver("expressão lenta em " + onde + ": " + src.slice(0, 80), !p, p || ""); });
   if (process.argv.includes("-v")) console.log("varredura: " + todas.size + " expressões em " + (Date.now() - T0) + " ms");
