@@ -42,6 +42,7 @@ Partimos do princípio de que **quem escreveu a mensagem conhece o ISCA e quer e
 
 ## O que ele não faz
 
+- **O teste que procura uso de rede no código é um lembrete, não uma barreira.** Ele (`tests/seg-infra.js`) avisa quem usa a rede por descuido. Quem quiser esconder isso de propósito consegue. Contra um colaborador mal-intencionado, o que protege é uma pessoa ler cada mudança antes de aceitar, e a CSP da página.
 - **Não garante que uma mensagem é segura.** "Baixo" quer dizer que não apareceram sinais, não que está liberado.
 - Não abre o link nem o anexo. Uma página nova, sem nada estranho no endereço, pode passar.
 - Conta verdadeira invadida, mandando texto comum, pode passar.

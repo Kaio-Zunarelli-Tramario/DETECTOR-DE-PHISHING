@@ -31,8 +31,9 @@ def escrever_js(d, data):
 MAX_MUDANCA, MAX_ACUMULADO, TOPO, MARCA = 0.15, 0.25, 1000, 2000  # MARCA: até aqui o motor trata o nome do site como marca imitável
 AMOSTRA = ["itau.com.br", "bb.com.br", "bradesco.com.br", "santander.com.br", "caixa.gov.br", "nubank.com.br", "mercadopago.com.br", "www.gov.br", "acesso.gov.br", "fazenda.gov.br", "paypal.com", "chase.com", "bankofamerica.com", "irs.gov"]
 SUFIXOS = ["com", "br", "com.br", "gov.br", "org.br", "net.br", "jus.br", "leg.br", "mp.br", "b.br", "gov", "gov.uk", "co.uk", "github.io"]
-# Só para a ordem do resumo: finais baratos e nomes de banco, pagamento ou entrega aparecem primeiro
+# Finais baratos e nomes de banco, pagamento ou entrega: aparecem primeiro no resumo e, se o site é novo, não entram sozinhos
 RISCO = re.compile(r"\.(?:top|xyz|icu|cyou|cfd|sbs|click|link|live|shop|store|online|site|website|space|fun|club|vip|win|buzz|rest|monster|quest|bond|lol|zip|mov|info|biz|cc|ru|cn|tk|ml|ga|cf|gq|pw|su)$|banco|bank|itau|bradesco|santander|caixa|nubank|pix|pag|pay|login|conta|account|secur|segur|entrega|correio|taxa|receita|gov")
+def suspeito(d, conhecidos): return d not in conhecidos and d not in aceitos and bool(RISCO.search(d)) and not re.search(r"\.gov(?:\.[a-z]{2})?$", d)
 def nomes(titulo, itens, dominio=lambda x: x.split(" ")[0]):
     if not itens: return
     itens = sorted(itens, key=lambda x: not RISCO.search(dominio(x)))
@@ -61,6 +62,8 @@ def conferir(novo, antes, ref):
     velhos = {d: i + 1 for i, d in enumerate(ref["sites"])}
     novos = [d for d in sites[:TOPO] if d not in velhos and d not in aceitos]
     if novos: erros.append("estão entre os %d mais acessados sites que não existem na referência fixa: %s" % (TOPO, ", ".join(d[:80] for d in novos[:20])))
+    novos = [d for d in sites[TOPO:] if suspeito(d, velhos)]
+    if novos: erros.append("sites novos com cara de golpe não podem entrar sem uma pessoa aceitar: " + ", ".join(d[:80] for d in novos[:20]))
     # Finais de domínio: um final novo muda quem é o dono de um endereço
     sref, lista = set(ref["sufixos"]), set(sites) | set(ref["sites"]) | set(AMOSTRA)
     ruim = [s for s in sufixos if s not in sref and s not in aceitos and (s.lstrip("!*.") in lista or ("." in s and len(s.split(".")[-1]) > 2 and s not in HOSTS))]
@@ -143,7 +146,13 @@ for line in open(dl + "/confusables.txt", encoding="utf-8-sig"):
     if len(t2) in (1, 2) and all(c in "abcdefghijklmnopqrstuvwxyz0123456789" for c in t2):
         conf[s] = t2
 novo = {"sufixos": rules, "hospedagens": hosting, "sites": top, "letras": conf}
-parar(conferir(novo, ler_js(out), ler_referencia()))
+ref = ler_referencia()
+# Fora do topo, site novo com cara de golpe fica de fora: não ganha confiança, e o robô segue. No topo, conferir() para tudo
+fora = [d for d in top[TOPO:] if suspeito(d, set(ref["sites"]))]
+if fora:
+    print("Sites novos deixados de fora por cautela (%d). Para incluir, uma pessoa confere e usa --aceitar: %s" % (len(fora), ", ".join(d[:80] for d in fora)))
+    novo["sites"] = top = [d for d in top if d not in set(fora)]
+parar(conferir(novo, ler_js(out), ref))
 js = escrever_js(novo, datetime.date.today().isoformat())
 open(out, "w", encoding="utf-8", newline="\n").write(js)
 print("Gravado: %d finais, %d hospedagens (fora da lista: %s), %d sites, %d letras, %d bytes" % (len(rules), len(hosting), " ".join(missing_hosts) or "nenhuma", len(top), len(conf), len(js.encode())))

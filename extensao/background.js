@@ -92,9 +92,11 @@ async function idadeDominio(dominio) {
     if (r.status === 404) { const res = { naoExiste: true, em: Date.now(), fonte: new URL(r.url).hostname }; await chrome.storage.local.set({ [chave]: res }); return res; }
     if (!r.ok) return { erro: "O serviço de registro não respondeu (HTTP " + r.status + ")." };
     const d = JSON.parse(r.texto);
+    // A resposta tem de ser do domínio perguntado: a data de outro site faria um domínio de ontem parecer antigo
+    if (String(d && d.ldhName || "").toLowerCase().replace(/\.$/, "") !== dominio) return { erro: "Não consegui conferir: a resposta não é sobre este domínio." };
     const ev = (Array.isArray(d && d.events) ? d.events : []).find(e => e && e.eventAction === "registration");
     // Data impossível (texto solto, ano 1, futuro) não pode virar "existe desde…"
-    const criado = ev && typeof ev.eventDate === "string" && ev.eventDate.length <= 40 ? Date.parse(ev.eventDate) : NaN;
+    const criado = ev && typeof ev.eventDate === "string" && /^\d{4}-\d\d-\d\d(?:T[\d:.]{4,20}(?:Z|[+-]\d\d:?\d\d)?)?$/.test(ev.eventDate) ? Date.parse(ev.eventDate) : NaN;
     if (!(criado >= Date.UTC(1985, 0, 1) && criado <= Date.now() + DIA)) return { erro: "O registro não informa a data de criação deste domínio." };
     const res = { criado: ev.eventDate, em: Date.now(), fonte: new URL(r.url).hostname };
     await chrome.storage.local.set({ [chave]: res });

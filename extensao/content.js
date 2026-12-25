@@ -14,6 +14,25 @@
   /* ------------------------- Leitura do e-mail ------------------------- */
   // Endereço completo do link. Só troca pelo destino quando o motor reconhece o redirecionador pelo domínio REAL (lista fechada:
   // Safe Links, Proofpoint, Google…): "google.golpe.example/url?q=itau" é site do golpista e fica como está.
+  // Países em que a busca do Google existe. "google.zip" ou "google.top" qualquer um registra: o final precisa estar aqui
+  const GOOGLE = new Set(("com ad ae com.af com.ag al am co.ao com.ar as at com.au az ba com.bd be bf bg com.bh bi bj com.bn com.bo com.br bs bt co.bw by com.bz ca cat cd cg ch ci co.ck cl cm cn com.co co.cr com.cu cv com.cy cz de dj dk dm com.do dz com.ec ee com.eg es com.et fi com.fj fm fr ge gg com.gh com.gi gl gm gr com.gt gy com.hk hn hr ht hu co.id ie co.il im co.in iq is it je com.jm jo co.jp co.ke com.kh ki kg co.kr com.kw kz la com.lb li lk co.ls lt lu lv com.ly co.ma md me mg mk com.mm mn com.mt mu mv mw com.mx com.my co.mz com.na com.ng com.ni ne nl no com.np nr nu co.nz com.om com.pa com.pe com.pg com.ph com.pk pl pn com.pr ps pt com.py com.qa ro rs ru rw com.sa com.sb sc se com.sg sh si sk com.sl sm sn so sr st com.sv td tg co.th com.tj tl tm tn to com.tr tt com.tw co.tz com.ua co.ug co.uk com.uy co.uz com.vc co.ve co.vi com.vn vu ws co.za co.zm co.zw").split(" "));
+  const nomeGoogle = h => (/^(?:www\.|translate\.)?google\.(.+?)\.?$/.exec(h) || [])[1];
+  // Google falso no link, ou dentro de outro embrulho: devolve o endereço dele, escrito de um jeito que o motor não troca pelo "destino"
+  function googleFalso(href) {
+    let s = String(href).slice(0, 8192);
+    for (let i = 0; i < 4; i++) {
+      for (const p of s.split(/(?=https?:\/\/)/i).slice(0, 50)) { // cada endereço escrito dentro do link
+        if (!/^https?:\/\/(?:www\.|translate\.)?google\./i.test(p)) continue;
+        let u; try { u = new URL(p); } catch { continue; }
+        const fim = nomeGoogle(u.hostname);
+        if (fim && !GOOGLE.has(fim)) return u.origin + "/" + u.pathname + (u.hostname.startsWith("translate.") ? "" : u.search);
+      }
+      let d; try { d = decodeURIComponent(s); } catch { break; }
+      if (d === s) break;
+      s = d;
+    }
+    return "";
+  }
   function realHref(href) {
     let u; try { u = new URL(href, location.href); } catch { return String(href || "").trim(); }
     try {
@@ -23,14 +42,19 @@
     } catch { /* fica o original */ }
     return u.href;
   }
+  // É este que a extensão usa: Google falso nunca é trocado pelo "destino" que ele declara
+  function destino(href) {
+    let u; try { u = new URL(href, location.href); } catch { return realHref(href); }
+    return googleFalso(u.href) || realHref(href);
+  }
   // Outros endereços do mesmo link que também precisam ser olhados: o original, quando foi trocado pelo destino, e o destino que
   // um redirecionador do Google traz sem "https://" (google.com/url?q=golpe.example/login)
   function outrosDestinos(href) {
     const l = [];
     try {
-      const u = new URL(href, location.href), final = realHref(href);
+      const u = new URL(href, location.href), final = destino(href);
       if (final !== u.href && !/\.(?:outlook|proofpoint|cudasvc|sophos|cisco)\.com$|^urldefense\.com$/.test(u.hostname)) l.push(u.href);
-      if (/^(?:www\.)?google\.(?:com?\.)?[a-z]{2,3}$/.test(u.hostname) && u.pathname === "/url") for (const k of ["q", "url"]) for (const v of u.searchParams.getAll(k)) {
+      if (GOOGLE.has(nomeGoogle(u.hostname)) && u.pathname === "/url") for (const k of ["q", "url"]) for (const v of u.searchParams.getAll(k)) {
         const d = v.trim().replace(/^[\\/]+/, "");
         if (/^[a-z0-9\u00a1-\uffff-]+(?:\.[a-z0-9\u00a1-\uffff-]+)+(?:[:/?#]|$)/i.test(d)) l.push(new URL("https://" + d).href);
         else if (/^https?:/i.test(d) && new URL(d).href !== final) l.push(new URL(d).href); // segundo destino no mesmo link
@@ -40,7 +64,7 @@
   }
   // Nota de um link: a pior entre o destino e os outros endereços dele
   function notaLink(href, ctx) {
-    const rs = [realHref(href), ...outrosDestinos(href)].map(h => K.links.analyzeLink(h, ctx));
+    const rs = [destino(href), ...outrosDestinos(href)].map(h => K.links.analyzeLink(h, ctx));
     const bons = rs.filter(r => r && !r.error);
     return bons.length ? bons.reduce((a, b) => b.score > a.score ? b : a) : rs[0];
   }
@@ -84,7 +108,8 @@
   const SELO = /^\s*(?:o remetente deste e-?mail confirmou que (?:e|é) o propriet[aá]rio d|(?:o )?remetente verificado\s*\.?\s*$|verified sender\s*\.?\s*$|(?:the )?sender of this e-?mail has verified that they own)/i;
   function gmailVerificado(msg, body, from) {
     // Sem saber quem enviou, ou com um nome que imita a frase do selo, não há selo
-    if (!from || msg === document || SELO.test(from.getAttribute("name") || "") || SELO.test(from.textContent || "")) return false;
+    const selo = t => SELO.test(String(t || "").slice(0, 700)); // nome gigante não pode travar a página
+    if (!from || msg === document || selo(from.getAttribute("name")) || selo(from.textContent)) return false;
     // Bloco do cabeçalho: sobe do remetente até antes de encostar no corpo, no assunto ou nos anexos
     let bloco = from;
     for (let p = from.parentElement; p && p !== msg.parentElement; p = p.parentElement) {
@@ -93,7 +118,7 @@
     }
     for (const el of bloco.querySelectorAll("img, svg, [role='img'], [aria-label], [data-tooltip], [alt]")) {
       if (from === el || from.contains(el) || el.closest("[email]")) continue; // nome do remetente ou de um destinatário: quem envia escolhe
-      if (["aria-label", "data-tooltip", "alt", "title"].some(a => SELO.test(el.getAttribute(a) || ""))) return true;
+      if (["aria-label", "data-tooltip", "alt", "title"].some(a => selo(el.getAttribute(a)))) return true;
       if (el.tagName === "IMG" && /^https:\/\/[\w.-]+\.gstatic\.com\/[^?#]*verified/i.test(el.getAttribute("src") || "")) return true;
     }
     return false;
@@ -133,10 +158,10 @@
     const textoDe = (x, bloco) => {
       let r = "";
       for (const n of x.childNodes) {
-        if (r.length > 700) break;
+        if (r.length > 5000) break;
         r += n.nodeType === 3 ? n.nodeValue || "" : n.nodeType === 1 && !destinatario(n, bloco) ? textoDe(n, bloco) : "";
       }
-      return r.slice(0, 700);
+      return r;
     };
     for (let bloco = body.parentElement; bloco; bloco = bloco.parentElement) {
       let antes = [], outro = null;
@@ -153,7 +178,10 @@
         if (!cru.some(t => t && t.includes("@")) || e.querySelector(SEL_CORPO) || e.closest(ANEXO)) continue;
         if (subjEl && (e === subjEl || e.contains(subjEl) || subjEl.contains(e))) continue;
         if (destinatario(e, bloco)) continue;
-        for (const t of cru.map(plano)) {
+        for (const x of cru) {
+          // Só 700 letras de cada texto são lidas. Se sobrou endereço (ou texto demais) para trás, o remetente fica sem confirmar
+          const todo = String(x || ""), t = plano(todo.slice(0, 700));
+          if (todo.length > 5000 || todo.indexOf("@", 700) >= 0) { duvidoso = true; if (!t.includes("@")) textos.push(""); }
           if (!t.includes("@") || (assunto && semRe(t) === semRe(assunto))) continue;
           textos.push(t);
           // Sem saber qual é o título do e-mail, um endereço dentro de um título pode ser só o assunto
@@ -320,7 +348,7 @@
       vistos.add(chave); l.push({ a, text, href });
     };
     for (const a of crus.slice(0, 5000)) {
-      const cru = a.getAttribute("href"), href = realHref(cru);
+      const cru = a.getAttribute("href"), href = destino(cru);
       if (!/^(?:https?|javascript|data|blob|vbscript|file):/i.test(href)) { if (/^[a-z][a-z0-9+.-]*:/i.test(href) && !INOFENSIVO.test(href)) incompleto.push("tipo"); continue; }
       junta(a, (a.innerText || "").trim().slice(0, 200), href);
       outrosDestinos(cru).forEach(h => junta(a, "", h));
@@ -486,6 +514,11 @@
     E.carregarAmeacas(lista); setTimeout(() => { lastKey = ""; schedule(); }, 0);
   }
   const hoje = () => new Date().toISOString().slice(0, 10);
+  // Tira a linha "[Links do e-mail: …]" que o motor põe no fim
+  function semLinks(c) {
+    const t = String(c || "").trimEnd(), i = t.lastIndexOf("\n[Links do e-mail: ");
+    return i >= 0 && t.endsWith("]") && t.indexOf("\n", i + 1) < 0 ? t.slice(0, i).trimEnd() : t;
+  }
   // Troca dados pessoais por marcas ANTES de cortar em 1.500 letras, com ou sem ponto, traço e espaço entre os números
   function anon(t) {
     t = String(t || "");
@@ -515,7 +548,7 @@
   }
   function ensinar(r, label) {
     aplicarPendente();
-    const t = anon((r.sender && r.sender.display ? r.sender.display + " " : "") + String(r.content).replace(/\n+\[Links do e-mail: [^\n]*\]\s*$/, "")); // sem os endereços: podem ser de terceiros honestos
+    const t = anon((r.sender && r.sender.display ? r.sender.display + " " : "") + semLinks(r.content)); // sem os endereços: podem ser de terceiros honestos
     treino.exemplos = treino.exemplos.filter(x => x[0] !== t);
     treino.exemplos.push([t, label, label ? "Marcado por você como golpe" : "Marcado por você como legítimo", null, { quando: hoje(), remetente: !faltas(r).includes("cabecalho") && r.sender && r.sender.email ? E.chavePerfil(r.sender.email) : "", assunto: anon(r.subject || "").slice(0, 120), antes: r.percent }]);
     const tira = (l, c) => l.filter(x => x.chave !== c);
@@ -830,7 +863,7 @@
     const a = e.target.closest && e.target.closest("a[href]");
     const corpo = a && a.closest(isGmail ? "div.a3s" : '[id^="UniqueMessageBody"], div[aria-label="Corpo da mensagem"], div[aria-label="Message body"]');
     if (!corpo) return;
-    const href = realHref(a.getAttribute("href"));
+    const href = destino(a.getAttribute("href"));
     dica.classList.add("hidden"); // se este link falhar, a % do anterior não fica na tela
     if (!cacheHover.has(href)) {
       let res = null; try { if (!lastInput) analyze(false); res = K.links ? notaLink(a.getAttribute("href"), ctxLink()) : null; } catch { res = null; }

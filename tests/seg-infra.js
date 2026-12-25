@@ -4,7 +4,10 @@
 const fs = require("fs"), os = require("os"), path = require("path"), cp = require("child_process"), http = require("http");
 const root = path.join(__dirname, "..");
 
-/* ---------------- Regra de rede ---------------- */
+/* ---------------- Regra de rede ----------------
+   É um LEMBRETE contra descuido, não uma barreira: pega quem usa a rede sem perceber que quebrou a promessa do ISCA.
+   Quem quiser esconder o uso de propósito consegue (nome montado em pedaços, eval, atributo de página…). Contra um
+   colaborador mal-intencionado, a proteção é uma pessoa ler o código antes de aceitar, e a CSP da página. */
 const REDE = {
   fetch: /(?<![\w$-])fetch\s*(?:\?\.\s*)?\(|\[\s*["'`]fetch["'`]\s*\]|=\s*(?:(?:window|self|globalThis)\s*\.\s*)?fetch\b(?!\s*\()/g,
   outro: /\bXMLHttpRequest\b|\bsendBeacon\b|\bWebSocket\b|\bEventSource\b|\bWebTransport\b|\bRTCPeerConnection\b|\bimportScripts\b/g,
@@ -119,11 +122,14 @@ const python = ["python", "python3"].find(p => cp.spawnSync(p, ["-I", "-c", "pri
     barrada("texto estranho no lugar do domínio", gerar("texto", { t: [...top.slice(0, 5000), "a.example @fulano", ...top.slice(5000)] }), /não são domínio/);
 
     // Aos poucos: cada mês muda pouco, mas a referência fixa não anda
-    const poe = (l, d, i) => { l = l.filter(x => x !== d); l.splice(i, 0, d); return l.slice(0, top.length); }, h = "itau-taxa.top";
-    { const m1 = gerar("mes1", { t: poe(top, h, 9998) }); confere("golpe na posição 9.999 aparece no resumo, em primeiro", m1.sai === 0 && /Sites novos[^\n]*olhe primeiro: itau-taxa\.top \(9999\)/.test(m1.txt), m1.txt.slice(0, 600));
+    const poe = (l, d, i) => { l = l.filter(x => x !== d); l.splice(i, 0, d); return l.slice(0, top.length); }, h = "loja-qualquer.example";
+    for (const [i, x] of [[1000, "entrega-taxa-golpe.top"], [4999, "itau-taxa.example"], [9998, "qualquer.top"]]) { const r = gerar("fora" + i, { t: poe(top, x, i) }); confere(`site novo com cara de golpe na posição ${i + 1} fica de fora, e o resumo diz`, r.sai === 0 && r.txt.includes("deixados de fora por cautela (1)") && r.txt.includes(x) && !fs.readFileSync(r.out, "utf8").includes(x), r.txt.slice(0, 500)); }
+    { const x = "itau-taxa.top", r = gerar("fora-aceito", { t: poe(top, x, 5000) }, ["--aceitar", x]); confere("com aceite de uma pessoa, entra e aparece em primeiro", r.sai === 0 && fs.readFileSync(r.out, "utf8").includes(x) && /Sites novos, [^\n]*olhe primeiro: itau-taxa\.top/.test(r.txt), r.txt.slice(0, 500));
+      confere("quem publica recusa site com cara de golpe que não foi aceito", roda("--conferir", r.out, path.join(root, "js", "datasets.js")).sai === 1); }
+    { const m1 = gerar("mes1", { t: poe(top, h, 9998) }); confere("site novo na posição 9.999 aparece no resumo", m1.sai === 0 && /Sites novos, [^\n]*\n\s*loja-qualquer\.example \(9999\)/.test(m1.txt), m1.txt.slice(0, 600));
       const b = fs.readFileSync(m1.out, "utf8");
-      const m2 = gerar("mes2", { t: poe(top, h, 3000), base: b }); confere("no mês seguinte, quem subiu é citado", m2.sai === 0 && /subiram muito[^\n]*itau-taxa\.top \(9999 -> 3001\)/.test(m2.txt), m2.txt.slice(0, 600));
-      barrada("golpe que entrou embaixo e subiu para o topo", gerar("mes3", { t: poe(top, h, 49), base: b }), /referência fixa: itau-taxa\.top/); }
+      const m2 = gerar("mes2", { t: poe(top, h, 3000), base: b }); confere("no mês seguinte, quem subiu é citado", m2.sai === 0 && /subiram muito[^\n]*\n\s*loja-qualquer\.example \(9999 -> 3001\)/.test(m2.txt), m2.txt.slice(0, 600));
+      barrada("golpe que entrou embaixo e subiu para o topo", gerar("mes3", { t: poe(top, h, 49), base: b }), /referência fixa: loja-qualquer\.example/); }
     { let base = src, cur = top.slice(), m = 0, r; const fixos = new Set(["itau.com.br", "bb.com.br", "bradesco.com.br", "santander.com.br", "caixa.gov.br", "nubank.com.br", "mercadopago.com.br", "www.gov.br", "acesso.gov.br", "fazenda.gov.br", "paypal.com", "chase.com", "bankofamerica.com", "irs.gov"]);
       do { let n = 0; cur = cur.map((x, i) => i >= 1000 && n < 1400 && !fixos.has(x) && !/^g\d+\.example$/.test(x) ? (n++, `g${m}${i}.example`) : x); r = gerar("deriva" + ++m, { t: cur, base }); if (r.sai === 0) base = fs.readFileSync(r.out, "utf8"); } while (r.sai === 0 && m < 9);
       confere("14% de sites trocados por mês: para no 2º mês", m === 2 && /desde a referência fixa/.test(r.txt), m + " " + r.txt.slice(-300)); }
