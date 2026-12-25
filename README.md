@@ -153,7 +153,7 @@ O [`SECURITY.md`](SECURITY.md) explica o que o ISCA garante, o que ele não gara
 | Legítimos com alarme falso (50% ou mais) | 6 de 100 (3 a 12) | 7 de 100 (3 a 14) |
 | Legítimos em Baixo | 76 de 100 (67 a 83) | 80 de 100 (71 a 87) |
 
-Somando as cinco provas cegas que o ISCA tem (4 a 8, 629 mensagens): golpes pegos de 261 para **293 de 315**; alarmes falsos de 17 para **13 de 314**; legítimas em Baixo de 246 para 267 de 314. As provas 7 e 8 foram medidas algumas vezes durante as correções, sempre só pelos totais. As mensagens são inventadas. Numa caixa de e-mail real, o resultado pode ser diferente. As provas 7 e 8 não estão no repositório, para o motor não ser ajustado olhando para elas.
+Somando as cinco provas cegas que o ISCA tem (4 a 8, 629 mensagens): golpes pegos de 261 para **293 de 315**; alarmes falsos de 18 para **13 de 314**; legítimas em Baixo de 244 para 267 de 314. As provas 7 e 8 foram medidas algumas vezes durante as correções, sempre só pelos totais. As mensagens são inventadas. Numa caixa de e-mail real, o resultado pode ser diferente. As provas 7 e 8 não estão no repositório, para o motor não ser ajustado olhando para elas.
 
 **Prova cega 6 (23/12/2026, 120 casos: 60 golpes e 60 legítimos).** Escrita por um agente de IA separado, sem ver o motor, e só medida, sem olhar os erros. Entre parênteses, a margem de erro de 95% (Wilson):
 

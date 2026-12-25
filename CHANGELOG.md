@@ -10,7 +10,7 @@ Uma equipe de agentes de IA tentou enganar, travar e invadir o ISCA em três ond
 - **Golpe escondido** em comentário, formatação, meio de texto gigante, redirecionador ou parte estranha do `.eml` agora é lido.
 - **Frase que tranquiliza não desliga o alerta:** “já paguei metade” ou “pelo aplicativo do banco” só valem para aquele trecho.
 - **Golpes por história:** o ISCA reconhece combinações de pretexto, pressa, sigilo e pedido. A IA local aprendeu com mais de 500 exemplos novos (2.374 no total).
-- **Prova cega 8** (200 casos, só medida): golpes pegos de 78 para **95 de 100**; alarmes falsos de 6 para 7 em 100. Nas cinco provas cegas somadas, os alarmes falsos caíram de 17 para 13 em 314.
+- **Prova cega 8** (200 casos, só medida): golpes pegos de 78 para **95 de 100**; alarmes falsos de 6 para 7 em 100. Nas cinco provas cegas somadas, os alarmes falsos caíram de 18 para 13 em 314.
 
 **Mais difícil de travar**
 
