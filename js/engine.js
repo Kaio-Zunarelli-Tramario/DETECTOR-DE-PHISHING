@@ -836,7 +836,12 @@
     const found = [];
     const full = /https?:\/\/\[[0-9a-f:.]+\][^\s<>"'`{}|\\^\]]*|(?:https?:\/\/|www\.)[^\s<>"'`{}|\\^\]]+/gi;
     let m;
-    while ((m = full.exec(t))) found.push(m[0]);
+    while ((m = full.exec(t))) {
+      // "google.zip/url?q=https://banco…" sem https no começo: quem abre é o primeiro site, não o que vem depois do "="
+      const cola = /[=\/]/.test(t[m.index - 1] || "") && /(?:^|[\s"'(<])((?:[a-z0-9-]{1,63}\.){1,8}[a-z]{2,24}\/[^\s<>"']*)$/i.exec(t.slice(Math.max(0, m.index - 300), m.index));
+      if (cola) found.push(cola[1] + m[0]);
+      found.push(m[0]);
+    }
     // Site já achado com http: o mesmo nome solto no texto não vira outro link. O índice por nome evita comparar todos com todos
     const porSite = new Map(), indexar = u => (u.match(/(?<![a-z0-9-])[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63})+/gi) || []).slice(0, 20).forEach(h => {
       const p = h.toLowerCase().split(".").slice(-10);
@@ -922,6 +927,9 @@
   };
   const dePct = s => { try { return decodeURIComponent(s); } catch { return String(s); } };
   const primeiroHttp = (u, nomes) => { for (const n of nomes) { const v = soHttp(u.searchParams.get(n)); if (v) return v; } return ""; };
+  // Países em que a busca do Google existe (a mesma lista de extensao/content.js). "google.zip" ou "google.top" qualquer um registra
+  const GOOGLE = new Set(("com ad ae com.af com.ag al am co.ao com.ar as at com.au az ba com.bd be bf bg com.bh bi bj com.bn com.bo com.br bs bt co.bw by com.bz ca cat cd cg ch ci co.ck cl cm cn com.co co.cr com.cu cv com.cy cz de dj dk dm com.do dz com.ec ee com.eg es com.et fi com.fj fm fr ge gg com.gh com.gi gl gm gr com.gt gy com.hk hn hr ht hu co.id ie co.il im co.in iq is it je com.jm jo co.jp co.ke com.kh ki kg co.kr com.kw kz la com.lb li lk co.ls lt lu lv com.ly co.ma md me mg mk com.mm mn com.mt mu mv mw com.mx com.my co.mz com.na com.ng com.ni ne nl no com.np nr nu co.nz com.om com.pa com.pe com.pg com.ph com.pk pl pn com.pr ps pt com.py com.qa ro rs ru rw com.sa com.sb sc se com.sg sh si sk com.sl sm sn so sr st com.sv td tg co.th com.tj tl tm tn to com.tr tt com.tw co.tz com.ua co.ug co.uk com.uy co.uz com.vc co.ve co.vi com.vn vu ws co.za co.zm co.zw").split(" "));
+  const googleReal = h => GOOGLE.has((/^(?:www\.|translate\.)?google\.([a-z.]{2,6})$/.exec(h) || [])[1]);
   function desembrulharUma(raw) {
     let u;
     try { u = new URL(raw); } catch { return null; }
@@ -939,7 +947,7 @@
       if (d.includes("*")) { const seg = deB64((m[2].split("!")[0]) || ""), n = (d.match(/\*/g) || []).length; if (seg && seg.length === n) { let i = 0; d = d.replace(/\*/g, () => seg[i++]); } }
       d = soHttp(d); return d ? { url: d, via: "Proofpoint URL Defense" } : null;
     }
-    if (/^(?:www\.)?google\.(?:com?\.)?[a-z]{2,3}$/.test(h) && p === "/url") { const d = primeiroHttp(u, ["q", "url"]); return d ? { url: d, via: "redirecionador do Google" } : null; }
+    if (!h.startsWith("translate.") && googleReal(h) && p === "/url") { const d = primeiroHttp(u, ["q", "url"]); return d ? { url: d, via: "redirecionador do Google" } : null; }
     if (/^(?:www\.)?bing\.com$/.test(h) && p.startsWith("/ck/a")) { const v = u.searchParams.get("u") || ""; const d = soHttp(/^a1/.test(v) ? deB64(v.slice(2)) : ""); return d ? { url: d, via: "redirecionador do Bing" } : null; }
     if (/^(?:www\.|m\.)?youtube\.com$/.test(h) && p === "/redirect") { const d = primeiroHttp(u, ["q"]); return d ? { url: d, via: "redirecionador do YouTube" } : null; }
     if (h === "linkprotect.cudasvc.com" && p.startsWith("/url")) { const d = primeiroHttp(u, ["a"]); return d ? { url: d, via: "Barracuda Email Protection" } : null; }
@@ -950,14 +958,14 @@
     if ((h === "l.facebook.com" || h === "lm.facebook.com") && p === "/l.php") { const d = primeiroHttp(u, ["u"]); return d ? { url: d, via: "redirecionador do Facebook" } : null; }
     if (hostEh(h, "linkedin.com") && p.startsWith("/redir/redirect")) { const d = primeiroHttp(u, ["url"]); return d ? { url: d, via: "redirecionador do LinkedIn" } : null; }
     // Página AMP e página traduzida: o endereço de verdade está escrito dentro do link
-    if (/^(?:www\.)?google\.(?:com?\.)?[a-z]{2,3}$/.test(h) && (m = p.match(/^\/amp\/(s\/)?([^/?#]+\.[^/?#]+.*)$/))) return { url: "http" + (m[1] ? "s" : "") + "://" + dePct(m[2]) + u.search, via: "página AMP do Google" };
+    if (!h.startsWith("translate.") && googleReal(h) && (m = p.match(/^\/amp\/(s\/)?([^/?#]+\.[^/?#]+.*)$/))) return { url: "http" + (m[1] ? "s" : "") + "://" + dePct(m[2]) + u.search, via: "página AMP do Google" };
     if (hostEh(h, "cdn.ampproject.org") && (m = p.match(/^\/[a-z]+\/(s\/)?([^/?#]+\.[^/?#]+.*)$/))) return { url: "http" + (m[1] ? "s" : "") + "://" + dePct(m[2]) + u.search, via: "página AMP do Google" };
     if (hostEh(h, "translate.goog") && h !== "translate.goog") {
       const nome = h.slice(0, -".translate.goog".length).replace(/--/g, "\u0001").replace(/-/g, ".").replace(/\u0001/g, "-");
       return /^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(nome) ? { url: "https://" + nome + p, via: "tradutor do Google" } : null;
     }
     // Tradutor e cópia guardada abrem a página do outro site dentro do Google
-    if (/^translate\.google\.(?:com?\.)?[a-z]{2,3}$/.test(h)) { const v = (u.searchParams.get("u") || "").trim(), d = soHttp(v) || (HOST_SOLTO.test(v) ? "https://" + v : ""); if (d) return { url: d, via: "tradutor do Google" }; }
+    if (h.startsWith("translate.") && googleReal(h)) { const v = (u.searchParams.get("u") || "").trim(), d = soHttp(v) || (HOST_SOLTO.test(v) ? "https://" + v : ""); if (d) return { url: d, via: "tradutor do Google" }; }
     if (h === "webcache.googleusercontent.com") { const v = (/cache:(?:[\w-]{8,20}:)?(\S+)/.exec(u.searchParams.get("q") || "") || [])[1] || "", d = soHttp(v) || (HOST_SOLTO.test(v) ? "https://" + v : ""); if (d) return { url: d, via: "cópia guardada do Google" }; }
     if (/(?:^|\.)doubleclick\.net$/.test(h)) { const d = primeiroHttp(u, ["adurl"]); if (d) return { url: d, via: "anúncio do Google (DoubleClick)" }; }
     // Destino impossível de decifrar sem internet
@@ -3323,5 +3331,5 @@
     return `<div class="gat${baixo ? " gat-baixo" : ""}"><ul class="gat-chips" aria-label="Seis gatilhos de engenharia social">${chips}</ul>${det ? `<ul class="gat-det">${det}</ul>` : ""}<p class="gat-foot">${esc(foot)}</p></div>`;
   }
 
-  K.engine = { acharPix, limparTexto, lerHtml, lerEntidades, linksPerigosos, gatilhosHtml, GATILHOS, NOTA_SIMULACAO, carregarAmeacas, setPerfil, chavePerfil, podeBloquear, analyze, scoreFeat, PESOS, PESOS_PADRAO, buildAI, interacaoHtml, fold, escapeHtml, extractUrls, inspectUrl, unwrapUrl, notaReescrito, veredictoLink, tituloLink, parseHeaders, parseAddress, registeredDomain, lookalike, domainMarks, defang, detectPlatform, LEVELS, RULES, AI_INFO, retrain };
+  K.engine = { acharPix, limparTexto, lerHtml, lerEntidades, linksPerigosos, gatilhosHtml, GATILHOS, NOTA_SIMULACAO, carregarAmeacas, setPerfil, chavePerfil, podeBloquear, analyze, scoreFeat, PESOS, PESOS_PADRAO, buildAI, interacaoHtml, fold, escapeHtml, extractUrls, inspectUrl, unwrapUrl, googleReal, notaReescrito, veredictoLink, tituloLink, parseHeaders, parseAddress, registeredDomain, lookalike, domainMarks, defang, detectPlatform, LEVELS, RULES, AI_INFO, retrain };
 })();
