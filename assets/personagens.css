@@ -1121,7 +1121,7 @@ html:not([lang^="pt"]) .idioma-nota { display: block; }
 .mais-op-dica { grid-column: 1 / -1; margin: 8px 0 0; }
 .tem-resultado .mais-op-corpo { grid-template-columns: 1fr; }
 @media (max-width: 760px) { .mais-op-corpo { grid-template-columns: 1fr; } }
-.btn-ja-cai { grid-area: caiu; justify-self: center; display: block; margin: 8px auto 0; padding: 6px 10px; border: 0; background: none; font: inherit; font-size: 14px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; border-radius: 8px; }
+.btn-ja-cai { grid-area: caiu; justify-self: center; display: block; margin: 10px auto 0; padding: 8px 16px; background: none; font: inherit; font-size: 14px; color: var(--muted); cursor: pointer; border: 1px solid var(--border-strong); border-radius: 999px; }
 .btn-ja-cai:hover { color: var(--text-strong); }
 .btn-ja-cai:focus-visible { outline: 2px solid var(--accent-2); }
 .layout:has(#result:not(.hidden)) .btn-ja-cai { display: none; } /* o resultado já tem o botão dele */
@@ -1132,16 +1132,36 @@ html:not([lang^="pt"]) .idioma-nota { display: block; }
   .layout:not(.tem-resultado) .entrada-card .dz-sub { font-size: 13px; }
 }
 
-/* Os três jeitos de mandar a mensagem são o principal da tela: cartões altos, com o ícone em cima. O texto vem depois, menor. */
+/* Entrada: três cartões em cima, a mensagem num quadro só, exemplos embaixo e o botão no canto. O painel tem o tamanho do conteúdo, não o da janela. */
+.msg-caixa { min-width: 0; }
+.layout:not(.tem-resultado) .msg-caixa { grid-area: caixa; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 18px; margin-top: 16px; padding: 4px 18px 18px; border: 1px solid var(--border); border-radius: 16px; background: rgba(141, 235, 255, .04); }
+.layout:not(.tem-resultado) .msg-caixa .field { grid-area: auto !important; }
+.layout:not(.tem-resultado) .msg-caixa .field:has(#body) { grid-column: 1 / -1 !important; }
+.layout:not(.tem-resultado) .entrada-card #body { flex: none; height: clamp(104px, 21vh, 210px); min-height: 0; }
 @media (min-width: 761px) {
-  .layout:not(.tem-resultado) .entrada-card { grid-template-rows: auto minmax(118px, 220px) auto auto minmax(92px, 1fr) auto auto auto auto auto; }
-  .layout:not(.tem-resultado) .entrada-card > .dropzone, .layout:not(.tem-resultado) .entrada-card > .captura-acoes { align-self: stretch; height: auto; }
-  .layout:not(.tem-resultado) .entrada-card > .dropzone { justify-content: center; padding: 14px 16px; }
-  .layout:not(.tem-resultado) .entrada-card > .dropzone:not(:has(#dz-busy:not(.hidden))) #dz-idle { flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 10px; }
-  .layout:not(.tem-resultado) .captura-acoes .captura-btn { flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 10px; height: 100%; }
-  .layout:not(.tem-resultado) .entrada-card .dz-icon, .layout:not(.tem-resultado) .captura-btn > .i { width: 38px; height: 38px; margin: 0; }
-  .layout:not(.tem-resultado) .entrada-card .dz-title, .layout:not(.tem-resultado) .captura-btn b { font-size: 19px; }
+  .layout:not(.tem-resultado) { max-width: 1080px; }
+  .layout:not(.tem-resultado) .input-col { min-height: 0; }
+  .layout:not(.tem-resultado) .entrada-card {
+    flex: none; grid-template-columns: auto auto minmax(0, 1fr) minmax(260px, 34%); grid-template-rows: none; column-gap: 14px; padding: 18px 24px 22px;
+    grid-template-areas: "head head head head" "drop drop drop capt" "oerr oerr oerr oerr" "caixa caixa caixa caixa" "ex ex ex ex" "ferr ferr ferr ferr" "mais caiu . scan";
+  }
+  .layout:not(.tem-resultado) .entrada-card:has(#mais-opcoes[open]) { grid-template-areas: "head head head head" "drop drop drop capt" "oerr oerr oerr oerr" "caixa caixa caixa caixa" "ex ex ex ex" "mais mais mais mais" "ferr ferr ferr ferr" "caiu caiu . scan"; }
+  .layout:not(.tem-resultado) .entrada-card > .dropzone, .layout:not(.tem-resultado) .captura-acoes .captura-btn { min-height: 104px; padding: 14px 18px; }
+  .layout:not(.tem-resultado) .entrada-card > .dropzone #dz-idle, .layout:not(.tem-resultado) .captura-acoes .captura-btn { gap: 14px; }
+  .layout:not(.tem-resultado) .entrada-card .dz-icon, .layout:not(.tem-resultado) .captura-btn > .i { box-sizing: border-box; width: 52px; height: 52px; padding: 11px; margin: 0; flex: none; border: 1px solid rgba(111, 220, 255, .28); border-radius: 13px; background: rgba(111, 220, 255, .08); }
+  .layout:not(.tem-resultado) .entrada-card .dz-icon svg { width: 100%; height: 100%; }
+  .layout:not(.tem-resultado) .entrada-card .dz-title, .layout:not(.tem-resultado) .captura-btn b { font-size: 17px; line-height: 1.25; }
   .layout:not(.tem-resultado) .entrada-card .dz-sub, .layout:not(.tem-resultado) .captura-btn small { font-size: 14px; }
+  .layout:not(.tem-resultado) .entrada-card > .exemplos { flex-wrap: wrap; margin-top: 14px; }
+  .layout:not(.tem-resultado) .entrada-card > .exemplos .chips { flex: 1 1 0; min-width: min(100%, 720px); justify-content: space-between; }
+  .layout:not(.tem-resultado) .entrada-card .mais-op { align-self: center; margin-top: 16px; }
+  .layout:not(.tem-resultado) .entrada-card .btn-ja-cai { align-self: center; justify-self: start; margin: 16px 0 0; }
+  .layout:not(.tem-resultado) .entrada-card .scan { justify-self: stretch; align-self: center; min-height: 54px; margin-top: 16px !important; font-size: 17px; }
+}
+@media (max-width: 760px) {
+  .layout:not(.tem-resultado) .entrada-card { grid-template-areas: "head" "drop" "capt" "oerr" "caixa" "ferr" "scan" "caiu" "ex" "mais"; }
+  .layout:not(.tem-resultado) .msg-caixa { grid-template-columns: minmax(0, 1fr); padding: 0 14px 14px; }
+  .layout:not(.tem-resultado) .msg-caixa .field:has(#body) { order: -1; }
 }
 /* Tico: o balão sai do lado dele, para a frente, como o do Doutor Siba. Fica na altura do título, sem cobrir os cartões. */
 @media (min-width: 1180px) {
@@ -1149,3 +1169,39 @@ html:not([lang^="pt"]) .idioma-nota { display: block; }
   .fala-tico { left: 4px; right: auto; top: -24px; width: max-content; max-width: 460px; transform-origin: 0 50%; }
   .fala-tico::after { left: -9px; top: 50%; bottom: auto; margin-top: -7px; border: 0; border-left: 2px solid #22c58b; border-bottom: 2px solid #22c58b; transform: rotate(45deg); border-radius: 0 0 0 3px; }
 }
+
+/* Detector de links: os dois quadros têm a mesma altura e os exemplos formam uma grade alinhada */
+.links-wrap:not(.recolhida) { align-items: stretch; }
+.links-wrap:not(.recolhida) .ld-side { display: flex; flex-direction: column; }
+.links-wrap:not(.recolhida) .ld-side > .panel:first-child { flex: 1; padding: 24px; }
+.ld-side .ld-form { margin-top: 12px; gap: 12px; }
+.ld-side .ld-form .input { min-height: 50px; min-width: 0; }
+.ld-side .hint { margin-top: 14px; font-size: 14px; line-height: 1.55; }
+.ld-side .sub-h { margin: 28px 0 12px; }
+.ld-exemplos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ld-exemplos .chip { width: 100%; min-height: 44px; justify-content: flex-start; padding: 10px 14px; border-radius: 12px; font-size: 14px; }
+.ld-empty { padding: 28px 20px; }
+.ld-empty > b { font-size: 18px; color: var(--text-strong); }
+.ld-olha { list-style: none; margin: 24px auto 0; padding: 0; max-width: 720px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.ld-olha li { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 16px 12px; border: 1px solid var(--border); border-radius: 14px; background: rgba(141, 235, 255, .04); }
+.ld-olha .i { width: 24px; height: 24px; margin-bottom: 4px; color: var(--accent-2); }
+.ld-olha b { color: var(--text-strong); font-size: 15px; }
+.ld-olha span { font-size: 14px; line-height: 1.4; }
+@media (max-width: 640px) { .ld-olha { grid-template-columns: 1fr; } }
+
+/* Botão no print: como copiar o endereço dele e conferir junto */
+.link-pega { margin-top: 12px; padding: 14px 16px; border: 1px solid var(--med); border-radius: 14px; font-size: 14.5px; line-height: 1.5; }
+.link-pega { text-align: left; }
+.link-pega p { margin: 0; }
+.link-pega ol { margin: 8px 0 12px; padding-left: 22px; }
+.link-pega li + li { margin-top: 4px; }
+.link-pega form { display: flex; gap: 8px; }
+.link-pega .input { flex: 1; min-width: 0; }
+.link-pega .link-pega-erro { margin-top: 8px; color: var(--med); }
+/* Autor do projeto, na página Sobre */
+.autor { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; margin-bottom: 20px; }
+.autor small { display: block; color: var(--accent-2); font-size: 13px; }
+.autor b { display: block; font-size: 19px; color: var(--text-strong); }
+.autor p { margin: 4px 0 0; color: var(--muted); }
+.top-rodape small { display: block; margin-top: 6px; font-size: 13px; }
+.autor .btn { text-decoration: none; }

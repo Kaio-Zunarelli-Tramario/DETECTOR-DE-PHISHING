@@ -103,7 +103,7 @@ async function tela({ celular = false, copia = "ok", share = "ok", canShare = tr
   confere("todas as pessoas do arquivo são válidas", T._ordenar(T.DADOS.pessoas).linhas.length === Math.min(10, T.DADOS.pessoas.length));
   const hoje = new Date(2026, 11, 26), DIA = "2026-12-23";
   let a = monta({ linkedin: "", pessoas: [] });
-  confere("vazio: mensagem simpática e rodapé sem link", /Pode ser você\./.test(a.textContent) && /Quer aparecer no top da semana\? Mande seu certificado para o Kaio no LinkedIn\./.test(a.textContent) && !a.todos("a").length && !a.todos("li").length);
+  confere("vazio: mensagem simpática e rodapé sem link", /Pode ser você\./.test(a.textContent) && /Quer aparecer no top da semana\? Mande seu certificado para Kaio Zunarelli Tramario no LinkedIn\./.test(a.textContent) && !a.todos("a").length && !a.todos("li").length);
   a = monta({ linkedin: "https://www.linkedin.com/in/exemplo-teste", pessoas: [{ nome: "<b>x</b>", percentual: 50, data: DIA }, { nome: "Semana passada", percentual: 99, data: "2026-12-20" }, { nome: "Sem data", percentual: 99 }] });
   confere("com endereço: link seguro; nome entra como texto", a.todos("a")[0].href === "https://www.linkedin.com/in/exemplo-teste" && /noopener/.test(a.todos("a")[0].rel) && a.textContent.includes("<b>x</b>"));
   confere("semana vira sozinha: só segunda a domingo de agora", !/Semana passada|Sem data/.test(a.textContent) && a.textContent.includes("21 a 27 de dezembro") && T._naSemana("2026-12-27", hoje) && !T._naSemana("2026-12-28", hoje) && T._periodo(new Date(2026, 11, 30)) === "28 de dezembro a 3 de janeiro", a.textContent);

@@ -28,11 +28,11 @@
   <link rel="apple-touch-icon" href="assets/isca-app-192.png" />
   <link rel="stylesheet" href="vendor/fonts.css" />
   <link rel="stylesheet" href="assets/styles.css" />
-  <link rel="stylesheet" href="assets/oceano.css?v=7" />
-  <link rel="stylesheet" href="assets/personagens.css?v=84" />
+  <link rel="stylesheet" href="assets/oceano.css?v=8" />
+  <link rel="stylesheet" href="assets/personagens.css?v=85" />
   <link rel="stylesheet" href="assets/painel-tela.css" />
   <link rel="stylesheet" href="assets/intro.css?v=7" />
-  <link rel="stylesheet" href="assets/academia.css?v=10" />
+  <link rel="stylesheet" href="assets/academia.css?v=11" />
   <script src="vendor/lucide.min.js"></script>
   <script src="vendor/tesseract/tesseract.min.js"></script>
   <script src="vendor/jsQR.min.js"></script>
@@ -143,6 +143,10 @@
                 </span>
                 <span class="menu-help">Abre um formulário no GitHub. Não cole e-mails reais nem dados pessoais: o feedback é público.</span>
               </div>
+              <div class="item col-item">
+                <span class="menu-help">Quer acompanhar as novidades do ISCA? Siga o autor no LinkedIn:</span>
+                <a class="btn sm" href="https://www.linkedin.com/in/kaio-zunarelli-tramario/" target="_blank" rel="noopener noreferrer"><i data-lucide="user-plus" class="i"></i>Seguir no LinkedIn</a>
+              </div>
             </div>
           </div>
         </div>
@@ -211,6 +215,7 @@
             <div id="ocr-error" class="alert err hidden" role="alert"><i data-lucide="alert-triangle" class="i"></i><span id="ocr-error-msg"></span></div>
 
             <form id="email-form" autocomplete="off">
+              <div class="msg-caixa">
               <div class="field">
                 <label class="label" for="sender"><span class="lt"><i data-lucide="mail" class="i"></i>Remetente</span></label>
                 <input id="sender" class="input" type="text" placeholder="Se for e-mail: quem mandou" spellcheck="false" />
@@ -222,6 +227,7 @@
               <div class="field">
                 <label class="label" for="body"><span class="lt"><i data-lucide="align-left" class="i"></i>Texto da mensagem</span> <span id="char-count" class="faint">0 caracteres</span></label>
                 <textarea id="body" class="textarea" placeholder="Cole aqui a mensagem do WhatsApp, SMS ou e-mail. Se colar o e-mail completo, o remetente e o assunto se preenchem sozinhos."></textarea>
+              </div>
               </div>
 
               <!-- Quase ninguém precisa mexer aqui: o ISCA descobre sozinho, e o arquivo .eml já traz os cabeçalhos -->
@@ -317,7 +323,16 @@
                 <h2 id="verdict-title" tabindex="-1">—</h2>
                 <div class="headline" id="verdict-sub"></div>
                 <p class="nao-li hidden" id="nao-li"></p>
-                <p class="nao-li hidden" id="link-escondido" role="status">A mensagem tem um botão ou link, mas a imagem não mostra para onde ele leva. Para eu conferir, selecione a mensagem no e-mail, copie e cole aqui: o endereço do botão vem junto.</p>
+                <div class="link-pega hidden" id="link-escondido">
+                  <p role="status"><b>Falta conferir o botão.</b> A foto mostra o botão, mas não mostra para onde ele leva. Para eu conferir:</p>
+                  <ol>
+                    <li>Na mensagem, clique no botão com o <b>lado direito</b> do mouse. No celular, toque e segure.</li>
+                    <li>Escolha <b>Copiar link</b> ou <b>Copiar endereço do link</b>. Isso não abre a página.</li>
+                    <li>Cole aqui embaixo:</li>
+                  </ol>
+                  <form id="link-pega-form" novalidate><input class="input mono" id="link-pega-url" type="text" autocomplete="off" spellcheck="false" aria-label="Endereço do botão" placeholder="https://" /><button class="btn primary sm" type="submit">Conferir junto</button></form>
+                  <p class="link-pega-erro hidden" id="link-pega-erro" role="alert">Isso não parece um link. Ele costuma começar com https:// ou www.</p>
+                </div>
                 <p class="idioma-nota">Algumas explicações continuam em português.</p>
                 <div class="scale" id="scale">
                   <div style="border-color:var(--low)">BAIXO<br><span class="mono">0–24</span></div>
@@ -454,7 +469,7 @@
         <div class="head-badge" aria-hidden="true"><i data-lucide="link-2" class="i"></i></div>
         <div>
           <h2>Detector de links</h2>
-          <p>Recebeu um link solto (SMS, WhatsApp, rede social)? Cole aqui. O ISCA confere item por item o que está ok e o que preocupa, sem abrir o site.</p>
+          <p>Recebeu um link e não sabe se pode abrir? Cole aqui. O ISCA mostra quem é o dono do site de verdade, o que preocupa e o que está certo.</p>
         </div>
       </div>
       <div class="links-wrap">
@@ -466,9 +481,9 @@
             <input id="ld-url" class="input" type="text" spellcheck="false" placeholder="Ex: https://itau-atendimento.com/login" />
             <button class="btn primary" type="submit"><i data-lucide="search" class="i"></i>Analisar</button>
           </form>
-          <div class="hint">O link não é aberto nem enviado a lugar nenhum: a análise é feita aqui, só olhando o endereço.</div>
+          <div class="hint">O ISCA só lê o endereço. Ele não abre a página nem manda o link para ninguém.</div>
           <div class="sub-h">Testar com exemplos</div>
-          <div class="chips" id="ld-presets"></div>
+          <div class="ld-exemplos" id="ld-presets"></div>
         </div>
         <!-- Reação do Doutor Siba ao link -->
         <div class="panel card-oceano mascot-react hidden" id="siba-react">
@@ -477,7 +492,7 @@
         </div>
         </div>
         <div class="panel" id="ld-out">
-          <div class="ld-empty"><div class="ld-hero"><span class="mascot mascot-siba"><img src="assets/personagens/siba-feliz.webp" alt="Doutor Siba, especialista em disfarces" /></span><div class="say-bubble ok">Todo link usa uma máscara. Vamos tirá-la?</div></div><b>Cole um link para conferir.</b><br>Nada é aberto, nada é enviado.</div>
+          <div class="ld-empty"><div class="ld-hero"><span class="mascot mascot-siba"><img src="assets/personagens/siba-feliz.webp" alt="Doutor Siba, especialista em disfarces" /></span><div class="say-bubble ok">Todo link usa uma máscara. Vamos tirá-la?</div></div><b>Cole um link para conferir.</b><ul class="ld-olha"><li><i data-lucide="building-2" class="i"></i><b>De quem é</b><span>o dono de verdade do site</span></li><li><i data-lucide="venetian-mask" class="i"></i><b>Se imita alguém</b><span>banco, loja ou governo falso</span></li><li><i data-lucide="eye-off" class="i"></i><b>Se esconde algo</b><span>destino, letra trocada, encurtador</span></li></ul></div>
         </div>
       </div>
     </section>
@@ -541,6 +556,10 @@
         <div class="team-card"><span class="mascot mascot-concha concha-casa"><img class="corpo" src="assets/personagens/concha-corpo.webp" alt="" /><img class="casca" src="assets/personagens/concha-casca.webp" alt="" /></span><b>Concha</b><small>Guardiã da privacidade</small><p>Carrega a própria casa: nada do que você cola sai do seu computador.</p></div>
         <div class="team-card"><span class="mascot mascot-siba"><img src="assets/personagens/siba-feliz.webp" alt="" /></span><b>Doutor Siba</b><small>Especialista em disfarces</small><p>Mostra como o golpista se fantasia de banco, loja ou empresa.</p></div>
         <div class="team-card"><span class="mascot mascot-lumi"><img src="assets/personagens/lumi-feliz.webp" alt="" /></span><b>Lumi</b><small>Assistente local</small><p>Calma e paciente. Responde suas dúvidas sem julgar ninguém.</p></div>
+      </div>
+      <div class="autor panel">
+        <div><small>Quem fez o ISCA</small><b translate="no">Kaio Zunarelli Tramario</b><p>Siga no LinkedIn para ver as novidades do projeto ou falar comigo.</p></div>
+        <a class="btn primary" href="https://www.linkedin.com/in/kaio-zunarelli-tramario/" target="_blank" rel="noopener noreferrer"><i data-lucide="user-plus" class="i"></i>Seguir no LinkedIn</a>
       </div>
       <div class="protect-grid" id="protect-grid"></div>
     </section>

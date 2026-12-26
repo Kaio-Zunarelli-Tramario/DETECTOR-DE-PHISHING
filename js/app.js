@@ -417,6 +417,17 @@
     return true;
   }
 
+  // O print mostra o botão, mas não o endereço: a pessoa cola o link copiado e a mensagem é analisada de novo com ele
+  $("link-pega-form").addEventListener("submit", e => {
+    e.preventDefault();
+    const u = $("link-pega-url").value.trim(), ok = /^(?:https?:\/\/|www\.)?[^\s\/.]+\.[^\s]{2,}$/i.test(u);
+    $("link-pega-erro").classList.toggle("hidden", ok);
+    if (!ok) { $("link-pega-url").focus(); return; }
+    state.anchors = state.anchors.concat({ text: "", href: /^(?:https?:\/\/|www\.)/i.test(u) ? u : "https://" + u });
+    $("link-pega-url").value = "";
+    if (run()) toast("Conferi o link junto com a mensagem.");
+  });
+
   // Partes da mensagem que o ISCA não leu: uma linha curta embaixo do veredito, e nada de verde
   const NAO_LI = { imagem: "A mensagem é uma imagem: mande o print.", corpo: "Só li parte do texto.", links: "Só li parte dos links.", conversa: "Só li parte da conversa.", anexo: "Não li os anexos.", cabecalho: "Só li parte dos cabeçalhos.", erro: "Não consegui ler uma parte.", cifrado: "O texto está protegido por senha.", vazio: "Não achei texto na mensagem.", ilegivel: "O arquivo não parece um e-mail." };
   function naoLido(r) { return (r && r.meta && r.meta.incompleto) || []; }

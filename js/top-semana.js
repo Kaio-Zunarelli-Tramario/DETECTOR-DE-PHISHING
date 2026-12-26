@@ -18,7 +18,7 @@
 (function (K) {
   "use strict";
   const DADOS = {
-    linkedin: "",
+    linkedin: "https://www.linkedin.com/in/kaio-zunarelli-tramario/",
     pessoas: [
     ]
   };
@@ -73,9 +73,10 @@
     const pe = el("p", "top-rodape");
     pe.appendChild(el("span", "", "Quer aparecer no top da semana?"));
     pe.appendChild(doc.createTextNode(" "));
-    const manda = el(url ? "a" : "span", "", "Mande seu certificado para o Kaio no LinkedIn.");
+    const manda = el(url ? "a" : "span", "", "Mande seu certificado para Kaio Zunarelli Tramario no LinkedIn.");
     if (url) { manda.href = url; manda.target = "_blank"; manda.rel = "noopener noreferrer"; }
     pe.appendChild(manda);
+    if (url) pe.appendChild(el("small", "", "No perfil, clique em Mensagem. Se esse botão não aparecer, clique em Conectar primeiro."));
     alvo.appendChild(pe);
   };
 
