@@ -206,6 +206,22 @@
 .ac-cert { margin: 14px 0 4px; padding: 14px; border-radius: 14px; border: 1px solid var(--border-strong); background: var(--surface-2); }
 .ac-cert .ac-sub-t { margin-top: 0; }
 .ac-cert-prev { border-radius: 12px; overflow: hidden; background: #052a73; aspect-ratio: 2000 / 1500; display: flex; align-items: center; justify-content: center; box-shadow: 0 14px 32px -14px rgba(0, 12, 40, .55); }
+.ac-cert-lado { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 16px; align-items: start; }
+.ac-cores { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 8px; }
+.ac-cores legend { padding: 0; margin-bottom: 8px; font-weight: 700; font-size: 14px; color: var(--text-strong); }
+.ac-cores label { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-size: 14px; line-height: 1.3; cursor: pointer; }
+.ac-cores label:has(input:checked) { border-color: var(--accent-2); color: var(--text-strong); font-weight: 700; }
+.ac-cores label:has(input:focus-visible) { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+.ac-cores input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--accent-2); }
+.ac-cor-am { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--border-strong); }
+.ac-via { margin-top: 12px; }
+.ac-via-nota { margin: 12px 0 0; font-size: 14px; line-height: 1.5; color: var(--text); }
+@media (max-width: 800px) {
+  .ac-cert-lado { grid-template-columns: 1fr; }
+  .ac-cores { grid-template-columns: 1fr 1fr; }
+  .ac-cores label { gap: 7px; padding: 6px 8px; }
+  .ac-cor-am { width: 20px; height: 20px; }
+}
 .ac-cert-img { display: block; width: 100%; height: auto; }
 .ac-cert-esp { margin: 0; padding: 12px; color: #d7eeff; font-weight: 600; text-align: center; }
 .ac-cert-rot { display: block; margin: 14px 0 6px; font-weight: 700; color: var(--text-strong); }

@@ -311,7 +311,9 @@
 
   /* Conferir um certificado: recalcula o código a partir do que está impresso.
      o = { nome, data: "AAAA-MM-DD", hora: "HH:MM", nota: "77,6" (ou 77.6, 77,6%), codigo: "ABCD-1234" }
-     Devolve { ok, erro } — ok: true quando o código bate com nome, data, hora e nota. */
+     Devolve { ok, erro, dados } — ok: true quando o código bate com nome, data, hora e nota.
+     dados: só o que o código confirma, para baixar a 2ª via (as notas por módulo não estão no código).
+     Vem null se não bate ou se a nota não daria certificado. */
   A._conferir = o => {
     o = o || {};
     const nome = String(o.nome == null ? "" : o.nome).replace(/\s+/g, " ").trim();
@@ -324,7 +326,8 @@
     if (cod.length !== 8) return { ok: false, erro: "O código tem 8 letras e números, como ABCD-1234." };
     const d = new Date(+md[1], +md[2] - 1, +md[3], +mh[1], +mh[2]);
     const nota = A._fmt(Math.round(num * 10) / 10);
-    return { ok: A._codigo(nome, A._dataBR(d), nota, !!o.ajuda) === cod, erro: "" };
+    const ok = A._codigo(nome, A._dataBR(d), nota, !!o.ajuda) === cod, percent = Math.round(num * 10) / 10;
+    return { ok, erro: "", dados: ok && A._passou(percent) && A._nome(nome).ok ? { nome, concluidoEm: d, percent, ajudaIA: !!o.ajuda, codigo: cod, modulos: [], segundaVia: true } : null };
   };
 
   /* Nome: obrigatório, 2 a 60 caracteres depois de tirar espaços das pontas (espaços repetidos viram um) */
@@ -492,10 +495,23 @@
       return `<li><b>${e(it.moduloNome)} · ${e(at.titulo)}</b> <span class="ac-tag">nota ${A._fmt(Math.round(n * 1000) / 10)}%</span><br>${certo}${at.tipo === "ordenar" ? "" : "<br>"}<span class="ac-porque">${e(at.porque)}</span></li>`;
     }).join("")}</ol>`;
   };
+  /* Prévia do certificado com a escolha de cor ao lado */
+  H.previa = () => `<div class="ac-cert-lado">
+        <div class="ac-cert-prev" id="ac-cert-prev"><p class="ac-cert-esp">Preparando a imagem do certificado…</p></div>
+        <fieldset class="ac-cores"><legend>Cor do certificado</legend>
+          ${((A.certificado && A.certificado.TEMAS) || []).map((t, n) => `<label><input type="radio" name="ac-cor" value="${t.id}"${n ? "" : " checked"} /><i class="ac-cor-am" style="background:linear-gradient(135deg,${t.tons[1]} 25%,${t.tons[2]} 60%,${t.tons[3]})" aria-hidden="true"></i><span>${t.nome}</span></label>`).join("")}
+        </fieldset>
+      </div>`;
+  /* 2ª via, em "Conferir um certificado": só aparece quando o código bate */
+  H.via = () => `<h4 class="ac-sub-t" id="ac-via-t">Perdeu a imagem? Baixe de novo</h4>
+      ${H.previa()}
+      <p class="ac-via-nota" id="ac-via-nota">Esta é uma 2ª via: traz o nome, a data, a hora, a nota final e o código que você acabou de conferir. As notas de cada módulo ficam de fora, porque o ISCA não guarda nada.</p>
+      <div class="ac-acoes"><button type="button" class="btn primary" data-cert="baixar" aria-describedby="ac-via-nota">Baixar certificado (PNG)</button></div>
+      <p class="ac-cert-msg" id="ac-cert-msg" role="status"></p>`;
   /* Bloco do certificado (prévia + baixar + post no LinkedIn). O PNG, os títulos e o texto entram depois, por onCertificado */
   H.cert = () => `<section class="ac-cert" id="ac-cert" aria-labelledby="ac-cert-t">
       <h4 class="ac-sub-t" id="ac-cert-t">Seu certificado do ISCA</h4>
-      <div class="ac-cert-prev" id="ac-cert-prev"><p class="ac-cert-esp">Preparando a imagem do certificado…</p></div>
+      ${H.previa()}
       <div class="ac-acoes"><button type="button" class="btn" data-cert="baixar">Baixar certificado (PNG)</button></div>
       <div class="ac-post">
         <h4 class="ac-sub-t">Mostre no LinkedIn</h4>
@@ -610,6 +626,7 @@
           <button type="submit" class="btn">Conferir</button>
         </form>
         <p class="ac-conferir-res" id="ac-conferir-res" role="status"></p>
+        <section class="ac-cert ac-via" id="ac-via" aria-labelledby="ac-via-t" hidden></section>
         <div class="ac-top" id="ac-top" hidden>
           <p>Este certificado é desta semana e pode entrar no Top da semana.</p>
           <details><summary>Sou o Kaio: colocar no top</summary>
@@ -731,11 +748,20 @@
     s.classList.add("ativo");
     s.innerHTML = `<span class="ac-status-rot">${esc(s.dataset.rotulo || "Destino real")} de “${esc(b.textContent)}”:</span> <span class="ac-status-url">${esc(b.dataset.href)}</span>`;
   }
+  /* 2ª via: d null esconde e solta a imagem */
+  function segundaVia(d) {
+    const v = $("ac-via"), pode = !!d && typeof A.onSegundaVia === "function";
+    if (!v || (!pode && v.hidden)) return;
+    if (typeof A.limparCertificado === "function") A.limparCertificado();
+    v.hidden = !pode; v.innerHTML = pode ? H.via() : "";
+    if (pode) A.onSegundaVia(d, v);
+  }
   /* Código do certificado: maiúsculas e o tracinho entram sozinhos, sem tirar o cursor do lugar */
   A._mascara = t => { const c = String(t).toUpperCase().replace(/[^0-9A-Z]/g, "").slice(0, 8); return c.length > 4 ? c.slice(0, 4) + "-" + c.slice(4) : c; };
   function aoDigitar(e) {
     const f = e.target.form; if (!f || f.id !== "ac-conferir") return;
     $("ac-top").hidden = true; $("ac-conferir-res").textContent = ""; // mudou um dado: o resultado anterior não vale
+    segundaVia(null);
     if (e.target.name !== "codigo") return;
     const x = e.target, antes = x.value.slice(0, x.selectionStart).replace(/[^0-9a-z]/gi, "").length;
     x.value = A._mascara(x.value); const p = Math.min(antes, 8); x.setSelectionRange(p > 4 ? p + 1 : p, p > 4 ? p + 1 : p);
@@ -746,6 +772,7 @@
       const f = e.target, v = k => f.elements[k].value, r = A._conferir({ nome: v("nome"), data: v("data"), hora: v("hora"), nota: v("nota"), codigo: v("codigo"), ajuda: f.elements.ajuda.checked }), out = $("ac-conferir-res");
       out.className = "ac-conferir-res " + (r.erro ? "erro" : r.ok ? "ok" : "nao");
       out.textContent = r.erro || (r.ok ? "✓ Confere: o código bate com este nome, esta data e esta nota." : "✗ Não confere: o código não bate com estes dados. Confira se digitou tudo como está na imagem (nome com acentos, hora e nota). Se estiver tudo certo, a imagem pode ter sido alterada.");
+      segundaVia(r.dados);
       const T = K.topSemana, box = $("ac-top"), sim = !!(r.ok && T && T._naSemana(v("data")));
       box.hidden = !sim;
       if (sim) $("ac-top-linha").textContent = T._linha({ nome: v("nome"), percentual: Number(v("nota").replace(/[%\s]/g, "").replace(",", ".")), data: v("data") });
