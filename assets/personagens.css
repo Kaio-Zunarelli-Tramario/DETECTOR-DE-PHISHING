@@ -615,15 +615,15 @@ body.lm-open { overflow: hidden; }
    Visual mais limpo: só o Tico no alto à esquerda e o Doutor Siba no meio da lateral direita,
    os dois virados para o painel. */
 @media (min-width: 1180px) {
-  .layout:not(.tem-resultado) { --cena-h: 0px; --pw: clamp(150px, 12vw, 230px); max-width: min(1180px, calc(100vw - 2 * var(--pw) - 80px)); padding-top: 6px; }
+  .layout:not(.tem-resultado) { --cena-h: 0px; --pw: clamp(150px, 12vw, 230px); --vao: clamp(24px, 2.6vw, 52px); max-width: min(1260px, calc(100vw - 2 * var(--pw) - 40px)); padding-top: 6px; }
   .layout:not(.tem-resultado) .cena-sombra { display: none; }
   .cena-pers { translate: none; }
   .cena-pers .cena-bolhas { display: none; }
   .cena-pers .mascot img { filter: saturate(1.2) brightness(1.06) drop-shadow(0 16px 18px rgba(0, 12, 40, .5)); }
   /* Tico: em cima à esquerda, olhando para o painel */
-  .cena-tico { z-index: 3; width: calc(var(--pw) * .8); left: calc(var(--pw) * -.9); top: 34px; bottom: auto; }
+  .cena-tico { z-index: 3; width: calc(var(--pw) * .8); left: auto; right: calc(100% + var(--vao)); top: 34px; bottom: auto; }
   /* Doutor Siba: no meio da lateral direita, virado para o painel */
-  .cena-siba { z-index: 3; width: calc(var(--pw) * .92); right: calc(var(--pw) * -.98); left: auto; top: 44%; }
+  .cena-siba { z-index: 3; width: calc(var(--pw) * .84); right: auto; left: calc(100% + var(--vao)); top: 44%; }
   .cena-siba .mascot { scale: -1 1; }
   /* balões ao lado de cada um, virados para o centro */
   .cena-fala { bottom: auto; top: auto; max-width: 330px; }
@@ -1137,35 +1137,41 @@ html:not([lang^="pt"]) .idioma-nota { display: block; }
 .layout:not(.tem-resultado) .msg-caixa { grid-area: caixa; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 18px; margin-top: 16px; padding: 4px 18px 18px; border: 1px solid var(--border); border-radius: 16px; background: rgba(141, 235, 255, .04); }
 .layout:not(.tem-resultado) .msg-caixa .field { grid-area: auto !important; }
 .layout:not(.tem-resultado) .msg-caixa .field:has(#body) { grid-column: 1 / -1 !important; }
-.layout:not(.tem-resultado) .entrada-card #body { flex: none; height: clamp(104px, 21vh, 210px); min-height: 0; }
+.layout:not(.tem-resultado) .entrada-card #body { flex: none; height: clamp(88px, 16vh, 170px); min-height: 0; }
 @media (min-width: 761px) {
-  .layout:not(.tem-resultado) { max-width: 1080px; }
   .layout:not(.tem-resultado) .input-col { min-height: 0; }
   .layout:not(.tem-resultado) .entrada-card {
-    flex: none; grid-template-columns: auto auto minmax(0, 1fr) minmax(260px, 34%); grid-template-rows: none; column-gap: 14px; padding: 18px 24px 22px;
-    grid-template-areas: "head head head head" "drop drop drop capt" "oerr oerr oerr oerr" "caixa caixa caixa caixa" "ex ex ex ex" "ferr ferr ferr ferr" "mais caiu . scan";
+    flex: none; grid-template-columns: minmax(0, 28fr) minmax(0, 5.33fr) minmax(0, 33.34fr) minmax(0, 5.33fr) minmax(0, 28fr); grid-template-rows: none; column-gap: 0; padding: 20px 26px 26px;
+    grid-template-areas: "head head head head head" "drop drop capt capt capt" "oerr oerr oerr oerr oerr" "caixa caixa caixa caixa caixa" "ex ex ex ex ex" "ferr ferr ferr ferr ferr" "mais scan scan scan caiu";
   }
-  .layout:not(.tem-resultado) .entrada-card:has(#mais-opcoes[open]) { grid-template-areas: "head head head head" "drop drop drop capt" "oerr oerr oerr oerr" "caixa caixa caixa caixa" "ex ex ex ex" "mais mais mais mais" "ferr ferr ferr ferr" "caiu caiu . scan"; }
-  .layout:not(.tem-resultado) .entrada-card > .dropzone, .layout:not(.tem-resultado) .captura-acoes .captura-btn { min-height: 104px; padding: 14px 18px; }
-  .layout:not(.tem-resultado) .entrada-card > .dropzone #dz-idle, .layout:not(.tem-resultado) .captura-acoes .captura-btn { gap: 14px; }
-  .layout:not(.tem-resultado) .entrada-card .dz-icon, .layout:not(.tem-resultado) .captura-btn > .i { box-sizing: border-box; width: 52px; height: 52px; padding: 11px; margin: 0; flex: none; border: 1px solid rgba(111, 220, 255, .28); border-radius: 13px; background: rgba(111, 220, 255, .08); }
+  .layout:not(.tem-resultado) .entrada-card:has(#mais-opcoes[open]) { grid-template-areas: "head head head head head" "drop drop capt capt capt" "oerr oerr oerr oerr oerr" "caixa caixa caixa caixa caixa" "ex ex ex ex ex" "mais mais mais mais mais" "ferr ferr ferr ferr ferr" ". scan scan scan caiu"; }
+  .layout:not(.tem-resultado) .entrada-card > .dropzone, .layout:not(.tem-resultado) .captura-acoes .captura-btn { min-height: clamp(116px, 17vh, 164px); padding: 16px 20px; }
+  .layout:not(.tem-resultado) .entrada-card > .dropzone #dz-idle, .layout:not(.tem-resultado) .captura-acoes .captura-btn { gap: 18px; }
+  .layout:not(.tem-resultado) .entrada-card .dz-icon, .layout:not(.tem-resultado) .captura-btn > .i { box-sizing: border-box; width: clamp(56px, 8vh, 72px); height: clamp(56px, 8vh, 72px); padding: 14px; margin: 0; flex: none; border: 1px solid rgba(111, 220, 255, .28); border-radius: 13px; background: rgba(111, 220, 255, .08); }
   .layout:not(.tem-resultado) .entrada-card .dz-icon svg { width: 100%; height: 100%; }
-  .layout:not(.tem-resultado) .entrada-card .dz-title, .layout:not(.tem-resultado) .captura-btn b { font-size: 17px; line-height: 1.25; }
-  .layout:not(.tem-resultado) .entrada-card .dz-sub, .layout:not(.tem-resultado) .captura-btn small { font-size: 14px; }
+  .layout:not(.tem-resultado) .entrada-card .dz-title, .layout:not(.tem-resultado) .captura-btn b { font-size: clamp(18px, 1.25vw, 21px); line-height: 1.25; }
+  .layout:not(.tem-resultado) .entrada-card .dz-sub, .layout:not(.tem-resultado) .captura-btn small { font-size: 14.5px; }
   .layout:not(.tem-resultado) .entrada-card > .exemplos { flex-wrap: wrap; margin-top: 14px; }
-  .layout:not(.tem-resultado) .entrada-card > .exemplos .chips { flex: 1 1 0; min-width: min(100%, 720px); justify-content: space-between; }
-  .layout:not(.tem-resultado) .entrada-card .mais-op { align-self: center; margin-top: 16px; }
-  .layout:not(.tem-resultado) .entrada-card .btn-ja-cai { align-self: center; justify-self: start; margin: 16px 0 0; }
-  .layout:not(.tem-resultado) .entrada-card .scan { justify-self: stretch; align-self: center; min-height: 54px; margin-top: 16px !important; font-size: 17px; }
+  .layout:not(.tem-resultado) .entrada-card > .exemplos .chips { flex: 1 1 0; min-width: min(100%, 720px); justify-content: space-between; gap: 8px 6px; }
+  .layout:not(.tem-resultado) .entrada-card > .exemplos .chip { padding-left: 9px; padding-right: 9px; font-size: clamp(12px, .85vw, 14px); }
+  .layout:not(.tem-resultado) .entrada-card > .exemplos .sub-h { font-size: 11px; letter-spacing: .05em; }
+  .layout:not(.tem-resultado) .entrada-card .mais-op { align-self: center; margin-top: 18px; }
+  .layout:not(.tem-resultado) .entrada-card .btn-ja-cai { align-self: center; justify-self: end; margin: 18px 0 0; padding: 9px 12px; white-space: nowrap; }
+  .layout:not(.tem-resultado) .entrada-card .scan { justify-self: stretch; align-self: center; min-height: 66px; margin-top: 18px !important; font-size: 21px; border-radius: 16px; }
+  .layout:not(.tem-resultado) .entrada-card .scan .i { width: 25px; height: 25px; }
 }
 @media (max-width: 760px) {
   .layout:not(.tem-resultado) .entrada-card { grid-template-areas: "head" "drop" "capt" "oerr" "caixa" "ferr" "scan" "caiu" "ex" "mais"; }
   .layout:not(.tem-resultado) .msg-caixa { grid-template-columns: minmax(0, 1fr); padding: 0 14px 14px; }
   .layout:not(.tem-resultado) .msg-caixa .field:has(#body) { order: -1; }
 }
+@media (min-width: 761px) and (max-width: 1500px) {
+  .layout:not(.tem-resultado) .entrada-card > .exemplos { gap: 10px; }
+  .layout:not(.tem-resultado) .entrada-card > .exemplos .chip { padding-left: 7px; padding-right: 7px; font-size: 12px; }
+}
 /* Tico: o balão sai do lado dele, para a frente, como o do Doutor Siba. Fica na altura do título, sem cobrir os cartões. */
 @media (min-width: 1180px) {
-  .cena-tico { top: -14px; left: calc(var(--pw) * -.86); }
+  .cena-tico { top: -14px; }
   .fala-tico { left: 4px; right: auto; top: -24px; width: max-content; max-width: 460px; transform-origin: 0 50%; }
   .fala-tico::after { left: -9px; top: 50%; bottom: auto; margin-top: -7px; border: 0; border-left: 2px solid #22c58b; border-bottom: 2px solid #22c58b; transform: rotate(45deg); border-radius: 0 0 0 3px; }
 }
@@ -1200,8 +1206,8 @@ html:not([lang^="pt"]) .idioma-nota { display: block; }
 .link-pega .link-pega-erro { margin-top: 8px; color: var(--med); }
 /* Autor do projeto, na página Sobre */
 .autor { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; margin-bottom: 20px; }
-.autor small { display: block; color: var(--accent-2); font-size: 13px; }
+.autor small { display: block; margin-bottom: 10px; color: var(--accent-2); font-size: 14px; }
 .autor b { display: block; font-size: 19px; color: var(--text-strong); }
-.autor p { margin: 4px 0 0; color: var(--muted); }
+.autor p { margin: 8px 0 0; color: var(--muted); }
 .top-rodape small { display: block; margin-top: 6px; font-size: 13px; }
 .autor .btn { text-decoration: none; }
