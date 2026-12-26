@@ -64,7 +64,13 @@ ISCA.SOURCES = {
   br_ms_q3: { name: "Microsoft: golpes por e-mail no 3º trimestre de 2026 (em inglês)", url: "https://microsoft.com/en-us/security/blog/2026/11/05/email-threat-landscape-q3-2026-trends-and-insights" },
   br_teste_falso: { name: "Cyber Security News: testes de programação falsos com vírus (em inglês)", url: "https://cybersecuritynews.com/fake-coding-tests/" },
   br_enel: { name: "Enel: golpes e fraudes", url: "https://www.enel.com.br/pt/golpes-e-fraudes.html" },
-  br_claro: { name: "Claro: segurança", url: "https://www.claro.com.br/seguranca" }
+  br_claro: { name: "Claro: segurança", url: "https://www.claro.com.br/seguranca" },
+  br_ms_conta: { name: "Microsoft: como reconhecer um e-mail verdadeiro da equipe de contas", url: "https://support.microsoft.com/account-billing/can-i-trust-email-from-the-microsoft-account-team-685fd302-f52f-1a9f-cc13-065dec46fe25" },
+  br_google_alertas: { name: "Google: alertas de segurança da conta", url: "https://support.google.com/accounts/answer/2590353" },
+  br_ms_dispositivo: { name: "Microsoft: golpe do código de dispositivo (abr/2026, em inglês)", url: "https://www.microsoft.com/en-us/security/blog/2026/04/06/ai-enabled-device-code-phishing-campaign/" },
+  br_github_falso: { name: "Abnormal: falsos alertas de segurança do GitHub (em inglês)", url: "https://abnormal.ai/threat-intelligence/digest/fake-github-alerts-oauth-phishing-developer-accounts" },
+  br_fatura_telefone: { name: "Barracuda: faturas falsas que pedem para ligar (ago/2026, em inglês)", url: "https://blog.barracuda.com/2026/08/28/callback-phishing-fake-invoice-toad-attacks" },
+  br_mais_aplicados: { name: "Estado de Minas: golpes mais aplicados no Brasil em 2026", url: "https://www.em.com.br/tecnologia/2026/08/7480193-golpes-mais-aplicados-no-brasil-em-2026-como-se-prevenir.html" }
 };
 
 /* ---------------------------------------------------------------------

@@ -56,13 +56,13 @@ for (const s of ["IPVA", "IPTU", "matrícula", "material escolar", "Sisu", "Prou
 
 /* 5. As amostras novas: sem dado de gente de verdade, sem repetição, equilibradas e com tipo que existe */
 {
-  const fonte = ler("corpus-br.js"), novas = fonte.slice(fonte.indexOf("// ---- v153:")), linhas = novas.split("\n").filter(l => /^ {4}[PL]\(/.test(l));
+  const fonte = ler("corpus-br.js"), novas = fonte.slice(fonte.indexOf("// ---- v153:"), fonte.indexOf("// ---- v154:")), linhas = novas.split("\n").filter(l => /^ {4}[PL]\(/.test(l));
   const golpes = linhas.filter(l => /^ {4}P/.test(l)).length, bons = linhas.length - golpes;
   ver("quantidade e equilíbrio", linhas.length >= 150 && linhas.length <= 300 && Math.abs(golpes - bons) <= linhas.length * 0.12, golpes + " golpes e " + bons + " de verdade");
-  const textos = K.CORPUS.map(c => c[0].toLowerCase().replace(/\s+/g, " ").trim()), fim = textos.slice(-linhas.length), antes = new Set(textos.slice(0, -linhas.length));
+  const textos = K.CORPUS.map(c => c[0].toLowerCase().replace(/\s+/g, " ").trim()), depois = fonte.slice(fonte.indexOf("// ---- v154:")).split("\n").filter(l => /^ {4}[PL]\(/.test(l)).length, de = textos.length - depois - linhas.length, fim = textos.slice(de, de + linhas.length), antes = new Set(textos.slice(0, de));
   ver("nenhuma repetida", new Set(fim).size === fim.length && !fim.some(t => antes.has(t)));
   ver("sem CPF, celular, e-mail ou site", !fim.some(t => /\d{3}\.\d{3}\.\d{3}-\d{2}|\b9\d{4}[- ]?\d{4}\b|@|https?:|www\./.test(t)), fim.filter(t => /\d{3}\.\d{3}\.\d{3}-\d{2}|\b9\d{4}[- ]?\d{4}\b|@|https?:|www\./.test(t))[0]);
-  const ids = new Set(K.ATTACK_TYPES.map(t => t.id)); ver("tipos existem", K.CORPUS.slice(-linhas.length).every(c => !c[1] || ids.has(c[3])));
+  const ids = new Set(K.ATTACK_TYPES.map(t => t.id)); ver("tipos existem", K.CORPUS.slice(de, de + linhas.length).every(c => !c[1] || ids.has(c[3])));
   const teste = new Set(require("./casos-temporada-2027.js").map(c => c.body.toLowerCase().replace(/\s+/g, " ").trim())); ver("treino não copia o conjunto de trabalho", !fim.some(t => teste.has(t)));
 }
 

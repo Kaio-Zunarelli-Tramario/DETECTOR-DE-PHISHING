@@ -3137,7 +3137,7 @@
     L("Grandma, it's me. I landed safely and the hotel is nice. I will call you on Sunday after lunch.", "Aviso de verdade — Inglês e espanhol, novos assuntos"),
     P("Student loan relief approved. Pay a $49 processing fee and send your login so we can file the papers.", "Golpe gêmeo — Inglês e espanhol, novos assuntos", "deceptive"),
     L("Student loan statement ready. Your next payment is due on the 15th. Sign in to our site to see the details.", "Aviso de verdade — Inglês e espanhol, novos assuntos"),
-    P("I turned on your camera last month and saved the clips. Send coins to my wallet in two days or your boss gets them.", "Golpe gêmeo — Inglês e espanhol, novos assuntos", "sextortion"),
+    P("I turned on your camera last month and saved the clips. Send coins to my wallet in two days or your boss gets them.", "Golpe gêmeo — Inglês e espanhol, novos assuntos", "social_engineering"),
     L("Your camera firmware was updated last night. The recordings and settings were kept.", "Aviso de verdade — Inglês e espanhol, novos assuntos"),
     P("Hello, wrong number? You seem kind. I trade gold with my uncle's signals, I can teach you and double your savings.", "Golpe gêmeo — Inglês e espanhol, novos assuntos", "social_engineering"),
     L("Hello, sorry, wrong number. I was trying to reach the pharmacy. Have a good day.", "Aviso de verdade — Inglês e espanhol, novos assuntos"),
