@@ -192,11 +192,11 @@
      caixas: [{ x0, y0, x1, y1 }] em pontos. Devolve as faixas que sobraram, em pontos ("curta": pouca coisa, não é aviso). */
   function faixasPuladas(cinza, w, h, caixas) {
     const Q = 8, cw = floor(w / Q), ch = floor(h / Q), cel = new Uint8Array(cw * ch);
-    for (let y = 0; y < ch * Q; y++) for (let x = 0, i = y * w; x < cw * Q; x++, i++) if (cinza[i] < 190) cel[(y >> 3) * cw + (x >> 3)] = 1;
+    for (let y = 0; y < ch * Q; y++) for (let x = 0, i = y * w; x < cw * Q; x++, i++) if (cinza[i] < 215) cel[(y >> 3) * cw + (x >> 3)] = 1;
     const antes = cel.slice(); // antes de tirar o que foi lido
     for (const b of caixas) for (let y = max(0, floor(b.y0 / Q) - 1); y <= min(ch - 1, floor(b.y1 / Q) + 1); y++) for (let x = max(0, floor(b.x0 / Q) - 3); x <= min(cw - 1, floor(b.x1 / Q) + 3); x++) cel[y * cw + x] = 0;
     // Junta quadradinhos vizinhos (até 3 de distância na horizontal, que é o espaço entre palavras)
-    const linhas = [], fotos = [], fila = [];
+    const linhas = [], fotos = [], fila = [], soltas = [];
     for (let k = 0; k < cel.length; k++) {
       if (cel[k] !== 1) continue;
       let x0 = cw, x1 = 0, y0 = ch, y1 = 0, n = 0; cel[k] = 2; fila.push(k);
@@ -206,11 +206,20 @@
       }
       const larg = x1 - x0 + 1, alt = y1 - y0 + 1;
       if (alt > 10 && larg > 10 && n > larg * alt * 0.35) { fotos.push({ x0, x1, y0, y1 }); continue; } // moldura vazia não é foto
-      const curta = larg < 20 || larg < alt * 4; // texto de botão ("Ouvir agora"): vale tentar ler de novo, mas pode ser só um ícone
-      if (larg < 10 || alt < 2 || alt > 10 || larg < alt * 2.5) continue;
       // Encostada, quase inteira, em tinta que a caixa de uma linha lida cobriu: é a beirada de uma foto
       const encosta = y => { let t = 0; if (y >= 0 && y < ch) for (let x = x0; x <= x1; x++) t += antes[y * cw + x]; return t > larg * 0.7; };
-      if (encosta(y0 - 1) || encosta(y1 + 1)) continue;
+      if (alt >= 2 && alt <= 10 && !(larg > 6 && (encosta(y0 - 1) || encosta(y1 + 1)))) soltas.push({ x0, x1, y0, y1 });
+    }
+    // Palavra borrada encolhe e fica longe da vizinha: pedaços na mesma altura, a até 6 quadradinhos, são a mesma linha
+    soltas.sort((a, b) => a.x0 - b.x0); const faixas = [];
+    for (const s of soltas) {
+      const f = faixas.find(f => s.x0 - f.x1 <= 6 && min(f.y1, s.y1) - max(f.y0, s.y0) + 1 >= 0.6 * min(f.y1 - f.y0 + 1, s.y1 - s.y0 + 1) && max(f.y1, s.y1) - min(f.y0, s.y0) < 10);
+      if (f) { f.x1 = max(f.x1, s.x1); f.y0 = min(f.y0, s.y0); f.y1 = max(f.y1, s.y1); } else faixas.push(s);
+    }
+    for (const { x0, x1, y0, y1 } of faixas) {
+      const larg = x1 - x0 + 1, alt = y1 - y0 + 1;
+      const curta = larg < 20 || larg < alt * 4; // texto de botão ("Ouvir agora"): vale tentar ler de novo, mas pode ser só um ícone
+      if (larg < 10 || alt < 2 || alt > 10 || larg < alt * 2.5) continue;
       // Letras: na linha do meio, o tom sobe e desce muitas vezes
       let vezes = 0; for (const p of [0.35, 0.5, 0.65]) {
         const lin = floor((y0 + alt * p) * Q) * w; let ref = cinza[lin + x0 * Q], sobe = 0, n = 0;
