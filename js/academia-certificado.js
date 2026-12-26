@@ -520,6 +520,7 @@
   /* Copia a imagem da cor escolhida. Só devolve true se o navegador confirmou. */
   function copiarImagem() {
     const nav = G.navigator || {}, img = atual; let p;
+    copiado = ""; // se o navegador recusar, o que estiver lá pode ser de outra cor
     try { p = img && img.blob && nav.clipboard && nav.clipboard.write && G.ClipboardItem ? nav.clipboard.write([new G.ClipboardItem({ "image/png": img.blob })]) : Promise.reject(); } catch (e) { p = Promise.reject(e); }
     const fim = p.then(() => { copiado = "imagem"; return img === atual; }, () => false);
     return Promise.race([fim, new Promise(r => setTimeout(() => r(false), 4000))]); // navegador que nem confirma nem recusa
