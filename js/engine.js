@@ -1805,7 +1805,7 @@
   // Ordem de entregar dado, código, foto ou acesso
   const MANDA_DADO = /\b(?:inform(?:e|ar|ando)|envi(?:e|ar|ando)|mand(?:e|a|ar)|digit(?:e|ar|ando)|preench(?:a|er)|confirm(?:e|ar|ando)|valid(?:e|ar)|atualiz(?:e|ar)|pass(?:e|a|ar)|respond(?:a|er|endo) com|forneca|cadastr(?:e|ar)|insir[ao]|tenha em maos|entre com|dig(?:a|ite))\b[^.!?\n]{0,70}\b(?:cpf|rg|senhas?|codigos?|token|cvv|cartao|selfie|fotos?|documentos?|dados|agencia|conta e senha|pin|nome completo|data de nascimento|assinatura eletronica|biometria|reconhecimento facial|chave (?:j|pix)|telefone)\b/;
   // Porta sem endereço à vista: quem lê vai clicar sem saber para onde
-  const PORTA_CEGA = /\bcli(?:que|car|cando|ca)\b|\btoque\b|\b(?:(?:n[oa]|pel[oa]|nest[ea]|ness[ea]|d[eo]|meu|est[ea]|ess[ea]|seguinte|segue(?: o)?|abra o|acesse o|siga o)s? links?\b(?! d[ae] (?:sala|reuniao))|link (?:encurtado|abaixo|a seguir)|botao|formulario|whats\w*|telegram|zap|escane\w+|compactad\w+|zip|anexad[oa]|planilha|central (?:abaixo|0800)|numero abaixo|telefone abaixo)\b|\b(?:site|pagina|endereco|arquivo|anexo|portal) (?:abaixo|a seguir|acima|ao lado)\b|\bnovo portal\b|\b(?:ness[ea]|nest[ea]|dess[ea]) (?:site|app|aplicativo|pagina|portal|numero|contato)\b|\bacess(?:e|ar) (?:aqui|agora|ja|o site\b(?! (?:d[aeo]|oficial))|(?:a )?plataforma)|\b(?:faca|fazendo|faz) (?:o )?login\b|\blog(?:ue|a|ar)\b|\b(?:abra|baixe|baixar|descompacte|execute|instal\w+) (?:o |a |um |uma )?(?!app\b|aplicativo\b)\w+|\bconsulte sua placa\b|\b(?:ligue|ligar)\b(?! (?:1\d\d|para (?:1\d\d|o numero (?:que esta |do |no ))))|\bfal[ae] com\b(?! (?:a |o |seu |sua )?(?:imobiliaria|condominio|sindico|escola|secretaria|clinica|medico|gerente))|\b(?:entre|entrar) com (?:a |o )?(?:sua|seu)\b(?! conta gov)|\bresponda (?:a |est[ea]|sim|nao\b)|\bresponda (?:a )?pesquisa|\bcompartilhe com\b/;
+  const PORTA_CEGA = /\bcli(?:que|car|cando|ca)\b|\btoque\b|\b(?:(?:n[oa]|pel[oa]|nest[ea]|ness[ea]|d[eo]|meu|est[ea]|ess[ea]|seguinte|segue(?: o)?|abra o|acesse o|siga o)s? links?\b(?! d[ae] (?:sala|reuniao))|link (?:encurtado|abaixo|a seguir)|botao|formulario|whats\w*|telegram|zap|escane\w+|compactad\w+|zip|anexad[oa]|planilha|central (?:abaixo|0800)|numero abaixo|telefone abaixo)\b|\b(?:site|pagina|endereco|arquivo|anexo|portal) (?:abaixo|a seguir|acima|ao lado)\b|\bnovo portal\b|\b(?:ness[ea]|nest[ea]|dess[ea]) (?:site|app|aplicativo|pagina|portal|numero|contato)\b|\bacess(?:e|ar) (?:aqui|agora|ja|o site\b(?! (?:d[aeo]|oficial))|(?:a )?plataforma)|\b(?:faca|fazendo|faz) (?:o )?login\b|\blog(?:ue|a|ar)\b|\b(?:abra|baixe|baixar|descompacte|execute|instal\w+) (?!(?:o |a |seu |nosso )?(?:app|aplicativo|sua conta|minhas?)\b)\w+|\bconsulte sua placa\b|\b(?:ligue|ligar)\b(?! (?:1\d\d|para (?:1\d\d|o numero (?:que esta |do |no ))))|\bfal[ae] com\b(?! (?:a |o |seu |sua )?(?:imobiliaria|condominio|sindico|escola|secretaria|clinica|medico|gerente))|\b(?:entre|entrar) com (?:a |o )?(?:sua|seu)\b(?! conta gov)|\bresponda (?:a |est[ea]|sim|nao\b)|\bresponda (?:a )?pesquisa|\bcompartilhe com\b/;
   const APERTO = /\b(?:hoje|agora(?: mesmo)?|imediat\w+|urgente\w*|ultim[ao] (?:chance|aviso|dia|oportunidade)|(?:em|dentro de|nas proximas) (?:ate )?\d+ ?(?:h|horas?|minutos?)|ate (?:hoje|as \d+)|sob pena|caso contrario|para (?:evitar|nao perder|nao ter|desbloquear|liberar|reativar))\b/;
   // Convite de rodapé para ter o aplicativo da empresa: não é o "instale este programa" do golpe
   const APP_RODAPE = /\bbaixe o (?:app|aplicativo)\b[^.!?\n]{0,60}/g, APP_COM_MOTIVO = /\b(?:link|anexo|apk|abaixo|envia\w+|suporte|atendente|tecnic\w+|seguranca|protecao|whats\w*|instal\w+|para (?!(?:android|iphone|ios|celular)\b)\w+|e (?:confirm|inform|digit|valid|regulariz|desbloque|liber|pag)\w+)\b/;
@@ -2144,6 +2144,8 @@
           // "nunca pedimos seus dados, MAS desta vez..." ou qualquer verbo de pedido na frase: a calma vira isca
           if (calma && !/\b(?:mas|porem)\b/.test(frase.slice(calma.index + calma[0].length)) && !/\b(?:informe|informar|envie|enviar|mande|mandar|atualize|atualizar|confirme|confirmar|digite|digitar|preencha|cadastre seus|forneca|fornecer|insira|inserir|responda com|passe)\b|https?:\/\//.test(frase)) continue;
         }
+        // "Valores a Receber" é o nome do serviço do Banco Central: sem taxa, link nem pedido de dado, é assunto, não oferta
+        if (rule.id === "loan_fee" && /^valores (?:a receber|esquecidos)$/.test(f.slice(start, end)) && umaVez("soAssuntoVR", () => !/https?:|www\.|\b(?:taxa|tarifa|pag(?:ue|ar|amento)|deposit\w+|clique|link|informe|envie|cpf|whats\w*|libera\w*|resgat\w+|saque|sacar|consulte|acesse|liberad\w+)\b/.test(f))) continue;
         if (NOVAS_V146.has(rule.id)) {
           // "o banco nunca pede Pix de segurança" / "circula um golpe que pede Windows+R": aviso, não pedido
           const fr = fraseDe(start, end);
@@ -2258,12 +2260,14 @@
     const brandsMentioned = K.BRANDS.filter(b => b.re.test(brandText) && (!REDE_SOCIAL.test(b.name) || redeComoAssunto(b)));
     // Mesma organização do remetente: mesmo domínio registrado, ou um nome contém o outro (fluency.io ↔ fluencyacademy.io, samsung.com ↔ samsung-mail.com)
     const senderLabel = senderReg.split(".")[0];
+    const nomeParecido = lab => { const curto = lab.length <= senderLabel.length ? lab : senderLabel, longo = curto === lab ? senderLabel : lab; return curto.length >= 5 && (longo.startsWith(curto) || longo.split("-").includes(curto)); };
     function mesmaOrg(host) {
       if (!host || !senderReg || provider.free || senderLook) return false;
       const reg = registeredDomain(host), lab = reg.split(".")[0];
       if (reg === senderReg) return true;
-      const curto = lab.length <= senderLabel.length ? lab : senderLabel, longo = curto === lab ? senderLabel : lab;
-      return curto.length >= 5 && (longo.startsWith(curto) || longo.split("-").includes(curto));
+      // Remetente de empresa conhecida: os domínios dela já estão na lista. "catho-regulariza.example" num e-mail da Catho é de outro dono
+      if (isKnownOfficial(senderDomain)) return isKnownOfficial(host) && !PLATAFORMAS.has(reg) && nomeParecido(lab);
+      return nomeParecido(lab);
     }
     const has0 = id => signals.some(s => s.id === id);
     const hasSensitiveAsk = signals.some(s => ["credentials", "personal_data", "financial", "cta", "threat", "account_alert", "mailbox", "br_baits", "prize", "bec"].includes(s.id));

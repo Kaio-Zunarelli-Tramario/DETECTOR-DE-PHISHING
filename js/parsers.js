@@ -50,8 +50,8 @@
     const out = [];
     for (const l of linhas) {
       const a = out[out.length - 1];
-      const segue = a && a.length >= 25 && a.length + l.length < 1500 && !/[.!?;:]$/.test(a) && !/^\S*(?:https?:|www\.)\S*$/i.test(a) && !/^https?:|^www\./i.test(l)
-        && (/^[a-zà-ÿ]/.test(l) || a.length >= 40 && (/^[\d(R]/.test(l) && !/^\d+\s*[.)-]\s/.test(l) || /(?:,|\s(?:de|da|do|das|dos|em|no|na|nos|nas|o|a|os|as|e|ou|para|por|com|sem|seu|sua|que|ao|à|pelo|pela|R\$))$/i.test(a)));
+      const segue = a && a.length + l.length < 1500 && !/[.!?;:]$/.test(a) && !/^\S*(?:https?:|www\.)\S*$/i.test(a) && !/^https?:|^www\./i.test(l)
+        && (/^[a-zà-ÿ]/.test(l) && !UI_NOISE.test(E.fold(a)) || a.length >= 40 && (/^[\d(R]/.test(l) && !/^\d+\s*[.)-]\s/.test(l) || /(?:,|\s(?:de|da|do|das|dos|em|no|na|nos|nas|o|a|os|as|e|ou|para|por|com|sem|seu|sua|que|ao|à|pelo|pela|R\$))$/i.test(a)));
       if (segue && !DATE_LINE.test(l) && !DATE_LINE.test(a)) out[out.length - 1] = a + " " + l; else out.push(l);
     }
     return out;
