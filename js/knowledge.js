@@ -35,17 +35,28 @@ ISCA.SOURCES = {
   welive_ia: { name: "ESET WeLiveSecurity — Palavra de segurança contra golpes com IA", url: "https://www.welivesecurity.com/pt/seguranca-digital/palavra-de-seguranca-como-se-proteger-de-golpes-com-ia/" },
   itau_deepfake: { name: "Itaú — Alerta para golpes com deepfakes (2026)", url: "https://www.itau.com.br/relacoes-com-investidores/noticias/itau-unibanco-alerta-para-golpes-com-deepfakes-e-reforca-orientacoes-de-seguranca-digital/" },
   // Avisos oficiais sobre como cada serviço fala com o cliente (v152)
-  jusbrasil: { name: "Jusbrasil — Como identificar sites ou contatos suspeitos", url: "https://suporte.jusbrasil.com.br/hc/pt-br/articles/33101790867988-Como-identificar-e-denunciar-sites-ou-contatos-suspeitos-recebidos-via-WhatsApp-e-e-mail" },
-  receita_golpe: { name: "Receita Federal — Golpes em nome da Receita", url: "https://www.gov.br/receitafederal/golpe" },
-  serpro_gov: { name: "Serpro — Como identificar golpes que simulam mensagens do governo", url: "https://www.serpro.gov.br/menu/noticias/noticias-2026/serpro-explica-como-identificar-golpes-que-simulam-mensagens-do-governo" },
-  correios_seg: { name: "Correios — Segurança e mensagens falsas", url: "https://www.correios.com.br/falecomoscorreios/seguranca" },
-  cnj_domicilio: { name: "CNJ — Padrão dos e-mails do Domicílio Judicial Eletrônico", url: "https://www.cnj.jus.br/domicilio-judicial-eletronico-adota-novo-padrao-para-envio-de-notificacoes-por-e-mail/" },
-  trt2_emails: { name: "TRT-2 — Como identificar e-mails falsos em nome do tribunal", url: "https://ww2.trt2.jus.br/noticias/noticias/noticia/saiba-como-identificar-golpe-que-envia-e-mails-falsos-em-nome-do-trt-da-2a-regiao" },
-  serasa_ident: { name: "Serasa — Como identificar golpes com o Limpa Nome", url: "https://www.serasa.com.br/limpa-nome-online/blog/golpe-serasa-limpa-nome-como-identificar/" },
-  mercadopago: { name: "Mercado Pago — Como reconhecer um e-mail falso", url: "https://www.mercadopago.com.br/blog/phishing-vendedores-reconhecer-email-falso" },
-  ifood_golpes: { name: "iFood — Como identificar golpes", url: "https://institucional.ifood.com.br/institucional/como-identificar-golpes/" },
-  netflix: { name: "Netflix — E-mails ou mensagens suspeitas", url: "https://help.netflix.com/en/node/65674" },
-  omie: { name: "Omie — Como identificar e-mails legítimos", url: "https://ajuda.omie.com.br/pt-BR/articles/9302571-guia-pratico-como-identificar-e-mails-legitimos-da-omie" }
+  br_jusbrasil: { name: "Jusbrasil — Como identificar sites ou contatos suspeitos", url: "https://suporte.jusbrasil.com.br/hc/pt-br/articles/33101790867988-Como-identificar-e-denunciar-sites-ou-contatos-suspeitos-recebidos-via-WhatsApp-e-e-mail" },
+  br_receita_golpe: { name: "Receita Federal — Golpes em nome da Receita", url: "https://www.gov.br/receitafederal/golpe" },
+  br_serpro_gov: { name: "Serpro — Como identificar golpes que simulam mensagens do governo", url: "https://www.serpro.gov.br/menu/noticias/noticias-2026/serpro-explica-como-identificar-golpes-que-simulam-mensagens-do-governo" },
+  br_correios_seg: { name: "Correios — Segurança e mensagens falsas", url: "https://www.correios.com.br/falecomoscorreios/seguranca" },
+  br_cnj_domicilio: { name: "CNJ — Padrão dos e-mails do Domicílio Judicial Eletrônico", url: "https://www.cnj.jus.br/domicilio-judicial-eletronico-adota-novo-padrao-para-envio-de-notificacoes-por-e-mail/" },
+  br_trt2_emails: { name: "TRT-2 — Como identificar e-mails falsos em nome do tribunal", url: "https://ww2.trt2.jus.br/noticias/noticias/noticia/saiba-como-identificar-golpe-que-envia-e-mails-falsos-em-nome-do-trt-da-2a-regiao" },
+  br_serasa_ident: { name: "Serasa — Como identificar golpes com o Limpa Nome", url: "https://www.serasa.com.br/limpa-nome-online/blog/golpe-serasa-limpa-nome-como-identificar/" },
+  br_mercadopago: { name: "Mercado Pago — Como reconhecer um e-mail falso", url: "https://www.mercadopago.com.br/blog/phishing-vendedores-reconhecer-email-falso" },
+  br_ifood_golpes: { name: "iFood — Como identificar golpes", url: "https://institucional.ifood.com.br/institucional/como-identificar-golpes/" },
+  br_netflix: { name: "Netflix — E-mails ou mensagens suspeitas", url: "https://help.netflix.com/en/node/65674" },
+  br_omie: { name: "Omie — Como identificar e-mails legítimos", url: "https://ajuda.omie.com.br/pt-BR/articles/9302571-guia-pratico-como-identificar-e-mails-legitimos-da-omie" },
+  br_receita_com: { name: "Receita Federal: comunicações eletrônicas", url: "https://www.gov.br/receitafederal/pt-br/assuntos/comunicacoes-eletronicas" },
+  br_detran_rs: { name: "Detran-RS: falsos e-mails de multas", url: "https://www.detran.rs.gov.br/detranrs-alerta-sobre-falsos-emails-de-multas-e-penalidades" },
+  br_oab_cartilha: { name: "OAB SP: cartilha do golpe do falso advogado (2026)", url: "https://www.oabsp.org.br/noticia/26-03-20-1205-oab-sp-lupa-e-jusbrasil-lancam-cartilha-nacional-de-enfrentamento-ao-golpe-do-falso-advogado" },
+  br_bc_links: { name: "Governo Federal: Banco Central não envia links de valores a receber", url: "https://www.gov.br/secom/pt-br/fatos/brasil-contra-fake/noticias/2025/04/banco-central-nao-envia-links-para-devolucao-de-valores-a-partir-de-cpf" },
+  br_enem: { name: "CISC gov.br: golpes nas inscrições do Enem 2026", url: "https://www.gov.br/cisc/pt-br/alertas-de-golpes-digitais/golpes-nas-inscricoes-do-enem-2026" },
+  br_procon: { name: "Procon-SP: falsas mensagens", url: "https://www.procon.sp.gov.br/procon-sp-alerta-para-falsas-mensagens/" },
+  br_unimed: { name: "Unimed: golpes e boletos falsos", url: "https://www.unimed.coop.br/site/golpes-e-fraudes" },
+  br_spc: { name: "SPC Brasil: phishing", url: "https://preview.spcbrasil.org.br/blog/phishing" },
+  br_inter: { name: "Banco Inter: segurança", url: "https://inter.co/seguranca/" },
+  br_enel: { name: "Enel: golpes e fraudes", url: "https://www.enel.com.br/pt/golpes-e-fraudes.html" },
+  br_claro: { name: "Claro: segurança", url: "https://www.claro.com.br/seguranca" }
 };
 
 /* ---------------------------------------------------------------------
@@ -362,8 +373,8 @@ ISCA.MS_SIGNS = [
    --------------------------------------------------------------------- */
 ISCA.BRANDS = [
   { name: "Itaú", re: /\b(itau|iti|itoken|personnalite)\b/, domains: ["itau.com.br", "itau.com", "iti.com.br", "itaupersonnalite.com.br"], site: "itau.com.br" },
-  { name: "Bradesco", re: /\b(bradesco|next banco|bradescard)\b/, domains: ["bradesco.com.br", "bradesco.com", "banconext.com.br", "bradescard.com.br"], site: "bradesco.com.br" },
-  { name: "Santander", re: /\bsantander\b/, domains: ["santander.com.br", "santander.com", "santanderbank.com"], site: "santander.com.br" },
+  { name: "Bradesco", re: /\b(bradesco|next banco|bradescard)\b/, domains: ["bradesco.com.br", "bradesco.com", "banconext.com.br", "bradescard.com.br", "infobradesco.com.br", "bradescoseguros.com.br", "bradescofinanciamentos.com.br"], site: "bradesco.com.br" },
+  { name: "Santander", re: /\bsantander\b/, domains: ["santander.com.br", "santander.com", "santanderbank.com", "santanderfinanciamentos.com.br"], site: "santander.com.br" },
   { name: "Nubank", re: /\b(nubank|nu pagamentos|roxinho)\b/, domains: ["nubank.com.br", "nu.com.br", "nubank.com"], site: "nubank.com.br" },
   { name: "Caixa", re: /\b(caixa economica|caixa tem|\bcef\b|internet banking caixa)\b/, domains: ["caixa.gov.br"], site: "caixa.gov.br" },
   { name: "Banco do Brasil", re: /\b(banco do brasil|bb\.com\.br|ourocard)\b/, domains: ["bb.com.br"], site: "bb.com.br" },
@@ -371,7 +382,7 @@ ISCA.BRANDS = [
   { name: "C6 Bank", re: /\bc6 ?bank\b/, domains: ["c6bank.com.br"], site: "c6bank.com.br" },
   { name: "PicPay", re: /\bpicpay\b/, domains: ["picpay.com"], site: "picpay.com" },
   { name: "Sicredi/Sicoob", re: /\b(sicredi|sicoob)\b/, domains: ["sicredi.com.br", "sicoob.com.br"], site: "sicredi.com.br / sicoob.com.br" },
-  { name: "Mercado Livre / Mercado Pago", re: /\bmercado ?(livre|pago)\b/, domains: ["mercadolivre.com.br", "mercadopago.com.br", "mercadolibre.com", "mercadolivre.com"], site: "mercadolivre.com.br" },
+  { name: "Mercado Livre / Mercado Pago", re: /\bmercado ?(livre|pago)\b/, domains: ["mercadolivre.com.br", "mercadopago.com.br", "mercadolibre.com", "mercadolivre.com", "mercadopago.com"], site: "mercadolivre.com.br" },
   { name: "Correios", re: /\b(correios|sedex)\b/, domains: ["correios.com.br"], site: "correios.com.br" },
   { name: "Receita Federal / gov.br", re: /\b(receita federal|gov\.?br|ministerio da|governo federal|inss|meu inss|carteira de trabalho digital)\b/, domains: ["gov.br"], site: "gov.br" },
   { name: "Detran / Senatran", re: /\b(detran|senatran|carteira digital de transito)\b/, domains: ["gov.br"], site: "gov.br (portal do Detran do seu estado)" },
@@ -387,9 +398,9 @@ ISCA.BRANDS = [
   { name: "LinkedIn", re: /\blinkedin\b/, domains: ["linkedin.com"], site: "linkedin.com" },
   { name: "DocuSign", re: /\bdocusign\b/, domains: ["docusign.com", "docusign.net"], site: "docusign.com" },
   { name: "Dropbox", re: /\bdropbox\b/, domains: ["dropbox.com", "dropboxmail.com"], site: "dropbox.com" },
-  { name: "Shopee", re: /\bshopee\b/, domains: ["shopee.com.br"], site: "shopee.com.br" },
+  { name: "Shopee", re: /\bshopee\b/, domains: ["shopee.com.br", "shopee.com"], site: "shopee.com.br" },
   { name: "Shein", re: /\bshein\b/, domains: ["shein.com", "shein.com.br"], site: "shein.com" },
-  { name: "iFood", re: /\bifood\b/, domains: ["ifood.com.br"], site: "ifood.com.br" },
+  { name: "iFood", re: /\bifood\b/, domains: ["ifood.com.br", "ifood3rd.com"], site: "ifood.com.br" },
   { name: "Uber", re: /\buber\b/, domains: ["uber.com"], site: "uber.com" },
   { name: "Magalu", re: /\b(magalu|magazine luiza)\b/, domains: ["magazineluiza.com.br", "magalu.com"], site: "magazineluiza.com.br" },
   { name: "Spotify", re: /\bspotify\b/, domains: ["spotify.com"], site: "spotify.com" },
@@ -398,6 +409,56 @@ ISCA.BRANDS = [
   { name: "Enel / distribuidora de energia", re: /\b(enel|cemig|copel|light s\.?a|neoenergia|conta de luz)\b/, domains: ["enel.com.br", "enel.com", "cemig.com.br", "copel.com", "light.com.br", "neoenergia.com"], site: "site da sua distribuidora" },
   { name: "Norton / McAfee", re: /\b(norton|mcafee|geek squad)\b/, domains: ["norton.com", "mcafee.com"], site: "norton.com / mcafee.com" }
 ];
+
+/* ---------------------------------------------------------------------
+   Serviços brasileiros (v152): domínio oficial conferido em página da própria empresa ou do governo.
+   Não entram em BRANDS de propósito: loja, escola e advogado citam esses nomes o tempo todo ("entrega pela Loggi",
+   "consulte no Jusbrasil"), e citar não é imitar. Servem para duas coisas:
+   - reconhecer o endereço oficial (que sozinho não prova quem enviou: veja "trusted" no motor)
+   - pegar o endereço que usa o nome sem ser o oficial (jusbrasil-processos.example)
+   nomes: só os que não são palavra comum. Plataforma que qualquer um usa (Zendesk, Movidesk) nunca entra.
+   --------------------------------------------------------------------- */
+ISCA.SERVICOS_BR = [
+  { nome: "Jusbrasil", dominios: ["jusbrasil.com.br", "digesto.com.br"], nomes: ["jusbrasil"] },
+  { nome: "Escavador", dominios: ["escavador.com"], nomes: [] },
+  { nome: "OAB", dominios: ["oab.org.br", "oabsp.org.br"], nomes: ["oab", "oabsp"] },
+  { nome: "Poder Judiciário", dominios: ["cnj.jus.br", "tjsp.jus.br", "trt2.jus.br", "tst.jus.br", "csjt.jus.br", "tse.jus.br"], nomes: ["tjsp", "trt2", "csjt", "domiciliojudicial"] },
+  { nome: "Reclame Aqui", dominios: ["reclameaqui.com.br"], nomes: ["reclameaqui"] },
+  { nome: "Unimed", dominios: ["unimedjundiai.com.br", "unimedserranarj.coop.br", "unimedpvai.coop.br", "unimedferj.com.br", "unimedrj.coop.br"], nomes: [] },
+  { nome: "Amil", dominios: ["amil.com.br"], nomes: [] },
+  { nome: "SulAmérica", dominios: ["sulamerica.com.br", "sulamericaseguros.com.br"], nomes: ["sulamerica", "sulamericaseguros"] },
+  { nome: "Fleury", dominios: ["fleury.com.br", "grupofleury.com.br"], nomes: ["grupofleury"] },
+  { nome: "Dasa", dominios: ["dasa.com.br", "lavoisier.com.br", "delboniauriemo.com.br"], nomes: ["navdasa", "delboniauriemo"] },
+  { nome: "Drogasil / Droga Raia", dominios: ["drogasil.com.br", "drogaraia.com.br"], nomes: ["drogasil", "drogaraia"] },
+  { nome: "SPC Brasil", dominios: ["spcbrasil.org.br"], nomes: ["spcbrasil"] },
+  { nome: "Consumidor Positivo / Acordo Certo", dominios: ["consumidorpositivo.com.br", "acordocerto.com.br"], nomes: ["consumidorpositivo", "acordocerto"] },
+  { nome: "Esfera", dominios: ["esfera.com.br"], nomes: [] },
+  { nome: "Recovery", dominios: ["gruporecovery.com"], nomes: ["gruporecovery"] },
+  { nome: "CPFL", dominios: ["cpfl.com.br"], nomes: ["cpfl"] },
+  { nome: "Equatorial Energia", dominios: ["equatorialenergia.com.br"], nomes: ["equatorialenergia"] },
+  { nome: "Sabesp", dominios: ["sabesp.com.br"], nomes: ["sabesp"] },
+  { nome: "Sanepar", dominios: ["sanepar.com.br"], nomes: ["sanepar"] },
+  { nome: "Comgás", dominios: ["comgas.com.br"], nomes: ["comgas"] },
+  { nome: "Sky", dominios: ["sky.com.br"], nomes: [] },
+  { nome: "Casas Bahia", dominios: ["casasbahia.com"], nomes: [] },
+  { nome: "Netshoes", dominios: ["netshoes.com"], nomes: ["netshoes"] },
+  { nome: "Renner", dominios: ["lojasrennersa.com.br"], nomes: [] },
+  { nome: "OLX", dominios: ["newsolx.com.br", "olxbr.com", "zapimoveis.com.br", "grupozap.com"], nomes: ["zapimoveis"] },
+  { nome: "Loggi", dominios: ["loggi.com"], nomes: ["loggi"] },
+  { nome: "Jadlog", dominios: ["jadlog.com.br"], nomes: ["jadlog"] },
+  { nome: "Rappi", dominios: ["rappi.com"], nomes: ["rappi"] },
+  { nome: "ClickBus", dominios: ["clickbus.com.br"], nomes: ["clickbus"] },
+  { nome: "Indeed", dominios: ["indeed.com", "indeedemail.com", "indeedmail.com"], nomes: [] },
+  { nome: "CIEE", dominios: ["ciee.org.br"], nomes: ["ciee"] },
+  { nome: "Udemy", dominios: ["udemymail.com"], nomes: ["udemy"] },
+  { nome: "Descomplica", dominios: ["descomplica.com.br"], nomes: [] },
+  { nome: "QuintoAndar", dominios: ["quintoandar.com.br"], nomes: ["quintoandar"] },
+  { nome: "Lello", dominios: ["lello.com.br", "lellocondominios.com.br"], nomes: ["lellocondominios"] },
+  { nome: "Globoplay", dominios: ["ajuda.globo"], nomes: [] }
+];
+// Empresas de verdade por onde QUALQUER cliente manda contrato, boleto ou nota. Ver o endereço delas não é sinal de golpe,
+// mas também não dá confiança: quem escreveu o documento continua sendo um desconhecido
+ISCA.PLATAFORMAS_NEUTRAS = ["clicksign.com", "zapsign.com.br", "contaazul.com", "omie.com.br", "superlogica.com", "rdstation.com"];
 
 /* Provedores de e-mail gratuitos / pessoais */
 ISCA.FREE_PROVIDERS = {

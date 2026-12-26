@@ -1092,11 +1092,11 @@ html:not([lang^="pt"]) .idioma-nota { display: block; }
 /* ================= Entrada: três jeitos de mandar a mensagem, do mesmo tamanho ================= */
 .layout:not(.tem-resultado) .entrada-card { --col-envio: calc((100% - 24px) / 3); }
 @media (min-width: 761px) {
-  .layout:not(.tem-resultado) .entrada-card > .dropzone { grid-area: drop / drop / capt / capt; width: var(--col-envio); padding: 10px 16px; min-height: 76px; display: flex; align-items: center; }
+  .layout:not(.tem-resultado) .entrada-card > .dropzone { grid-area: drop / drop / capt / capt; width: var(--col-envio); padding: 10px 12px; min-height: 76px; display: flex; align-items: center; }
   .layout:not(.tem-resultado) .entrada-card > .captura-acoes { grid-area: drop / drop / capt / capt; margin: 0 0 0 calc(var(--col-envio) + 12px); }
-  .layout:not(.tem-resultado) .entrada-card > .dropzone #dz-idle { justify-content: flex-start; gap: 12px; }
+  .layout:not(.tem-resultado) .entrada-card > .dropzone #dz-idle { justify-content: flex-start; gap: 10px; }
   .layout:not(.tem-resultado) .entrada-card .dz-icon { width: 28px; height: 28px; }
-  .layout:not(.tem-resultado) .entrada-card .dz-title { font-size: 16px; }
+  .layout:not(.tem-resultado) .entrada-card .dz-title { font-size: 16px; letter-spacing: -.01em; }
   .layout:not(.tem-resultado) .entrada-card .dz-sub { font-size: 13px; }
   /* Lendo um print: a barra de progresso usa a linha toda */
   .layout:not(.tem-resultado) .entrada-card > .dropzone:has(#dz-busy:not(.hidden)) { width: 100%; z-index: 1; }

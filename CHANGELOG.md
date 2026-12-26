@@ -1,8 +1,21 @@
 # Mudanças do ISCA
 
-## 25/12/2026 (noite) — Avisos brasileiros, Ler da tela mais direto e LinkedIn
+## 26/12/2026 — Avisos brasileiros, Ler da tela mais direto e LinkedIn
 
-<<MOTOR>>
+**Menos alarme falso em aviso brasileiro**
+
+- O ISCA conhece melhor os avisos de verdade do gov.br, Jusbrasil, Serasa, bancos, contas de consumo, lojas e entregas, inclusive quando lidos da tela.
+- **Prova com 78 avisos que o motor nunca viu:** em risco baixo, de 59 para **68**; em risco alto, de 7 para **3**.
+- **Prova cega 8** (200 casos, só medida): golpes pegos continuam em 95 de 100; alarmes falsos de 7 para **4** em 100.
+- Palavras como “processo”, “boleto” ou “código” não sobem mais a nota sozinhas: precisa haver um pedido perigoso. “Baixe o app” no rodapé não conta como pedido para instalar.
+- Copiar o endereço oficial no remetente não salva o golpe: quem pede Pix ou senha continua com nota alta.
+- A IA local ganhou 148 exemplos.
+- **Limite conhecido:** print curto, só com um botão, ainda pode receber de 50% a 70%.
+
+**Links no print**
+
+- Endereço quebrado em duas linhas agora é lido inteiro, e frase comum (“mercado. Com isso”) não vira mais link.
+- Quando o link está escondido atrás de um botão, o ISCA avisa e ensina a conferir.
 
 **Ler da tela**
 
@@ -21,7 +34,7 @@
 - **Compartilhar no LinkedIn:** escolha um dos três títulos ou escreva o seu. O LinkedIn abre com o texto e o link, e a imagem do certificado fica copiada para colar com Ctrl+V. No celular, usa o compartilhar do aparelho.
 - **Top da semana:** só com quem pediu para aparecer.
 
-**Sobre:** mais 11 fontes, quase todas dos próprios serviços, explicando como falam com o cliente.
+**Sobre:** mais 22 fontes, quase todas dos próprios serviços, explicando como falam com o cliente.
 
 ## 25/12/2026 — Ler da tela: só a mensagem
 

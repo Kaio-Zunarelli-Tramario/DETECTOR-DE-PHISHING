@@ -80,6 +80,7 @@
     ["Lendo o print…", "Reading the screenshot…", "Leyendo la captura…"],
     ["OCR no seu navegador — a imagem não sai do computador", "OCR in your browser — the image never leaves your computer", "OCR en tu navegador — la imagen no sale de tu computadora"],
     ["Ler da tela", "Read from screen", "Leer de la pantalla"],
+    ["A mensagem tem um botão ou link, mas a imagem não mostra para onde ele leva. Antes de clicar, copie o endereço do link e cole no Detector de links.", "The message has a button or link, but the image does not show where it leads. Before clicking, copy the link address and paste it into the Link checker.", "El mensaje tiene un botón o enlace, pero la imagen no muestra a dónde lleva. Antes de hacer clic, copia la dirección del enlace y pégala en el Detector de enlaces."],
     ["Abra a mensagem e escolha como ler.", "Open the message and choose how to read it.", "Abre el mensaje y elige cómo leerlo."],
     ["Mais opções", "More options", "Más opciones"],
     ["Já paguei ou cliquei. O que eu faço?", "I already paid or clicked. What do I do?", "Ya pagué o hice clic. ¿Qué hago?"],

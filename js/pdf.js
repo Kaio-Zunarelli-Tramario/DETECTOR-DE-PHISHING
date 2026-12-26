@@ -563,7 +563,8 @@
     // a seção 10 vai inteira para a mesma página (evita página só com o aviso)
     {
       font(7.8, "normal", C.muted);
-      const src = Object.values(K.SOURCES).map(s => lines(s.name + " - " + s.url, CW - 12));
+      // as páginas "br_" (calibragem brasileira) ficam só no Sobre: a lista precisa caber numa página
+      const src = Object.entries(K.SOURCES).filter(([k]) => !k.startsWith("br_")).map(([, s]) => lines(s.name + " - " + s.url, CW - 12));
       const sh = 6 + src.reduce((a, l) => a + l.length * 3.5 + 1, 0) + 2;
       ensure(16 + 30 + sh);
       section("10", "Base de conhecimento e aviso");

@@ -21,22 +21,92 @@
   // Linhas que são só interface do webmail (botões, pastas, datas)
   const UI_NOISE = /^(responder( a todos)?|encaminhar|reply( all)?|forward|arquivar|archive|excluir|delete|apagar|spam|mover|move|mais|more|marcar como (nao )?lida|caixa de entrada|inbox|para mim|to me|eu|me|traduzir mensagem|translate message|mostrar detalhes|exibir mais|imprimir|print|voltar|anterior|proxima|\d+ de \d+|[\d:]+\s?(am|pm)?|hoje|ontem|today|yesterday|ha \d+ (minutos?|horas?|dias?)|\(\d+ (minutos?|horas?|dias?) atras\)|foco|outros|focused|other|lixo eletronico|junk|filtrar|filter|selecionar|novo email|nova mensagem|compose|escrever|pesquisar.*|search.*|[<>|·•\-–—_=~*#]+)$/;
   const BUTTONS_ONLY = /^((responder( a todos)?|encaminhar|reply( all)?|forward|arquivar|excluir|spam|mover|mais|more|imprimir)[\s|·•\-–—]*)+$/;
+  // Barra de botões do webmail lida numa linha só ("< Arquivar Spam Excluir"), com o que sobra dos ícones
+  const BARRA = /^(?:(?:responder(?: a todos)?|encaminhar|reply|forward|arquivar|archive|excluir|delete|apagar|spam|mover|mais|more|imprimir|voltar|denunciar|marcar como (?:nao )?lida|adiar|caixa de entrada|inbox)|[^a-z0-9\s]{1,3}|[a-z0-9])(?:\s+(?:(?:responder(?: a todos)?|encaminhar|reply|forward|arquivar|archive|excluir|delete|apagar|spam|mover|mais|more|imprimir|voltar|denunciar|marcar como (?:nao )?lida|adiar|caixa de entrada|inbox)|[^a-z0-9\s]{1,3}|[a-z0-9](?![a-z0-9])))*$/;
+  // "para mim" com a setinha do Gmail, que o OCR lê como v, y ou ~
+  const PARA_MIM = /^(?:para|to) (?:mim|me|eu)\b.{0,3}$/;
+  const HORA_FIM = /[\s,·|-]{0,6}(?:(?:seg|ter|qua|qui|sex|sab|dom)[a-z.]{0,8},?\s{0,3})?(?:\d{1,2} de [a-zç.]{3,9}\.?(?: de \d{4})?,?\s{0,3})?\d{1,2}[:h]\d{2}\s{0,3}(?:\([^)]{0,30}\)?)?.{0,6}$/i;
+  const COLA_ASSUNTO = /\s{1,6}(?:caixa de entrada|inbox)\s{0,4}[x×✕*]?\s{0,4}$/i;
   const DATE_LINE = /^((seg|ter|qua|qui|sex|s[aá]b|dom|mon|tue|wed|thu|fri|sat|sun)[a-z.\-]*,?\s)?\d{1,2}(\/|\sde\s|\s)[\w\/]{2,12}(\/|\sde\s|\s)?\d{0,4}.{0,20}\d{1,2}[:h]\d{2}/i;
   const RECIPIENT = /^(para|to|cc|cco|bcc|destinat[aá]rio|enviado para)\s*[:\-]/i;
   const META = /^(enviado|sent|data|date|enviada em|recebido)\s*[:\-]/i;
 
+  // ---- Endereço quebrado pela leitura da tela ("www . loja . com / x", "https: //", "loja-\nfalsa.com") ----
+  // Só conserta quando há prova de que é um endereço: https/www antes, "/" ou ".br" depois, "@", hífen ou número no nome.
+  // Sem isso, "Fui ao mercado. Com isso…" viraria o site mercado.com, que ninguém escreveu.
+  const FINAL_LINK = "com|br|net|org|gov|io|info|xyz|me|co|online|site|top|click|shop|app|vip|store|live|link|ly|sbs|cfd|icu|cc|gl|life|club|digital|cloud|website|space|fun|bond|lat|dev|ai|edu|jus|coop";
+  const EH_FINAL = new RegExp("^(?:" + FINAL_LINK + ")$", "i"), FINAL_SEM_SENTIDO = /^(?:xyz|ly|sbs|cfd|icu|gl|gov|org)$/i; // nenhum destes é palavra em português
+  const NOME_COMUM_HIFEN = /(?:^e-mail|-(?:feira|se|lo|la|los|las|me|te|nos|lhe|lhes))$/i;
+  const SOLTO = new RegExp("(^|[^\\wÀ-ÿ.-])([a-z0-9][a-z0-9-]{0,62}(?:\\.[a-z0-9-]{1,63}){0,6})([ \\t]{0,3}[.,][ \\t]{0,3})(" + FINAL_LINK + ")(?![\\wÀ-ÿ-])([ \\t]{0,3}[.,][ \\t]{0,3}br(?![\\wÀ-ÿ-]))?([ \\t]{0,2}/[ \\t]?(?=[a-z0-9]))?", "gi");
+  function ligarSolto(m, antes, nome, sep, final, br, barra) {
+    const inteiro = sep === "." && (!br || br === ".br"), mesmaCaixa = final === final.toLowerCase() || nome === nome.toUpperCase();
+    const prova = antes === "@" || br || barra || (/[a-z]/i.test(nome) && /[-\d]/.test(nome) && !NOME_COMUM_HIFEN.test(nome)) || (!sep.includes(",") && FINAL_SEM_SENTIDO.test(final));
+    if (inteiro ? !barra : !(prova && mesmaCaixa && /[a-z]/i.test(nome))) return m;
+    return antes + nome + "." + final + (br ? ".br" : "") + (barra ? "/" : "");
+  }
+  // Depois de https:// ou www. é endereço com certeza: junta os pedaços até o final conhecido (.com, .br…), mesmo na linha de baixo
+  function ligarComInicio(t) {
+    const comeco = /https?:\/\/|\bwww\./gi, parte = /[a-z0-9-]{1,63}/iy, sepRe = /[ \t]{0,3}[.,][ \t]{0,3}\n?|[ \t]/y;
+    let out = "", pos = 0, m;
+    while ((m = comeco.exec(t))) {
+      let i = m.index + m[0].length, host = "", emendou = false, ultimo = "";
+      for (let n = 0; n < 10; n++) {
+        parte.lastIndex = i; const l = parte.exec(t); if (!l) break;
+        let lab = l[0]; i += lab.length;
+        if (lab.endsWith("-") && /^\n[a-z0-9]/.test(t.slice(i, i + 2))) { parte.lastIndex = i + 1; const r = parte.exec(t)[0]; lab += r; i += 1 + r.length; emendou = true; }
+        host += lab; ultimo = lab;
+        sepRe.lastIndex = i; const sp = sepRe.exec(t); if (!sp) break;
+        parte.lastIndex = i + sp[0].length; const prox = parte.exec(t); if (!prox) break;
+        if (sp[0] !== ".") {
+          const cheio = EH_FINAL.test(ultimo) && host.includes(".");
+          if (cheio ? !/^br$/i.test(prox[0]) || ultimo.toLowerCase() === "br" : false) break;
+          if (/^[A-Z]/.test(prox[0]) && host !== host.toUpperCase()) break;
+          if (/^[ \t]$/.test(sp[0]) && !EH_FINAL.test(prox[0])) break;
+          emendou = true;
+        }
+        host += "."; i += sp[0].length;
+      }
+      if (!emendou || !EH_FINAL.test(ultimo)) { host = ""; i = m.index + m[0].length; if (!emendou) { const h = /^[a-z0-9.-]{1,253}/i.exec(t.slice(i, i + 253)); if (h) { host = h[0]; i += host.length; } } }
+      out += t.slice(pos, m.index) + m[0] + host; pos = i;
+      const b = host && /^[ \t]{1,2}\/[ \t]?(?=[a-z0-9])/i.exec(t.slice(pos, pos + 6)); if (b) { out += "/"; pos += b[0].length; }
+      comeco.lastIndex = pos;
+    }
+    return (out + t.slice(pos))
+      // o caminho também quebra de linha: "https://loja.com/\npedido?id=1"
+      .replace(/((?:https?:\/\/|www\.)[^\s<>"']{3,300}[\/?=&-])\n(?=[a-z0-9]\S{0,200}[\/?=&\d])/gi, "$1");
+  }
+  function consertarLinks(t) {
+    return ligarComInicio(t
+      .replace(/\bh[tl]{1,2}p(s?)\s{0,2}[:;]?\s{0,2}\/\s{0,2}\/[ \t]{0,2}(?=[a-z0-9])/gi, "http$1://")
+      .replace(/\b(https?)\s{0,2}:\s{0,2}\/?(?=[a-z0-9-]{2,63}\.[a-z0-9-]{2})/gi, "$1://")
+      .replace(/\bwww(?:\s{0,2}[.,]\s{0,2}|[ \t])(?=[a-z0-9-]{2,63}\s{0,3}[.,])/gi, "www."))
+      .replace(SOLTO, ligarSolto)
+      // "abc,com" sem espaço: só quando não vem uma palavra comum em seguida ("queijo,com presunto")
+      .replace(/(^|[^\wÀ-ÿ.,-])([a-z0-9-]{3,63}),(com|br|net|org|online|site|top|click|shop|app)(?![\wÀ-ÿ-])(?=\s*$|\s*\n|[/.)!?]|\s+(?:https?:|www\.|\S{1,64}@))/gi, "$1$2.$3");
+  }
+
   function cleanOcr(str) {
-    return str
+    return consertarLinks(str
+      .replace(/\r\n/g, "\n")
       .replace(/\s{0,5}@\s{0,5}/g, "@")
       // erros típicos do OCR: "@" lido como Q/©/®, ponto lido como vírgula ou espaço
       .replace(/<([A-Za-z0-9._%+-]{2,64})[Q©®]([a-z0-9-]+(?:\.[a-z0-9-]+)+)>/g, "<$1@$2>")
       .replace(/\b([a-z0-9._%+-]{2,64})[©®]([a-z0-9-]+(?:\.[a-z0-9-]+)+)\b/g, "$1@$2")
-      .replace(/(\w)\s*\.\s*(com|br|net|org|gov|io|info|xyz|me|co|online|site|top|click|shop|app|vip|store|live)\b/gi, "$1.$2")
-      .replace(/([a-z0-9-]{3}),(com|br|net|org|online|site|top|click|shop|app)\b/gi, "$1.$2")
-      .replace(/(https?)\s*:\s*\/\s*\//gi, "$1://")
-      .replace(/((?:https?:\/\/|www\.)[a-z0-9.-]{1,253})\s(com|br|net|org|online|site|top|click|shop|app|info|xyz|vip|store|live)(?=[\/\s]|$)/gi, "$1.$2")
+      .replace(/\b([a-z0-9]{1,30}(?:[._-][a-z0-9]{1,30}){1,4})\s?[©®]\s?(?=[a-z0-9-]{1,63}(?:\s{0,2}\.\s{0,2}[a-z0-9-]{1,63})+)/g, "$1@")
       .replace(/[“”]/g, "\"").replace(/[‘’]/g, "'")
-      .replace(/ /g, " ");
+      .replace(/ /g, " "));
+  }
+
+  // A tela quebra a frase no fim da linha, e "nova conta / bancária" deixa de ser lido como uma coisa só. Emenda o que é a mesma frase
+  function emendar(linhas) {
+    const out = [];
+    for (const l of linhas) {
+      const a = out[out.length - 1];
+      const segue = a && a.length + l.length < 1500 && !/[.!?;:]$/.test(a) && !/^\S*(?:https?:|www\.)\S*$/i.test(a) && !/^https?:|^www\./i.test(l)
+        && (/^[a-zà-ÿ]/.test(l) && !UI_NOISE.test(E.fold(a)) || a.length >= 40 && (/^[\d(R]/.test(l) && !/^\d+\s*[.)-]\s/.test(l) || /(?:,|\s(?:de|da|do|das|dos|em|no|na|nos|nas|o|a|os|as|e|ou|para|por|com|sem|seu|sua|que|ao|à|pelo|pela|R\$))$/i.test(a)));
+      if (segue && !DATE_LINE.test(l) && !DATE_LINE.test(a)) out[out.length - 1] = a + " " + l; else out.push(l);
+    }
+    return out;
   }
 
   // Interpreta texto de print ou de e-mail colado
@@ -81,7 +151,7 @@
             for (let j = i - 1; j >= 0; j--) {
               const c = body[j];
               const fc = E.fold(c);
-              if (c.length >= 6 && c.length <= 140 && !UI_NOISE.test(fc) && !EMAIL_RE.test(c) && !/^https?:/i.test(c)) { subject = c.replace(/(?<!\s)\s+(caixa de entrada|inbox)\s*[x×]?$/i, ""); body.splice(j, 1); i--; senderIdx = i; break; }
+              if (c.length >= 6 && c.length <= 140 && !UI_NOISE.test(fc) && !EMAIL_RE.test(c) && !/^https?:/i.test(c)) { subject = c.replace(COLA_ASSUNTO, ""); body.splice(j, 1); i--; senderIdx = i; break; }
             }
           }
           body.splice(i, 1);
@@ -90,17 +160,35 @@
       }
     }
 
+    // Webmail com o endereço cortado: "Jusbrasil <...> 09:12", ou só o nome em cima de "para mim". Fica o NOME; endereço não se inventa
+    if (!sender) {
+      const alto = Math.min(body.length, 12);
+      for (let i = 0; i < alto; i++) {
+        const l = body[i], cortado = /^[^<>@]{2,60}<\s*(?:\.{2,}|…|[^@<>]{0,40}(?:\.{3}|…))\s*>?/.exec(l), acimaDeMim = body[i + 1] && PARA_MIM.test(E.fold(body[i + 1])) && l.length <= 80;
+        if (!cortado && !acimaDeMim) continue;
+        const nome = l.replace(/<.*$/, "").replace(HORA_FIM, "").trim();
+        if (nome.length < 2 || !/[a-zà-ÿ]{2}/i.test(nome) || BARRA.test(E.fold(nome))) continue;
+        sender = nome; body.splice(i, 1); senderIdx = i;
+        if (!subject) for (let j = i - 1; j >= 0; j--) {
+          const c = body[j].replace(COLA_ASSUNTO, ""), fc = E.fold(c);
+          if (c.length >= 4 && c.length <= 140 && !UI_NOISE.test(fc) && !BARRA.test(fc) && !/^https?:/i.test(c)) { subject = c; body.splice(j, 1); senderIdx = i - 1; break; }
+        }
+        break;
+      }
+    }
+
     const start = senderIdx >= 0 ? Math.max(0, senderIdx) : 0;
     let bodyLines = body.slice(start).filter(l => {
       const fl = E.fold(l);
-      return !UI_NOISE.test(fl) && !BUTTONS_ONLY.test(fl) && !DATE_LINE.test(l) && !(fl.length < 3);
+      return !UI_NOISE.test(fl) && !BUTTONS_ONLY.test(fl) && !BARRA.test(fl) && !PARA_MIM.test(fl) && !DATE_LINE.test(l) && !(fl.length < 3);
     });
     if (bodyLines.length === 0) bodyLines = body;
+    bodyLines = emendar(bodyLines);
 
     if (!subject) {
       for (let i = 0; i < Math.min(3, bodyLines.length); i++) {
         const c = bodyLines[i];
-        if (c.length >= 6 && c.length <= 110 && !/^https?:\/\//i.test(c) && !EMAIL_RE.test(c) && !/^(ol[aá]|oi|prezad|caro|bom dia|boa tarde|boa noite|dear|hi|hello)\b/i.test(c)) { subject = c; bodyLines.splice(i, 1); break; }
+        if (c.length >= 6 && c.length <= 110 && !/^https?:\/\//i.test(c) && !EMAIL_RE.test(c) && !/^[a-zà-ÿ]/.test(bodyLines[i + 1] || "") && !/^(ol[aá]|oi|prezad|caro|bom dia|boa tarde|boa noite|dear|hi|hello)\b/i.test(c)) { subject = c.replace(COLA_ASSUNTO, ""); bodyLines.splice(i, 1); break; }
       }
     }
     return { sender, subject, body: bodyLines.join("\n") || text.trim(), incompleto: info.incompleto };

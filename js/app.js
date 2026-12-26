@@ -428,6 +428,7 @@
     const lc = semVerde ? "var(--med)" : lvVar(r);
     const linhas = Object.keys(NAO_LI).filter(k => falta.includes(k)).slice(0, 2);
     $("nao-li").classList.toggle("hidden", !falta.length);
+    $("link-escondido").classList.toggle("hidden", !(r.meta && r.meta.linkEscondido)); // print não mostra o destino do botão
     $("nao-li").innerHTML = (linhas.length ? linhas : falta.length ? ["erro"] : []).map(k => `<span>${esc(NAO_LI[k])}</span>`).join(" ");
     $("verdict").style.setProperty("--lv", lc);
     $("lv-badge").style.setProperty("--lv", lc);
