@@ -3,18 +3,55 @@
 (function () {
   const K = window.ISCA || {};
   const $ = id => document.getElementById(id);
-  if (!("serviceWorker" in navigator) || !/^https?:$/.test(location.protocol)) return;
+  if (!/^https?:$/.test(location.protocol)) return;
 
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("sw.js").then(reg => {
-      reg.addEventListener("updatefound", () => {
-        const nw = reg.installing;
-        nw && nw.addEventListener("statechange", () => {
-          if (nw.state === "installed" && navigator.serviceWorker.controller && K.toast) K.toast("Nova versão do ISCA pronta — recarregue a página para usar.");
-        });
-      });
-    }).catch(() => { /* sem service worker: o app continua funcionando online */ });
-  });
+  /* ------------------------------ Uma versão só na tela ------------------------------
+     Logo depois de uma publicação, a hospedagem pode entregar a página de uma versão com o visual ou o código de outra.
+     PAGINA é a versão do index.html (o "?v=" que ele pediu); VERSAO é a deste arquivo; cada css traz a sua na primeira linha. */
+  const VERSAO = "154"; // escrito por tools/versao.js
+  const PAGINA = (/[?&]v=(\w+)/.exec((document.currentScript || {}).src || "") || [])[1] || ""; // vazia: página de antes da versão 155, sempre velha
+  const misturada = () => VERSAO !== PAGINA || [...document.querySelectorAll('link[rel="stylesheet"][href*="?v="]')].some(l =>
+    getComputedStyle(document.documentElement).getPropertyValue("--versao-" + l.getAttribute("href").match(/([\w-]+)\.css/)[1]).trim() !== PAGINA);
+
+  // Só recarrega sozinho se a pessoa ainda não mexeu em nada; mensagem compartilhada também conta como mexer
+  let mexeu = location.hash === "#compartilhado", avisou = false;
+  ["pointerdown", "touchstart", "click", "keydown", "wheel", "input", "change", "paste", "drop", "hashchange"].forEach(t => window.addEventListener(t, () => { mexeu = true; }, { capture: true, passive: true }));
+  const livre = () => !mexeu && !($("result") && !$("result").classList.contains("hidden")) &&
+    ![...document.querySelectorAll("textarea, input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file])")].some(c => c.value !== c.defaultValue);
+
+  // A tentativa fica no próprio endereço (nada é salvo): no máximo uma pela rede e uma pelo app guardado, nunca em círculo
+  const tentou = (/[?&]nova=(\w+)/.exec(location.search) || [])[1];
+  if (tentou) window.addEventListener("load", () => setTimeout(() => {
+    history.replaceState(history.state, "", location.pathname + location.search.replace(/([?&])nova=\w+&?/, "$1").replace(/[?&]$/, "") + location.hash);
+  }, 0));
+  function trocarVersao(como) {
+    if (livre() && (!tentou || (tentou === "rede" && como !== "rede"))) {
+      mexeu = true; // já está recarregando
+      location.replace(location.pathname + (location.search ? location.search + "&" : "?") + "nova=" + como + location.hash);
+    } else if (!avisou && K.toast) { avisou = true; K.toast("Nova versão do ISCA pronta — recarregue a página para usar."); }
+  }
+  if (misturada()) trocarVersao("rede");
+
+  if (!("serviceWorker" in navigator)) return;
+  const sw = navigator.serviceWorker, perguntar = () => { if (sw.controller) sw.controller.postMessage("versao"); };
+  sw.addEventListener("message", e => { const v = e.data && e.data.isca; if (v && (v !== PAGINA || misturada())) trocarVersao(v); });
+  sw.addEventListener("controllerchange", perguntar);
+
+  // Se a hospedagem ainda não tem a versão nova inteira, a instalação é recusada: tenta de novo daqui a pouco
+  let tentativas = 0;
+  function vigiar(reg) {
+    const nw = reg.installing; if (!nw || nw.vigiado) return;
+    let instalou = false; nw.vigiado = true;
+    nw.addEventListener("statechange", () => {
+      if (nw.state === "installed") instalou = true;
+      if (nw.state === "redundant" && !instalou && ++tentativas <= 6) setTimeout(() => registrar(true), 2 * 60 * 1000);
+    });
+  }
+  const registrar = deNovo => sw.register("sw.js").then(reg => {
+    if (!reg.vigiado) { reg.vigiado = true; reg.addEventListener("updatefound", () => vigiar(reg)); }
+    vigiar(reg); if (deNovo) return reg.update();
+  }).catch(() => { /* sem service worker: o app continua funcionando online */ });
+  window.addEventListener("load", () => { registrar(); perguntar(); });
 
   // O botão "Instalar" fica sempre no menu (menos quando o ISCA já está aberto como app).
   // Se o navegador oferecer a instalação direta, usamos; senão, mostramos o caminho pelo menu do navegador.

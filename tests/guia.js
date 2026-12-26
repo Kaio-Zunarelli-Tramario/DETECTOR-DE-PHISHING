@@ -1613,9 +1613,9 @@ const NOMEADOS = [
       if (/localStorage|sessionStorage|indexedDB|document\.cookie|fetch\(|XMLHttpRequest/.test(fs.readFileSync(path.join(root, "js", f), "utf8"))) throw new Error(f + " guarda ou envia dados");
     });
     const html = fs.readFileSync(path.join(root, "index.html"), "utf8"), sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-    const arqs = fs.readdirSync(path.join(root, "js")).filter(f => /^academia-.+\.js$/.test(f)), iA = html.indexOf('src="js/academia.js"');
+    const arqs = fs.readdirSync(path.join(root, "js")).filter(f => /^academia-.+\.js$/.test(f)), iA = html.indexOf('src="js/academia.js?v=');
     if (iA < 0) throw new Error("index.html sem js/academia.js");
-    arqs.forEach(f => { const k = html.indexOf('src="js/' + f + '"'); if (k < iA) throw new Error(f + " ausente ou antes de academia.js no index.html"); });
+    arqs.forEach(f => { const k = html.indexOf('src="js/' + f + '?v='); if (k < iA) throw new Error(f + " ausente ou antes de academia.js no index.html"); });
     ["js/academia.js", "assets/academia.css"].concat(arqs.map(f => "js/" + f)).forEach(f => { if (!sw.includes('"' + f + '"')) throw new Error("sw.js sem " + f); });
     const core = sw.match(/const CORE = \[[\s\S]*?\]/)[0];
     arqs.forEach(f => { if (core.indexOf('"js/' + f + '"') < core.indexOf('"js/academia.js"')) throw new Error("sw.js: " + f + " antes de academia.js"); });

@@ -213,7 +213,7 @@ async function tela({ celular = false, copia = "ok", share = "ok", canShare = tr
 
   // Página: arquivos, traduções e prévia do link
   const html = ler("index.html"), sw = ler("sw.js"), i18n = ler("js/i18n.js");
-  confere("top-semana.js na página e no sw.js", html.includes('src="js/top-semana.js"') && html.includes('id="top-semana"') && sw.includes('"js/top-semana.js"'));
+  confere("top-semana.js na página e no sw.js", html.includes('src="js/top-semana.js?v=') && html.includes('id="top-semana"') && sw.includes('"js/top-semana.js"'));
   const og = (/og:image" content="([^"]+)"/.exec(html) || [])[1] || "", arq = og.replace(t.C.SITE, "");
   confere("og:title e og:image (arquivo existe e é pequeno)", /og:title/.test(html) && og.startsWith(t.C.SITE) && fs.existsSync(path.join(root, arq)) && fs.statSync(path.join(root, arq)).size < 300000, og);
   const dic = {}; vm.runInNewContext(i18n.slice(i18n.indexOf("const D = ["), i18n.indexOf("const IDX")).replace("const D", "D"), dic);

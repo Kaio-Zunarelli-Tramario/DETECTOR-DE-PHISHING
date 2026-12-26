@@ -46,6 +46,8 @@ jobs:
         run: python -I tools/gerar-listas.py "$RUNNER_TEMP/listas" js/datasets.js
       - name: Atualizar a extensão com as listas novas
         run: python -I tools/montar-extensao.py
+      - name: Refazer as impressões digitais do sw.js
+        run: node tools/versao.js
       - name: Testar antes de publicar
         run: node tests/ci.js
       - name: Entregar as listas para a outra tarefa

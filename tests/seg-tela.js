@@ -174,7 +174,7 @@ function sw(src = ler("sw.js"), loja = new Map(), servidor = { v: "ANTIGA", http
   const novo = () => { const m = new Map(); return { m, async put(r, x) { m.set(key(r), x); }, async delete(r) { return m.delete(key(r)); }, async keys() { return [...m.keys()]; }, async match(r, o) { const k = key(r); if (o && o.ignoreSearch) { for (const [a, v] of m) if (a.split("?")[0] === k.split("?")[0]) return v.clone(); return; } const v = m.get(k); return v && v.clone(); }, async addAll(l) { for (const u of l) m.set(key(u), await baixar(key(u), typeof u === "string" ? null : u)); } }; };
   const caches = { async open(k) { if (!loja.has(k)) loja.set(k, novo()); return loja.get(k); }, async keys() { return [...loja.keys()]; }, async delete(k) { return loja.delete(k); } };
   const h = {}, tempos = [], self = { location: new URL(base + "sw.js"), registration: { scope: base }, clients: { claim() {} }, skipWaiting() {}, addEventListener: (t, f) => { h[t] = f; } };
-  vm.runInNewContext(src, { self, caches, URL, Date, setTimeout: (f, ms) => { tempos.push([f, ms]); return 0; }, clearTimeout() {}, Request: class { constructor(u, o) { this.url = new URL(u, base).href; this.cache = o && o.cache; } }, Response: class extends Response { static redirect(u, s) { return new Response(null, { status: s, headers: { location: u } }); } }, fetch: (r, o) => baixar(r.url, o) });
+  vm.runInNewContext(src, { self, caches, URL, Date, crypto: require("crypto").webcrypto, TextEncoder, TextDecoder, Uint8Array, setTimeout: (f, ms) => { tempos.push([f, ms]); return 0; }, clearTimeout() {}, Request: class { constructor(u, o) { this.url = new URL(u, base).href; this.cache = o && o.cache; } }, Response: class extends Response { static redirect(u, s) { return new Response(null, { status: s, headers: { location: u } }); } }, fetch: (r, o) => baixar(r.url, o) });
   const ev = async (t, x = {}) => { let p; const extras = []; h[t]({ ...x, waitUntil: q => extras.push(q), respondWith: q => { p = q; } }); if (!p) await Promise.all(extras); return p && await p; };
   const compartilhar = (campos, referrer) => { const f = new FormData(); Object.entries(campos).forEach(([k, v]) => f.set(k, v)); return ev("fetch", { request: { method: "POST", url: base + "compartilhar", referrer, formData: async () => f } }); };
   return { ev, loja, servidor, tempos, compartilhar, guardado: async () => { const c = await caches.open("isca-compartilhado"); return [await c.match("compartilhado.json"), await c.match("compartilhado.bin")]; }, abrir: u => ev("fetch", { request: { method: "GET", url: base + u, mode: "no-cors" } }) };
@@ -207,12 +207,7 @@ teste("C7 a tela lê uma vez, apaga, diz de onde veio e não troca o que a pesso
   analisarBoa(t); await chegar({ title: "", text: "", url: "", grande: true }); soFalha(t, "imagem grande demais");
   analisarBoa(t); t.guardado.set("compartilhado.json", new Response("{quebrado")); c.location.hash = "#compartilhado"; await t.winEv.hashchange[0](); soFalha(t, "compartilhado ilegível");
 });
-teste("C8 atualização recebe a biblioteca nova e ?n= não enche o cache", async () => {
-  const s = sw(); await s.ev("install"); await s.ev("activate"); s.servidor.v = "CORRIGIDA";
-  const n = sw(ler("sw.js").replace(/const VERSION = "[^"]+"/, 'const VERSION = "isca-v999"'), s.loja, s.servidor); await n.ev("install"); await n.ev("activate");
-  certo(await (await n.abrir("vendor/jspdf.umd.min.js")).text() === "CORRIGIDA", "instalou a biblioteca antiga do cache do navegador");
-  const c = s.loja.get("isca-v999"), antes = c.m.size; for (let i = 0; i < 500; i++) { await n.abrir("index.html?n=" + i); await n.abrir("vendor/jsQR.min.js?n=" + i); } await espera(5); certo(c.m.size === antes, `cache foi de ${antes} para ${c.m.size}`);
-});
+// C8 (a atualização recebe a biblioteca nova e ?n= não enche o cache) está em tests/seg-versao.js
 
 /* ---------- C9 ---------- */
 teste("C9 dentro de moldura o app some e aparece o link direto", () => {
