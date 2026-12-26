@@ -10,7 +10,14 @@
    Só imagens locais do próprio site (assets/); nada vem da rede.
 
    Funções puras para teste: _quebrarNome, _dataBR, _dataISO, _slug,
-   _nomeArquivo, _codigoFmt, _textoLinkedIn, _textoAlt.
+   _nomeArquivo, _codigoFmt, _textoLinkedIn, _textoAlt,
+   _titulos, _semNome, _urlPost, _urlPerfil.
+
+   LinkedIn: um site não consegue anexar imagem a um post por endereço. Por isso o
+   botão copia o PNG e abre o LinkedIn com o texto; a pessoa cola a imagem lá.
+   "feed/?shareActive=true&text=" não é documentado pelo LinkedIn: se um dia o texto
+   não vier preenchido, o botão Copiar texto resolve. O aplicativo de celular ignora
+   esse endereço, então no celular usamos o compartilhar do próprio aparelho.
    ===================================================================== */
 (function () {
   const G = typeof window !== "undefined" ? window : globalThis;
@@ -68,18 +75,34 @@
   };
 
   const listaMods = d => (d.modulos || []).map(m => `${m.nome} (${fmt(m.percent)}%)`).join(" · ");
-  /* Sugestão de post para o LinkedIn: texto puro, sem nome, sem promessa de certificação oficial */
-  C._textoLinkedIn = d => {
-    const n = (d.modulos || []).length;
-    return [
-      `Concluí a trilha Academia ISCA, um treino prático para reconhecer golpes digitais, com ${fmt(d.percent)}% de aproveitamento.`,
-      `Módulos: ${listaMods(d)}.`,
-      `Foram ${n * 4} atividades com casos fictícios: grifar trechos suspeitos, inspecionar links, decidir o que fazer e pôr em ordem os passos de reação.`,
-      "O certificado é do próprio ISCA: comprova a conclusão da trilha e não é certificação profissional de nenhuma empresa ou instituição.",
-      `Quer treinar também? ${C.SITE} (roda no navegador, nada é salvo)`,
-      "#SegurançaDigital #Phishing #GolpesDigitais"
-    ].join("\n\n").replace(/[<>]/g, "");
+  /* Texto do post no idioma da interface; {n} é a nota */
+  const tr = t => (K.i18n && K.i18n.traduz ? K.i18n.traduz(t) : t);
+  const nota = p => (K.i18n && K.i18n.idioma && K.i18n.idioma() === "en" ? fmt(p).replace(",", ".") : fmt(p));
+  C._titulos = d => [
+    "Concluí a Academia ISCA com {n}% de aproveitamento.",
+    "Treinei para reconhecer golpes digitais antes de cair neles.",
+    "Você reconheceria um golpe digital? Eu treinei para isso."
+  ].map(t => tr(t).replace("{n}", nota(d.percent)));
+  /* O nome da pessoa já está na imagem e não pode ir num endereço: sai do título que ela escrever.
+     Nome completo em qualquer caixa; cada parte (3 letras ou mais) só como foi escrita no certificado. */
+  C._semNome = (titulo, nome) => {
+    const limpa = s => String(s == null ? "" : s).normalize("NFC").replace(/\s+/g, " ").trim();
+    const re = (s, f) => new RegExp("(^|[^\\p{L}\\p{N}])" + s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![\\p{L}\\p{N}])", f);
+    const n = limpa(nome); let t = limpa(titulo);
+    if (n) { t = t.replace(re(n, "giu"), "$1"); n.split(" ").filter(p => Array.from(p).length >= 3 && !/^(das|dos)$/i.test(p)).forEach(p => { t = t.replace(re(p, "gu"), "$1"); }); }
+    return t.replace(/\s+/g, " ").replace(/ ([,.!?:;])/g, "$1").replace(/^[\s,.:;-]+/, "").trim();
   };
+  /* Post pronto: texto puro, sem nome, sem promessa de certificação oficial */
+  C._textoLinkedIn = (d, titulo) => [
+    C._semNome(titulo, d.nome) || C._titulos(d)[0],
+    tr("Nota final: {n}%.").replace("{n}", nota(d.percent)) + " " + (d.modulos || []).map(m => `${tr(m.nome)} (${nota(m.percent)}%)`).join(" · "),
+    tr("Foi um treino prático, com casos fictícios. O certificado é do próprio ISCA e não é certificação profissional."),
+    tr("Quer testar? O detector de golpes e a Academia rodam no navegador, e nada é salvo:") + " " + C.SITE,
+    "#SegurançaDigital #Phishing"
+  ].join("\n\n").replace(/[<>]/g, "");
+  C._urlPost = texto => "https://www.linkedin.com/feed/?shareActive=true&text=" + encodeURIComponent(texto);
+  /* O LinkedIn avisa que esses campos podem não vir mais preenchidos: a tela diz o que escrever */
+  C._urlPerfil = d => "https://www.linkedin.com/profile/add?" + new URLSearchParams({ startTask: "CERTIFICATION_NAME", name: "Academia ISCA", organizationName: "ISCA", issueYear: d.concluidoEm.getFullYear(), issueMonth: d.concluidoEm.getMonth() + 1, certUrl: C.SITE });
   /* Texto completo do certificado, para o alt da prévia */
   C._textoAlt = d => `Certificado de conclusão, Academia ISCA. Certificamos que ${d.nome} ${C.TRILHA}, com nota final de ${fmt(d.percent)}%. Módulos: ${listaMods(d)}. Concluída em ${C._dataBR(d.concluidoEm)}. Código de conferência: ${C._codigoFmt(d.codigo)}${d.ajudaIA ? ", com dica da Lumi" : ""}. ${C.AVISO} ${C.SITE} · 100% local · nada é salvo.`;
 
@@ -349,17 +372,70 @@
   }
   function copiar(el) {
     const ta = el.querySelector("#ac-linkedin"); if (!ta) return;
-    const deu = () => aviso(el, "Texto copiado. Cole no LinkedIn e ajuste como quiser.");
+    const deu = () => aviso(el, "Texto copiado. Agora é só colar no post.");
     const manual = () => { ta.focus(); ta.select(); let ok = false; try { ok = document.execCommand("copy"); } catch (e) { ok = false; } if (ok) deu(); else aviso(el, "Não deu para copiar sozinho: o texto está selecionado, use Ctrl+C (ou toque e segure)."); };
     if (G.navigator && navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(deu, manual); else manual();
   }
 
+  /* Abre numa aba nova dentro do próprio clique (link de verdade: o bloqueador de janelas não barra) */
+  function abrir(url) {
+    const a = document.createElement("a");
+    a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer";
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+  const noCelular = () => !!(G.matchMedia && G.matchMedia("(hover: none) and (pointer: coarse)").matches);
+  function compartilhar(el, d) {
+    const texto = el.querySelector("#ac-linkedin").value, blob = atual && atual.blob, nav = G.navigator || {};
+    if (blob && noCelular() && nav.share && nav.canShare) {
+      const files = [new File([blob], "certificado-academia-isca.png", { type: "image/png" })];
+      if (nav.canShare({ files })) {
+        // alguns aplicativos ficam só com a imagem: o texto vai também para a área de transferência
+        if (nav.clipboard && nav.clipboard.writeText) nav.clipboard.writeText(texto).catch(() => {});
+        nav.share({ files, text: texto }).then(
+          () => aviso(el, "Se o texto não aparecer no post, é só colar: ele já está copiado."),
+          e => { if (!e || e.name !== "AbortError") aviso(el, "O celular não abriu o compartilhar. Baixe o certificado e copie o texto."); });
+        return;
+      }
+    }
+    // a cópia começa ANTES de abrir a aba: depois a página perde o foco e o navegador recusaria
+    let copia;
+    try { copia = blob && nav.clipboard && nav.clipboard.write && G.ClipboardItem ? nav.clipboard.write([new G.ClipboardItem({ "image/png": blob })]) : Promise.reject(); } catch (e) { copia = Promise.reject(e); }
+    abrir(C._urlPost(texto));
+    copia.then(
+      () => aviso(el, "A imagem já está copiada: aperte Ctrl+V no post."),
+      () => { if (atual) { baixar(el, d); aviso(el, "A imagem foi baixada: anexe o arquivo ao post."); } else aviso(el, "O LinkedIn abriu só com o texto: a imagem não ficou pronta."); });
+  }
+  let repintar = null; // refaz títulos e texto quando o idioma muda
+  function ligarPost(el, d) {
+    const q = s => el.querySelector(s), meu = q("#ac-titulo-meu"), ta = q("#ac-linkedin"), sem = q("#ac-semnome");
+    if (!meu || !ta) return;
+    const pintar = () => {
+      const tit = C._titulos(d), r = q('[name="ac-titulo"]:checked'), eMeu = !!r && r.value === "meu";
+      el.querySelectorAll("[data-titulo]").forEach(s => { s.textContent = tit[+s.dataset.titulo]; });
+      meu.hidden = !eMeu;
+      const tirou = eMeu && C._semNome(meu.value, d.nome) !== C._semNome(meu.value, "");
+      const msg = tirou ? "Tirei seu nome do texto: ele já está na imagem." : "";
+      if (sem.dataset.m !== msg) { sem.dataset.m = msg; sem.textContent = msg; }
+      ta.value = C._textoLinkedIn(d, eMeu ? meu.value : tit[r ? +r.value : 0]);
+    };
+    el.querySelectorAll('[name="ac-titulo"]').forEach(r => { r.onchange = () => { pintar(); if (r.value === "meu") meu.focus(); }; });
+    meu.oninput = pintar;
+    repintar = () => { if (el.isConnected) pintar(); else repintar = null; };
+    pintar();
+    if (noCelular()) q("#ac-post-dica").textContent = "Escolha o LinkedIn na lista do celular: a imagem vai junto e o texto fica copiado. Nada é publicado sem você confirmar lá.";
+    q('[data-cert="compartilhar"]').onclick = () => compartilhar(el, d);
+    q('[data-cert="copiar"]').onclick = () => copiar(el);
+    const p = q('[data-cert="perfil"]'); p.href = C._urlPerfil(d);
+    p.onclick = () => aviso(el, "Se o formulário abrir vazio, escreva Academia ISCA no nome e ISCA na organização.");
+  }
+  if (typeof MutationObserver !== "undefined") new MutationObserver(() => { if (repintar) repintar(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+
   /* Chamado pelo motor na tela de resultado, quando a trilha libera o certificado */
   A.onCertificado = (d, el) => {
     if (!el || !d || typeof A._libera !== "function" || !A._libera(d)) return;
-    const prev = el.querySelector("#ac-cert-prev"), ta = el.querySelector("#ac-linkedin"), bt = el.querySelector('[data-cert="baixar"]'), bc = el.querySelector('[data-cert="copiar"]');
-    if (ta) ta.value = C._textoLinkedIn(d);
-    if (bc) bc.onclick = () => copiar(el);
+    const prev = el.querySelector("#ac-cert-prev"), bt = el.querySelector('[data-cert="baixar"]'), bs = el.querySelector('[data-cert="compartilhar"]');
+    ligarPost(el, d);
+    if (bs) bs.disabled = true; // só até a imagem ficar pronta
     if (bt) { bt.disabled = true; bt.onclick = () => baixar(el, d); }
     A.limparCertificado();
     gerar(d).then(r => {
@@ -371,6 +447,7 @@
         prev.textContent = ""; prev.appendChild(im);
       }
       if (bt) bt.disabled = false;
-    }).catch(() => { if (prev) prev.textContent = "Não foi possível desenhar o certificado neste navegador."; });
+      if (bs) bs.disabled = false;
+    }).catch(() => { if (bs) bs.disabled = false; if (prev) prev.textContent = "Não foi possível desenhar o certificado neste navegador."; });
   };
 })();

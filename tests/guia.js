@@ -1607,7 +1607,7 @@ const NOMEADOS = [
     // o bloco do certificado só aparece quando libera, e o nome não vai para o bloco
     const html = A._html.resultado(d.nome, cheio, cheio.itens.map(() => 1), [], A._esc);
     const bloco = html.slice(html.indexOf('id="ac-cert"'), html.indexOf("</section>", html.indexOf('id="ac-cert"')));
-    if (!/Copiar texto para o LinkedIn/.test(bloco) || /onerror|D&#39;Ávila/.test(bloco)) throw new Error("bloco do certificado");
+    if (!/Compartilhar no LinkedIn/.test(bloco) || /onerror|D&#39;Ávila/.test(bloco)) throw new Error("bloco do certificado");
   } },
   { nome: "academia-nada-e-salvo", fn: () => {
     fs.readdirSync(path.join(root, "js")).filter(f => /^academia.*\.js$/.test(f)).forEach(f => {

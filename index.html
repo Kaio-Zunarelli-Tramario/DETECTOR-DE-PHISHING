@@ -9,6 +9,18 @@
   <meta name="referrer" content="no-referrer" />
   <meta name="description" content="Detector de phishing que roda só no seu navegador. Nada é enviado nem salvo." />
   <meta name="theme-color" content="#04306e" />
+  <!-- Prévia quando alguém compartilha o link (LinkedIn, WhatsApp…). Só texto e imagem do próprio ISCA. -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="ISCA" />
+  <meta property="og:locale" content="pt_BR" />
+  <meta property="og:title" content="ISCA · Detector de golpes e Academia" />
+  <meta property="og:description" content="Confira mensagens suspeitas e treine para reconhecer golpes. Roda no seu navegador: nada é enviado nem salvo." />
+  <meta property="og:url" content="https://kaio-zunarelli-tramario.github.io/DETECTOR-DE-PHISHING/" />
+  <meta property="og:image" content="https://kaio-zunarelli-tramario.github.io/DETECTOR-DE-PHISHING/assets/isca-link.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="627" />
+  <meta property="og:image:alt" content="ISCA: detector de golpes e Academia" />
+  <meta name="twitter:card" content="summary_large_image" />
   <title>ISCA · Detector Local de Phishing</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="assets/favicon-64.png" type="image/png" sizes="64x64" />
@@ -20,7 +32,7 @@
   <link rel="stylesheet" href="assets/personagens.css?v=83" />
   <link rel="stylesheet" href="assets/painel-tela.css" />
   <link rel="stylesheet" href="assets/intro.css?v=7" />
-  <link rel="stylesheet" href="assets/academia.css?v=8" />
+  <link rel="stylesheet" href="assets/academia.css?v=9" />
   <script src="vendor/lucide.min.js"></script>
   <script src="vendor/tesseract/tesseract.min.js"></script>
   <script src="vendor/jsQR.min.js"></script>
@@ -515,6 +527,7 @@
         <p class="ac-sr" id="ac-placar" aria-live="polite"></p>
         <section class="panel olho" id="olho" aria-labelledby="olho-t"></section>
         <div id="academia-palco"></div>
+        <section class="panel top-semana" id="top-semana" aria-labelledby="top-semana-t"></section>
       </div>
     </section>
 
@@ -700,6 +713,7 @@
   <script src="js/academia-redes.js"></script>
   <script src="js/academia-extra.js"></script>
   <script src="js/academia-certificado.js"></script>
+  <script src="js/top-semana.js"></script>
   <script src="js/quiz-casos.js"></script>
   <script src="js/quiz.js"></script>
   <script src="js/tour.js"></script>

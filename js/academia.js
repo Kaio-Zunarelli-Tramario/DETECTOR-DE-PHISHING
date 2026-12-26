@@ -492,17 +492,29 @@
       return `<li><b>${e(it.moduloNome)} · ${e(at.titulo)}</b> <span class="ac-tag">nota ${A._fmt(Math.round(n * 1000) / 10)}%</span><br>${certo}${at.tipo === "ordenar" ? "" : "<br>"}<span class="ac-porque">${e(at.porque)}</span></li>`;
     }).join("")}</ol>`;
   };
-  /* Bloco do certificado (prévia + baixar + texto para o LinkedIn). O PNG e o texto entram depois, por onCertificado */
+  /* Bloco do certificado (prévia + baixar + post no LinkedIn). O PNG, os títulos e o texto entram depois, por onCertificado */
   H.cert = () => `<section class="ac-cert" id="ac-cert" aria-labelledby="ac-cert-t">
       <h4 class="ac-sub-t" id="ac-cert-t">Seu certificado do ISCA</h4>
       <div class="ac-cert-prev" id="ac-cert-prev"><p class="ac-cert-esp">Preparando a imagem do certificado…</p></div>
-      <div class="ac-acoes">
-        <button type="button" class="btn primary" data-cert="baixar">Baixar certificado (PNG)</button>
-        <button type="button" class="btn" data-cert="copiar" aria-describedby="ac-linkedin-rot">Copiar texto para o LinkedIn</button>
+      <div class="ac-acoes"><button type="button" class="btn" data-cert="baixar">Baixar certificado (PNG)</button></div>
+      <div class="ac-post">
+        <h4 class="ac-sub-t">Mostre no LinkedIn</h4>
+        <fieldset class="ac-post-tit"><legend>Escolha o título do post</legend>
+          ${[0, 1, 2].map(n => `<label><input type="radio" name="ac-titulo" value="${n}"${n ? "" : " checked"} /><span data-titulo="${n}"></span></label>`).join("")}
+          <label><input type="radio" name="ac-titulo" value="meu" /><span>Escrever o meu</span></label>
+          <input class="input" id="ac-titulo-meu" type="text" maxlength="150" autocomplete="off" aria-label="Seu título para o post" placeholder="Seu título para o post" hidden />
+        </fieldset>
+        <p class="ac-form-ajuda" id="ac-semnome" role="status"></p>
+        <label class="ac-cert-rot" for="ac-linkedin">Como o post vai ficar</label>
+        <textarea class="textarea ac-linkedin" id="ac-linkedin" rows="8" readonly spellcheck="false"></textarea>
+        <div class="ac-acoes">
+          <button type="button" class="btn primary" data-cert="compartilhar" aria-describedby="ac-post-dica">Compartilhar no LinkedIn</button>
+          <a class="btn" data-cert="perfil" target="_blank" rel="noopener noreferrer">Adicionar ao perfil</a>
+          <button type="button" class="btn ghost" data-cert="copiar">Copiar texto</button>
+        </div>
+        <p class="ac-form-ajuda ac-post-dica" id="ac-post-dica">O LinkedIn abre com o texto pronto e a imagem fica copiada: no post, aperte Ctrl+V. Nada é publicado sem você confirmar lá.</p>
+        <p class="ac-cert-msg" id="ac-cert-msg" role="status"></p>
       </div>
-      <label class="ac-cert-rot" for="ac-linkedin" id="ac-linkedin-rot">Sugestão de post para o LinkedIn (dá para editar antes de copiar)</label>
-      <textarea class="textarea ac-linkedin" id="ac-linkedin" rows="9" spellcheck="false"></textarea>
-      <p class="ac-cert-msg" id="ac-cert-msg" role="status"></p>
     </section>`;
   H.resultado = (nome, s, notas, resps, e, quando) => {
     e = e || esc;
