@@ -104,15 +104,17 @@
      faixa preta são lidos na mesma passada que o resto da página, coisa que inverter a imagem inteira não resolve.
      Devolve os tons de cinza, ou null quando quase não há fundo liso (foto de papel, paisagem): aí vale o jeito comum. */
   async function fundoBranco(d, w, h, respirar) {
-    const n = w * h, TOM = 3, LADO = 14, FATIA = 256; // LADO: um fundo tem de caber um quadrado assim; traço de letra não cabe
+    const n = w * h, TOM = 3, DERIVA = 14, LADO = 14, FATIA = 256; // LADO: um fundo tem de caber um quadrado assim; traço de letra não cabe
     const cor = new Uint32Array(d.buffer, d.byteOffset, n); // a mesma cor é o caso comum: compara de uma vez
-    const perto = (i, j) => { if (cor[i] === cor[j]) return true; i *= 4; j *= 4; return abs(d[i] - d[j]) <= TOM && abs(d[i + 1] - d[j + 1]) <= TOM && abs(d[i + 2] - d[j + 2]) <= TOM; };
+    const longe = (i, j) => { i *= 4; j *= 4; return max(abs(d[i] - d[j]), abs(d[i + 1] - d[j + 1]), abs(d[i + 2] - d[j + 2])); };
+    // Vizinho parecido E parecido com o começo da mancha: sem isto, letra borrada ia clareando ponto a ponto até sumir no fundo
+    const perto = (i, j, a, b) => cor[i] === cor[j] && a === b || longe(i, j) <= TOM && (cor[a] === cor[b] || longe(a, b) <= DERIVA);
     const pai = new Int32Array(n), raiz = i => { while (pai[i] !== i) i = pai[i] = pai[pai[i]]; return i; };
     for (let y = 0, i = 0; y < h; y++) {
       if (respirar && y % FATIA === 0) await respirar();
       for (let x = 0; x < w; x++, i++) {
-        pai[i] = x && perto(i, i - 1) ? pai[i - 1] : i;
-        if (y && pai[i] !== pai[i - w] && perto(i, i - w)) { const a = raiz(i), b = raiz(i - w); if (a < b) pai[b] = a; else pai[a] = b; }
+        pai[i] = i; if (x) { const a = raiz(i - 1); if (cor[i] === cor[i - 1] || perto(i, i - 1, i, a)) pai[i] = a; }
+        if (y && pai[i] !== pai[i - w]) { const a = raiz(i), b = raiz(i - w); if (a !== b && perto(i, i - w, a, b)) if (a < b) pai[b] = a; else pai[a] = b; }
       }
     }
     // Tamanho de cada mancha: pontos, largura, altura e o maior quadrado que cabe dentro
@@ -157,10 +159,37 @@
     for (let y = R; y < h - R; y++) for (let x = R, i = y * w + R; x < w - R; x++, i++) {
       if (!dist[i] && !dist[i + 1] && !dist[i + w]) { if (num[i] === num[i + 1] && num[i] === num[i + w]) continue; }
       else if (dist[i] > PERTO || dist[i + 1] > PERTO || dist[i + w] > PERTO) continue;
-      const k = num[dono[i]]; if (k === num[dono[i + 1]] && k === num[dono[i + w]]) continue;
+      const o = dono[i], k = num[o], m = num[dono[i + 1]] !== k ? dono[i + 1] : dono[i + w]; if (num[m] === k || longe(o, m) < 30) continue; // tons vizinhos de um degradê não têm borda
       for (let v = -R; v <= R; v++) cinza.fill(255, i + v * w - R, i + v * w + R + 1);
     }
     return { cinza, fundos: fundo.filter(Boolean).length };
   }
-  K.rolagem = { COL, assinatura, mudou, areaQueMexe, andou, costura, cortes, fundoBranco };
+  /* Sobrou linha escrita que o leitor pulou (letra borrada, apagada)? Procura, fora das caixas já lidas, faixas
+     compridas e baixas em que claro e escuro se alternam como letras. Risco de tabela e desenho não contam.
+     caixas: [{ x0, y0, x1, y1 }] em pontos. Devolve quantas linhas sobraram. */
+  function linhasPuladas(cinza, w, h, caixas) {
+    const Q = 8, cw = floor(w / Q), ch = floor(h / Q), cel = new Uint8Array(cw * ch);
+    for (let y = 0; y < ch * Q; y++) for (let x = 0, i = y * w; x < cw * Q; x++, i++) if (cinza[i] < 190) cel[(y >> 3) * cw + (x >> 3)] = 1;
+    for (const b of caixas) for (let y = max(0, floor(b.y0 / Q) - 1); y <= min(ch - 1, floor(b.y1 / Q) + 1); y++) for (let x = max(0, floor(b.x0 / Q) - 3); x <= min(cw - 1, floor(b.x1 / Q) + 3); x++) cel[y * cw + x] = 0;
+    // Junta quadradinhos vizinhos (até 3 de distância na horizontal, que é o espaço entre palavras)
+    let sobra = 0; const fila = [];
+    for (let k = 0; k < cel.length; k++) {
+      if (cel[k] !== 1) continue;
+      let x0 = cw, x1 = 0, y0 = ch, y1 = 0; cel[k] = 2; fila.push(k);
+      while (fila.length) {
+        const c = fila.pop(), x = c % cw, y = floor(c / cw); if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        for (let b = max(0, y - 1); b <= min(ch - 1, y + 1); b++) for (let a = max(0, x - 3); a <= min(cw - 1, x + 3); a++) if (cel[b * cw + a] === 1) { cel[b * cw + a] = 2; fila.push(b * cw + a); }
+      }
+      const larg = x1 - x0 + 1, alt = y1 - y0 + 1; if (larg < 20 || alt < 2 || alt > 10 || larg < alt * 4) continue;
+      // Letras: na linha do meio, o tom sobe e desce muitas vezes
+      let vezes = 0; for (const p of [0.35, 0.5, 0.65]) {
+        const lin = floor((y0 + alt * p) * Q) * w; let ref = cinza[lin + x0 * Q], sobe = 0, n = 0;
+        for (let x = x0 * Q; x < (x1 + 1) * Q; x++) { const v = cinza[lin + x]; if (sobe >= 0 && v > ref || sobe <= 0 && v < ref) { if (!sobe && abs(v - ref) < 25) continue; if (!sobe) sobe = v > ref ? 1 : -1; ref = v; } else if (abs(v - ref) >= 25) { sobe = -sobe; ref = v; n++; } }
+        vezes = max(vezes, n);
+      }
+      if (vezes >= larg / 3) sobra++; // pelo menos uma subida ou descida a cada 24 pontos
+    }
+    return sobra;
+  }
+  K.rolagem = { COL, assinatura, mudou, areaQueMexe, andou, costura, cortes, fundoBranco, linhasPuladas };
 })(window.ISCA = window.ISCA || {});

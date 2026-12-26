@@ -738,23 +738,24 @@
       setProg(10, "Melhorando a imagem para leitura…");
       await respirar();
       if (passou()) return;
-      let prep = null, raw = "", conf = 0, letras = 0;
+      let prep = null, raw = "", conf = 0, letras = 0, certo = "", confCerto = 0, parcial = false;
       for (let i = 0; i < partes.length; i++) {
-        prep = await preprocessImage(partes[i]);
-        if (passou()) return;
-        if (!i) setProg(14, "Carregando modelo de leitura (OCR)…");
-        const result = await lerOcr(prep.canvas, job, m => {
+        const lido = await lerImagem(partes[i], job, passou, m => {
           if (passou()) return;
           if (m.status === "recognizing text") setProg(Math.max(20, Math.round((i + m.progress) / partes.length * 100)), "Lendo texto do print…"); // a barra mostra o avanço; o leitor de tela não fala cada número
-        });
+        }, () => { if (!i) setProg(14, "Carregando modelo de leitura (OCR)…"); });
         if (passou()) return;
-        const t = ((result && result.data && result.data.text) || "").trim(); if (!t) continue;
-        raw += (raw ? "\n" : "") + t; conf += result.data.confidence * t.length; letras += t.length;
+        prep = lido.prep; parcial = parcial || lido.parcial; const t = lido.texto; if (!t) continue;
+        raw += (raw ? "\n" : "") + t; conf += lido.conf * t.length; letras += t.length;
+        certo += (certo ? "\n" : "") + lido.certo; confCerto += lido.confCerto * lido.certo.length;
       }
       state.ocrConfidence = letras ? Math.round(conf / letras) : null;
-      if (!raw && !qr.length) { dzError("Não encontrei texto legível. Tente um print mais nítido ou cole o texto."); $("ocr-status").textContent = "Nenhum texto encontrado"; return; }
+      if (!raw && !qr.length) { dzError("Não encontrei texto legível nesta imagem. Recorte de novo, mais de perto, só a mensagem. Ou copie o texto dela e cole aqui."); $("ocr-status").textContent = "Nenhum texto encontrado"; return; }
       // Só vira análise o que parece mensagem (e-mail, SMS, chat, ligação, anúncio). Uma imagem qualquer não ganha porcentagem.
-      const pm = P.pareceMensagem(raw, state.ocrConfidence);
+      let pm = P.pareceMensagem(raw, state.ocrConfidence);
+      // Um desenho no meio baixou a nota geral, mas uma parte foi bem lida: analisa essa parte e avisa que falta o resto
+      if (!pm.ok && pm.motivo !== "isca" && certo) { const p2 = P.pareceMensagem(certo, Math.round(confCerto / certo.length)); if (p2.ok) { pm = p2; parcial = true; } }
+      if (parcial && !qr.incompleto.includes("erro")) qr.incompleto.push("erro"); // a tela avisa: "Não consegui ler uma parte"
       // Foto de boleto também vale (não é "mensagem", mas o ISCA confere a linha digitável)
       if (!qr.length && !pm.ok && !(K.boleto && K.boleto.ler(raw))) { naoMensagem(raw, prep, pm.motivo); return; }
       aplicarOcr(raw, prep, qr);
@@ -815,7 +816,7 @@
     if (motivo === "isca") { state.lendo = null; busy(false); state.vez++; } // print do próprio ISCA: não há mensagem para tratar como suspeita
     $("ocr-error-msg").textContent = motivo === "isca"
       ? "Imagem não aceita: é um print do próprio ISCA, não de uma mensagem. Envie o print do e-mail, SMS ou conversa que você quer conferir."
-      : "Imagem não aceita: ela não mostra um e-mail, SMS, conversa ou anúncio. O ISCA só analisa mensagens. Envie outro print ou cole o texto da mensagem nos campos.";
+      : "Não achei uma mensagem nesta imagem. Abra o e-mail, SMS ou conversa e recorte de perto, só a mensagem. Ou copie o texto dela e cole aqui.";
     $("ocr-error").classList.remove("hidden", "info"); $("ocr-error").classList.add("err"); $("ocr-progress").classList.add("err");
   }
   // Estado "carregando" do botão de escanear enquanto o print é lido
@@ -850,12 +851,12 @@
   const OCR_LIMITE = 30000, OCR_CARREGAR = 60000, QR_LIMITE = 8000; // ms (carregar o modelo na primeira vez pode depender da internet)
   const respirar = () => new Promise(r => setTimeout(r, 0)); // deixa a tela atender um clique entre duas contas pesadas
   let filaOcr = Promise.resolve();
-  function lerOcr(canvas, job, progresso) {
-    const minha = filaOcr.then(() => umOcr(canvas, job, progresso));
+  function lerOcr(canvas, job, progresso, modo) {
+    const minha = filaOcr.then(() => umOcr(canvas, job, progresso, modo));
     filaOcr = minha.catch(() => {});
     return minha;
   }
-  function umOcr(canvas, job, progresso) {
+  function umOcr(canvas, job, progresso, modo) { // modo: jeito de procurar o texto na página (3 é o comum)
     return new Promise((certo, erro) => {
       if (job.cancelado) { erro(new Error("cancelado")); return; }
       let acabou = false, relogio;
@@ -863,11 +864,13 @@
       const encerrar = motivo => { const w = ocrWorkerP; ocrWorkerP = null; if (w) w.then(x => x.terminate()).catch(() => {}); fim(erro, new Error(motivo)); };
       job.parar = () => encerrar("cancelado");
       relogio = setTimeout(() => encerrar("tempo"), OCR_CARREGAR);
-      getOcrWorker().then(w => {
+      getOcrWorker().then(async w => {
         if (acabou) return null;
         clearTimeout(relogio); relogio = setTimeout(() => encerrar("tempo"), OCR_LIMITE);
         ocrProgress = progresso;
-        return w.recognize(canvas);
+        if (!modo) return w.recognize(canvas);
+        await w.setParameters({ tessedit_pageseg_mode: modo });
+        try { return await w.recognize(canvas); } finally { await w.setParameters({ tessedit_pageseg_mode: "3" }); }
       }).then(r => fim(certo, r), e => fim(erro, e));
     });
   }
@@ -906,6 +909,29 @@
     } finally { job.parar = null; if (w) w.terminate(); if (endereco) URL.revokeObjectURL(endereco); if (bmp && bmp.close) bmp.close(); }
   }
 
+  /* Lê uma imagem. Se a primeira passada sai ruim (pouco texto seguro), tenta a imagem preparada de outro jeito e fica com a melhor.
+     Quando a primeira já demorou, não repete: a pessoa não espera o dobro de uma leitura longa. */
+  const OCR_REPETE = 5000;
+  async function lerImagem(file, job, passou, progresso, antes) {
+    let prep = await preprocessImage(file);
+    if (passou()) return null;
+    if (antes) antes();
+    const inicio = Date.now(), ler = async (c, modo) => { const x = await lerOcr(c, job, progresso, modo); return P.textoDoOcr(x && x.data); };
+    const pulou = b => prep.plano && b.texto ? K.rolagem.linhasPuladas(prep.plano, prep.canvas.width, prep.canvas.height, b.caixas) : 0;
+    let bom = await ler(prep.canvas);
+    if (passou()) return null;
+    if (pulou(bom)) bom.parcial = true; // tem linha escrita que não foi lida: a tela avisa, em vez de dizer que está tudo certo
+    if ((bom.parcial || bom.conf < 60 || bom.nota < 20) && Date.now() - inicio < OCR_REPETE) {
+      try {
+        const outro = prep.plano ? await preprocessImage(file, true) : prep;
+        if (passou()) return null;
+        const b2 = await ler(outro.canvas, prep.plano ? null : "11"); // 11: textos espalhados, sem procurar colunas
+        if (b2.nota > bom.nota * 1.1) { if (pulou(b2)) b2.parcial = true; bom = b2; prep = outro; }
+      } catch (err) { if (passou() || !bom.texto) throw err; } // a segunda falhou: vale a primeira
+    }
+    return Object.assign(bom, { prep });
+  }
+
   // Amplia prints pequenos, converte para tons de cinza, inverte tema escuro e aumenta o contraste
   async function preprocessImage(file, comum) { // comum: só o jeito antigo, da imagem inteira
     const bmp = await createImageBitmap(file);
@@ -925,7 +951,7 @@
     const plano = !comum && w * h <= 12e6 && K.rolagem && K.rolagem.fundoBranco ? await K.rolagem.fundoBranco(d, w, h, respirar) : null;
     if (plano) {
       for (let i = 0, j = 0; j < d.length; i++, j += 4) { d[j] = d[j + 1] = d[j + 2] = plano.cinza[i]; d[j + 3] = 255; }
-      ctx.putImageData(img, 0, 0); return { canvas: c, note: ampliada, plano: true };
+      ctx.putImageData(img, 0, 0); return { canvas: c, note: ampliada, plano: plano.cinza };
     }
     const hist = new Uint32Array(256); let sum = 0;
     const FATIA = 4e6; // 1 milhão de pontos por vez: imagem grande não prende a tela
@@ -1164,18 +1190,17 @@
       const qr = await lerQr(file, job).catch(() => []);
       if (passou()) return;
       if (qr.aviso) { typing.innerHTML = `<p>${esc(qr.aviso)}</p>`; return; }
-      let texto = "", conf = null;
+      let texto = "", conf = null, certo = null, parcial = false;
       if (typeof Tesseract !== "undefined" && location.protocol !== "file:") {
-        const prep = await preprocessImage(file);
+        const lido = await lerImagem(file, job, passou, null);
         if (passou()) return;
-        const res = await lerOcr(prep.canvas, job, null);
-        if (passou()) return;
-        texto = ((res && res.data && res.data.text) || "").trim(); conf = res && res.data ? Math.round(res.data.confidence) : null;
+        texto = lido.texto; conf = texto ? lido.conf : null; certo = lido; parcial = lido.parcial;
       } else if (!qr.length) {
         typing.innerHTML = "<p>O leitor de imagens não funciona com o ISCA aberto direto do arquivo. Abra pelo site ou pelo app instalado, ou cole o texto da mensagem aqui.</p>"; return;
       }
-      const pm = texto ? P.pareceMensagem(texto, conf) : { ok: false };
-      typing.innerHTML = K.chat.respImagem({ texto, qr, ok: pm.ok, motivo: pm.motivo, conf });
+      let pm = texto ? P.pareceMensagem(texto, conf) : { ok: false };
+      if (!pm.ok && pm.motivo !== "isca" && certo && certo.certo) { const p2 = P.pareceMensagem(certo.certo, certo.confCerto); if (p2.ok) { pm = p2; parcial = true; } }
+      typing.innerHTML = K.chat.respImagem({ texto, qr, ok: pm.ok, motivo: pm.motivo, conf }) + (pm.ok && parcial ? "<p>Uma parte da imagem eu não consegui ler. Para conferir tudo, copie o texto da mensagem e cole aqui.</p>" : "");
       state.chat.push({ role: "user", content: "[imagem enviada] " + texto.slice(0, 600) });
     } catch (err) {
       if (passou()) return;
