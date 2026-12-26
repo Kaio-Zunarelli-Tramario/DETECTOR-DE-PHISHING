@@ -93,6 +93,8 @@
       .replace(/<([A-Za-z0-9._%+-]{2,64})[Q©®]([a-z0-9-]+(?:\.[a-z0-9-]+)+)>/g, "<$1@$2>")
       .replace(/\b([a-z0-9._%+-]{2,64})[©®]([a-z0-9-]+(?:\.[a-z0-9-]+)+)\b/g, "$1@$2")
       .replace(/\b([a-z0-9]{1,30}(?:[._-][a-z0-9]{1,30}){1,4})\s?[©®]\s?(?=[a-z0-9-]{1,63}(?:\s{0,2}\.\s{0,2}[a-z0-9-]{1,63})+)/g, "$1@")
+      // dentro de < > não há espaço: "<pedidos@loja com br>" perdeu os pontos na leitura
+      .replace(/<([a-z0-9._%+-]{1,64}@[a-z0-9.-]{1,120}) ([a-z]{2,10})(?: (br))?>/gi, (m, a, b, c) => "<" + a.replace(/\.$/, "") + "." + b + (c ? "." + c : "") + ">")
       .replace(/[“”]/g, "\"").replace(/[‘’]/g, "'")
       .replace(/ /g, " "));
   }
@@ -659,6 +661,16 @@
     } catch { return []; }
   }
 
+  /* O que o leitor de imagem entregou, linha por linha. Desenho e foto dentro do e-mail viram letras soltas com nota
+     bem baixa: essas linhas saem. "certo" é só o que foi lido com segurança; "parcial" avisa que sobrou coisa sem ler. */
+  function textoDoOcr(data) {
+    const d = data || {}, linhas = (d.lines || []).map(l => ({ t: String(l.text || "").trim(), c: +l.confidence || 0, b: l.bbox })).filter(l => l.t);
+    if (!linhas.length) { const t = String(d.text || "").trim(), c = Math.round(+d.confidence || 0); return { texto: t, conf: c, certo: t, confCerto: c, parcial: false, caixas: [], nota: t.length * c / 100 }; }
+    const junta = l => l.map(x => x.t).join("\n"), letras = l => l.reduce((s, x) => s + x.t.length, 0), media = l => l.length ? Math.round(l.reduce((s, x) => s + x.c * x.t.length, 0) / letras(l)) : 0;
+    const fica = linhas.filter(l => l.c >= 35 || /@|https?:|www\.|\d{4}/i.test(l.t)), certo = linhas.filter(l => l.c >= 70); // endereço e número ficam mesmo mal lidos
+    return { texto: junta(fica), conf: media(fica), certo: junta(certo), confCerto: media(certo), parcial: letras(certo) < letras(linhas) * 0.7, caixas: linhas.map(l => l.b).filter(Boolean), nota: certo.reduce((s, x) => s + x.t.length * x.c / 100, 0) };
+  }
+
   /* O texto lido de uma imagem parece uma mensagem (e-mail, SMS, chat, anúncio, ligação)?
      Uma imagem qualquer (um print do próprio ISCA, um meme, uma tela de app) não vira análise:
      só dá porcentagem o que parece mensagem. Devolve { ok, motivo, pistas }. */
@@ -686,12 +698,18 @@
       /\b(sua conta|seu cartao|sua senha|codigo|bloquead|suspens|vence|vencimento|prazo|hoje|urgente|imediat|encomenda|entrega|premio|ganhou)\b/, // assunto típico
       /\b(sms|whatsapp|mensagem|chamada|ligacao|digitando|online|visto por ultimo|anuncio|patrocinado)\b/  // tela de mensagem
     ];
+    // Leitura ruim (foto, desenho, textura) gera letras soltas que imitam pistas: com confiança baixa, pede mais
+    const fraco = typeof conf === "number" && conf < 55;
+    // Avisos de serviço, em português e em inglês. Só valem com leitura boa
+    if (!fraco) PISTAS.push(/\b(aviso|atualizacao|notificacao|pedido|assinatura|agendamento|consulta|convite|reuniao|politica de privacidade|termos de uso|cancele a inscricao)\b/,
+      /\b(account|password|sign-?in|verification code|invoice|order|delivery|payment|subscription|expires?|privacy notice|terms of service|unsubscribe|receiving this)\b/,
+      /\b(click|review|confirm|verify|view|read the|download|manage|reply|tap|get started|learn more)\b/);
     const pistas = PISTAS.filter(r => r.test(t)).length;
     const prosa = linhas.filter(l => (l.match(/[a-z]{2,}/g) || []).length >= 4).length;
     const fala = /\b(voce|voces|vc|seu|sua|seus|suas|te|teu|tua|lhe|you|your)\b/.test(t); // fala com quem lê
-    // Leitura ruim (foto, desenho, textura) gera letras soltas que imitam pistas: com confiança baixa, pede mais
-    const fraco = typeof conf === "number" && conf < 55;
-    const ok = palavras >= 4 && (fraco
+    // Texto corrido e bem lido numa imagem já basta: recusar um aviso só porque ele não tem palavra conhecida deixava a pessoa sem resposta
+    const corrido = typeof conf === "number" && conf >= 70 && palavras >= 12 && (prosa >= 2 || prosa >= 1 && (pistas >= 1 || linhas.some(l => (l.match(/[a-z]{2,}/g) || []).length >= 9)));
+    const ok = corrido || palavras >= 4 && (fraco
       ? pistas >= 3 && prosa >= 2
       : (pistas >= 3 || (pistas >= 2 && prosa >= 1) || (pistas >= 1 && prosa >= 1 && fala)));
     return { ok, motivo: ok ? "" : "nao-mensagem", pistas };
@@ -703,5 +721,5 @@
     const l = [], vistos = new Set(); htmlToText(html, l, {});
     return l.filter(a => /^(?:https?:\/\/|www\.)/i.test(a.href) && !vistos.has(a.href) && vistos.add(a.href)).slice(0, TETO.links);
   }
-  K.parsers = { linksDaCopia, lerConvite, pareceMensagem, parseVisibleEmail, parseRawEmail, parsePasted, looksLikeRawEmail, ehArquivoDeEmail, decodeQrFromFile, imagemGrande, medidasDaImagem, cleanOcr, TETO };
+  K.parsers = { linksDaCopia, lerConvite, pareceMensagem, textoDoOcr, parseVisibleEmail, parseRawEmail, parsePasted, looksLikeRawEmail, ehArquivoDeEmail, decodeQrFromFile, imagemGrande, medidasDaImagem, cleanOcr, TETO };
 })();
