@@ -31,18 +31,68 @@
   const RECIPIENT = /^(para|to|cc|cco|bcc|destinat[aá]rio|enviado para)\s*[:\-]/i;
   const META = /^(enviado|sent|data|date|enviada em|recebido)\s*[:\-]/i;
 
+  // ---- Endereço quebrado pela leitura da tela ("www . loja . com / x", "https: //", "loja-\nfalsa.com") ----
+  // Só conserta quando há prova de que é um endereço: https/www antes, "/" ou ".br" depois, "@", hífen ou número no nome.
+  // Sem isso, "Fui ao mercado. Com isso…" viraria o site mercado.com, que ninguém escreveu.
+  const FINAL_LINK = "com|br|net|org|gov|io|info|xyz|me|co|online|site|top|click|shop|app|vip|store|live|link|ly|sbs|cfd|icu|cc|gl|life|club|digital|cloud|website|space|fun|bond|lat|dev|ai|edu|jus|coop";
+  const EH_FINAL = new RegExp("^(?:" + FINAL_LINK + ")$", "i"), FINAL_SEM_SENTIDO = /^(?:xyz|ly|sbs|cfd|icu|gl|gov|org)$/i; // nenhum destes é palavra em português
+  const NOME_COMUM_HIFEN = /(?:^e-mail|-(?:feira|se|lo|la|los|las|me|te|nos|lhe|lhes))$/i;
+  const SOLTO = new RegExp("(^|[^\\wÀ-ÿ.-])([a-z0-9][a-z0-9-]{0,62}(?:\\.[a-z0-9-]{1,63}){0,6})([ \\t]{0,3}[.,][ \\t]{0,3})(" + FINAL_LINK + ")(?![\\wÀ-ÿ-])([ \\t]{0,3}[.,][ \\t]{0,3}br(?![\\wÀ-ÿ-]))?([ \\t]{0,2}/[ \\t]?(?=[a-z0-9]))?", "gi");
+  function ligarSolto(m, antes, nome, sep, final, br, barra) {
+    const inteiro = sep === "." && (!br || br === ".br"), mesmaCaixa = final === final.toLowerCase() || nome === nome.toUpperCase();
+    const prova = antes === "@" || br || barra || (/[a-z]/i.test(nome) && /[-\d]/.test(nome) && !NOME_COMUM_HIFEN.test(nome)) || (!sep.includes(",") && FINAL_SEM_SENTIDO.test(final));
+    if (inteiro ? !barra : !(prova && mesmaCaixa && /[a-z]/i.test(nome))) return m;
+    return antes + nome + "." + final + (br ? ".br" : "") + (barra ? "/" : "");
+  }
+  // Depois de https:// ou www. é endereço com certeza: junta os pedaços até o final conhecido (.com, .br…), mesmo na linha de baixo
+  function ligarComInicio(t) {
+    const comeco = /https?:\/\/|\bwww\./gi, parte = /[a-z0-9-]{1,63}/iy, sepRe = /[ \t]{0,3}[.,][ \t]{0,3}\n?|[ \t]/y;
+    let out = "", pos = 0, m;
+    while ((m = comeco.exec(t))) {
+      let i = m.index + m[0].length, host = "", emendou = false, ultimo = "";
+      for (let n = 0; n < 10; n++) {
+        parte.lastIndex = i; const l = parte.exec(t); if (!l) break;
+        let lab = l[0]; i += lab.length;
+        if (lab.endsWith("-") && /^\n[a-z0-9]/.test(t.slice(i, i + 2))) { parte.lastIndex = i + 1; const r = parte.exec(t)[0]; lab += r; i += 1 + r.length; emendou = true; }
+        host += lab; ultimo = lab;
+        sepRe.lastIndex = i; const sp = sepRe.exec(t); if (!sp) break;
+        parte.lastIndex = i + sp[0].length; const prox = parte.exec(t); if (!prox) break;
+        if (sp[0] !== ".") {
+          const cheio = EH_FINAL.test(ultimo) && host.includes(".");
+          if (cheio ? !/^br$/i.test(prox[0]) || ultimo.toLowerCase() === "br" : false) break;
+          if (/^[A-Z]/.test(prox[0]) && host !== host.toUpperCase()) break;
+          if (/^[ \t]$/.test(sp[0]) && !EH_FINAL.test(prox[0])) break;
+          emendou = true;
+        }
+        host += "."; i += sp[0].length;
+      }
+      if (!emendou || !EH_FINAL.test(ultimo)) { host = ""; i = m.index + m[0].length; if (!emendou) { const h = /^[a-z0-9.-]{1,253}/i.exec(t.slice(i, i + 253)); if (h) { host = h[0]; i += host.length; } } }
+      out += t.slice(pos, m.index) + m[0] + host; pos = i;
+      const b = host && /^[ \t]{1,2}\/[ \t]?(?=[a-z0-9])/i.exec(t.slice(pos, pos + 6)); if (b) { out += "/"; pos += b[0].length; }
+      comeco.lastIndex = pos;
+    }
+    return (out + t.slice(pos))
+      // o caminho também quebra de linha: "https://loja.com/\npedido?id=1"
+      .replace(/((?:https?:\/\/|www\.)[^\s<>"']{3,300}[\/?=&-])\n(?=[a-z0-9]\S{0,200}[\/?=&\d])/gi, "$1");
+  }
+  function consertarLinks(t) {
+    return ligarComInicio(t
+      .replace(/\bh[tl]{1,2}p(s?)\s{0,2}[:;]?\s{0,2}\/\s{0,2}\/[ \t]{0,2}(?=[a-z0-9])/gi, "http$1://")
+      .replace(/\b(https?)\s{0,2}:\s{0,2}\/?(?=[a-z0-9-]{2,63}\.[a-z0-9-]{2})/gi, "$1://")
+      .replace(/\bwww(?:\s{0,2}[.,]\s{0,2}|[ \t])(?=[a-z0-9-]{2,63}\s{0,3}[.,])/gi, "www."))
+      .replace(SOLTO, ligarSolto);
+  }
+
   function cleanOcr(str) {
-    return str
+    return consertarLinks(str
+      .replace(/\r\n/g, "\n")
       .replace(/\s{0,5}@\s{0,5}/g, "@")
       // erros típicos do OCR: "@" lido como Q/©/®, ponto lido como vírgula ou espaço
       .replace(/<([A-Za-z0-9._%+-]{2,64})[Q©®]([a-z0-9-]+(?:\.[a-z0-9-]+)+)>/g, "<$1@$2>")
       .replace(/\b([a-z0-9._%+-]{2,64})[©®]([a-z0-9-]+(?:\.[a-z0-9-]+)+)\b/g, "$1@$2")
-      .replace(/(\w)\s*\.\s*(com|br|net|org|gov|io|info|xyz|me|co|online|site|top|click|shop|app|vip|store|live)\b/gi, "$1.$2")
-      .replace(/([a-z0-9-]{3}),(com|br|net|org|online|site|top|click|shop|app)\b/gi, "$1.$2")
-      .replace(/(https?)\s*:\s*\/\s*\//gi, "$1://")
-      .replace(/((?:https?:\/\/|www\.)[a-z0-9.-]{1,253})\s(com|br|net|org|online|site|top|click|shop|app|info|xyz|vip|store|live)(?=[\/\s]|$)/gi, "$1.$2")
+      .replace(/\b([a-z0-9]{1,30}(?:[._-][a-z0-9]{1,30}){1,4})\s?[©®]\s?(?=[a-z0-9-]{1,63}(?:\s{0,2}\.\s{0,2}[a-z0-9-]{1,63})+)/g, "$1@")
       .replace(/[“”]/g, "\"").replace(/[‘’]/g, "'")
-      .replace(/ /g, " ");
+      .replace(/ /g, " "));
   }
 
   // A tela quebra a frase no fim da linha, e "nova conta / bancária" deixa de ser lido como uma coisa só. Emenda o que é a mesma frase
