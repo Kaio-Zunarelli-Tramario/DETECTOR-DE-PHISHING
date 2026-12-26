@@ -907,7 +907,7 @@
   }
 
   // Amplia prints pequenos, converte para tons de cinza, inverte tema escuro e aumenta o contraste
-  async function preprocessImage(file) {
+  async function preprocessImage(file, comum) { // comum: só o jeito antigo, da imagem inteira
     const bmp = await createImageBitmap(file);
     const longSide = Math.max(bmp.width, bmp.height);
     let scale = 1;
@@ -920,6 +920,13 @@
     ctx.drawImage(bmp, 0, 0, w, h);
     if (bmp.close) bmp.close();
     const img = ctx.getImageData(0, 0, w, h), d = img.data;
+    const ampliada = scale > 1.05 ? `imagem ampliada ${scale.toFixed(1)}×` : "";
+    // Print de tela: cada fundo liso vira branco (js/rolagem.js). Imagem enorme pula, para não pesar na memória
+    const plano = !comum && w * h <= 12e6 && K.rolagem && K.rolagem.fundoBranco ? await K.rolagem.fundoBranco(d, w, h, respirar) : null;
+    if (plano) {
+      for (let i = 0, j = 0; j < d.length; i++, j += 4) { d[j] = d[j + 1] = d[j + 2] = plano.cinza[i]; d[j + 3] = 255; }
+      ctx.putImageData(img, 0, 0); return { canvas: c, note: ampliada, plano: true };
+    }
     const hist = new Uint32Array(256); let sum = 0;
     const FATIA = 4e6; // 1 milhão de pontos por vez: imagem grande não prende a tela
     for (let i = 0; i < d.length; i += 4) { if (i && i % FATIA === 0) await respirar(); const y = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000 | 0; d[i] = y; hist[y]++; sum += y; }
@@ -937,7 +944,7 @@
     }
     ctx.putImageData(img, 0, 0);
     const notes = [];
-    if (scale > 1.05) notes.push(`imagem ampliada ${scale.toFixed(1)}×`);
+    if (ampliada) notes.push(ampliada);
     if (dark) notes.push("tema escuro invertido");
     return { canvas: c, note: notes.join(", ") };
   }

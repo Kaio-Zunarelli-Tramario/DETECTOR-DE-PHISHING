@@ -1,7 +1,8 @@
 /* ISCA · Contas da "Gravar rolagem" (js/capturar.js)
    Enquanto a pessoa rola o e-mail, só a mensagem se mexe: marcadores, menus e barra do topo ficam parados.
    Aqui o ISCA descobre a área que mexeu, quanto ela andou entre dois quadros e como juntar os pedaços.
-   Cada quadro vira uma "assinatura": tons de cinza com COL colunas e todas as linhas. Só contas, sem tela nem rede. */
+   Cada quadro vira uma "assinatura": tons de cinza com COL colunas e todas as linhas. Só contas, sem tela nem rede.
+   Mora aqui também a preparação do print para a leitura (fundoBranco), usada por js/app.js. */
 (function (K) {
   "use strict";
   const { abs, max, min, floor } = Math; // nomes curtos: a conta roda milhões de vezes
@@ -98,5 +99,59 @@
     }
     o.push(a.h); return o;
   }
-  K.rolagem = { COL, assinatura, mudou, areaQueMexe, andou, costura, cortes };
+  /* Prepara o print para a leitura: todo fundo liso (página, faixa preta, botão colorido) vira branco e o que está
+     escrito em cima vira escuro, cada pedaço comparado com o fundo dele. Assim um botão verde de letra branca e uma
+     faixa preta são lidos na mesma passada que o resto da página, coisa que inverter a imagem inteira não resolve.
+     Devolve os tons de cinza, ou null quando quase não há fundo liso (foto de papel, paisagem): aí vale o jeito comum. */
+  async function fundoBranco(d, w, h, respirar) {
+    const n = w * h, TOM = 3, LADO = 14, FATIA = 256; // LADO: um fundo tem de caber um quadrado assim; traço de letra não cabe
+    const perto = (i, j) => { i *= 4; j *= 4; return abs(d[i] - d[j]) <= TOM && abs(d[i + 1] - d[j + 1]) <= TOM && abs(d[i + 2] - d[j + 2]) <= TOM; };
+    const pai = new Int32Array(n), raiz = i => { while (pai[i] !== i) i = pai[i] = pai[pai[i]]; return i; };
+    for (let y = 0, i = 0; y < h; y++) {
+      if (respirar && y % FATIA === 0) await respirar();
+      for (let x = 0; x < w; x++, i++) {
+        pai[i] = x && perto(i, i - 1) ? raiz(i - 1) : i;
+        if (y && perto(i, i - w)) { const a = raiz(i), b = raiz(i - w); if (a < b) pai[b] = a; else pai[a] = b; }
+      }
+    }
+    // Tamanho de cada mancha: pontos, largura, altura e o maior quadrado que cabe dentro
+    const num = new Int32Array(n), pts = [0], x0 = [0], x1 = [0], y0 = [0], y1 = [0], quad = [0]; let sq = new Uint8Array(w), ant = new Uint8Array(w);
+    for (let y = 0, i = 0; y < h; y++) {
+      if (respirar && y % FATIA === 0) await respirar();
+      for (let x = 0; x < w; x++, i++) {
+        const r = raiz(i); let k = num[r];
+        if (r === i) { k = num[i] = pts.length; pts.push(0); x0.push(x); x1.push(x); y0.push(y); y1.push(y); quad.push(0); } else num[i] = k;
+        pts[k]++; if (x < x0[k]) x0[k] = x; if (x > x1[k]) x1[k] = x; y1[k] = y;
+        const s = sq[x] = x && y && num[i - 1] === k && num[i - w] === k && num[i - w - 1] === k ? min(200, min(sq[x - 1], ant[x], ant[x - 1]) + 1) : 1;
+        if (s > quad[k]) quad[k] = s;
+      }
+      const z = ant; ant = sq; sq = z;
+    }
+    const fundo = pts.map((p, k) => p >= 2500 && quad[k] >= LADO && x1[k] - x0[k] >= 50 && y1[k] - y0[k] >= 20);
+    let liso = 0; pts.forEach((p, k) => { if (fundo[k]) liso += p; });
+    if (liso < n * 0.5) return null;
+    // Cada ponto que não é fundo aponta para o ponto de fundo mais perto (ida e volta pela imagem)
+    const dono = pai, dist = new Uint16Array(n).fill(65000);
+    for (let i = 0; i < n; i++) if (fundo[num[i]]) { dono[i] = i; dist[i] = 0; }
+    const olha = (i, j, c) => { if (dist[j] + c < dist[i]) { dist[i] = dist[j] + c; dono[i] = dono[j]; } };
+    for (let y = 0, i = 0; y < h; y++) {
+      if (respirar && y % FATIA === 0) await respirar();
+      for (let x = 0; x < w; x++, i++) if (dist[i]) { if (x) olha(i, i - 1, 2); if (y) { olha(i, i - w, 2); if (x) olha(i, i - w - 1, 3); if (x < w - 1) olha(i, i - w + 1, 3); } }
+    }
+    for (let y = h - 1, i = n - 1; y >= 0; y--) {
+      if (respirar && y % FATIA === 0) await respirar();
+      for (let x = w - 1; x >= 0; x--, i--) if (dist[i]) { if (x < w - 1) olha(i, i + 1, 2); if (y < h - 1) { olha(i, i + w, 2); if (x) olha(i, i + w - 1, 3); if (x < w - 1) olha(i, i + w + 1, 3); } }
+    }
+    // Diferença para o fundo, esticada em cada fundo: cinza claro em branco também fica escuro
+    const dif = new Uint8Array(n), hist = fundo.map(f => f ? new Uint32Array(256) : null);
+    for (let i = 0; i < n; i++) if (dist[i]) {
+      const a = i * 4, b = dono[i] * 4, v = max(abs(d[a] - d[b]), abs(d[a + 1] - d[b + 1]), abs(d[a + 2] - d[b + 2]));
+      dif[i] = v; if (v > 12) hist[num[dono[i]]][v]++;
+    }
+    const ganho = hist.map(q => { if (!q) return 1; let t = 0, s = 0, v = 255; for (const x of q) t += x; for (; v > 0; v--) { s += q[v]; if (s > t * 0.1) break; } return 235 / max(60, v); });
+    const cinza = new Uint8ClampedArray(n);
+    for (let i = 0; i < n; i++) cinza[i] = dist[i] ? 255 - dif[i] * ganho[num[dono[i]]] : 255;
+    return { cinza, fundos: fundo.filter(Boolean).length };
+  }
+  K.rolagem = { COL, assinatura, mudou, areaQueMexe, andou, costura, cortes, fundoBranco };
 })(window.ISCA = window.ISCA || {});
