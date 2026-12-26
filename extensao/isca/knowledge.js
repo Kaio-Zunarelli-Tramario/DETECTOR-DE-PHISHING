@@ -472,7 +472,7 @@ ISCA.FREE_PROVIDERS = {
 };
 
 ISCA.SHORTENERS = new Set(["bit.ly", "tinyurl.com", "t.co", "cutt.ly", "rb.gy", "is.gd", "rebrand.ly", "lnkd.in", "goo.gl", "ow.ly", "tiny.cc", "encurtador.com.br", "shorturl.at", "s.id", "t.ly", "v.gd", "bit.do", "buff.ly", "short.io", "qrco.de", "u.to", "x.gd", "abre.ai", "l.ead.me", "linktr.ee", "wa.me"]);
-ISCA.SUSPICIOUS_TLDS = [".xyz", ".top", ".click", ".loan", ".win", ".gq", ".tk", ".ml", ".cf", ".ga", ".icu", ".vip", ".online", ".site", ".club", ".work", ".buzz", ".shop", ".live", ".rest", ".monster", ".cyou", ".cfd", ".sbs", ".zip", ".mov", ".lat", ".today", ".support", ".help", ".info", ".fit", ".bond", ".pw", ".su", ".ru"];
+ISCA.SUSPICIOUS_TLDS = [".xyz", ".top", ".click", ".loan", ".win", ".gq", ".tk", ".ml", ".cf", ".ga", ".icu", ".vip", ".online", ".site", ".club", ".work", ".buzz", ".shop", ".live", ".rest", ".monster", ".cyou", ".cfd", ".sbs", ".zip", ".mov", ".lat", ".today", ".support", ".help", ".info", ".fit", ".bond", ".pw", ".su", ".ru", ".garden", ".cam", ".mom", ".boats", ".autos", ".hair", ".homes", ".xin"];
 ISCA.TWO_LEVEL_SUFFIXES = new Set(["com.br", "gov.br", "org.br", "net.br", "edu.br", "jus.br", "mil.br", "art.br", "blog.br", "app.br", "co.uk", "org.uk", "gov.uk", "ac.uk", "com.au", "net.au", "co.jp", "com.ar", "com.mx", "co.in", "com.pt", "co.za", "com.co", "com.pe", "com.cn"]);
 ISCA.RISKY_EXT = /\.(exe|scr|iso|img|vhd|zip|rar|7z|html?|shtml|svg|js|jse|vbs|vbe|wsf|hta|docm|xlsm|pptm|apk|msi|bat|cmd|ps1|lnk|jar|one)\b/;
 
