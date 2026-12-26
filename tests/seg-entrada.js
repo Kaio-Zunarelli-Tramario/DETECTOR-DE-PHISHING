@@ -245,6 +245,11 @@ teste("R2 “não li tudo” aparece quando ninguém leu a mensagem", () => {
   // e-mail curto de verdade, com logotipo
   ['<p>Oi, Ana. Segue a ata da reunião. Abraço, Rui</p><img src="logo" width="180" height="60">', '<p>Bom dia, a reunião mudou para quinta às 18h. Obrigada, Rosa</p><img src="logo">', "<p>" + COMUM + '</p><img src="foto" width="600" height="400">', "<p>Ok, obrigado!</p>"].forEach(h => certo(!html(h).incompleto.length, "aviso indevido: " + h + " " + inc(html(h))));
 });
+teste("v153 mensagem colada: os endereços escondidos na cópia vêm junto", () => {
+  const f = P.linksDaCopia, l = f('<p>Oi</p><a href="https://golpe.example/x"><img alt="">Pagar</a><a href="https://golpe.example/x">de novo</a><a href="javascript:alert(1)">z</a><a href="mailto:a@b.co">m</a><a href="www.loja.example">loja</a>');
+  if (l.map(a => a.href).join() !== "https://golpe.example/x,www.loja.example") throw new Error("links da cópia: " + JSON.stringify(l));
+  if (f("").length || f(null).length || f("texto https://a.example").length) throw new Error("cópia sem link devolveu link");
+});
 teste("R2 HTML com etiquetas demais: começo, miolo e fim continuam lidos", () => {
   let maior = 0; const lido = ctx.DOMParser.prototype.parseFromString; ctx.DOMParser.prototype.parseFromString = function (h) { maior = Math.max(maior, (h.match(/</g) || []).length); return lido.call(this, h); };
   try {

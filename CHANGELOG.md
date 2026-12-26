@@ -1,5 +1,35 @@
 # Mudanças do ISCA
 
+## 26/12/2026 — Links escondidos, Entrada nova e Top da semana
+
+**Link atrás do botão**
+
+- **Copie e cole:** ao colar uma mensagem copiada do e-mail, o endereço escondido em cada botão vem junto e entra na análise.
+- **Arraste:** no Ler da tela, arraste o botão do e-mail até a barra do ISCA. Ela pega o endereço sem abrir a página.
+- A imagem sozinha não mostra o endereço de um botão, e uma página não pode mexer o mouse em outra aba. Por isso são estes dois caminhos.
+
+**Entrada**
+
+- “Cole ou arraste”, “Ler da tela” e “Escanear com a câmera” viraram os maiores cartões da tela. O texto da mensagem ficou menor.
+- Em Mais opções, os dois campos têm a mesma altura.
+- O balão do Tico sai do lado dele.
+
+**Laudo PDF**
+
+- A lista de fontes continua na página seguinte, em vez de passar por baixo do rodapé.
+- A turma do ISCA fecha todos os laudos.
+
+**Academia**
+
+- **Top da semana** subiu na página e vira sozinho toda segunda-feira. Ao conferir um certificado da semana, aparece a linha pronta para o dono do projeto publicar.
+- O código do certificado entra em maiúsculas e com o tracinho automático.
+- Novo texto para o LinkedIn, com #ISCA e #DetectorDePhishing.
+
+**Detector de links**
+
+- “Ver a página sem abrir” virou um botão grande, logo abaixo do resultado.
+- O crédito ao Phishing Link Detector, de Assia Malal, foi para a aba Sobre.
+
 ## 26/12/2026 — Avisos brasileiros, Ler da tela mais direto e LinkedIn
 
 **Menos alarme falso em aviso brasileiro**

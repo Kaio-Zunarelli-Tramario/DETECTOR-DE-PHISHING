@@ -339,7 +339,6 @@ main { padding-bottom: clamp(140px, 22vh, 240px); }
 .ld-item .pts { font-family: "JetBrains Mono", monospace; font-size: 12px; color: var(--muted); white-space: nowrap; }
 .ld-item.bad .pts { color: var(--extreme); font-weight: 700; }
 .ld-item a { font-size: 12px; }
-.ld-credit { font-size: 12px; color: var(--muted); margin-top: 14px; }
 .ld-empty { text-align: center; padding: 48px 20px; color: var(--muted); }
 .ld-empty img { width: 84px; display: block; margin: 0 auto 14px; filter: drop-shadow(0 0 16px rgba(69, 217, 255, .4)); }
 
@@ -579,7 +578,15 @@ select.select { -webkit-appearance: none; appearance: none; padding-right: 44px;
 .rt-risco.ok { background: color-mix(in srgb, var(--low) 22%, transparent); color: var(--low); }
 .rt-risco.warn { background: color-mix(in srgb, var(--med) 22%, transparent); color: var(--med); }
 .rt-risco.bad { background: color-mix(in srgb, var(--extreme) 22%, transparent); color: var(--extreme); }
-.rt-prev { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 4px; padding-top: 12px; border-top: 1px dashed var(--border); }
+.rt-prev { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 14px 0; }
+.rt-ver { width: 100%; display: flex; align-items: center; gap: 14px; padding: 14px 18px; text-align: left; font: inherit; color: var(--text-strong); cursor: pointer; border: 1px solid var(--accent-2); border-radius: 14px; background: color-mix(in srgb, var(--accent-2) 14%, transparent); transition: background .15s; }
+.rt-ver:hover { background: color-mix(in srgb, var(--accent-2) 26%, transparent); }
+.rt-ver:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+.rt-ver .i { width: 28px; height: 28px; flex: none; color: var(--accent-2); }
+.rt-ver b { display: block; font-size: 17px; }
+.rt-ver small { display: block; margin-top: 2px; font-size: 14px; color: var(--muted); }
+.fontes-credito { margin: 0 0 12px; font-size: 14px; color: var(--muted); }
+.fontes-credito a { color: var(--accent-2); }
 .rt-aviso { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 12px; background: rgba(255, 196, 0, .08); border: 1px solid rgba(255, 196, 0, .35); font-size: 13.5px; line-height: 1.45; }
 .rt-aviso code { display: block; padding: 6px 9px; border-radius: 8px; background: var(--field); word-break: break-all; font-size: 12.5px; }
 .rt-bts { display: flex; gap: 8px; flex-wrap: wrap; }

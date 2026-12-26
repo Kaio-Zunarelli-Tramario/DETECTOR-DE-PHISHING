@@ -7,7 +7,7 @@
    (ou, se a página não abrir, na próxima abertura depois de 10 minutos ou na atualização). */
 const COMPARTILHADO = "isca-compartilhado";
 const PRAZO = 10 * 60 * 1000, MAX_LETRAS = 500000, MAX_ENDERECO = 4000, MAX_IMAGEM = 20 * 1024 * 1024;
-const VERSION = "isca-v152";
+const VERSION = "isca-v153";
 const CORE = [
   "./", "index.html", "manifest.webmanifest",
   "assets/styles.css", "assets/oceano.css", "assets/intro.css", "assets/personagens.css", "assets/painel-tela.css", "assets/academia.css",

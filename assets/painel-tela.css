@@ -32,3 +32,4 @@
 .pt-pagina { position: fixed; z-index: 230; left: 50%; bottom: 20px; translate: -50% 0; width: min(580px, calc(100vw - 24px)); height: auto; border: 1px solid rgba(141, 235, 255, .35); border-radius: 18px; box-shadow: 0 18px 50px rgba(0, 8, 24, .6); }
 .pt-pagina.pt-corte { inset: 16px; translate: none; width: auto; }
 @media (max-width: 460px) { .pt-b { flex-direction: column; gap: 4px; } .pt-b b { font-size: 12.5px; text-align: center; } }
+.pt.pt-solta { box-shadow: inset 0 0 0 3px #6fdcff; background: linear-gradient(180deg, #0f56a5, #0a3a72); }

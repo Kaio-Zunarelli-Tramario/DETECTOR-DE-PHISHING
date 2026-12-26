@@ -1114,13 +1114,13 @@ html:not([lang^="pt"]) .idioma-nota { display: block; }
 .mais-op > summary:hover, .mais-op[open] > summary { color: var(--text-strong); }
 .mais-op > summary:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
 .mais-op > summary .i { width: 17px; height: 17px; }
-.mais-op-corpo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
-.mais-op-corpo > .field { margin-top: 6px !important; }
-.mais-op-corpo > details.adv { margin-top: 34px; }
-.mais-op-corpo #headers { min-height: 78px; height: 78px; resize: vertical; }
-.tem-resultado .mais-op-corpo, .mais-op-corpo:has(> details[open]) { grid-template-columns: 1fr; gap: 0; }
-.tem-resultado .mais-op-corpo > details.adv, .mais-op-corpo:has(> details[open]) > details.adv { margin-top: 12px; }
-@media (max-width: 760px) { .mais-op-corpo { grid-template-columns: 1fr; gap: 0; } .mais-op-corpo > details.adv { margin-top: 12px; } }
+.mais-op-corpo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 18px; align-items: start; }
+.mais-op-corpo > .field { margin-top: 6px !important; min-width: 0; }
+.mais-op-corpo #platform, .mais-op-corpo #headers { height: 47px; min-height: 47px; margin: 0; }
+.mais-op-corpo #headers { padding-top: 12px; padding-bottom: 12px; resize: vertical; line-height: 1.5; }
+.mais-op-dica { grid-column: 1 / -1; margin: 8px 0 0; }
+.tem-resultado .mais-op-corpo { grid-template-columns: 1fr; }
+@media (max-width: 760px) { .mais-op-corpo { grid-template-columns: 1fr; } }
 .btn-ja-cai { grid-area: caiu; justify-self: center; display: block; margin: 8px auto 0; padding: 6px 10px; border: 0; background: none; font: inherit; font-size: 14px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; border-radius: 8px; }
 .btn-ja-cai:hover { color: var(--text-strong); }
 .btn-ja-cai:focus-visible { outline: 2px solid var(--accent-2); }
@@ -1130,4 +1130,22 @@ html:not([lang^="pt"]) .idioma-nota { display: block; }
   .layout:not(.tem-resultado) .entrada-card .dz-icon { width: 28px; height: 28px; }
   .layout:not(.tem-resultado) .entrada-card .dz-title { font-size: 16px; }
   .layout:not(.tem-resultado) .entrada-card .dz-sub { font-size: 13px; }
+}
+
+/* Os três jeitos de mandar a mensagem são o principal da tela: cartões altos, com o ícone em cima. O texto vem depois, menor. */
+@media (min-width: 761px) {
+  .layout:not(.tem-resultado) .entrada-card { grid-template-rows: auto minmax(118px, 220px) auto auto minmax(92px, 1fr) auto auto auto auto auto; }
+  .layout:not(.tem-resultado) .entrada-card > .dropzone, .layout:not(.tem-resultado) .entrada-card > .captura-acoes { align-self: stretch; height: auto; }
+  .layout:not(.tem-resultado) .entrada-card > .dropzone { justify-content: center; padding: 14px 16px; }
+  .layout:not(.tem-resultado) .entrada-card > .dropzone:not(:has(#dz-busy:not(.hidden))) #dz-idle { flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 10px; }
+  .layout:not(.tem-resultado) .captura-acoes .captura-btn { flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 10px; height: 100%; }
+  .layout:not(.tem-resultado) .entrada-card .dz-icon, .layout:not(.tem-resultado) .captura-btn > .i { width: 38px; height: 38px; margin: 0; }
+  .layout:not(.tem-resultado) .entrada-card .dz-title, .layout:not(.tem-resultado) .captura-btn b { font-size: 19px; }
+  .layout:not(.tem-resultado) .entrada-card .dz-sub, .layout:not(.tem-resultado) .captura-btn small { font-size: 14px; }
+}
+/* Tico: o balão sai do lado dele, para a frente, como o do Doutor Siba. Fica na altura do título, sem cobrir os cartões. */
+@media (min-width: 1180px) {
+  .cena-tico { top: -14px; left: calc(var(--pw) * -.86); }
+  .fala-tico { left: 4px; right: auto; top: -24px; width: max-content; max-width: 460px; transform-origin: 0 50%; }
+  .fala-tico::after { left: -9px; top: 50%; bottom: auto; margin-top: -7px; border: 0; border-left: 2px solid #22c58b; border-bottom: 2px solid #22c58b; transform: rotate(45deg); border-radius: 0 0 0 3px; }
 }

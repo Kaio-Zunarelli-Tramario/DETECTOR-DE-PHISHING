@@ -605,11 +605,19 @@
           <label>Data da conclusão<input class="input" name="data" type="date" /></label>
           <label>Hora<input class="input" name="hora" type="time" /></label>
           <label>Nota final<input class="input" name="nota" type="text" inputmode="decimal" placeholder="77,6" autocomplete="off" /></label>
-          <label>Código de conferência<input class="input mono" name="codigo" type="text" maxlength="12" placeholder="ABCD-1234" autocomplete="off" spellcheck="false" /></label>
+          <label>Código de conferência<input class="input mono" name="codigo" type="text" maxlength="9" placeholder="ABCD-1234" autocapitalize="characters" autocomplete="off" spellcheck="false" /></label>
           <label class="ac-conferir-chk"><input type="checkbox" name="ajuda" /> O certificado diz “com dica da Lumi”</label>
           <button type="submit" class="btn">Conferir</button>
         </form>
         <p class="ac-conferir-res" id="ac-conferir-res" role="status"></p>
+        <div class="ac-top" id="ac-top" hidden>
+          <p>Este certificado é desta semana e pode entrar no Top da semana.</p>
+          <details><summary>Sou o Kaio: colocar no top</summary>
+            <code class="mono" id="ac-top-linha"></code>
+            <div class="ac-acoes"><button type="button" class="btn sm" data-ac="top-copiar">Copiar a linha</button><a class="btn sm" href="https://github.com/Kaio-Zunarelli-Tramario/DETECTOR-DE-PHISHING/edit/main/js/top-semana.js" target="_blank" rel="noopener noreferrer">Abrir a lista no GitHub</a></div>
+            <p class="ac-conferir-nota">Cole a linha dentro de “pessoas” e salve em “Commit changes”. Em poucos minutos o site mostra. Só o dono do projeto consegue salvar lá.</p>
+          </details>
+        </div>
         <p class="ac-conferir-nota">O código é um resumo do nome, da data e da nota: se alguém editar qualquer um deles na imagem, ele deixa de bater. Como tudo roda no seu navegador e nada fica guardado em servidor, a conferência mostra que a imagem não foi alterada, mas não substitui uma certificação oficial.</p>
       </details>
     </div>`;
@@ -710,6 +718,7 @@
   function acao(a) {
     if (a === "conferir") conferir();
     else if (a === "proxima") proxima();
+    else if (a === "top-copiar") { const l = $("ac-top-linha"), ok = () => { t.textContent = "Copiado"; }, mao = () => { const s = G.getSelection(); s.removeAllRanges(); const r = document.createRange(); r.selectNodeContents(l); s.addRange(r); }; if (navigator.clipboard) navigator.clipboard.writeText(l.textContent).then(ok, mao); else mao(); }
     else if (a === "recomecar") { const c = $("ac-confirma"); if (c) { c.innerHTML = H.confirma(); c.querySelector('[data-ac="recomecar-nao"]').focus(); } }
     else if (a === "recomecar-nao") { const c = $("ac-confirma"); if (c) c.innerHTML = ""; const h = $("ac-q") || $("ac-res-t"); if (h) h.focus(); }
     else if (a === "recomecar-sim") { clearTimeout(timerDica); if (typeof A.limparCertificado === "function") A.limparCertificado(); fase = "inicio"; sorteio = null; st = null; erroNome = ""; travar(); desenhar("nome"); topo(); }
@@ -722,12 +731,24 @@
     s.classList.add("ativo");
     s.innerHTML = `<span class="ac-status-rot">${esc(s.dataset.rotulo || "Destino real")} de “${esc(b.textContent)}”:</span> <span class="ac-status-url">${esc(b.dataset.href)}</span>`;
   }
+  /* Código do certificado: maiúsculas e o tracinho entram sozinhos, sem tirar o cursor do lugar */
+  A._mascara = t => { const c = String(t).toUpperCase().replace(/[^0-9A-Z]/g, "").slice(0, 8); return c.length > 4 ? c.slice(0, 4) + "-" + c.slice(4) : c; };
+  function aoDigitar(e) {
+    const f = e.target.form; if (!f || f.id !== "ac-conferir") return;
+    $("ac-top").hidden = true; $("ac-conferir-res").textContent = ""; // mudou um dado: o resultado anterior não vale
+    if (e.target.name !== "codigo") return;
+    const x = e.target, antes = x.value.slice(0, x.selectionStart).replace(/[^0-9a-z]/gi, "").length;
+    x.value = A._mascara(x.value); const p = Math.min(antes, 8); x.setSelectionRange(p > 4 ? p + 1 : p, p > 4 ? p + 1 : p);
+  }
   function aoEnviar(e) {
     if (e.target.id === "ac-conferir") {
       e.preventDefault();
       const f = e.target, v = k => f.elements[k].value, r = A._conferir({ nome: v("nome"), data: v("data"), hora: v("hora"), nota: v("nota"), codigo: v("codigo"), ajuda: f.elements.ajuda.checked }), out = $("ac-conferir-res");
       out.className = "ac-conferir-res " + (r.erro ? "erro" : r.ok ? "ok" : "nao");
       out.textContent = r.erro || (r.ok ? "✓ Confere: o código bate com este nome, esta data e esta nota." : "✗ Não confere: o código não bate com estes dados. Confira se digitou tudo como está na imagem (nome com acentos, hora e nota). Se estiver tudo certo, a imagem pode ter sido alterada.");
+      const T = K.topSemana, box = $("ac-top"), sim = !!(r.ok && T && T._naSemana(v("data")));
+      box.hidden = !sim;
+      if (sim) $("ac-top-linha").textContent = T._linha({ nome: v("nome"), percentual: Number(v("nota").replace(/[%\s]/g, "").replace(",", ".")), data: v("data") });
       return;
     }
     if (e.target.id !== "ac-form") return;
@@ -740,7 +761,7 @@
     const p = palco(); if (!p || p.dataset.pronto) return;
     p.dataset.pronto = "1";
     p.addEventListener("click", aoClicar);
-    p.addEventListener("submit", aoEnviar);
+    p.addEventListener("submit", aoEnviar); p.addEventListener("input", aoDigitar);
     // trechos são <span role="button"> (para quebrar a linha como texto): Enter e Espaço também marcam
     p.addEventListener("keydown", e => { const t = e.target.closest && e.target.closest("span[data-trecho]"); if (t && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); t.click(); } });
     ["mouseover", "focusin"].forEach(ev => p.addEventListener(ev, e => { const l = e.target.closest && e.target.closest("[data-link]"); if (l) mostrarLink(l); }));

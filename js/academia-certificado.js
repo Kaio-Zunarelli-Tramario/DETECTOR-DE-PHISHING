@@ -96,9 +96,9 @@
   C._textoLinkedIn = (d, titulo) => [
     C._semNome(titulo, d.nome) || C._titulos(d)[0],
     tr("Nota final: {n}%.").replace("{n}", nota(d.percent)) + " " + (d.modulos || []).map(m => `${tr(m.nome)} (${nota(m.percent)}%)`).join(" · "),
-    tr("Foi um treino prático, com casos fictícios. O certificado é do próprio ISCA e não é certificação profissional."),
+    tr("Foi um treino prático, com casos fictícios. O certificado do ISCA comprova meu compromisso com a segurança digital."),
     tr("Quer testar? O detector de golpes e a Academia rodam no navegador, e nada é salvo:") + " " + C.SITE,
-    "#SegurançaDigital #Phishing"
+    "#SegurançaDigital #Phishing #ISCA #DetectorDePhishing"
   ].join("\n\n").replace(/[<>]/g, "");
   C._urlPost = texto => "https://www.linkedin.com/feed/?shareActive=true&text=" + encodeURIComponent(texto);
   /* O LinkedIn avisa que esses campos podem não vir mais preenchidos: a tela diz o que escrever */

@@ -98,13 +98,16 @@ async function tela({ celular = false, copia = "ok", share = "ok", canShare = tr
   // Top da semana
   const cx = {}; cx.window = cx; vm.createContext(cx); vm.runInContext(ler("js/top-semana.js"), cx, { filename: "top-semana.js" });
   const T = cx.ISCA.topSemana, doc = { createElement: x => new No(x), createTextNode: x => { const n = new No("#t"); n._t = x; return n; } };
-  const monta = d => { const a = new No("section"); T._montar(doc, a, d); return a; };
+  const monta = d => { const a = new No("section"); T._montar(doc, a, d, new Date(2026, 11, 26)); return a; };
   confere("LinkedIn do autor: vazio ou um perfil válido", T.DADOS.linkedin === "" || T._linkedin(T.DADOS.linkedin) !== "");
   confere("todas as pessoas do arquivo são válidas", T._ordenar(T.DADOS.pessoas).linhas.length === Math.min(10, T.DADOS.pessoas.length));
-  let a = monta({ linkedin: "", semana: "", pessoas: [] });
-  confere("vazio: mensagem simpática e rodapé sem link", /Pode ser você\./.test(a.textContent) && /Quer aparecer no top da semana\? Mande seu resultado para o Kaio no LinkedIn\./.test(a.textContent) && !a.todos("a").length && !a.todos("li").length);
-  a = monta({ linkedin: "https://www.linkedin.com/in/exemplo-teste", semana: "s", pessoas: [{ nome: "<b>x</b>", percentual: 50 }] });
+  const hoje = new Date(2026, 11, 26), DIA = "2026-12-23";
+  let a = monta({ linkedin: "", pessoas: [] });
+  confere("vazio: mensagem simpática e rodapé sem link", /Pode ser você\./.test(a.textContent) && /Quer aparecer no top da semana\? Mande seu certificado para o Kaio no LinkedIn\./.test(a.textContent) && !a.todos("a").length && !a.todos("li").length);
+  a = monta({ linkedin: "https://www.linkedin.com/in/exemplo-teste", pessoas: [{ nome: "<b>x</b>", percentual: 50, data: DIA }, { nome: "Semana passada", percentual: 99, data: "2026-12-20" }, { nome: "Sem data", percentual: 99 }] });
   confere("com endereço: link seguro; nome entra como texto", a.todos("a")[0].href === "https://www.linkedin.com/in/exemplo-teste" && /noopener/.test(a.todos("a")[0].rel) && a.textContent.includes("<b>x</b>"));
+  confere("semana vira sozinha: só segunda a domingo de agora", !/Semana passada|Sem data/.test(a.textContent) && a.textContent.includes("21 a 27 de dezembro") && T._naSemana("2026-12-27", hoje) && !T._naSemana("2026-12-28", hoje) && T._periodo(new Date(2026, 11, 30)) === "28 de dezembro a 3 de janeiro", a.textContent);
+  confere("linha pronta para o top é código válido", (l => { const p = vm.runInNewContext("[" + l + "]")[0]; return p.nome === 'Ana "Nina" Reis' && p.percentual === 91.7 && p.data === DIA; })(T._linha({ nome: ' Ana  "Nina" Reis ', percentual: 91.7, data: DIA })));
   for (const x of ["http://www.linkedin.com/in/abc", "https://linkedin.com.golpe.example/in/abc", "https://www.linkedin.com/company/abc", "javascript:alert(1)", "https://www.linkedin.com/in/abc?x=1", "https://www.linkedin.com/in/../x", null]) confere("endereço recusado: " + x, T._linkedin(x) === "");
   const o = T._ordenar([{ nome: "Caso C", percentual: 80 }, { nome: "Caso B", acertos: 9, total: 10 }, { nome: "Caso A", percentual: 90 }, { nome: "", percentual: 99 }, { nome: "Caso D", percentual: 101 }, { nome: "Caso E", acertos: 1, total: 0 }]).linhas;
   confere("ordem, empate justo e linhas inválidas fora", o.map(x => x.lugar + x.nome).join() === "1Caso A,1Caso B,3Caso C", JSON.stringify(o));

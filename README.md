@@ -79,6 +79,10 @@ Quando o link repassa para outro endereço (`?url=https://…` ou uma página do
 
 **Ler da tela e câmera (atualizado em 25/12/2026):** sem instalar a extensão, “Ler da tela” pede onde está a mensagem, leva você direto para a aba escolhida e deixa por cima uma barra do ISCA com três botões. **Cortar tela:** arraste em volta da mensagem e solte. **Gravar rolagem:** role uma mensagem comprida; o ISCA junta só a parte que se mexeu, então marcadores e menus ficam de fora. **Ler toda a tela:** lê tudo, inclusive os menus. Depois de cada um, o compartilhamento desliga, o ISCA volta para a frente e analisa. A janelinha existe no Chrome e no Edge de computador; nos outros navegadores, os botões aparecem na própria página. “Escanear com a câmera” lê o código de barras ou a foto do boleto. As imagens ficam só na memória durante a leitura; nada é salvo nem enviado.
 
+**Links escondidos atrás de botões (26/12/2026):** a imagem não mostra o endereço de um botão. Há dois jeitos de o ISCA conferir sem clicar: selecionar a mensagem no e-mail, copiar e colar no ISCA (o endereço vem na cópia), ou arrastar o botão até a barra do Ler da tela. Nada é aberto nem enviado.
+
+**Top da semana:** o site não tem servidor, então ninguém entra sozinho. Em Academia → Conferir um certificado, um certificado da semana mostra a linha pronta para colar em `js/top-semana.js`. O ISCA ordena, limita a 10 e esconde o que não é da semana atual.
+
 **Leitura de boleto (19/12/2026):** se a mensagem ou o print tem linha digitável, o ISCA mostra banco, valor e vencimento, confere os dígitos e avisa quando o banco do boleto não bate com quem a mensagem diz ser.
 
 **Compartilhar com o ISCA (19/12/2026):** no Android, com o ISCA instalado, a mensagem suspeita vai do WhatsApp ou do SMS direto para a análise pelo botão Compartilhar, sem sair do celular.

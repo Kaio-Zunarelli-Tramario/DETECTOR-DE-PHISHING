@@ -28,11 +28,11 @@
   <link rel="apple-touch-icon" href="assets/isca-app-192.png" />
   <link rel="stylesheet" href="vendor/fonts.css" />
   <link rel="stylesheet" href="assets/styles.css" />
-  <link rel="stylesheet" href="assets/oceano.css?v=6" />
-  <link rel="stylesheet" href="assets/personagens.css?v=83" />
+  <link rel="stylesheet" href="assets/oceano.css?v=7" />
+  <link rel="stylesheet" href="assets/personagens.css?v=84" />
   <link rel="stylesheet" href="assets/painel-tela.css" />
   <link rel="stylesheet" href="assets/intro.css?v=7" />
-  <link rel="stylesheet" href="assets/academia.css?v=9" />
+  <link rel="stylesheet" href="assets/academia.css?v=10" />
   <script src="vendor/lucide.min.js"></script>
   <script src="vendor/tesseract/tesseract.min.js"></script>
   <script src="vendor/jsQR.min.js"></script>
@@ -242,13 +242,11 @@
                 </select>
               </div>
 
-              <details class="adv" id="adv-headers">
-                <summary><i data-lucide="file-code-2" class="i"></i>Cabeçalhos técnicos (opcional, mais precisão)</summary>
-                <div class="adv-body">
-                  <textarea id="headers" class="textarea mono" spellcheck="false" placeholder="Authentication-Results: spf=fail ... dkim=fail ... dmarc=fail&#10;Reply-To: ...&#10;Return-Path: ..."></textarea>
-                  <div class="hint">Gmail: botão “Mais” (três pontinhos) → “Mostrar original”. Outlook: … → Exibir → “Exibir detalhes da mensagem”. Revela SPF/DKIM/DMARC e Reply-To.</div>
-                </div>
-              </details>
+              <div class="field" id="adv-headers">
+                <label class="label" for="headers"><span class="lt"><i data-lucide="file-code-2" class="i"></i>Cabeçalhos técnicos</span> <span class="faint">opcional</span></label>
+                <textarea id="headers" class="textarea mono" rows="1" spellcheck="false" placeholder="Cole aqui o “Mostrar original”"></textarea>
+              </div>
+              <p class="hint mais-op-dica">Gmail: três pontinhos → “Mostrar original”. Outlook: … → Exibir → “Exibir detalhes da mensagem”. O arquivo .eml já traz isso sozinho.</p>
                 </div>
               </details>
 
@@ -319,7 +317,7 @@
                 <h2 id="verdict-title" tabindex="-1">—</h2>
                 <div class="headline" id="verdict-sub"></div>
                 <p class="nao-li hidden" id="nao-li"></p>
-                <p class="nao-li hidden" id="link-escondido" role="status">A mensagem tem um botão ou link, mas a imagem não mostra para onde ele leva. Antes de clicar, copie o endereço do link e cole no Detector de links.</p>
+                <p class="nao-li hidden" id="link-escondido" role="status">A mensagem tem um botão ou link, mas a imagem não mostra para onde ele leva. Para eu conferir, selecione a mensagem no e-mail, copie e cole aqui: o endereço do botão vem junto.</p>
                 <p class="idioma-nota">Algumas explicações continuam em português.</p>
                 <div class="scale" id="scale">
                   <div style="border-color:var(--low)">BAIXO<br><span class="mono">0–24</span></div>
@@ -471,9 +469,6 @@
           <div class="hint">O link não é aberto nem enviado a lugar nenhum: a análise é feita aqui, só olhando o endereço.</div>
           <div class="sub-h">Testar com exemplos</div>
           <div class="chips" id="ld-presets"></div>
-          <div class="ld-credit">Checagens clássicas (tamanho, IP, palavras suspeitas e HTTPS) inspiradas no projeto
-            <a href="https://github.com/malalassia4-hash/phishing-link-detector-1" target="_blank" rel="noopener noreferrer">Phishing Link Detector, de Assia Malal</a>,
-            reescritas para rodar 100% no navegador e ampliadas pelo ISCA: rota do link até o destino, marca imitada, e-mail da vítima no link, nome sorteado, encurtador que promete dinheiro, WhatsApp com mensagem pronta e prévia opcional.</div>
         </div>
         <!-- Reação do Doutor Siba ao link -->
         <div class="panel card-oceano mascot-react hidden" id="siba-react">
@@ -527,8 +522,8 @@
       <div class="academia" id="academia">
         <p class="ac-sr" id="ac-placar" aria-live="polite"></p>
         <section class="panel olho" id="olho" aria-labelledby="olho-t"></section>
-        <div id="academia-palco"></div>
         <section class="panel top-semana" id="top-semana" aria-labelledby="top-semana-t"></section>
+        <div id="academia-palco"></div>
       </div>
     </section>
 

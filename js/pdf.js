@@ -560,24 +560,28 @@
     y += 3;
 
     /* ------------------------------ FONTES ------------------------------ */
-    // a seção 10 vai inteira para a mesma página (evita página só com o aviso)
+    // A lista continua na página seguinte quando não cabe: nenhuma fonte fica por baixo do rodapé
     {
-      font(7.8, "normal", C.muted);
-      // as páginas "br_" (calibragem brasileira) ficam só no Sobre: a lista precisa caber numa página
-      const src = Object.entries(K.SOURCES).filter(([k]) => !k.startsWith("br_")).map(([, s]) => lines(s.name + " - " + s.url, CW - 12));
-      const sh = 6 + src.reduce((a, l) => a + l.length * 3.5 + 1, 0) + 2;
-      ensure(16 + 30 + sh);
-      section("10", "Base de conhecimento e aviso");
+      section("10", "Base de conhecimento e aviso", 70);
       tip("concha", "Concha: um recado importante", "Este laudo é indicativo: não prova que é fraude nem garante que é seguro. Ele foi feito offline pelo ISCA, e o conteúdo do e-mail nunca saiu deste computador.", C.ok);
-      doc.setFillColor(...C.soft); doc.setDrawColor(...C.line); doc.setLineWidth(0.3); doc.roundedRect(M, y, CW, sh, 3, 3, "FD");
-      let yy = y + 6;
-      src.forEach(l => { doc.setFillColor(...C.cyan); doc.circle(M + 5, yy - 1, 0.9, "F"); font(7.8, "normal", C.muted); l.forEach(t => { text(t, M + 8.5, yy); yy += 3.5; }); yy += 1; });
-      y += sh + 6;
+      font(7.8, "normal", C.muted);
+      // as páginas "br_" (calibragem brasileira) ficam só no Sobre, para o laudo não ficar comprido
+      const src = Object.entries(K.SOURCES).filter(([k]) => !k.startsWith("br_")).map(([, s]) => lines(s.name + " - " + s.url, CW - 12));
+      const alt = l => l.length * 3.5 + 1, LIM = H - 18;
+      for (let i = 0; i < src.length;) {
+        if (y + 8 + alt(src[i]) > LIM) { doc.addPage(); pageChrome(false); }
+        let j = i, sh = 8; while (j < src.length && y + sh + alt(src[j]) <= LIM) sh += alt(src[j++]);
+        doc.setFillColor(...C.soft); doc.setDrawColor(...C.line); doc.setLineWidth(0.3); doc.roundedRect(M, y, CW, sh, 3, 3, "FD");
+        let yy = y + 6;
+        for (; i < j; i++) { doc.setFillColor(...C.cyan); doc.circle(M + 5, yy - 1, 0.9, "F"); font(7.8, "normal", C.muted); src[i].forEach(t => { text(t, M + 8.5, yy); yy += 3.5; }); yy += 1; }
+        y += sh + 6;
+      }
     }
 
-    // Painel de despedida com a turma (só se couber na página; nunca cria página nova)
-    if (y + 52 < H - 16) {
-      const ph = 46, py = H - 16 - ph - 4 > y ? H - 16 - ph - 4 : y;
+    // Painel de despedida com a turma: fecha todo laudo, sempre no pé da última página
+    {
+      const ph = 46; ensure(ph + 4);
+      const py = H - 16 - ph - 2;
       if (IMG.final) drawImg("final", M, py, CW, ph); else water(M, py, CW, ph);
       doc.setFillColor(3, 27, 67); alpha(0.35); doc.rect(M, py, CW, ph, "F");
       for (let i = 0; i < 20; i++) { alpha(0.45 * (1 - i / 20)); doc.rect(M + i * 4, py, 4.05, ph, "F"); }
@@ -587,7 +591,7 @@
       font(7.5, "bold", C.neon); text("A TURMA DO ISCA LEMBRA", M + 7, py + 12);
       font(15, "bold", C.white); text("Na dúvida, não clique.", M + 7, py + 21);
       font(9, "normal", [215, 238, 255]); lines("Abra o app ou digite você mesmo o endereço oficial. E conte para alguém: golpe que a gente conhece não pega.", 74).forEach((l, i) => text(l, M + 7, py + 28 + i * 4.2));
-      [["siba", 24], ["concha", 22], ["lumi", 22], ["tico", 26]].forEach(([n, w], i) => drawImg(mood(n), M + 92 + i * 22.5, py + ph - 5 - w * 0.95, w));
+      [["siba", 24], ["concha", 22], ["lumi", 22], ["tico", 26]].forEach(([n, w], i) => drawImg(mood(n), M + 89 + i * 22, py + ph - 5 - w * 0.95, w));
     }
 
     footer();

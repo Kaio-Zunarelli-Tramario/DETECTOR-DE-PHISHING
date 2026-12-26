@@ -697,5 +697,11 @@
     return { ok, motivo: ok ? "" : "nao-mensagem", pistas };
   }
 
-  K.parsers = { lerConvite, pareceMensagem, parseVisibleEmail, parseRawEmail, parsePasted, looksLikeRawEmail, ehArquivoDeEmail, decodeQrFromFile, imagemGrande, medidasDaImagem, cleanOcr, TETO };
+  /* Mensagem copiada do e-mail e colada: a cópia traz, escondido, o endereço de cada botão e link */
+  function linksDaCopia(html) {
+    if (!html || !/<(?:a|area|form)[\s>]/i.test(html)) return [];
+    const l = [], vistos = new Set(); htmlToText(html, l, {});
+    return l.filter(a => /^(?:https?:\/\/|www\.)/i.test(a.href) && !vistos.has(a.href) && vistos.add(a.href)).slice(0, TETO.links);
+  }
+  K.parsers = { linksDaCopia, lerConvite, pareceMensagem, parseVisibleEmail, parseRawEmail, parsePasted, looksLikeRawEmail, ehArquivoDeEmail, decodeQrFromFile, imagemGrande, medidasDaImagem, cleanOcr, TETO };
 })();

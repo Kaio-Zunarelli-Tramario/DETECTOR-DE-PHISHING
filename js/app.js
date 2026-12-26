@@ -7,7 +7,7 @@
   const $ = id => document.getElementById(id);
   const icons = () => { if (window.lucide) window.lucide.createIcons(); };
 
-  const VERSAO = "152"; // a mesma do sw.js (tests/seg-tela.js confere)
+  const VERSAO = "153"; // a mesma do sw.js (tests/seg-tela.js confere)
   const state = { ocrText: "", source: "texto", incompleto: [], analisado: "", partes: null, vez: 0, lendo: null, qrUrls: [], anchors: [], last: null, history: [], thumbUrl: null, chat: [], ollamaModel: "" };
 
   /* ------------------------------ Presets ------------------------------ */
@@ -231,6 +231,14 @@
     updateCount();
   }
 
+  // Os links que vieram escondidos na cópia entram na análise (js/parsers.js: linksDaCopia)
+  function pegarLinks(cd, somar) {
+    let l = []; try { l = P.linksDaCopia(cd.getData("text/html")); } catch (err) { console.error(err); }
+    if (l.length) state.anchors = (somar ? state.anchors : []).concat(l);
+    return l.length;
+  }
+  const falaLinks = n => n === 1 ? "Achei 1 link na cópia e vou conferir também" : `Achei ${n} links na cópia e vou conferir também`;
+  $("body").addEventListener("input", () => { if (!$("body").value.trim() && !state.lendo) state.anchors = []; }); // apagou a mensagem: os links dela saem junto
   // Colar e-mail completo no corpo → preenche os campos
   $("body").addEventListener("paste", e => {
     const t = e.clipboardData && e.clipboardData.getData("text/plain");
@@ -245,9 +253,9 @@
       resetInputExtras(); $("headers").value = ""; // cabeçalho de outra mensagem não vale para esta
       state.source = parsed.kind === "raw" ? "e-mail bruto colado" : "e-mail encaminhado colado";
       state.ocrText = t;
-      fillFields(parsed);
-      toast(parsed.kind === "raw" ? "E-mail completo reconhecido: cabeçalhos e corpo separados" : "Campos De/Assunto preenchidos automaticamente");
-    }
+      fillFields(parsed); const n = pegarLinks(e.clipboardData, true);
+      toast(n ? falaLinks(n) : parsed.kind === "raw" ? "E-mail completo reconhecido: cabeçalhos e corpo separados" : "Campos De/Assunto preenchidos automaticamente");
+    } else { const n = pegarLinks(e.clipboardData, !todo); if (n) toast(falaLinks(n)); }
   });
 
   /* Altura real do topo (muda quando o menu quebra em duas linhas): a tela inicial usa para caber sem rolar */
@@ -767,6 +775,7 @@
     esconderResultado(); largarAnterior(); resetInputExtras();
     if (!rascunho) limparCampos();
     const vez = state.vez, job = state.lendo = {};
+    state.soltos = (extra && extra.anchors) || []; // links que a pessoa arrastou até a janelinha
     try { await handleFile(file, extra); }
     catch (err) { if (vez === state.vez) { console.error(err); dzError("Não consegui ler este arquivo. Tente outro print ou cole o texto da mensagem."); } }
     if (vez !== state.vez) return;
@@ -790,7 +799,7 @@
   function aplicarOcr(raw, prep, qr) {
     state.lendo = null; busy(false); // terminou de ler: daqui para a frente é a análise
     $("ocr-error").classList.add("hidden"); state.qrUrls = [...qr];
-    state.ocrText = raw; state.source = "print (OCR)"; state.anchors = []; state.attachments = []; state.eml = null; // eram da mensagem anterior
+    state.ocrText = raw; state.source = "print (OCR)"; state.anchors = state.soltos.slice(); state.attachments = []; state.eml = null; // eram da mensagem anterior
     const parsed = P.parseVisibleEmail(raw); state.incompleto = (parsed.incompleto || []).concat(qr.incompleto || []);
     $("headers").value = "";
     $("sender").value = parsed.sender; $("subject").value = parsed.subject; const qrPix = state.qrUrls.filter(u => /^000201/.test(u)), qrLinks = state.qrUrls.filter(u => !/^000201/.test(u));
@@ -971,7 +980,8 @@
       try { parsed = P.parsePasted(t); } catch (err) { console.error(err); $("body").value = t; updateCount(); mostrarFalha(); return; }
       if (parsed) { state.source = "e-mail colado"; state.ocrText = t; $("sender").value = ""; $("subject").value = ""; $("headers").value = ""; fillFields(parsed); }
       else { $("body").value = t; updateCount(); }
-      if (run()) toast("Texto colado e analisado");
+      const n = pegarLinks(cd, true);
+      if (run()) toast(n ? falaLinks(n) : "Texto colado e analisado");
     }
   });
 
@@ -1059,6 +1069,7 @@
       "Publique SPF, DKIM e DMARC com política restritiva.",
       "Restrinja convidados externos no Teams/Slack e use navegação isolada para sites não confiáveis."])}</div>
     <details class="panel fontes-sanfona" style="grid-column:1/-1"><summary class="panel-head"><h3 class="panel-title"><span class="idx">E</span> Fontes estudadas <span class="fontes-n">${Object.keys(K.SOURCES).length} fontes</span></h3><span class="fontes-seta" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></summary>
+      <p class="fontes-credito">Ideia inicial do Detector de links: <a href="https://github.com/malalassia4-hash/phishing-link-detector-1" target="_blank" rel="noopener noreferrer">Phishing Link Detector, de Assia Malal</a>. O código do ISCA foi escrito do zero.</p>
       <div class="fontes-lista">${Object.values(K.SOURCES).map(s => `<div class="channel"><i data-lucide="book-open" class="i" style="color:var(--accent);margin-top:2px"></i><div><b>${esc(s.name)}</b><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.url)}</a></div></div>`).join("")}</div>
     </details>`;
 

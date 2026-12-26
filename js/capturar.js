@@ -61,9 +61,27 @@
       const css = s.doc.createElement("link"); css.rel = "stylesheet"; css.href = new URL("assets/painel-tela.css", location.href).href; s.doc.head.appendChild(css);
       s.doc.title = "ISCA"; s.doc.documentElement.lang = document.documentElement.lang; s.doc.body.className = "pt-janela";
       s.win.addEventListener("pagehide", () => encerrar(s));
+      soltarLink(s);
     } else s.el.classList.add("pt-pagina");
     s.doc.body.appendChild(s.el);
     s.el.addEventListener("keydown", e => { if (e.key === "Escape") { if (s.modo === "corte" || s.modo === "gravar") botoes(s); else encerrar(s); } });
+  }
+  /* A imagem não mostra o endereço de um botão. Arrastando o botão do e-mail até a janelinha, o navegador entrega
+     o endereço sem abrir a página. */
+  function soltarLink(s) {
+    s.links = [];
+    const tem = e => [...(e.dataTransfer ? e.dataTransfer.types : [])].some(t => t === "text/uri-list" || t === "text/html");
+    s.doc.addEventListener("dragover", e => { e.preventDefault(); if (tem(e)) { e.dataTransfer.dropEffect = "copy"; s.el.classList.add("pt-solta"); } else e.dataTransfer.dropEffect = "none"; });
+    s.doc.addEventListener("dragleave", e => { if (!e.relatedTarget) s.el.classList.remove("pt-solta"); });
+    s.doc.addEventListener("drop", e => {
+      e.preventDefault(); s.el.classList.remove("pt-solta"); // sem isto a janelinha abriria o link
+      let l = []; try { l = K.parsers.linksDaCopia(e.dataTransfer.getData("text/html")); } catch (x) { /* fica só o endereço */ }
+      if (!l.length) l = e.dataTransfer.getData("text/uri-list").split(/\r?\n/).filter(u => /^https?:\/\//i.test(u)).map(u => ({ text: "", href: u }));
+      l.forEach(a => { if (s.links.length < 20 && !s.links.some(b => b.href === a.href)) s.links.push(a); });
+      const d = s.el.querySelector(".pt-dica"); if (!d) return;
+      const t = !l.length ? T("Isso não é um link. Arraste o botão ou o link da mensagem.") : s.links.length === 1 ? T("Peguei 1 link, sem abrir. Agora leia a mensagem.") : T("Peguei {n} links, sem abrir. Agora leia a mensagem.").replace("{n}", s.links.length);
+      d.textContent = t; s.padrao = t;
+    });
   }
   function botoes(s, recado) {
     clearInterval(s.relogio); s.modo = "botoes"; s.el.classList.remove("pt-corte"); tamanho(s, ...BARRA);
@@ -73,9 +91,9 @@
         ${b("corte", T("Cortar tela"), T("arraste só em volta da mensagem"))}${b("gravar", T("Gravar rolagem"), T("mensagem comprida: role até o fim"))}${b("tudo", T("Ler toda a tela"), T("lê menus e marcadores também"))}
         <button type="button" class="pt-x" data-a="parar" aria-label="${T("Parar de compartilhar")}" title="${T("Parar de compartilhar")}">${ICO.x}</button>
       </div>
-      <p class="pt-dica" role="status">${T(recado || "Abra a mensagem e escolha como ler.")}</p>`;
-    s.dica = s.el.querySelector(".pt-dica"); const padrao = s.dica.textContent;
-    s.el.querySelectorAll(".pt-b").forEach(x => { for (const ev of ["pointerenter", "focus"]) x.addEventListener(ev, () => { s.dica.textContent = x.title; }); x.addEventListener("pointerleave", () => { s.dica.textContent = padrao; }); });
+      <p class="pt-dica" role="status">${recado ? T(recado) : s.padrao || T(s.win ? "Tem botão ou link? Arraste até aqui antes: eu leio sem abrir." : "Abra a mensagem e escolha como ler.")}</p>`;
+    s.dica = s.el.querySelector(".pt-dica"); const padrao = () => s.padrao || inicial, inicial = s.dica.textContent;
+    s.el.querySelectorAll(".pt-b").forEach(x => { for (const ev of ["pointerenter", "focus"]) x.addEventListener(ev, () => { s.dica.textContent = x.title; }); x.addEventListener("pointerleave", () => { s.dica.textContent = padrao(); }); });
     s.el.onclick = e => {
       const b = e.target.closest("[data-a]"), a = b && b.dataset.a; if (!a) return;
       if (a === "parar") { voltar(s); encerrar(s); return; }
@@ -185,7 +203,7 @@
       const r = await preparo(), fotos = (r.fotos || []).filter(Boolean);
       if (!fotos.length) { avisar(r.erro || "Não consegui ler a tela. Tente de novo ou use um print."); return; }
       const arq = fotos.map((b, i) => new File([b], fotos.length > 1 ? "tela-" + (i + 1) + ".png" : "tela.png", { type: "image/png" }));
-      K.analisarArquivo(arq[0], { partes: arq, incompleto: r.incompleto ? ["corpo"] : [] });
+      K.analisarArquivo(arq[0], { partes: arq, incompleto: r.incompleto ? ["corpo"] : [], anchors: s.links || [] });
     } catch (e) { console.error(e); avisar("Não consegui ler a tela. Tente de novo ou use um print."); }
   }
   function encerrar(s) {

@@ -409,3 +409,10 @@
 .top-rodape { margin: 12px 0 0; font-size: 12.5px; color: var(--muted); }
 .top-rodape a { color: var(--accent-2); }
 .top-rodape a:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 3px; }
+.top-semana { margin: 0 0 14px; }
+.top-rodape { font-size: 14px; }
+.ac-top { margin-top: 12px; padding: 12px 14px; border: 1px solid var(--border-strong); border-radius: 12px; }
+.ac-top p { margin: 0 0 6px; color: var(--text); }
+.ac-top summary { cursor: pointer; font-size: 14px; color: var(--muted); }
+.ac-conferir .ac-top summary::after { content: none; }
+.ac-top code { display: block; margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: var(--surface-3); color: var(--text-strong); overflow-wrap: anywhere; user-select: all; }

@@ -1595,7 +1595,7 @@ const NOMEADOS = [
     const t = C._textoLinkedIn(d), alt = C._textoAlt(d);
     if (!t.includes(A._fmt(d.percent) + "%")) throw new Error("LinkedIn sem a nota total");
     d.modulos.forEach(m => { if (!t.includes(m.nome) || !t.includes(A._fmt(m.percent) + "%")) throw new Error("LinkedIn sem o módulo " + m.nome); });
-    if (!/não é certificação profissional/i.test(t)) throw new Error("LinkedIn sem o aviso");
+    if (!/#ISCA #DetectorDePhishing/.test(t)) throw new Error("LinkedIn sem as hashtags do ISCA");
     if (/certifica[çc][aã]o (oficial|reconhecida)|certificado oficial|credenciad|verifi(que|car|cável)/i.test(t)) throw new Error("LinkedIn promete o que não é");
     if (/[<>]/.test(t) || t.includes("D'Ávila") || t.includes("onerror")) throw new Error("LinkedIn levou o nome ou HTML");
     if (!t.includes(C.SITE)) throw new Error("LinkedIn sem o endereço");
@@ -1814,6 +1814,17 @@ const NOMEADOS = [
     c.ISCA.pdf.generate(analisar({ sender: "Itaú <a@itau-seguro.top>", subject: "Conta", body: "Confirme sua senha em https://itau-seguro.top/login" }), { date: new Date("2026-12-23T12:00:00Z") });
     if (!pdf.startsWith("%PDF-") || !/%%EOF\s*$/.test(pdf) || (pdf.match(/\/Type \/Page\b/g) || []).length < 4) throw new Error("laudo não saiu inteiro");
     if (/\/(?:JavaScript|JS|OpenAction \[?<<)/.test(pdf)) throw new Error("laudo com código dentro");
+    // v153: nenhuma linha por baixo do rodapé e a turma fecha todo laudo, curto ou comprido
+    for (const n of [1, 14, 28, 42, 56, 70]) {
+      c.ISCA.pdf.generate(analisar({ sender: "Itaú <a@itau-seguro.top>", subject: "Conta", body: "Confirme sua senha em https://itau-seguro.top/login\n" + "Linha comum da mensagem.\n".repeat(n) }), { date: new Date("2026-12-23T12:00:00Z") });
+      if ((pdf.match(/A TURMA DO ISCA LEMBRA/g) || []).length !== 1) throw new Error(`laudo com ${n} linhas sem o painel da turma`);
+      const urls = [...pdf.matchAll(/([\d.]+) ([\d.]+) Td\s*\(((?:\\.|[^\\)])*https?:(?:\\.|[^\\)])*)\) Tj/g)];
+      if (urls.length < 20) throw new Error("não achei a lista de fontes no laudo: " + urls.length);
+      const baixo = urls.filter(m => Number(m[2]) < 16 * 72 / 25.4); if (baixo.length) throw new Error(`laudo com ${n} linhas: fonte por baixo do rodapé: ${baixo[0][3]}`);
+    }
+  } },
+  { nome: "v153-codigo-do-certificado", fn: () => {
+    const m = academia()._mascara; [["81cxpqbh", "81CX-PQBH"], ["81cx", "81CX"], ["81cx-", "81CX"], [" 81cx - pqbh99", "81CX-PQBH"], ["", ""]].forEach(([a, b]) => { if (m(a) !== b) throw new Error(`código ${a}: ${m(a)}`); });
   } },
   { nome: "v150-links-que-rodam-codigo", fn: () => {
     parsers(); if (!ctx.ISCA.links) { ctx.document = ctx.document || { readyState: "loading", addEventListener() {}, getElementById: () => null }; vm.runInContext(fs.readFileSync(path.join(root, "js/links.js"), "utf8"), ctx, { filename: "links.js" }); }

@@ -417,10 +417,7 @@
         <div><small>${p.tipo === "inicio" ? "Você clica em" : p.tipo === "passa" ? "Passa por" : p.tipo === "escondido" ? "Destino escondido" : "Chega em"}</small>
         <b class="mono">${esc(p.host)}</b>${p.dono && p.dono !== p.host ? ` <span class="faint">· quem controla: ${esc(p.dono)}</span>` : ""}${p.risco != null && i ? ` <span class="rt-risco ${cor(p.risco)}">${p.risco}%</span>` : ""}
         <span class="rt-d">${esc(p.desc)}</span></div></li>`).join("");
-    const pv = res.preview ? `<div class="rt-prev" id="rt-prev">
-        <button type="button" class="btn sm" id="rt-ver"><i data-lucide="scan-eye" class="i"></i>Ver a página sem abrir (prévia online)</button>
-        <span class="faint">Opcional. Só funciona com internet.</span></div>` : "";
-    return `<div class="ld-rota"><div class="sub-h">Para onde este link leva</div><ol class="rt-lista">${passos}</ol>${pv}</div>`;
+    return `<div class="ld-rota"><div class="sub-h">Para onde este link leva</div><ol class="rt-lista">${passos}</ol></div>`;
   }
   // Prévia online: um serviço de captura de tela (WordPress mShots) visita o link no servidor DELE e devolve só uma foto.
   // Nada roda no seu computador e só o endereço (sem o que vem depois do "?" e do "#") sai do navegador, e só depois do seu clique.
@@ -479,7 +476,7 @@
     document.body.appendChild(z); document.body.style.overflow = "hidden";
     z.querySelector('[data-z="x"]').focus();
   }
-  const botaoVer = `<button type="button" class="btn sm" id="rt-ver"><i data-lucide="scan-eye" class="i"></i>Ver a página sem abrir (prévia online)</button><span class="faint">Opcional. Só funciona com internet.</span>`;
+  const botaoVer = `<button type="button" class="rt-ver" id="rt-ver"><i data-lucide="scan-eye" class="i"></i><span><b>Ver a página sem abrir</b><small>Uma foto do site, tirada por um serviço de fora. Precisa de internet.</small></span></button>`;
   function previa(box, alvo) {
     const { limpo } = urlPrevia(alvo);
     box.innerHTML = `<div class="rt-aviso"><b>Antes de continuar:</b> a prévia é feita pelo WordPress mShots, um serviço de fora. Ele abre o link no servidor dele e devolve só uma foto da página. Nada é aberto no seu computador e o ISCA envia apenas este endereço:
@@ -598,6 +595,7 @@
             </div>
           </div>
         </div>
+        ${res.preview ? `<div class="rt-prev" id="rt-prev">${botaoVer}</div>` : ""}
         ${rotaHtml(res)}
         ${group("O que preocupa", res.items.filter(i => i.state === "bad" || i.state === "warn"))}
         ${group("O que está ok", res.items.filter(i => i.state === "ok"))}
