@@ -206,9 +206,10 @@
       }
       const larg = x1 - x0 + 1, alt = y1 - y0 + 1;
       if (alt > 10 && larg > 10 && n > larg * alt * 0.35) { fotos.push({ x0, x1, y0, y1 }); continue; } // moldura vazia não é foto
-      // Encostada, quase inteira, em tinta que a caixa de uma linha lida cobriu: é a beirada de uma foto
+      // Encostada, quase inteira, em tinta que a caixa de uma linha lida cobriu: é a beirada de uma foto. O que o corte da imagem
+      // partiu ao meio também não conta: quase sempre é a ponta de uma foto
       const encosta = y => { let t = 0; if (y >= 0 && y < ch) for (let x = x0; x <= x1; x++) t += antes[y * cw + x]; return t > larg * 0.7; };
-      if (alt >= 2 && alt <= 10 && !(larg > 6 && (encosta(y0 - 1) || encosta(y1 + 1)))) soltas.push({ x0, x1, y0, y1 });
+      if (alt >= 2 && alt <= 10 && y0 > 0 && y1 < ch - 1 && !(larg > 6 && (encosta(y0 - 1) || encosta(y1 + 1)))) soltas.push({ x0, x1, y0, y1 });
     }
     // Palavra borrada encolhe e fica longe da vizinha: pedaços na mesma altura, a até 6 quadradinhos, são a mesma linha
     soltas.sort((a, b) => a.x0 - b.x0); const faixas = [];

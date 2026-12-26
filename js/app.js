@@ -962,16 +962,16 @@
     };
     let bom = await ler(prep.canvas);
     if (passou()) return null;
-    conferir(bom); // tem linha escrita que não foi lida: a tela avisa, em vez de dizer que está tudo certo
+    const reler = async b => { if (!b.pulou.length) return; try { await relerPuladas(b); } catch (err) { if (passou() || !b.texto) throw err; } };
+    await reler(conferir(bom)); if (passou()) return null; // tem linha escrita que não foi lida: a tela avisa, em vez de dizer que está tudo certo
     if ((bom.parcial || bom.conf < 60 || bom.nota < 20) && Date.now() - inicio < OCR_REPETE) {
       try {
         const outro = prep.plano ? await preprocessImage(file, true) : prep;
         if (passou()) return null;
         const b2 = await ler(outro.canvas, prep.plano ? null : "11"); // 11: textos espalhados, sem procurar colunas
-        if (b2.nota > bom.nota * 1.1) { prep = outro; bom = conferir(b2); }
+        if (b2.nota > bom.nota * 1.1) { prep = outro; bom = conferir(b2); await reler(bom); if (passou()) return null; }
       } catch (err) { if (passou() || !bom.texto) throw err; } // a segunda falhou: vale a primeira
     }
-    if (bom.pulou && bom.pulou.length) { try { await relerPuladas(bom); } catch (err) { if (passou() || !bom.texto) throw err; } if (passou()) return null; }
     return Object.assign(bom, { prep });
   }
 
