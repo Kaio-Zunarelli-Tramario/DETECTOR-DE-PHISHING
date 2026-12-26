@@ -22,37 +22,36 @@
   const foto = c => new Promise(ok => c.toBlob(ok, "image/png"));
   let sessao = null; // { stream, win, el, fim }
 
+  const OPCOES = { video: { displaySurface: "browser", frameRate: { ideal: 15 } }, audio: false, selfBrowserSurface: "exclude", monitorTypeSurfaces: "exclude", surfaceSwitching: "include", preferCurrentTab: false };
+  const BARRA = [560, 118]; // tamanho da janelinha com os botões
+  // Ícones desenhados aqui: a janelinha é outra página e não tem a biblioteca de ícones do site
+  const ico = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const ICO = {
+    corte: ico('<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M9 12h6M12 9v6"/>'),
+    gravar: ico('<rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 7v4M9.500 14.500 12 17l2.500-2.500"/>'),
+    tudo: ico('<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>'),
+    x: ico('<path d="M6 6l12 12M18 6 6 18"/>'), volta: ico('<path d="M15 5l-7 7 7 7"/>'), ok: ico('<path d="M5 12.500l4.500 4.500L19 7"/>')
+  };
   async function tela() {
     if (!podeTela()) { avisar("Este navegador não deixa ler a tela. Use um print (Ctrl+V)."); return; }
     fecharTela();
     const s = sessao = { stream: null, win: null, el: null, relogio: 0, fechada: false };
-    // Primeiro a janelinha, depois o compartilhamento, pedido por um botão dentro dela: abrir a janelinha
-    // enquanto o navegador pergunta o que compartilhar derruba o pedido (testado no Edge)
-    if (window.documentPictureInPicture) try { s.win = await window.documentPictureInPicture.requestWindow({ width: 430, height: 330 }); } catch (e) { s.win = null; }
-    if (!s.win) { compartilhar(s); return; }
-    preparar(s); inicio(s);
-  }
-  function inicio(s, recado) {
-    s.modo = "inicio";
-    s.el.innerHTML = `
-      <p class="pt-topo"><b>${T("Ler da tela")}</b></p>
-      <p class="pt-dica" role="status">${T(recado || "Esta janelinha fica por cima da sua mensagem, com os botões para ler a tela.")}</p>
-      <div class="pt-botoes"><button type="button" class="pt-b pt-forte" data-a="escolher"><b>${T("Escolher a aba ou janela")}</b><small>${T("onde a mensagem está aberta")}</small></button></div>
-      <button type="button" class="pt-sair" data-a="parar">${T("Cancelar")}</button>`;
-    s.el.onclick = e => { const b = e.target.closest("[data-a]"); if (!b) return; if (b.dataset.a === "parar") { voltar(s); encerrar(s); } else compartilhar(s); };
-    s.el.querySelector("[data-a=escolher]").focus();
+    if (window.documentPictureInPicture) try { s.win = await window.documentPictureInPicture.requestWindow({ width: BARRA[0], height: BARRA[1], disallowReturnToOpener: true, preferInitialWindowPlacement: true }); } catch (e) { s.win = null; }
+    if (s.win) { preparar(s); s.el.innerHTML = `<p class="pt-dica pt-meio" role="status">${T("Escolha onde a mensagem está aberta.")}</p>`; }
+    compartilhar(s);
   }
   async function compartilhar(s) {
     if (s.pedindo) return; s.pedindo = true;
     try {
-      const st = await navigator.mediaDevices.getDisplayMedia({ video: { displaySurface: "browser", frameRate: { ideal: 15 } }, audio: false, selfBrowserSurface: "exclude", monitorTypeSurfaces: "exclude", surfaceSwitching: "include", preferCurrentTab: false });
+      // O pedido sai da janelinha (win.navigator), não da página: assim o navegador leva a pessoa direto para a aba
+      // escolhida. Pedido pela página, o ISCA continuava na frente (medido no Edge e no Chrome).
+      const st = await (s.win || window).navigator.mediaDevices.getDisplayMedia(OPCOES);
       if (s.fechada) { pararTudo(st); return; } // a janelinha foi fechada enquanto a pessoa escolhia
       s.stream = st;
     } catch (e) {
-      const cancelou = e && e.name === "NotAllowedError";
       if (s.fechada) return;
-      if (s.win) inicio(s, cancelou ? "Nada foi compartilhado. Clique abaixo quando quiser escolher." : "Não consegui ler a tela. Tente de novo ou use um print.");
-      else { encerrar(s); if (!cancelou) avisar("Não consegui ler a tela. Tente de novo ou use um print."); }
+      if (s.win && e && e.name === "InvalidStateError") { inicio(s); return; } // o navegador quer outro clique
+      encerrar(s); if (!(e && e.name === "NotAllowedError")) avisar("Não consegui ler a tela. Tente de novo ou use um print."); // NotAllowedError: a pessoa cancelou
       return;
     } finally { s.pedindo = false; }
     if (!s.win) preparar(s);
@@ -60,6 +59,12 @@
     s.video = s.doc.createElement("video"); s.video.muted = true; s.video.playsInline = true; s.video.srcObject = s.stream;
     try { await s.video.play(); } catch (e) { /* o quadro chega em seguida */ }
     if (!s.fechada) botoes(s);
+  }
+  function inicio(s) {
+    s.modo = "inicio";
+    s.el.innerHTML = `<div class="pt-barra"><button type="button" class="pt-b pt-forte" data-a="escolher"><b>${T("Escolher a aba ou janela")}</b></button><button type="button" class="pt-x" data-a="parar" aria-label="${T("Cancelar")}" title="${T("Cancelar")}">${ICO.x}</button></div>`;
+    s.el.onclick = e => { const b = e.target.closest("[data-a]"); if (!b) return; if (b.dataset.a === "parar") encerrar(s); else compartilhar(s); };
+    s.el.querySelector("[data-a=escolher]").focus();
   }
   // Onde os botões ficam: na janelinha por cima de tudo ou, sem ela, numa caixa na página
   function preparar(s) {
@@ -74,16 +79,16 @@
     s.el.addEventListener("keydown", e => { if (e.key === "Escape") { if (s.modo === "corte" || s.modo === "gravar") botoes(s); else encerrar(s); } });
   }
   function botoes(s, recado) {
-    clearInterval(s.relogio); s.modo = "botoes"; s.el.classList.remove("pt-corte"); tamanho(s, 430, 330);
+    clearInterval(s.relogio); s.modo = "botoes"; s.el.classList.remove("pt-corte"); tamanho(s, ...BARRA);
+    const b = (a, nome, sobre) => `<button type="button" class="pt-b" data-a="${a}" title="${sobre}">${ICO[a]}<b>${nome}</b></button>`;
     s.el.innerHTML = `
-      <p class="pt-topo"><b>${T("Compartilhando com o ISCA")}</b></p>
-      <p class="pt-dica" role="status">${T(recado || "Abra a mensagem e escolha:")}</p>
-      <div class="pt-botoes">
-        <button type="button" class="pt-b pt-forte" data-a="corte"><b>${T("Cortar tela")}</b><small>${T("arraste só em volta da mensagem")}</small></button>
-        <button type="button" class="pt-b" data-a="gravar"><b>${T("Gravar rolagem")}</b><small>${T("mensagem comprida: role até o fim")}</small></button>
-        <button type="button" class="pt-b" data-a="tudo"><b>${T("Ler toda a tela")}</b><small>${T("lê menus e marcadores também")}</small></button>
+      <div class="pt-barra">
+        ${b("corte", T("Cortar tela"), T("arraste só em volta da mensagem"))}${b("gravar", T("Gravar rolagem"), T("mensagem comprida: role até o fim"))}${b("tudo", T("Ler toda a tela"), T("lê menus e marcadores também"))}
+        <button type="button" class="pt-x" data-a="parar" aria-label="${T("Parar de compartilhar")}" title="${T("Parar de compartilhar")}">${ICO.x}</button>
       </div>
-      <button type="button" class="pt-sair" data-a="parar">${T("Parar de compartilhar")}</button>`;
+      <p class="pt-dica" role="status">${T(recado || "Abra a mensagem e escolha como ler.")}</p>`;
+    s.dica = s.el.querySelector(".pt-dica"); const padrao = s.dica.textContent;
+    s.el.querySelectorAll(".pt-b").forEach(x => { for (const ev of ["pointerenter", "focus"]) x.addEventListener(ev, () => { s.dica.textContent = x.title; }); x.addEventListener("pointerleave", () => { s.dica.textContent = padrao; }); });
     s.el.onclick = e => {
       const b = e.target.closest("[data-a]"), a = b && b.dataset.a; if (!a) return;
       if (a === "parar") { voltar(s); encerrar(s); return; }
@@ -92,7 +97,6 @@
       if (a === "gravar") gravar(s);
       if (a === "tudo") { const c = quadro(s.video); entregar(s, async () => ({ fotos: [await foto(c)] })); }
     };
-    s.el.querySelector("[data-a=corte]").focus();
   }
   const tamanho = (s, w, h) => { if (s.win) try { s.win.resizeTo(w + s.win.outerWidth - s.win.innerWidth, h + s.win.outerHeight - s.win.innerHeight); } catch (e) { /* sem clique recente: fica do tamanho que está */ } };
   function quadro(v) { const c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext("2d").drawImage(v, 0, 0); return c; }
@@ -103,7 +107,7 @@
     const larg = Math.min(screen.availWidth * 0.9, 1500), alt = Math.min(screen.availHeight * 0.88, larg * c.height / c.width + 60);
     tamanho(s, Math.round(larg), Math.round(alt));
     s.el.classList.add("pt-corte");
-    s.el.innerHTML = `<div class="pt-linha"><p class="pt-dica" role="status">${T("Arraste em volta da mensagem. Ao soltar, o ISCA analisa.")}</p><button type="button" class="pt-sair" data-a="volta">${T("Voltar")}</button></div><div class="pt-foto"><div class="pt-sel" hidden></div></div>`;
+    s.el.innerHTML = `<div class="pt-linha"><p class="pt-dica" role="status">${T("Arraste em volta da mensagem. Ao soltar, o ISCA analisa.")}</p><button type="button" class="pt-x" data-a="volta" aria-label="${T("Voltar")}" title="${T("Voltar")}">${ICO.volta}</button></div><div class="pt-foto"><div class="pt-sel" hidden></div></div>`;
     s.el.onclick = e => { if (e.target.closest("[data-a=volta]")) botoes(s); };
     const caixa = s.el.querySelector(".pt-foto"), sel = s.el.querySelector(".pt-sel"); caixa.prepend(c); s.el.querySelector("button").focus();
     let ini = null, m = null;
@@ -127,12 +131,14 @@
   // Gravar rolagem: guarda quadros só na memória, enquanto a pessoa rola, e junta o que se mexeu (js/rolagem.js)
   function gravar(s) {
     const L = K.rolagem, q = []; let cheio = false, mexeu = false, ocupado = false; const inicio = Date.now();
-    s.modo = "gravar"; tamanho(s, 430, 250);
+    s.modo = "gravar"; tamanho(s, ...BARRA);
     s.el.innerHTML = `
-      <p class="pt-topo pt-rec"><b>${T("Gravando a rolagem")}</b> <span class="pt-tempo">0 s</span></p>
-      <p class="pt-dica" role="status">${T("Role a mensagem devagar, do começo ao fim.")}</p>
-      <div class="pt-botoes"><button type="button" class="pt-b pt-forte" data-a="fim" disabled><b>${T("Terminar e analisar")}</b></button></div>
-      <button type="button" class="pt-sair" data-a="volta">${T("Voltar")}</button>`;
+      <div class="pt-barra">
+        <button type="button" class="pt-x" data-a="volta" aria-label="${T("Voltar")}" title="${T("Voltar")}">${ICO.volta}</button>
+        <span class="pt-rec"><b>${T("Gravando a rolagem")}</b> <span class="pt-tempo">0 s</span></span>
+        <button type="button" class="pt-b pt-forte" data-a="fim" disabled>${ICO.ok}<b>${T("Terminar e analisar")}</b></button>
+      </div>
+      <p class="pt-dica" role="status">${T("Role a mensagem devagar, do começo ao fim.")}</p>`;
     const dica = s.el.querySelector(".pt-dica"), fim = s.el.querySelector("[data-a=fim]"), tempo = s.el.querySelector(".pt-tempo");
     const mini = document.createElement("canvas"), g = mini.getContext("2d", { willReadFrequently: true });
     const olhar = async () => {
@@ -183,7 +189,7 @@
     clearInterval(s.relogio); s.modo = "fim"; voltar(s); pararTudo(s.stream);
     if (s.win) { // ISCA ainda escondido (o navegador não deixou trazer de volta sozinho)? Fica um botão para isso.
       s.el.classList.remove("pt-corte"); s.el.onclick = () => { voltar(s); encerrar(s); };
-      s.el.innerHTML = `<p class="pt-topo"><b>${T("Pronto! O ISCA está analisando.")}</b></p><div class="pt-botoes"><button type="button" class="pt-b pt-forte"><b>${T("Ver no ISCA")}</b></button></div>`;
+      s.el.innerHTML = `<div class="pt-barra"><span class="pt-pronto">${ICO.ok}<b>${T("Pronto! O ISCA está analisando.")}</b></span><button type="button" class="pt-b pt-forte"><b>${T("Ver no ISCA")}</b></button></div>`;
       setTimeout(() => { if (!document.hidden) encerrar(s); }, 500);
       document.addEventListener("visibilitychange", () => { if (!document.hidden) encerrar(s); }, { once: true }); // a pessoa voltou por conta própria
     } else encerrar(s);

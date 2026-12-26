@@ -148,7 +148,7 @@ teste("C4 na dúvida, nunca ligar para o número da mensagem", () => {
 teste("C6 quem já pagou acha ajuda sem analisar nada e no risco baixo", async () => {
   const t = tela(); analisarBoa(t); certo(t.visivel("btn-jacliquei"), "botão escondido no BAIXO");
   t.limparTela(); const antes = t.msgs.length; t.get("btn-ja-cai").click(); await espera(20); certo(t.msgs.length > antes, "o atalho não abre nada");
-  certo(/id="btn-ja-cai"[^>]*>[\s\S]{0,80}Já paguei ou cliquei/.test(ler("index.html")), "sem o botão na entrada");
+  certo(/id="btn-ja-cai"[^>]*>\s*Já paguei ou cliquei/.test(ler("index.html")), "sem o botão na entrada");
 });
 
 /* ---------- C5 ---------- */

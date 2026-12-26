@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="vendor/fonts.css" />
   <link rel="stylesheet" href="assets/styles.css" />
   <link rel="stylesheet" href="assets/oceano.css?v=6" />
-  <link rel="stylesheet" href="assets/personagens.css?v=82" />
+  <link rel="stylesheet" href="assets/personagens.css?v=83" />
   <link rel="stylesheet" href="assets/painel-tela.css" />
   <link rel="stylesheet" href="assets/intro.css?v=7" />
   <link rel="stylesheet" href="assets/academia.css?v=8" />
@@ -164,7 +164,6 @@
             <div class="panel-head">
               <h2 class="panel-title"><span class="idx">01</span> Entrada</h2>
               <button class="btn ghost sm btn-recolher" id="btn-recolher" type="button" title="Recolher a entrada para ampliar o resultado" aria-controls="input-col" aria-expanded="true"><i data-lucide="panel-left-close" class="i" style="width:17px;height:17px"></i>Recolher</button>
-              <button class="btn sm btn-ja-cai" id="btn-ja-cai" type="button"><i data-lucide="life-buoy" class="i"></i>Já paguei ou cliquei</button>
               <button class="btn ghost" id="btn-clear" type="button" title="Limpar tudo" aria-label="Limpar tudo"><i data-lucide="trash-2" class="i" style="width:18px;height:18px"></i></button>
             </div>
 
@@ -174,7 +173,7 @@
                 <div class="dz-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M28 5H14a5 5 0 0 0-5 5v28a5 5 0 0 0 5 5h20a5 5 0 0 0 5-5V16z"/><path d="M28 5v8a3 3 0 0 0 3 3h8"/><path d="M24 34V22"/><path d="m18.5 27.5 5.5-5.5 5.5 5.5"/></svg></div>
                 <div class="dz-txt">
                   <div class="dz-title"><span class="dz-mouse">Cole ou arraste a mensagem</span><span class="dz-toque">Envie o print da mensagem</span></div>
-                  <div class="dz-sub dz-mouse">e-mail, WhatsApp ou SMS: print, arquivo .eml ou .txt — ou cole com <kbd>Ctrl</kbd>+<kbd>V</kbd></div>
+                  <div class="dz-sub dz-mouse">print, .eml ou .txt · <kbd>Ctrl</kbd>+<kbd>V</kbd></div>
                   <div class="dz-sub dz-toque">e-mail, WhatsApp ou SMS: toque para escolher a imagem</div>
                 </div>
               </div>
@@ -194,9 +193,8 @@
               </div>
             </div>
             <div class="captura-acoes" id="captura-acoes">
-              <button class="captura-btn" id="btn-tela" type="button"><i data-lucide="monitor-up" class="i"></i><span><b>Ler da tela</b><small>corte só a mensagem ou grave enquanto rola</small></span></button>
+              <button class="captura-btn" id="btn-tela" type="button"><i data-lucide="monitor-up" class="i"></i><span><b>Ler da tela</b><small>corte ou grave a mensagem aberta</small></span></button>
               <button class="captura-btn" id="btn-camera" type="button"><i data-lucide="scan-barcode" class="i"></i><span><b>Escanear com a câmera</b><small>boleto ou mensagem impressa</small></span></button>
-              <span class="captura-nota">Sem extensão · nada é gravado nem enviado</span>
             </div>
             <div id="ocr-error" class="alert err hidden" role="alert"><i data-lucide="alert-triangle" class="i"></i><span id="ocr-error-msg"></span></div>
 
@@ -214,6 +212,10 @@
                 <textarea id="body" class="textarea" placeholder="Cole aqui a mensagem do WhatsApp, SMS ou e-mail. Se colar o e-mail completo, o remetente e o assunto se preenchem sozinhos."></textarea>
               </div>
 
+              <!-- Quase ninguém precisa mexer aqui: o ISCA descobre sozinho, e o arquivo .eml já traz os cabeçalhos -->
+              <details class="mais-op" id="mais-opcoes">
+                <summary><i data-lucide="sliders-horizontal" class="i"></i>Mais opções</summary>
+                <div class="mais-op-corpo">
               <div class="field">
                 <label class="label" for="platform"><span class="lt"><i data-lucide="inbox" class="i"></i>Onde você recebeu?</span> <span class="faint">automático</span></label>
                 <select id="platform" class="select">
@@ -226,8 +228,6 @@
                   <option value="br">UOL / BOL / Terra</option>
                   <option value="other">WhatsApp, SMS, rede social ou outro</option>
                 </select>
-                <!-- Na tela inicial, com os cabeçalhos abertos, o passo a passo fica aqui (lado esquerdo) para equilibrar a linha -->
-                <div class="plat-dica"><i data-lucide="lightbulb" class="i"></i><span><b>Onde achar os cabeçalhos:</b> no Gmail, “Mais” (três pontinhos) → “Mostrar original”. No Outlook, … → Exibir → “Exibir detalhes da mensagem”. Copie tudo e cole ao lado: revela SPF, DKIM, DMARC e Reply-To.</span></div>
               </div>
 
               <details class="adv" id="adv-headers">
@@ -237,10 +237,13 @@
                   <div class="hint">Gmail: botão “Mais” (três pontinhos) → “Mostrar original”. Outlook: … → Exibir → “Exibir detalhes da mensagem”. Revela SPF/DKIM/DMARC e Reply-To.</div>
                 </div>
               </details>
+                </div>
+              </details>
 
               <div id="form-error" class="alert err hidden" role="alert"><i data-lucide="alert-circle" class="i"></i><span>Cole a mensagem, envie um print ou escolha um arquivo .eml.</span></div>
 
               <button class="btn primary block scan" type="submit" style="margin-top:22px"><i data-lucide="search" class="i"></i>Escanear mensagem</button>
+              <button class="btn-ja-cai" id="btn-ja-cai" type="button">Já paguei ou cliquei. O que eu faço?</button>
             </form>
 
             <div class="exemplos">
@@ -315,7 +318,7 @@
               </div>
               <div class="verdict-btns">
               <div class="verdict-actions">
-                <button class="btn primary" id="btn-jacliquei" type="button"><i data-lucide="life-buoy" class="i"></i>Já cliquei ou paguei</button>
+                <button class="btn" id="btn-jacliquei" type="button"><i data-lucide="life-buoy" class="i"></i>Já cliquei ou paguei</button>
                 <button class="btn" id="btn-pdf" type="button"><i data-lucide="file-down" class="i"></i>Baixar laudo PDF</button>
                 <button class="btn" id="btn-ask" type="button"><i data-lucide="message-circle-question" class="i"></i>Perguntar à IA</button>
                 <button class="btn" id="btn-copy" type="button"><i data-lucide="copy" class="i"></i>Copiar resumo</button>

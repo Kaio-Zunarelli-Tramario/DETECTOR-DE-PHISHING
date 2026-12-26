@@ -223,7 +223,7 @@
     if (p.sender) $("sender").value = p.sender;
     if (p.subject) $("subject").value = p.subject;
     $("body").value = p.body || "";
-    if (p.headers) { $("headers").value = p.headers; $("adv-headers").open = true; }
+    if (p.headers) { $("headers").value = p.headers; }
     if (p.anchors) state.anchors = p.anchors;
     if (p.attachments) state.attachments = p.attachments;
     if (p.eml) state.eml = p.eml;

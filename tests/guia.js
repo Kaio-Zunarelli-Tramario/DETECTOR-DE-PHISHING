@@ -68,7 +68,7 @@ const NOMEADOS = [
   { nome: "tela-marcada-link-vivo-csp-e-direitos", fn: () => {
     const cap = fs.readFileSync(path.join(root, "js", "capturar.js"), "utf8"), app = fs.readFileSync(path.join(root, "js", "app.js"), "utf8");
     const lk = fs.readFileSync(path.join(root, "js", "links.js"), "utf8"), idx = fs.readFileSync(path.join(root, "index.html"), "utf8"), tour = fs.readFileSync(path.join(root, "js", "tour.js"), "utf8");
-    for (const a of ["corte", "gravar", "tudo", "parar"]) if (!cap.includes(`data-a="${a}"`)) throw new Error("falta um botão do Ler da tela: " + a);
+    for (const a of ["corte", "gravar", "tudo", "parar"]) if (!cap.includes(`data-a="${a}"`) && !cap.includes(`b("${a}", `)) throw new Error("falta um botão do Ler da tela: " + a);
     const i18n = fs.readFileSync(path.join(root, "js", "i18n.js"), "utf8"); // o painel é montado na hora: cada texto dele precisa de tradução
     for (const m of cap.matchAll(/(?:T|avisar)\("([^"]+)"\)/g)) if (!i18n.includes(`["${m[1]}"`)) throw new Error("texto do Ler da tela sem tradução: " + m[1]);
     if (!/data-ir-link/.test(app) || !/abrir\s*\}/.test(lk)) throw new Error("falta o botão da Análise que leva o link ao Detector de links");
@@ -91,8 +91,9 @@ const NOMEADOS = [
     if (/fetch\(|XMLHttpRequest|MediaRecorder|localStorage/.test(cap)) throw new Error("a captura não pode gravar nem enviar nada");
     if (!/getTracks\(\)\.forEach\(t => t\.stop\(\)\)/.test(cap)) throw new Error("a tela/câmera tem que ser desligada logo depois da foto");
     if (!/voltar\(s\); pararTudo\(s\.stream\)/.test(cap)) throw new Error("ao cortar, gravar ou ler tudo, o compartilhamento desliga antes de analisar");
-    const abre = cap.indexOf("documentPictureInPicture.requestWindow"), pede = cap.indexOf(".getDisplayMedia({");
+    const abre = cap.indexOf("documentPictureInPicture.requestWindow"), pede = cap.indexOf(".getDisplayMedia(OPCOES)");
     if (abre < 0 || pede < abre) throw new Error("a janelinha tem que abrir antes do pedido de tela: juntos, o navegador recusa");
+    if (!/\(s\.win \|\| window\)\.navigator\.mediaDevices\.getDisplayMedia/.test(cap)) throw new Error("o pedido tem que sair da janelinha: pela página, o ISCA fica na frente da aba escolhida");
     if (!/class="captura-btn"/.test(idx)) throw new Error("os botões de tela e câmera devem ser largos, dividindo a linha");
     if (!/id="btn-tela"/.test(idx) || !/id="btn-camera"/.test(idx) || !/js\/capturar\.js/.test(idx)) throw new Error("faltam os botões Ler da tela / Escanear com a câmera");
   } },
