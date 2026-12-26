@@ -14,7 +14,7 @@ class No {
   set innerHTML(v) { throw new Error("innerHTML usado"); }
   appendChild(x) { this.filhos.push(x); return x; }
   setAttribute(k, v) { this.attrs[k] = v; }
-  remove() {} focus() {} select() {}
+  remove() {} focus() {} select() {} scrollIntoView() {}
   todos(tag) { return this.filhos.flatMap(f => [...(f.tag === tag ? [f] : []), ...f.todos(tag)]); }
 }
 const NOME = "Marina D'Ávila Souza", QUANDO = new Date(2026, 11, 16, 14, 32);
@@ -30,14 +30,14 @@ async function tela({ celular = false, copia = "ok", share = "ok", canShare = tr
   ctx.Image = class extends No { set src(v) { this._s = v; setTimeout(() => this.onload && this.onload(), 0); } get src() { return this._s; } };
   ctx.matchMedia = () => ({ matches: celular });
   ctx.navigator = {
-    clipboard: { write: i => { log.push(["imagem", i[0].tipos.join(), i[0].blob]); return copia === "ok" ? Promise.resolve() : Promise.reject(new Error("não")); }, writeText: t => { log.push(["texto", t]); return Promise.resolve(); } },
+    clipboard: { write: i => { log.push(["imagem", i[0].tipos.join(), i[0].blob]); return (copia === "ok" ? Promise.resolve() : copia === "lenta" ? espera(60) : Promise.reject(new Error("não"))).then(() => { log.push(["copiou"]); }); }, writeText: t => { log.push(["texto", t]); return Promise.resolve(); } },
     canShare: () => canShare,
     share: o => { log.push(["share", o]); return share === "ok" ? Promise.resolve() : Promise.reject(Object.assign(new Error("x"), { name: share })); }
   };
   const g = new Proxy({}, { get: (o, k) => k in o ? o[k] : k === "fillText" ? x => textos.push([x, o.fillStyle]) : k === "getImageData" ? (x, y, w, h) => { if (semPixels) throw new Error("SecurityError"); return { data: new Uint8ClampedArray(w * h * 4) }; } : k === "measureText" ? t => ({ width: t.length * 5 }) : () => ({ addColorStop() {} }), set: (o, k, v) => { o[k] = v; return true; } });
   ctx.document = {
     body: new No("body"), documentElement: new No("html"),
-    createElement: tag => { const n = new No(tag); if (tag === "canvas") { n.getContext = () => g; n.toBlob = f => f({ tipo: "png", textos: textos.splice(0) }); } if (tag === "a") n.click = () => log.push([n.download ? "baixou" : "abriu", n.href, n.target, n.rel]); return n; }
+    createElement: tag => { const n = new No(tag); if (tag === "canvas") { n.getContext = () => g; n.toBlob = f => f({ tipo: "png", textos: textos.splice(0) }); } if (tag === "a") n.click = () => log.push([n.download ? "baixou" : "abriu", n.href, n.target, n.rel, n.download]); return n; }
   };
   vm.createContext(ctx);
   vm.runInContext("window.ISCA = { academia: { _fmt: p => String(p).replace('.', ','), _dataBR: () => 'data', _libera: () => true } };", ctx);
@@ -47,34 +47,41 @@ async function tela({ celular = false, copia = "ok", share = "ok", canShare = tr
   const radios = ["0", "1", "2", "meu"].map((v, i) => { const r = new No("input"); r.value = v; r.checked = !i; return r; });
   const spans = [0, 1, 2].map(n => { const s = new No("span"); s.dataset.titulo = String(n); return s; });
   const el = { isConnected: true, querySelector: s => s === '[name="ac-titulo"]:checked' ? radios.find(r => r.checked) : no(s), querySelectorAll: s => s === "[data-titulo]" ? spans : s === '[name="ac-cor"]' ? cores : radios };
-  const cores = ctx.ISCA.academia.certificado.TEMAS.map((x, i) => { const r = new No("input"); r.value = x.id; r.checked = !i; return r; });
+  const cores = ctx.ISCA.academia.certificado._publicos().map((x, i) => { const r = new No("input"); r.value = x.id; r.checked = !i; return r; });
   ctx.ISCA.academia[d.segundaVia ? "onSegundaVia" : "onCertificado"](d, el);
   const antes = no('[data-cert="compartilhar"]').disabled;
   await espera(40);
   const escolhe = (v, t) => { radios.forEach(r => { r.checked = r.value === v; }); if (t != null) no("#ac-titulo-meu").value = t; radios.find(r => r.value === v).onchange(); };
-  const clica = async () => { log.length = 0; no('[data-cert="compartilhar"]').onclick(); const naHora = log.map(l => l[0]).join(); await espera(80); return { log, naHora, msg: no("#ac-cert-msg").textContent }; };
+  const clica = async () => { log.length = 0; no('[data-cert="compartilhar"]').onclick(); const naHora = log.map(l => l[0]).join(); await espera(140); return { log, naHora, ordem: log.map(l => l[0]).join(), msg: no("#ac-cert-msg").textContent }; };
   const cor = id => { cores.forEach(r => { r.checked = r.value === id; }); cores.find(r => r.value === id).onchange(); };
-  return { cor, blobs, log, el, A: ctx.ISCA.academia, C: ctx.ISCA.academia.certificado, no, spans, antes, escolhe, clica };
+  return { cor, recusa: () => { copia = "não"; }, blobs, log, el, A: ctx.ISCA.academia, C: ctx.ISCA.academia.certificado, no, spans, antes, escolhe, clica };
 }
 
 (async () => {
   // Computador
   let t = await tela(), r = await t.clica(), texto = t.no("#ac-linkedin").value;
   confere("botão espera a imagem ficar pronta", t.antes === true && t.no('[data-cert="compartilhar"]').disabled === false);
-  confere("copia a imagem e abre a aba no mesmo clique, nesta ordem", r.naHora === "imagem,abriu", r.naHora);
+  confere("primeiro copia, depois baixa; nenhuma aba abre sozinha", r.naHora === "imagem" && r.ordem === "imagem,copiou,baixou", r.ordem);
   confere("a imagem copiada é PNG", r.log[0][1] === "image/png");
-  const [, url, alvo, rel] = r.log[1], u = new URL(url);
-  confere("abre o LinkedIn em aba nova com noopener", u.origin === "https://www.linkedin.com" && u.pathname === "/feed/" && u.searchParams.get("shareActive") === "true" && alvo === "_blank" && /noopener/.test(rel));
+  const abre = t.no("#ac-passos-abrir"), u = new URL(abre.href), blocoPassos = (/<section class="ac-passos"[\s\S]*?<\/section>/.exec(ler("js/academia.js")) || [""])[0];
+  confere("abre o LinkedIn em aba nova com noopener", u.origin === "https://www.linkedin.com" && u.pathname === "/feed/" && u.searchParams.get("shareActive") === "true" && /id="ac-passos-abrir" target="_blank" rel="noopener noreferrer"/.test(blocoPassos));
+  confere("a caixa mostra os passos e o nome do arquivo baixado, com a cor", t.no("#ac-passos").hidden === false && t.no("#ac-passos-arq").textContent === r.log[2][4] && /-oceano\.png$/.test(r.log[2][4]), r.log[2][4]);
+  confere("quatro passos: abrir, anexar o arquivo, marcar o autor, publicar", (blocoPassos.match(/<li/g) || []).length === 4 && ["Abrir o LinkedIn", "ícone de foto", "última letra do nome", "publique"].every((x, i, l) => blocoPassos.indexOf(x) > (i ? blocoPassos.indexOf(l[i - 1]) : 0)));
   confere("o texto do endereço é igual ao da prévia", u.searchParams.get("text") === texto);
   confere("o texto leva o link público e a nota", texto.includes(t.C.SITE) && texto.includes("87,5%"));
-  confere("aviso de Ctrl+V", r.msg === "A imagem já está copiada: aperte Ctrl+V no post.", r.msg);
+  confere("cópia confirmada: a caixa oferece o Ctrl+V", t.no("#ac-passos-cola").hidden === false && r.msg === "A imagem foi baixada. Siga os passos abaixo.", r.msg);
+  t.no('[data-cert="copiar"]').onclick(); await espera(60);
+  confere("copiar o texto avisa que a imagem saiu e tira o Ctrl+V da caixa", /no lugar da imagem/.test(t.no("#ac-cert-msg").textContent) && t.no("#ac-passos-cola").hidden === true && t.no("#ac-passos").hidden === false);
+  r = await t.clica(); confere("compartilhar de novo: copia outra vez e não baixa repetido", r.ordem === "imagem,copiou" && t.no("#ac-passos-cola").hidden === false, r.ordem);
+  { const x = await tela(); x.no('[data-cert="copiar"]').onclick(); await espera(60); confere("texto copiado antes da imagem: aviso simples", x.no("#ac-cert-msg").textContent === "Texto copiado. Agora é só colar no post."); }
+  { const x = await tela({ copia: "lenta" }), y = await x.clica(); confere("cópia demorada: nada aparece como pronto antes de ela terminar", y.naHora === "imagem" && y.ordem === "imagem,copiou,baixou"); }
   confere("três títulos prontos e diferentes", new Set(t.spans.map(s => s.textContent)).size === 3 && t.spans.every(s => s.textContent && !s.textContent.includes("{")));
-  t.escolhe("1"); confere("trocar o título troca a prévia", t.no("#ac-linkedin").value.startsWith(t.spans[1].textContent));
+  t.escolhe("1"); confere("trocar o título troca a prévia e o endereço do passo 1", t.no("#ac-linkedin").value.startsWith(t.spans[1].textContent) && new URL(abre.href).searchParams.get("text") === t.no("#ac-linkedin").value);
 
   // Nome nunca vai no endereço
   t.escolhe("meu", "marina d'ávila souza e Marina, Souza: consegui!");
   r = await t.clica();
-  const dec = decodeURIComponent(r.log[1][1]);
+  const dec = decodeURIComponent(t.no("#ac-passos-abrir").href);
   confere("o nome sai do título escrito pela pessoa", !/marina|souza|ávila/i.test(dec) && dec.includes("consegui!"), dec.slice(0, 140));
   confere("a tela conta que tirou o nome", /Tirei seu nome/.test(t.no("#ac-semnome").textContent));
   t.escolhe("meu", "Meu título"); confere("título próprio sem o nome fica como foi escrito", t.no("#ac-linkedin").value.startsWith("Meu título\n") && t.no("#ac-semnome").textContent === "");
@@ -86,7 +93,10 @@ async function tela({ celular = false, copia = "ok", share = "ok", canShare = tr
 
   // Cópia recusada: baixa a imagem
   t = await tela({ copia: "não" }); r = await t.clica();
-  confere("cópia recusada: abre o LinkedIn e baixa a imagem", r.log.map(l => l[0]).join() === "imagem,abriu,baixou" && /anexe/.test(r.msg), r.log.map(l => l[0]).join() + " " + r.msg);
+  confere("cópia recusada: baixa a imagem e não fala em imagem copiada", r.ordem === "imagem,baixou" && t.no("#ac-passos").hidden === false && t.no("#ac-passos-cola").hidden === true, r.ordem + " " + r.msg);
+
+  t = await tela(); await t.clica(); t.recusa(); t.cor("verde"); await espera(60); r = await t.clica();
+  confere("copiou uma cor e a cópia da nova foi recusada: não fala em Ctrl+V", r.ordem === "imagem,baixou" && t.no("#ac-passos").hidden === false && t.no("#ac-passos-cola").hidden === true, r.ordem);
 
   // Celular
   t = await tela({ celular: true }); r = await t.clica();
@@ -96,11 +106,12 @@ async function tela({ celular = false, copia = "ok", share = "ok", canShare = tr
   confere("celular: a dica não fala em Ctrl+V", !/Ctrl/.test(t.no("#ac-post-dica").textContent));
   t = await tela({ celular: true, share: "AbortError" }); r = await t.clica(); confere("celular: desistir não mostra erro", r.msg === "", r.msg);
   t = await tela({ celular: true, share: "NotAllowedError" }); r = await t.clica(); confere("celular: erro explica o que fazer", /Baixe o certificado/.test(r.msg));
-  t = await tela({ celular: true, canShare: false }); r = await t.clica(); confere("celular sem compartilhar: segue o caminho do computador", r.naHora === "imagem,abriu", r.naHora);
+  t = await tela({ celular: true, canShare: false }); r = await t.clica(); confere("celular sem compartilhar: segue o caminho do computador", r.naHora === "imagem" && t.no("#ac-passos").hidden === false && t.no("#ac-passos-cola").hidden === true, r.naHora);
 
   // Cores do certificado
   t = await tela(); const C = t.C, CLAROS = ["#ffffff", "#f6fbfe", "#ecf8ff"];
   confere("seis temas, azul oceano primeiro, nomes e ids diferentes", C.TEMAS.length === 6 && C.TEMAS[0].id === "oceano" && new Set(C.TEMAS.map(x => x.id)).size === 6 && new Set(C.TEMAS.map(x => x.nome)).size === 6 && C._tema("nada").id === "oceano");
+  confere("dourado reservado: existe no código e não está entre os públicos", C._tema("dourado").reservado === true && C._publicos().length === 5 && !C._publicos().some(x => x.id === "dourado"));
   const fonteCert = ler("js/academia-certificado.js");
   for (const x of C.TEMAS) {
     const T = C._tinta(x.id), tab = C._tabela(x.id); let pior = 0;
@@ -128,7 +139,10 @@ async function tela({ celular = false, copia = "ok", share = "ok", canShare = tr
   t.cor("coral"); await espera(60);
   const nova = t.blobs[t.blobs.length - 1];
   confere("troca rápida: vale só a última cor", corNome(nova) === C._tinta("coral")("#163f7f") && corNome(nova) !== corAntes && !t.no('[data-cert="baixar"]').disabled);
-  r = await t.clica(); confere("LinkedIn copia a imagem na cor escolhida", r.log[0][2] === nova);
+  r = await t.clica(); confere("LinkedIn copia e baixa a imagem na cor escolhida", r.log[0][2] === nova && r.log[2][1] === "blob:" + t.blobs.length && /-coral\.png$/.test(r.log[2][4]));
+  t.cor("sol"); const some = t.no("#ac-passos").hidden; await espera(80);
+  confere("trocar a cor depois de compartilhar: a caixa some e a tela explica", some && t.no("#ac-passos").hidden && /trocou a cor/.test(t.no("#ac-cert-msg").textContent));
+  r = await t.clica(); confere("compartilhar de novo leva a cor nova", r.log[0][2] === t.blobs[t.blobs.length - 1] && /-sol\.png$/.test(r.log[2][4]));
   t.log.length = 0; t.no('[data-cert="baixar"]').onclick(); confere("baixar usa a imagem na cor escolhida", t.log[0][0] === "baixou" && t.log[0][1] === "blob:" + t.blobs.length);
   t = await tela({ semPixels: true }); t.cor("verde"); await espera(60);
   confere("sem acesso aos pixels (arquivo local): desenho reserva, na cor escolhida", t.blobs.length > 0 && t.blobs[t.blobs.length - 1].textos.some(x => x[0] === "Certificado de conclusão") && corNome(t.blobs[t.blobs.length - 1]) === C._tinta("verde")("#052a73"));
@@ -151,9 +165,10 @@ async function tela({ celular = false, copia = "ok", share = "ok", canShare = tr
     confere("nome seguro e inteiro: " + n.slice(0, 30), junto.includes(n.replace(/\s/g, "")) && /^certificado-academia-isca-[a-z0-9-]+-2026-12-16-2a-via\.png$/.test(C._nomeArquivo(n, QUANDO, true)));
   }
   const fA = ler("js/academia.js"), dig = fA.slice(fA.indexOf("function aoDigitar"), fA.indexOf("function aoEnviar"));
-  confere("tela: esconde ao digitar, mostra só com dados, e o Top da semana continua", dig.includes("segundaVia(null)") && dig.includes('$("ac-top").hidden = true') && fA.includes("segundaVia(r.dados)") && /id="ac-via"[^>]*hidden/.test(fA) && fA.includes("box.hidden = !sim"));
+  confere("tela: esconde ao digitar, mostra só com dados, e o Top da semana continua", dig.includes("segundaVia(null)") && dig.includes('$("ac-top").hidden = true') && fA.includes("segundaVia(r.dados)") && /id="ac-via"[^>]*hidden/.test(fA) && fA.includes('$("ac-top").hidden = !(r.dados && url && T._naSemana(v("data")))'));
+  confere("Top da semana: nada do dono na tela pública", !/Sou o Kaio|top-copiar|ac-top-linha|edit\/main/.test(fA) && /id="ac-top" hidden/.test(fA));
   ca.ISCA.academia.certificado = C; const pv = AC._html.cert(), vh = AC._html.via();
-  confere("cores: seis botões de rádio com nome visível, nos dois lugares", [pv, vh].every(h => (h.match(/type="radio" name="ac-cor"/g) || []).length === 6 && C.TEMAS.every(x => h.includes(`<span>${x.nome}</span>`)) && /<legend>Cor do certificado<\/legend>/.test(h) && (h.match(/name="ac-cor"[^>]*checked/g) || []).length === 1));
+  confere("cores: cinco botões de rádio com nome visível, nos dois lugares", [pv, vh].every(h => (h.match(/type="radio" name="ac-cor"/g) || []).length === 5 && !/dourado/i.test(h) && C._publicos().every(x => h.includes(`<span>${x.nome}</span>`)) && /<legend>Cor do certificado<\/legend>/.test(h) && (h.match(/name="ac-cor"[^>]*checked/g) || []).length === 1));
   confere("2ª via avisada ao lado do botão", /2ª via/.test(vh) && vh.includes('aria-describedby="ac-via-nota"'));
 
   // Top da semana
@@ -168,12 +183,33 @@ async function tela({ celular = false, copia = "ok", share = "ok", canShare = tr
   a = monta({ linkedin: "https://www.linkedin.com/in/exemplo-teste", pessoas: [{ nome: "<b>x</b>", percentual: 50, data: DIA }, { nome: "Semana passada", percentual: 99, data: "2026-12-20" }, { nome: "Sem data", percentual: 99 }] });
   confere("com endereço: link seguro; nome entra como texto", a.todos("a")[0].href === "https://www.linkedin.com/in/exemplo-teste" && /noopener/.test(a.todos("a")[0].rel) && a.textContent.includes("<b>x</b>"));
   confere("semana vira sozinha: só segunda a domingo de agora", !/Semana passada|Sem data/.test(a.textContent) && a.textContent.includes("21 a 27 de dezembro") && T._naSemana("2026-12-27", hoje) && !T._naSemana("2026-12-28", hoje) && T._periodo(new Date(2026, 11, 30)) === "28 de dezembro a 3 de janeiro", a.textContent);
-  confere("linha pronta para o top é código válido", (l => { const p = vm.runInNewContext("[" + l + "]")[0]; return p.nome === 'Ana "Nina" Reis' && p.percentual === 91.7 && p.data === DIA; })(T._linha({ nome: ' Ana  "Nina" Reis ', percentual: 91.7, data: DIA })));
   for (const x of ["http://www.linkedin.com/in/abc", "https://linkedin.com.golpe.example/in/abc", "https://www.linkedin.com/company/abc", "javascript:alert(1)", "https://www.linkedin.com/in/abc?x=1", "https://www.linkedin.com/in/../x", null]) confere("endereço recusado: " + x, T._linkedin(x) === "");
   const o = T._ordenar([{ nome: "Caso C", percentual: 80 }, { nome: "Caso B", acertos: 9, total: 10 }, { nome: "Caso A", percentual: 90 }, { nome: "", percentual: 99 }, { nome: "Caso D", percentual: 101 }, { nome: "Caso E", acertos: 1, total: 0 }]).linhas;
   confere("ordem, empate justo e linhas inválidas fora", o.map(x => x.lugar + x.nome).join() === "1Caso A,1Caso B,3Caso C", JSON.stringify(o));
   const doze = T._ordenar(Array.from({ length: 12 }, (_, i) => ({ nome: "Caso " + i, percentual: 70 })));
   confere("no máximo 10, avisando o empate que ficou de fora", doze.linhas.length === 10 && doze.empate === true);
+
+  const lug = l => T._ordenar(l).linhas.map(x => x.lugar + x.nome).join();
+  const P = (nome, hora, dica, data = DIA) => ({ nome, percentual: 90, data, hora, dica });
+  confere("empate: sem dica vem antes; depois, quem terminou primeiro", lug([P("A", "08:00", true), P("B", "10:00", false), P("C", "09:00", false), P("D", "23:00", false, "2026-12-22")]) === "1D,2C,3B,4A");
+  confere("empate com a dica de alguém desconhecida: todos juntos", lug([P("A", "08:00", true), P("B", "10:00", false), P("C", "09:00")]) === "1A,1B,1C");
+  confere("empate com hora faltando ou inválida: a dica separa, a hora não", lug([P("A", "08:00", true), P("B", "99:00", false), P("C", "09:00", false)]) === "1B,1C,3A");
+  confere("tudo igual: mesma posição", lug([P("B", "10:00", false), P("A", "10:00", false)]) === "1A,1B");
+  confere("a tela explica o desempate só quando ele existe", /vem antes quem não usou dica/.test(monta({ linkedin: "", pessoas: [P("A", "08:00", true), P("B", "10:00", false)] }).textContent) && !/vem antes/.test(monta({ linkedin: "", pessoas: [P("A"), P("B")] }).textContent));
+
+  // Ferramenta do dono (só nomes inventados)
+  const F = require("../tools/top-semana.js"), cAC = (nome, data, hora, nota, dicaLumi = false) => ({ nome, data, hora, nota, dicaLumi, codigo: AC._codigo(nome, AC._dataBR(new Date(data + "T" + hora + ":00")), nota, dicaLumi) });
+  const bom = cAC("Caso Bom", DIA, "10:00", "91,7"), agora = new Date(2026, 11, 26, 12), apura = l => F.apurar(l, { semana: hoje, agora }), motivo = o => (apura([o]).recusados[0] || {}).motivo || "aceito";
+  confere("ferramenta: aceita o certificado certo", apura([bom]).pessoas.length === 1 && apura([Object.assign({}, bom, { nota: 91.7, codigo: bom.codigo.toLowerCase() })]).pessoas.length === 1);
+  for (const [nome, o, re] of [["nome trocado", { ...bom, nome: "Caso Mau" }, /não bate/], ["nota trocada", { ...bom, nota: "95" }, /não bate/], ["hora trocada", { ...bom, hora: "10:01" }, /não bate/], ["dica escondida", { ...cAC("Caso Dica", DIA, "10:00", "80", true), dicaLumi: false }, /dicaLumi: true/], ["dica como texto", { ...bom, dicaLumi: "não" }, /true ou false/], ["nota 69,9", cAC("Caso Baixo", DIA, "10:00", "69,9"), /abaixo de 70/], ["outra semana", cAC("Caso Velho", "2026-12-20", "10:00", "90"), /outra semana/], ["futuro", cAC("Caso Futuro", "2026-12-27", "10:00", "90"), /futuro/], ["data que não existe", { ...cAC("Caso Data", "2026-12-23", "10:00", "90"), data: "2026-11-53" }, /não existe|não bate/], ["código curto", { ...bom, codigo: "ABC" }, /8 letras/], ["vazio", null, /não é um certificado/]]) confere("ferramenta recusa: " + nome, re.test(motivo(o)), motivo(o));
+  const ap = apura([cAC("Caso Bom", DIA, "09:00", "80"), bom, bom, cAC("CASO BÓM", DIA, "08:00", "75"), cAC("Caso Z", DIA, "09:00", "91,7")]);
+  confere("ferramenta: repetidos saem, fica o melhor, e a ordem é a da tela", ap.pessoas.map(p => p.nome).join() === "Caso Z,Caso Bom" && ap.recusados.length === 3 && ap.recusados.every(x => /repetido/.test(x.motivo)) && ap.ordem.linhas.map(x => x.lugar + x.nome).join() === "1Caso Z,2Caso Bom");
+  const asp = apura([cAC('Ana "Nina" Reis', DIA, "09:00", "91,7", true)]).pessoas[0], lida = vm.runInNewContext("[" + F.linha(asp) + "]")[0];
+  confere("ferramenta: a linha é código válido e aceita pela tela", lida.nome === 'Ana "Nina" Reis' && lida.percentual === 91.7 && lida.data === DIA && lida.hora === "09:00" && lida.dica === true && T._ordenar([lida]).linhas.length === 1);
+  const pag = F.paginaDourada({ ...asp, nome: "</script><b>Caso" }, "21 a 27 de dezembro de 2026");
+  confere("página dourada: usa o tema dourado e o nome não vira HTML", pag.includes('"dourado"') && pag.includes("21 a 27 de dezembro de 2026") && !pag.includes("</script><b>"));
+  t = await tela({ d: Object.assign({}, v2, { topSemana: "21 a 27 de dezembro de 2026" }) });
+  confere("certificado do Top 1 escreve o título no lugar da 2ª via", (l => l.includes("Top 1 da semana") && l.includes("21 a 27 de dezembro de 2026") && !l.includes("2ª via"))(t.blobs[0].textos.map(x => x[0])));
 
   // Página: arquivos, traduções e prévia do link
   const html = ler("index.html"), sw = ler("sw.js"), i18n = ler("js/i18n.js");
@@ -183,7 +219,7 @@ async function tela({ celular = false, copia = "ok", share = "ok", canShare = tr
   const dic = {}; vm.runInNewContext(i18n.slice(i18n.indexOf("const D = ["), i18n.indexOf("const IDX")).replace("const D", "D"), dic);
   const tem = new Set(dic.D.filter(l => l[1] && l[2]).map(l => l[0]));
   const cert = ler("js/academia-certificado.js"), top = ler("js/top-semana.js"), bloco = ler("js/academia.js").match(/H\.previa = \(\) => `([\s\S]*?)`;\r?\n  H\.resultado/)[1];
-  const textos = [...cert.matchAll(/aviso\(el, "([^"]+)"\)/g), ...cert.matchAll(/\btr\("([^"]+)"\)/g), ...cert.matchAll(/^ {4}"([^"]+\.)",?\r?$/gm), ...cert.matchAll(/(?:textContent = |tirou \? )"([^"]{9,})"/g), ...top.matchAll(/el\([^"]*"[^"]+", "[^"]*", "([^"]+)"\)/g), ...top.matchAll(/"span", "", "([^"]+)"/g), ...bloco.matchAll(/>([^<>$`{}]*[a-zà-ú]{3}[^<>$`{}]*)</g), ...C.TEMAS.map(x => [0, x.nome]), ...bloco.matchAll(/(?:aria-label|placeholder)="([^"]+)"/g)].map(m => m[1].trim());
+  const textos = [...[...cert.matchAll(/\baviso\(el, ([^\n]*)/g)].flatMap(m => [...m[1].matchAll(/"([^"]{9,})"/g)]).filter(m => m[1][0] !== "#"), ...cert.matchAll(/\btr\("([^"]+)"\)/g), ...cert.matchAll(/^ {4}"([^"]+\.)",?\r?$/gm), ...cert.matchAll(/(?:textContent = |tirou \? )"([^"]{9,})"/g), ...top.matchAll(/el\([^"]*"[^"]+", "[^"]*", "([^"]+)"\)/g), ...top.matchAll(/"span", "", "([^"]+)"/g), ...bloco.matchAll(/>([^<>$`{}]*[a-zà-ú]{3}[^<>$`{}]*)</g), ...C._publicos().map(x => [0, x.nome]), ...[...fA.matchAll(/id="ac-top" hidden><span>([^<]+)<\/span> <a [^>]+>([^<]+)</g)].flatMap(m => [[0, m[1]], [0, m[2]]]), ...bloco.matchAll(/(?:aria-label|placeholder)="([^"]+)"/g)].map(m => m[1].trim());
   const sem = textos.filter(x => !tem.has(x));
   confere(`textos novos com inglês e espanhol (${textos.length})`, textos.length > 25 && !sem.length, sem.join(" | "));
 

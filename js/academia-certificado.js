@@ -14,7 +14,9 @@
    _titulos, _semNome, _urlPost, _urlPerfil.
 
    LinkedIn: um site não consegue anexar imagem a um post por endereço. Por isso o
-   botão copia o PNG e abre o LinkedIn com o texto; a pessoa cola a imagem lá.
+   botão baixa o PNG (e o copia, se o navegador deixar) e mostra os passos; só depois
+   a pessoa abre o LinkedIn. A ordem importa: a cópia só termina com esta página na
+   frente. Aberta a outra aba antes, a área de transferência fica como estava.
    "feed/?shareActive=true&text=" não é documentado pelo LinkedIn: se um dia o texto
    não vier preenchido, o botão Copiar texto resolve. O aplicativo de celular ignora
    esse endereço, então no celular usamos o compartilhar do próprio aparelho.
@@ -43,7 +45,7 @@
       .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40).replace(/-+$/, "");
     return s || "participante";
   };
-  C._nomeArquivo = (nome, d, via) => `certificado-academia-isca-${C._slug(nome)}-${C._dataISO(d)}${via ? "-2a-via" : ""}.png`;
+  C._nomeArquivo = (nome, d, via, cor) => `certificado-academia-isca-${C._slug(nome)}-${C._dataISO(d)}${via ? "-2a-via" : ""}${cor ? "-" + cor : ""}.png`; // com a cor, dois arquivos baixados não se confundem
   /* "ABCD1234" -> "ABCD-1234" */
   C._codigoFmt = c => { const s = String(c == null ? "" : c).toUpperCase().replace(/[^0-9A-Z]/g, ""); return s.length === 8 ? s.slice(0, 4) + "-" + s.slice(4) : s; };
 
@@ -117,8 +119,9 @@
     { id: "coral", nome: "Roxo coral", tons: ["#24104a", "#5b2c98", "#c45a9a", "#ffb3a0", "#fff1ec"] },
     { id: "sol", nome: "Pôr do sol", tons: ["#3d1030", "#9c2f2a", "#e8702e", "#ffc27a", "#fff4e6"] },
     { id: "grafite", nome: "Grafite", tons: ["#10171f", "#3a4653", "#7d8b99", "#c9d3dc", "#f5f7f9"] },
-    { id: "dourado", nome: "Dourado claro", tons: ["#33230a", "#7d5a14", "#c99a2e", "#f0d68c", "#fdf8e8"] }
+    { id: "dourado", nome: "Dourado claro", tons: ["#33230a", "#7d5a14", "#c99a2e", "#f0d68c", "#fdf8e8"], reservado: true } // só o Top 1 da semana (tools/top-semana.js)
   ];
+  C._publicos = () => C.TEMAS.filter(t => !t.reservado); // os que a tela oferece
   C._tema = id => C.TEMAS.find(t => t.id === id) || C.TEMAS[0];
   const LIN = Array.from({ length: 256 }, (_, v) => (v <= 10 ? v / 3294.6 : ((v / 255 + 0.055) / 1.055) ** 2.4));
   const semGama = v => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
@@ -305,6 +308,11 @@
     };
     col("CONCLUÍDA EM", C._dataBR(d.concluidoEm), (x + meio) / 2, 36);
     col("CÓDIGO DE CONFERÊNCIA" + (d.ajudaIA ? " · COM DICA DA LUMI" : ""), C._codigoFmt(d.codigo), (meio + x + w) / 2, 42);
+    if (d.topSemana) { // só pela ferramenta do dono: d.topSemana = "21 a 27 de dezembro de 2026"
+      g.fillStyle = T("#0b2237"); fonte(g, 700, 38); centro(g, "Top 1 da semana", 1156);
+      g.fillStyle = T("#44545e"); fonte(g, 600, 27); centro(g, d.topSemana, 1196);
+      return;
+    }
     g.fillStyle = T("#0b2237"); fonte(g, 700, 28); centro(g, "2ª via", 1152);
     g.fillStyle = T("#44545e"); fonte(g, 500, 24); centro(g, "Feita com os dados conferidos. Não traz as notas por módulo.", 1188);
   }
@@ -487,7 +495,8 @@
       else ok({ blob: null, url: cv.toDataURL("image/png") });
     } catch (e) { falha(e); }
   });
-  let atual = null, vez = 0; // { url, blob } da última imagem (só na memória desta página); vez: descarta desenho atrasado
+  let atual = null, vez = 0; // { url, blob, cor, baixada } da última imagem (só na memória desta página); vez: descarta desenho atrasado
+  let copiado = ""; // o que o ISCA pôs por último na área de transferência: "imagem", "texto" ou nada
   /* Solta a imagem anterior (recomeçar, nova tentativa) */
   A.limparCertificado = () => { vez++; if (atual && atual.blob) URL.revokeObjectURL(atual.url); atual = null; };
 
@@ -499,47 +508,68 @@
     catch (e) { const c2 = document.createElement("canvas"); C.desenhar(c2, d, {}, tema); return exportar(c2); } // página aberta como arquivo: sem imagens, com a marca desenhada
   }
   function aviso(el, t) { const m = el.querySelector("#ac-cert-msg"); if (m) { m.textContent = ""; setTimeout(() => { m.textContent = t; }, 30); } }
+  const arquivo = d => C._nomeArquivo(d.nome, d.concluidoEm, d.segundaVia, atual.cor);
   function baixar(el, d) {
     if (!atual) return;
     const a = document.createElement("a");
-    a.href = atual.url; a.download = C._nomeArquivo(d.nome, d.concluidoEm, d.segundaVia); a.rel = "noopener";
+    a.href = atual.url; a.download = arquivo(d); a.rel = "noopener";
     document.body.appendChild(a); a.click(); a.remove();
+    atual.baixada = true;
     aviso(el, "Pronto: o certificado foi baixado como imagem PNG.");
   }
+  /* Copia a imagem da cor escolhida. Só devolve true se o navegador confirmou. */
+  function copiarImagem() {
+    const nav = G.navigator || {}, img = atual; let p;
+    copiado = ""; // se o navegador recusar, o que estiver lá pode ser de outra cor
+    try { p = img && img.blob && nav.clipboard && nav.clipboard.write && G.ClipboardItem ? nav.clipboard.write([new G.ClipboardItem({ "image/png": img.blob })]) : Promise.reject(); } catch (e) { p = Promise.reject(e); }
+    const fim = p.then(() => { copiado = "imagem"; return img === atual; }, () => false);
+    return Promise.race([fim, new Promise(r => setTimeout(() => r(false), 4000))]); // navegador que nem confirma nem recusa
+  }
+  /* O aviso da caixa acompanha o que está copiado agora */
+  function pintarCopia(el) { const p = el.querySelector("#ac-passos-cola"); if (p) p.hidden = copiado !== "imagem" || noCelular(); }
   function copiar(el) {
     const ta = el.querySelector("#ac-linkedin"); if (!ta) return;
-    const deu = () => aviso(el, "Texto copiado. Agora é só colar no post.");
+    const deu = () => {
+      const perdeu = copiado === "imagem"; copiado = "texto"; pintarCopia(el);
+      aviso(el, perdeu ? "Texto copiado. Ele ficou no lugar da imagem: no post, use o arquivo baixado." : "Texto copiado. Agora é só colar no post.");
+    };
     const manual = () => { ta.focus(); ta.select(); let ok = false; try { ok = document.execCommand("copy"); } catch (e) { ok = false; } if (ok) deu(); else aviso(el, "Não deu para copiar sozinho: o texto está selecionado, use Ctrl+C (ou toque e segure)."); };
     if (G.navigator && navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(deu, manual); else manual();
   }
 
-  /* Abre numa aba nova dentro do próprio clique (link de verdade: o bloqueador de janelas não barra) */
-  function abrir(url) {
-    const a = document.createElement("a");
-    a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer";
-    document.body.appendChild(a); a.click(); a.remove();
-  }
   const noCelular = () => !!(G.matchMedia && G.matchMedia("(hover: none) and (pointer: coarse)").matches);
+  let preparando = false;
   function compartilhar(el, d) {
+    if (preparando) return;
     const texto = el.querySelector("#ac-linkedin").value, blob = atual && atual.blob, nav = G.navigator || {};
     if (blob && noCelular() && nav.share && nav.canShare) {
       const files = [new File([blob], "certificado-academia-isca.png", { type: "image/png" })];
       if (nav.canShare({ files })) {
         // alguns aplicativos ficam só com a imagem: o texto vai também para a área de transferência
-        if (nav.clipboard && nav.clipboard.writeText) nav.clipboard.writeText(texto).catch(() => {});
+        let temTexto = false;
+        if (nav.clipboard && nav.clipboard.writeText) nav.clipboard.writeText(texto).then(() => { temTexto = true; copiado = "texto"; }, () => {});
         nav.share({ files, text: texto }).then(
-          () => aviso(el, "Se o texto não aparecer no post, é só colar: ele já está copiado."),
+          () => aviso(el, temTexto ? "Se o texto não aparecer no post, é só colar: ele já está copiado." : "Se o texto não aparecer no post, volte aqui e use Copiar texto."),
           e => { if (!e || e.name !== "AbortError") aviso(el, "O celular não abriu o compartilhar. Baixe o certificado e copie o texto."); });
         return;
       }
     }
-    // a cópia começa ANTES de abrir a aba: depois a página perde o foco e o navegador recusaria
-    let copia;
-    try { copia = blob && nav.clipboard && nav.clipboard.write && G.ClipboardItem ? nav.clipboard.write([new G.ClipboardItem({ "image/png": blob })]) : Promise.reject(); } catch (e) { copia = Promise.reject(e); }
-    abrir(C._urlPost(texto));
-    copia.then(
-      () => aviso(el, "A imagem já está copiada: aperte Ctrl+V no post."),
-      () => { if (atual) { baixar(el, d); aviso(el, "A imagem foi baixada: anexe o arquivo ao post."); } else aviso(el, "O LinkedIn abriu só com o texto: a imagem não ficou pronta."); });
+    // Tudo fica pronto ANTES de abrir o LinkedIn, e quem abre é o botão da caixa de passos
+    const caixa = el.querySelector("#ac-passos"), minha = vez;
+    preparando = true;
+    copiarImagem().then(() => {
+      preparando = false;
+      if (minha !== vez || !el.isConnected) return; // trocou a cor ou saiu da tela no meio
+      const tem = !!atual;
+      if (tem && !atual.baixada) baixar(el, d);
+      el.querySelector("#ac-passos-foto").hidden = !tem;
+      if (tem) el.querySelector("#ac-passos-arq").textContent = arquivo(d);
+      pintarCopia(el);
+      caixa.hidden = false;
+      aviso(el, tem ? "A imagem foi baixada. Siga os passos abaixo." : "A imagem não ficou pronta neste navegador: o post vai só com o texto.");
+      el.querySelector("#ac-passos-t").focus();
+      caixa.scrollIntoView({ block: "nearest" });
+    });
   }
   let repintar = null; // refaz títulos e texto quando o idioma muda
   function ligarPost(el, d) {
@@ -553,12 +583,16 @@
       const msg = tirou ? "Tirei seu nome do texto: ele já está na imagem." : "";
       if (sem.dataset.m !== msg) { sem.dataset.m = msg; sem.textContent = msg; }
       ta.value = C._textoLinkedIn(d, eMeu ? meu.value : tit[r ? +r.value : 0]);
+      q("#ac-passos-abrir").href = C._urlPost(ta.value);
     };
     el.querySelectorAll('[name="ac-titulo"]').forEach(r => { r.onchange = () => { pintar(); if (r.value === "meu") meu.focus(); }; });
     meu.oninput = pintar;
     repintar = () => { if (el.isConnected) pintar(); else repintar = null; };
     pintar();
-    if (noCelular()) q("#ac-post-dica").textContent = "Escolha o LinkedIn na lista do celular: a imagem vai junto e o texto fica copiado. Nada é publicado sem você confirmar lá.";
+    q("#ac-passos").hidden = true;
+    const cel = noCelular();
+    q("#ac-post-marca").hidden = !cel; // no computador, esse passo está na caixa
+    if (cel) q("#ac-post-dica").textContent = "Escolha o LinkedIn na lista do celular: a imagem vai junto e o texto fica copiado. Nada é publicado sem você confirmar lá.";
     q('[data-cert="compartilhar"]').onclick = () => compartilhar(el, d);
     q('[data-cert="copiar"]').onclick = () => copiar(el);
     const p = q('[data-cert="perfil"]'); p.href = C._urlPerfil(d);
@@ -573,6 +607,9 @@
     ligarPost(el, d);
     if (bt) bt.onclick = () => baixar(el, d);
     const pintar = tema => {
+      if (C._tema(tema).reservado) tema = C.TEMAS[0].id;
+      const passos = el.querySelector("#ac-passos"), refaz = !!passos && !passos.hidden; // os passos falam da imagem da cor antiga
+      if (refaz) passos.hidden = true;
       A.limparCertificado();
       const minha = vez, vale = () => minha === vez && el.isConnected;
       if (bs) bs.disabled = true; // só até a imagem ficar pronta
@@ -581,7 +618,8 @@
       gerar(d, tema, vale).then(r => {
         if (!r) return;
         if (!vale()) { if (r.blob) URL.revokeObjectURL(r.url); return; }
-        atual = r;
+        atual = r; r.cor = C._tema(tema).id;
+        if (refaz) aviso(el, "Você trocou a cor. Clique em Compartilhar no LinkedIn de novo para levar a imagem nova.");
         if (prev) {
           const im = new Image();
           im.className = "ac-cert-img"; im.width = C.W; im.height = C.H; im.alt = C._textoAlt(d); im.src = r.url;

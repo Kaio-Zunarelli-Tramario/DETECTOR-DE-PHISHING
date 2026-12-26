@@ -499,7 +499,7 @@
   H.previa = () => `<div class="ac-cert-lado">
         <div class="ac-cert-prev" id="ac-cert-prev"><p class="ac-cert-esp">Preparando a imagem do certificado…</p></div>
         <fieldset class="ac-cores"><legend>Cor do certificado</legend>
-          ${((A.certificado && A.certificado.TEMAS) || []).map((t, n) => `<label><input type="radio" name="ac-cor" value="${t.id}"${n ? "" : " checked"} /><i class="ac-cor-am" style="background:linear-gradient(135deg,${t.tons[1]} 25%,${t.tons[2]} 60%,${t.tons[3]})" aria-hidden="true"></i><span>${t.nome}</span></label>`).join("")}
+          ${((A.certificado && A.certificado._publicos()) || []).map((t, n) => `<label><input type="radio" name="ac-cor" value="${t.id}"${n ? "" : " checked"} /><i class="ac-cor-am" style="background:linear-gradient(135deg,${t.tons[1]} 25%,${t.tons[2]} 60%,${t.tons[3]})" aria-hidden="true"></i><span>${t.nome}</span></label>`).join("")}
         </fieldset>
       </div>`;
   /* 2ª via, em "Conferir um certificado": só aparece quando o código bate */
@@ -528,9 +528,21 @@
           <a class="btn" data-cert="perfil" target="_blank" rel="noopener noreferrer">Adicionar ao perfil</a>
           <button type="button" class="btn ghost" data-cert="copiar">Copiar texto</button>
         </div>
-        <p class="ac-form-ajuda ac-post-dica" id="ac-post-dica">O LinkedIn abre com o texto pronto e a imagem fica copiada: no post, aperte Ctrl+V. Nada é publicado sem você confirmar lá.</p>
-        <p class="ac-form-ajuda ac-post-dica">Para marcar o autor de verdade: no post, apague a última letra do nome, digite de novo e escolha Kaio Zunarelli Tramario na lista que o LinkedIn mostra.</p>
+        <p class="ac-form-ajuda ac-post-dica" id="ac-post-dica">O ISCA baixa a imagem na cor escolhida e mostra os passos do post. Nada é publicado sem você confirmar lá.</p>
+        <p class="ac-form-ajuda ac-post-dica" id="ac-post-marca" hidden>Para marcar o autor de verdade: no post, apague a última letra do nome, digite de novo e escolha Kaio Zunarelli Tramario na lista que o LinkedIn mostra.</p>
         <p class="ac-cert-msg" id="ac-cert-msg" role="status"></p>
+        <section class="ac-passos" id="ac-passos" aria-labelledby="ac-passos-t" hidden>
+          <h5 id="ac-passos-t" tabindex="-1">Como postar no LinkedIn</h5>
+          <ol>
+            <li><p>Abra o LinkedIn. O texto já vai escrito; se não aparecer, volte aqui e use Copiar texto.</p>
+              <a class="btn primary" id="ac-passos-abrir" target="_blank" rel="noopener noreferrer">Abrir o LinkedIn</a></li>
+            <li id="ac-passos-foto"><p>No post, clique no ícone de foto e escolha o arquivo que o ISCA baixou. Ele costuma ficar na pasta Downloads:</p>
+              <b class="ac-passos-arq" id="ac-passos-arq" translate="no"></b>
+              <p class="ac-passos-cola" id="ac-passos-cola">A imagem também está copiada: você pode tentar Ctrl+V no post. Se não colar, use o arquivo.</p></li>
+            <li><p>Para marcar o autor de verdade: no post, apague a última letra do nome, digite de novo e escolha Kaio Zunarelli Tramario na lista que o LinkedIn mostra.</p></li>
+            <li><p>Confira tudo e publique.</p></li>
+          </ol>
+        </section>
       </div>
     </section>`;
   H.resultado = (nome, s, notas, resps, e, quando) => {
@@ -628,14 +640,7 @@
         </form>
         <p class="ac-conferir-res" id="ac-conferir-res" role="status"></p>
         <section class="ac-cert ac-via" id="ac-via" aria-labelledby="ac-via-t" hidden></section>
-        <div class="ac-top" id="ac-top" hidden>
-          <p>Este certificado é desta semana e pode entrar no Top da semana.</p>
-          <details><summary>Sou o Kaio: colocar no top</summary>
-            <code class="mono" id="ac-top-linha"></code>
-            <div class="ac-acoes"><button type="button" class="btn sm" data-ac="top-copiar">Copiar a linha</button><a class="btn sm" href="https://github.com/Kaio-Zunarelli-Tramario/DETECTOR-DE-PHISHING/edit/main/js/top-semana.js" target="_blank" rel="noopener noreferrer">Abrir a lista no GitHub</a></div>
-            <p class="ac-conferir-nota">Cole a linha dentro de “pessoas” e salve em “Commit changes”. Em poucos minutos o site mostra. Só o dono do projeto consegue salvar lá.</p>
-          </details>
-        </div>
+        <p class="ac-top" id="ac-top" hidden><span>Este certificado é desta semana e pode entrar no Top da semana.</span> <a id="ac-top-link" target="_blank" rel="noopener noreferrer">Mande a imagem para Kaio Zunarelli Tramario no LinkedIn.</a></p>
         <p class="ac-conferir-nota">O código é um resumo do nome, da data e da nota: se alguém editar qualquer um deles na imagem, ele deixa de bater. Como tudo roda no seu navegador e nada fica guardado em servidor, a conferência mostra que a imagem não foi alterada, mas não substitui uma certificação oficial.</p>
       </details>
     </div>`;
@@ -736,7 +741,6 @@
   function acao(a) {
     if (a === "conferir") conferir();
     else if (a === "proxima") proxima();
-    else if (a === "top-copiar") { const l = $("ac-top-linha"), ok = () => { t.textContent = "Copiado"; }, mao = () => { const s = G.getSelection(); s.removeAllRanges(); const r = document.createRange(); r.selectNodeContents(l); s.addRange(r); }; if (navigator.clipboard) navigator.clipboard.writeText(l.textContent).then(ok, mao); else mao(); }
     else if (a === "recomecar") { const c = $("ac-confirma"); if (c) { c.innerHTML = H.confirma(); c.querySelector('[data-ac="recomecar-nao"]').focus(); } }
     else if (a === "recomecar-nao") { const c = $("ac-confirma"); if (c) c.innerHTML = ""; const h = $("ac-q") || $("ac-res-t"); if (h) h.focus(); }
     else if (a === "recomecar-sim") { clearTimeout(timerDica); if (typeof A.limparCertificado === "function") A.limparCertificado(); fase = "inicio"; sorteio = null; st = null; erroNome = ""; travar(); desenhar("nome"); topo(); }
@@ -774,9 +778,9 @@
       out.className = "ac-conferir-res " + (r.erro ? "erro" : r.ok ? "ok" : "nao");
       out.textContent = r.erro || (r.ok ? "✓ Confere: o código bate com este nome, esta data e esta nota." : "✗ Não confere: o código não bate com estes dados. Confira se digitou tudo como está na imagem (nome com acentos, hora e nota). Se estiver tudo certo, a imagem pode ter sido alterada.");
       segundaVia(r.dados);
-      const T = K.topSemana, box = $("ac-top"), sim = !!(r.ok && T && T._naSemana(v("data")));
-      box.hidden = !sim;
-      if (sim) $("ac-top-linha").textContent = T._linha({ nome: v("nome"), percentual: Number(v("nota").replace(/[%\s]/g, "").replace(",", ".")), data: v("data") });
+      const T = K.topSemana, url = T ? T._linkedin(T.DADOS.linkedin) : "";
+      $("ac-top").hidden = !(r.dados && url && T._naSemana(v("data")));
+      if (url) $("ac-top-link").href = url;
       return;
     }
     if (e.target.id !== "ac-form") return;
