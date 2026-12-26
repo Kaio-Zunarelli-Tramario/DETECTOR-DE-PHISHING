@@ -529,7 +529,7 @@
           <button type="button" class="btn ghost" data-cert="copiar">Copiar texto</button>
         </div>
         <p class="ac-form-ajuda ac-post-dica" id="ac-post-dica">O LinkedIn abre com o texto pronto e a imagem fica copiada: no post, aperte Ctrl+V. Nada é publicado sem você confirmar lá.</p>
-        <p class="ac-form-ajuda ac-post-dica">Para marcar o autor de verdade: no post, apague a última letra do nome dele, digite de novo e escolha Kaio Zunarelli Tramario na lista que o LinkedIn mostra.</p>
+        <p class="ac-form-ajuda ac-post-dica">Para marcar o autor de verdade: no post, apague a última letra do nome, digite de novo e escolha Kaio Zunarelli Tramario na lista que o LinkedIn mostra.</p>
         <p class="ac-cert-msg" id="ac-cert-msg" role="status"></p>
       </div>
     </section>`;

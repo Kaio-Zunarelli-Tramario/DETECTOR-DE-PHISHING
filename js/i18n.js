@@ -81,7 +81,7 @@
     ["OCR no seu navegador — a imagem não sai do computador", "OCR in your browser — the image never leaves your computer", "OCR en tu navegador — la imagen no sale de tu computadora"],
     ["Ler da tela", "Read from screen", "Leer de la pantalla"],
     ["Projeto criado por", "Project created by", "Proyecto creado por"],
-    ["Para marcar o autor de verdade: no post, apague a última letra do nome dele, digite de novo e escolha Kaio Zunarelli Tramario na lista que o LinkedIn mostra.", "To really tag the author: in the post, delete the last letter of his name, type it again and pick Kaio Zunarelli Tramario from the list LinkedIn shows.", "Para etiquetar de verdad al autor: en la publicación, borra la última letra de su nombre, escríbela de nuevo y elige Kaio Zunarelli Tramario en la lista que muestra LinkedIn."],
+    ["Para marcar o autor de verdade: no post, apague a última letra do nome, digite de novo e escolha Kaio Zunarelli Tramario na lista que o LinkedIn mostra.", "To really tag the author: in the post, delete the last letter of the name, type it again and pick Kaio Zunarelli Tramario from the list LinkedIn shows.", "Para etiquetar de verdad al autor: en la publicación, borra la última letra de su nombre, escríbela de nuevo y elige Kaio Zunarelli Tramario en la lista que muestra LinkedIn."],
     ["Cor do certificado", "Certificate color", "Color del certificado"],
     ["Azul oceano", "Ocean blue", "Azul océano"],
     ["Verde-mar", "Sea green", "Verde mar"],
