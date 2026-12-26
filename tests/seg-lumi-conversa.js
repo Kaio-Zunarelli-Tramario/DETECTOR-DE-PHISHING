@@ -5,10 +5,11 @@ const fs = require("fs"), path = require("path"), vm = require("vm");
 const raiz = path.join(__dirname, "..");
 const ARQ = ["knowledge", "datasets", "corpus-br", "engine", "parsers", "cabecalho", "feedback", "lumi-kb", "lumi-passos", "vovo", "boleto", "links", "chat"];
 const c = { console, URL, atob, btoa, TextDecoder, TextEncoder, setTimeout, clearTimeout }; c.window = c;
-let aoLimpar = null; // o botão "Limpar conversa" da tela
-c.document = { readyState: "loading", addEventListener() {}, getElementById: id => id === "chat-clear" ? { addEventListener: (e, f) => { if (e === "click") aoLimpar = f; } } : null, querySelector: () => null, querySelectorAll: () => [] };
+const prontos = []; let aoLimpar = null; // o botão "Limpar conversa" da tela
+c.document = { readyState: "loading", addEventListener: (e, f) => { if (e === "DOMContentLoaded") prontos.push(f); }, getElementById: id => id === "chat-clear" ? { addEventListener: (e, f) => { if (e === "click") aoLimpar = f; } } : null, querySelector: () => null, querySelectorAll: () => [] };
 vm.createContext(c);
 ARQ.forEach(f => vm.runInContext(fs.readFileSync(path.join(raiz, "js", f + ".js"), "utf8"), c, { filename: f + ".js" }));
+prontos.forEach(f => f());
 const K = c.ISCA, C = K.chat;
 let falhas = 0, n = 0;
 const certo = (ok, msg) => { n++; if (!ok) { falhas++; console.log("✗ " + msg); } };
@@ -154,7 +155,60 @@ const CONVERSAS = [
   [["e se eu passar meu cpf aqui?", "nao precis|nao mande|nao escreva|nao passe"]],
   [["passei meu cpf pra um golpista", "registrato"]],
   [["mandei foto do meu rg", "registrato|documento"]],
-  [["me ligaram do banco", "falsa central|verso"], ["e se for verdade?", "verso do cartao|ligue voce"]]
+  [["me ligaram do banco", "falsa central|verso"], ["e se for verdade?", "verso do cartao|ligue voce"]],
+  // segunda leva: as mesmas dúvidas com outras palavras
+  [["e agora eu faço o que?", "o que aconteceu"]],
+  [["o que devo fazer agora", "o que aconteceu"]],
+  [["mandei um pix pra um golpista", "\\bmed\\b"], ["vai demorar?", "dias"], ["e se o banco falar que nao?", "ouvidoria"], ["o que preciso falar pra eles", "protocolo"]],
+  [["fiz uma transferencia pra um golpista", "\\bmed\\b"], ["eles vao me devolver?", "11 dias|ninguem pode garantir"]],
+  [["caí em um golpe", "o que aconteceu|\\bmed\\b"], ["nao, só cliquei", "digitou"]],
+  [["cliquei no link do email", "digitou"], ["coloquei meus dados", "senha|cartao|dados"], ["o que mais eu faço?", "senha|cartao|antivirus|registrato"]],
+  [["digitei minha senha numa pagina falsa", "troque"], ["o que faço primeiro?", "troque"], ["troquei", "dispositivos|banco"]],
+  [["entrei num site falso e coloquei a senha", "troque"]],
+  [["abri um link estranho", "digitou"], ["só abri, nao fiz mais nada", "risco e baixo"]],
+  [["minha irma deu a senha do banco pra um golpista", "troquem|bloqueio"], ["ela ta nervosa", "culpa|calma", "", "188"]],
+  [["minha esposa caiu num golpe de pix", "\\bmed\\b"], ["como conto pra ela que era golpe?", "culpa|calma"]],
+  [["meu marido clicou num link falso", "pagina"], ["e agora?", "fechem|digitem"]],
+  [["meu amigo perdeu 2 mil num golpe", "\\bmed\\b"]],
+  [["meu primo ta pedindo dinheiro por mensagem", "falso parente|numero antigo", "", "188"]],
+  [["caiu um pix errado na minha conta e pediram pra devolver", "devolver"]],
+  [["telefone da caixa", "verso do cartao"]],
+  [["como acho o telefone do meu banco", "verso do cartao"]],
+  [["quero ligar pro banco, qual numero?", "verso do cartao"]],
+  [["como registro uma ocorrencia", "delegacia"]],
+  [["onde faço o boletim de ocorrencia", "delegacia"]],
+  [["apareceu uma cobrança que nao reconheço no cartao", "contest"]],
+  [["usaram meu cartao sem eu saber", "contest|bloque"]],
+  [["deixei uma pessoa usar minha conta", "laranja|juridica"]],
+  [["ligam e nao falam nada", "desligue|mud"]],
+  [["esse link é seguro?", "cole|endereco"]],
+  [["essa pagina é verdadeira?", "cole|endereco"]],
+  [["passei o codigo que chegou por sms do whatsapp", "entre de novo"]],
+  [["escreve uma mensagem pra eu mandar pro banco", "protocolo"]],
+  [["me da um texto pra falar com o banco", "protocolo"]],
+  [["voce é muito ruim", "desculp"]],
+  [["voce é um lixo", "desculp"]],
+  [["ta errado isso", "desculp|posso errar"]],
+  [["nao foi isso que eu perguntei", "desculp"]],
+  [["tem alguem ai?", "programa|lumi", "", "188"]],
+  [["vc é real?", "programa"]],
+  [["com quem eu to falando?", "lumi"]],
+  [["como faz arroz", "so entendo"]],
+  [["qual seu time", "so entendo"]],
+  [["quem descobriu o brasil", "so entendo"]],
+  [["me conta uma historia", "so entendo"]],
+  [["preciso de ajuda com uma coisa", "o que aconteceu"]],
+  [["queria tirar uma duvida", "o que aconteceu"]],
+  [["tenho uma pergunta", "o que aconteceu"]],
+  [["aham", "me conte|precisar|o que aconteceu"]],
+  [["beleza", "tudo otimo|me conte"]],
+  [["blz entendi", "me conte|precisar"]],
+  [["ainda nao fiz nada", "o que aconteceu|cole|me conte"]],
+  [["oi, e ai", "lumi"]],
+  [["é verdade isso?", "nao clique|extremo|97", "G"], ["voce garante?", "posso errar", "G"], ["e se for a nubank mesmo?", "app", "G"], ["o que faço com isso?", "nao clique", "G"], ["fala de um jeito mais facil", "nao clique", "G"], ["deleto?", "print", "G"]],
+  [["coloquei meus dados nele", "senha|cartao|troque", "G"]],
+  [["eu paguei", "\\bmed\\b", "G"]],
+  [["ta tudo certo com ela?", "nao garant|posso errar|nao e garantia", "L"], ["posso abrir?", "app|oficial", "L"], ["garante que nao é golpe?", "nao garant|posso errar", "L"], ["o que faço com ela?", "senha", "L"]]
 ];
 for (const conversa of CONVERSAS) {
   C.limpar();
