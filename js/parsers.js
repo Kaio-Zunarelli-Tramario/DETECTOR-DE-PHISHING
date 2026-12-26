@@ -21,6 +21,12 @@
   // Linhas que são só interface do webmail (botões, pastas, datas)
   const UI_NOISE = /^(responder( a todos)?|encaminhar|reply( all)?|forward|arquivar|archive|excluir|delete|apagar|spam|mover|move|mais|more|marcar como (nao )?lida|caixa de entrada|inbox|para mim|to me|eu|me|traduzir mensagem|translate message|mostrar detalhes|exibir mais|imprimir|print|voltar|anterior|proxima|\d+ de \d+|[\d:]+\s?(am|pm)?|hoje|ontem|today|yesterday|ha \d+ (minutos?|horas?|dias?)|\(\d+ (minutos?|horas?|dias?) atras\)|foco|outros|focused|other|lixo eletronico|junk|filtrar|filter|selecionar|novo email|nova mensagem|compose|escrever|pesquisar.*|search.*|[<>|·•\-–—_=~*#]+)$/;
   const BUTTONS_ONLY = /^((responder( a todos)?|encaminhar|reply( all)?|forward|arquivar|excluir|spam|mover|mais|more|imprimir)[\s|·•\-–—]*)+$/;
+  // Barra de botões do webmail lida numa linha só ("< Arquivar Spam Excluir"), com o que sobra dos ícones
+  const BARRA = /^(?:(?:responder(?: a todos)?|encaminhar|reply|forward|arquivar|archive|excluir|delete|apagar|spam|mover|mais|more|imprimir|voltar|denunciar|marcar como (?:nao )?lida|adiar|caixa de entrada|inbox)|[^a-z0-9\s]{1,3}|[a-z0-9])(?:\s+(?:(?:responder(?: a todos)?|encaminhar|reply|forward|arquivar|archive|excluir|delete|apagar|spam|mover|mais|more|imprimir|voltar|denunciar|marcar como (?:nao )?lida|adiar|caixa de entrada|inbox)|[^a-z0-9\s]{1,3}|[a-z0-9](?![a-z0-9])))*$/;
+  // "para mim" com a setinha do Gmail, que o OCR lê como v, y ou ~
+  const PARA_MIM = /^(?:para|to) (?:mim|me|eu)\b.{0,3}$/;
+  const HORA_FIM = /[\s,·|-]*(?:(?:seg|ter|qua|qui|sex|sab|dom)[a-z.]*,?\s*)?(?:\d{1,2} de [a-zç.]{3,9}\.?(?: de \d{4})?,?\s*)?\d{1,2}[:h]\d{2}\s*(?:\([^)]{0,30}\)?)?.{0,6}$/i;
+  const COLA_ASSUNTO = /(?<!\s)\s+(?:caixa de entrada|inbox)\s*[x×✕*]?\s*$/i;
   const DATE_LINE = /^((seg|ter|qua|qui|sex|s[aá]b|dom|mon|tue|wed|thu|fri|sat|sun)[a-z.\-]*,?\s)?\d{1,2}(\/|\sde\s|\s)[\w\/]{2,12}(\/|\sde\s|\s)?\d{0,4}.{0,20}\d{1,2}[:h]\d{2}/i;
   const RECIPIENT = /^(para|to|cc|cco|bcc|destinat[aá]rio|enviado para)\s*[:\-]/i;
   const META = /^(enviado|sent|data|date|enviada em|recebido)\s*[:\-]/i;
@@ -81,7 +87,7 @@
             for (let j = i - 1; j >= 0; j--) {
               const c = body[j];
               const fc = E.fold(c);
-              if (c.length >= 6 && c.length <= 140 && !UI_NOISE.test(fc) && !EMAIL_RE.test(c) && !/^https?:/i.test(c)) { subject = c.replace(/(?<!\s)\s+(caixa de entrada|inbox)\s*[x×]?$/i, ""); body.splice(j, 1); i--; senderIdx = i; break; }
+              if (c.length >= 6 && c.length <= 140 && !UI_NOISE.test(fc) && !EMAIL_RE.test(c) && !/^https?:/i.test(c)) { subject = c.replace(COLA_ASSUNTO, ""); body.splice(j, 1); i--; senderIdx = i; break; }
             }
           }
           body.splice(i, 1);
@@ -90,17 +96,34 @@
       }
     }
 
+    // Webmail com o endereço cortado: "Jusbrasil <...> 09:12", ou só o nome em cima de "para mim". Fica o NOME; endereço não se inventa
+    if (!sender) {
+      const alto = Math.min(body.length, 12);
+      for (let i = 0; i < alto; i++) {
+        const l = body[i], cortado = /^[^<>@]{2,60}<\s*(?:\.{2,}|…|[^@<>]{0,40}(?:\.{3}|…))\s*>?/.exec(l), acimaDeMim = body[i + 1] && PARA_MIM.test(E.fold(body[i + 1])) && l.length <= 80;
+        if (!cortado && !acimaDeMim) continue;
+        const nome = l.replace(/<.*$/, "").replace(HORA_FIM, "").trim();
+        if (nome.length < 2 || !/[a-zà-ÿ]{2}/i.test(nome) || BARRA.test(E.fold(nome))) continue;
+        sender = nome; body.splice(i, 1); senderIdx = i;
+        if (!subject) for (let j = i - 1; j >= 0; j--) {
+          const c = body[j].replace(COLA_ASSUNTO, ""), fc = E.fold(c);
+          if (c.length >= 4 && c.length <= 140 && !UI_NOISE.test(fc) && !BARRA.test(fc) && !/^https?:/i.test(c)) { subject = c; body.splice(j, 1); senderIdx = i - 1; break; }
+        }
+        break;
+      }
+    }
+
     const start = senderIdx >= 0 ? Math.max(0, senderIdx) : 0;
     let bodyLines = body.slice(start).filter(l => {
       const fl = E.fold(l);
-      return !UI_NOISE.test(fl) && !BUTTONS_ONLY.test(fl) && !DATE_LINE.test(l) && !(fl.length < 3);
+      return !UI_NOISE.test(fl) && !BUTTONS_ONLY.test(fl) && !BARRA.test(fl) && !PARA_MIM.test(fl) && !DATE_LINE.test(l) && !(fl.length < 3);
     });
     if (bodyLines.length === 0) bodyLines = body;
 
     if (!subject) {
       for (let i = 0; i < Math.min(3, bodyLines.length); i++) {
         const c = bodyLines[i];
-        if (c.length >= 6 && c.length <= 110 && !/^https?:\/\//i.test(c) && !EMAIL_RE.test(c) && !/^(ol[aá]|oi|prezad|caro|bom dia|boa tarde|boa noite|dear|hi|hello)\b/i.test(c)) { subject = c; bodyLines.splice(i, 1); break; }
+        if (c.length >= 6 && c.length <= 110 && !/^https?:\/\//i.test(c) && !EMAIL_RE.test(c) && !/^[a-zà-ÿ]/.test(bodyLines[i + 1] || "") && !/^(ol[aá]|oi|prezad|caro|bom dia|boa tarde|boa noite|dear|hi|hello)\b/i.test(c)) { subject = c.replace(COLA_ASSUNTO, ""); bodyLines.splice(i, 1); break; }
       }
     }
     return { sender, subject, body: bodyLines.join("\n") || text.trim(), incompleto: info.incompleto };
