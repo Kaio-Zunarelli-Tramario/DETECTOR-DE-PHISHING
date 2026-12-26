@@ -627,7 +627,7 @@ body.lm-open { overflow: hidden; }
   .cena-siba .mascot { scale: -1 1; }
   /* balões ao lado de cada um, virados para o centro */
   .cena-fala { bottom: auto; top: auto; max-width: 330px; }
-  .fala-tico { left: calc(var(--pw) * -.14); top: calc(34px + var(--pw) * .5); transform-origin: 0 0; }
+  .fala-tico { left: calc(var(--pw) * -1 - 12px); right: auto; width: max-content; max-width: calc(var(--pw) + 4px); top: calc(44px + var(--pw) * .75); transform-origin: 0 0; font-size: 14px; }
   .fala-tico::after { left: 22px; bottom: auto; top: -9px; border: 0; border-left: 2px solid #22c58b; border-top: 2px solid #22c58b; transform: rotate(45deg); border-radius: 3px 0 0 0; }
   .fala-siba { right: calc(var(--pw) * -.02); left: auto; top: calc(44% + var(--pw) * .28); transform-origin: 100% 50%; }
 }

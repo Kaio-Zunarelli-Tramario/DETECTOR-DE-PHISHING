@@ -57,8 +57,8 @@
     if (!s.win) preparar(s);
     s.stream.getVideoTracks().forEach(t => t.addEventListener("ended", () => { if (s.modo !== "fim") encerrar(s); }));
     s.video = s.doc.createElement("video"); s.video.muted = true; s.video.playsInline = true; s.video.srcObject = s.stream;
-    try { await s.video.play(); } catch (e) { /* o quadro chega em seguida */ }
-    if (!s.fechada) botoes(s);
+    botoes(s); // já: a janelinha volta ao tamanho de barra e não tampa a mensagem
+    s.video.play().catch(() => { /* o quadro chega em seguida */ });
   }
   function inicio(s) {
     s.modo = "inicio";

@@ -5,7 +5,7 @@
 .pt p { margin: 0; }
 .pt svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .pt-dica { color: #b9dcf3; font-size: 13px; text-align: center; min-height: 18px; }
-.pt-meio { font-size: 15px; }
+.pt-meio { font-size: 15px; margin-top: auto !important; } /* embaixo: o quadro do navegador cobre o alto da janelinha */
 .pt-barra { display: flex; align-items: center; gap: 8px; }
 .pt button { font: inherit; color: inherit; cursor: pointer; }
 .pt button:focus-visible { outline: 2px solid #8deaff; outline-offset: 2px; }
