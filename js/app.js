@@ -334,6 +334,8 @@
   const TICO = {
     ok: ["Tico aprovou", "Tudo tranquilo por aqui! Mesmo assim, nunca passe senha ou código por e-mail."],
     warn: ["Tico ficou desconfiado", "Hmm, tem algo estranho aqui. Não use o telefone nem o link da mensagem: ligue para o número do verso do cartão ou abra o app."],
+    certo: ["Tico quer ver o botão", "No texto não achei nada estranho. Antes de clicar, me mostre para onde o botão leva."],
+    talvez: ["Tico olhou a imagem", "Não achei nada estranho no texto. Se tiver botão ou link, confira comigo antes de clicar."],
     parte: ["Tico não leu tudo", "Uma parte ficou de fora, então não dá para dizer que está tudo bem. Confirme pelo canal oficial antes de clicar ou pagar."],
     bad: ["Tico está em alerta", "Opa! Isso tem cara de golpe. Não clique, não responda e não pague."]
   };
@@ -430,6 +432,9 @@
 
   // Partes da mensagem que o ISCA não leu: uma linha curta embaixo do veredito, e nada de verde
   const NAO_LI = { imagem: "A mensagem é uma imagem: mande o print.", corpo: "Só li parte do texto.", links: "Só li parte dos links.", conversa: "Só li parte da conversa.", anexo: "Não li os anexos.", cabecalho: "Só li parte dos cabeçalhos.", erro: "Não consegui ler uma parte.", cifrado: "O texto está protegido por senha.", vazio: "Não achei texto na mensagem.", ilegivel: "O arquivo não parece um e-mail." };
+  // Análise de imagem com botão que ninguém conferiu: "certo" (vi o botão), "talvez" (pode haver) ou ""
+  function semConferir(r) { const m = (r && r.meta) || {}; return m.linkEscondido ? "certo" : m.linkTalvez ? "talvez" : ""; }
+  const deImagem = r => /OCR|câmera/i.test((r.meta && r.meta.source) || "");
   function naoLido(r) { return (r && r.meta && r.meta.incompleto) || []; }
 
   const SEVC = { critical: ["CRÍTICO", "var(--extreme)"], high: ["ALTO", "var(--high)"], med: ["MÉDIO", "var(--med)"], low: ["BAIXO", "var(--low)"] };
@@ -447,7 +452,9 @@
     const lc = semVerde ? "var(--med)" : lvVar(r);
     const linhas = Object.keys(NAO_LI).filter(k => falta.includes(k)).slice(0, 2);
     $("nao-li").classList.toggle("hidden", !falta.length);
-    $("link-escondido").classList.toggle("hidden", !(r.meta && r.meta.linkEscondido)); // print não mostra o destino do botão
+    // A imagem mostra o botão, mas não o destino dele: o caminho para conferir aparece sempre que falta um endereço
+    const pend = semConferir(r), pega = $("link-escondido"); pega.classList.toggle("hidden", !pend); pega.classList.toggle("talvez", pend === "talvez");
+    $("link-pega-certo").classList.toggle("hidden", pend !== "certo"); $("link-pega-talvez").classList.toggle("hidden", pend !== "talvez"); $("link-pega-erro").classList.add("hidden");
     $("nao-li").innerHTML = (linhas.length ? linhas : falta.length ? ["erro"] : []).map(k => `<span>${esc(NAO_LI[k])}</span>`).join(" ");
     $("verdict").style.setProperty("--lv", lc);
     $("lv-badge").style.setProperty("--lv", lc);
@@ -455,13 +462,13 @@
     $("needle").style.transform = `rotate(${-90 + r.percent * 1.8}deg)`;
     animateNumber($("pct"), r.percent);
     const titles = { low: "Parece seguro — nenhum sinal forte de golpe", med: "Suspeito — confirme antes de qualquer ação", high: "Tem muita cara de golpe", extreme: "Golpe quase certo — não interaja" };
-    $("verdict-title").textContent = semVerde ? "Não li tudo — confirme antes de agir" : titles[r.level.id];
+    $("verdict-title").textContent = semVerde ? "Não li tudo — confirme antes de agir" : r.level.id === "low" && pend ? (pend === "certo" ? "Nada estranho no texto — falta conferir o botão" : "Nada estranho no texto da imagem") : titles[r.level.id];
     $("verdict-sub").textContent = r.headline || r.level.summary;
     $("verdict-sub").title = r.level.summary;
     const m = mood(r);
     $("tico-react").className = "panel card-oceano mascot-react " + m;
     $("tico-react-img").src = PERS(m === "ok" ? "tico-feliz" : "tico-alerta");
-    const fala = TICO[semVerde ? "parte" : m]; $("tico-react-title").textContent = fala[0]; $("tico-react-msg").textContent = fala[1];
+    const fala = TICO[semVerde ? "parte" : m === "ok" && pend ? pend : m]; $("tico-react-title").textContent = fala[0]; $("tico-react-msg").textContent = fala[1];
     setMood(r);
     [...$("scale").children].forEach((d, i) => d.classList.toggle("on", ["low", "med", "high", "extreme"][i] === r.level.id));
     const chips = [
@@ -530,7 +537,8 @@
         ${u.reescrito ? `<div class="faint" style="margin:4px 0">${esc(E.notaReescrito(u.reescrito, u.defanged))}</div>` : ""}
         <div class="flags">${u.flags.length ? u.flags.map(f => `<span class="flag" style="--c:${(SEVC[f.sev] || SEVC.low)[1]}">${esc(f.label)}</span>`).join("") : `<span class="faint">Sem alertas extras na URL</span>`}</div>
         ${u.url ? `<button type="button" class="link-ir" data-ir-link="${esc(u.url)}" title="Abre este link no Detector de links, com o medidor e a explicação item por item (sem abrir o site)"><i data-lucide="scan-search" class="i"></i>Conferir no Detector de links<i data-lucide="arrow-right" class="i"></i></button>` : ""}
-      </div>`).join("") : `<p class="faint" style="margin:0">Nenhum link encontrado. ${r.signals.some(x => x.id === "callback") ? "Golpes sem link costumam pedir para você ligar (callback)." : ""}</p>`;
+      </div>`).join("") : pend ? "" : `<p class="faint" style="margin:0">${deImagem(r) ? "Nenhum endereço escrito foi lido na imagem." : "Nenhum link encontrado."} ${r.signals.some(x => x.id === "callback") ? "Golpes sem link costumam pedir para você ligar (callback)." : ""}</p>`;
+    if (pend) $("links").innerHTML += `<p class="faint" style="margin:0">${pend === "certo" ? "Falta o link do botão: a imagem não mostra para onde ele leva." : "A imagem não mostra para onde um botão ou link leva."}</p><button type="button" class="link-ir" data-ir-pega><i data-lucide="link" class="i"></i>Mostrar como conferir</button>`;
 
     // Campanhas
     $("campaigns").innerHTML = r.campaigns.map(c => `<div class="camp"><span class="pct">${Math.round(c.similarity * 100)}%</span><div style="min-width:0"><div class="nm">${esc(c.campaign)}</div><div class="sm">“${esc(c.sample)}”</div></div></div>`).join("")
@@ -661,7 +669,7 @@
       `Remetente: ${d(r.sender.raw) || "-"} | Assunto: ${d(r.subject) || "-"}`,
       `Plataforma: ${r.platform.name} | Tipo provável: ${r.attackTypes.map(t => t.name).join(", ") || "-"}`,
       "", "Sinais:", ...r.signals.map(s => `- [${s.sev}] ${d(s.label)}`),
-      "", "Links (desarmados):", ...(r.urls.length ? r.urls.map(u => `- ${u.defanged}${u.flags.length ? " — " + u.flags.map(f => d(f.label)).join("; ") : ""}`) : ["- nenhum"]),
+      "", "Links (desarmados):", ...(r.urls.length ? r.urls.map(u => `- ${u.defanged}${u.flags.length ? " — " + u.flags.map(f => d(f.label)).join("; ") : ""}`) : semConferir(r) ? [] : [deImagem(r) ? "- nenhum endereço escrito na imagem" : "- nenhum"]), ...(semConferir(r) ? ["- a imagem não mostra para onde um botão leva: " + (semConferir(r) === "certo" ? "falta conferir o botão" : "se houver botão ou link, falta conferir")] : []),
       "", "O que fazer:", ...r.recommendations.now.map(s => "- " + d(s)),
       "", "Resultado indicativo, gerado localmente."
     ].join("\n");
@@ -798,6 +806,7 @@
   K.analisarArquivo = (f, extra) => abrirArquivo(f, extra);
   K.tirarResultado = () => esconderResultado();
   // Da análise técnica (05 · Links) direto para o Detector de links
+  $("links").addEventListener("click", e => { if (!e.target.closest("[data-ir-pega]")) return; $("link-escondido").scrollIntoView({ block: "center", behavior: calmo() ? "auto" : "smooth" }); $("link-pega-url").focus({ preventScroll: true }); });
   $("links").addEventListener("click", e => { const b = e.target.closest("[data-ir-link]"); if (b && K.links && K.links.abrir) K.links.abrir(b.dataset.irLink); });
   K.toast = toast;
   $("btn-tela").addEventListener("click", () => K.capturar && K.capturar.tela());

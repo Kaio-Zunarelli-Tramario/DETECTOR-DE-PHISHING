@@ -455,7 +455,8 @@
 
     /* ------------------------------ 05 LINKS ------------------------------ */
     section("05", `Links identificados (${r.urls.length}) - desarmados`);
-    if (!r.urls.length) para("Nenhum link encontrado no conteúdo.", 9, C.muted);
+    if (r.meta.linkEscondido || r.meta.linkTalvez) para("A análise foi feita por uma imagem, e a imagem não mostra para onde um botão leva. " + (r.meta.linkEscondido ? "O botão desta mensagem ainda não foi conferido." : "Se a mensagem tiver botão ou link, ele ainda não foi conferido.") + (r.urls.length ? " Abaixo, só os endereços que estavam escritos na imagem, desarmados." : ""), 9, C.muted), y += 2;
+    else if (!r.urls.length) para(/OCR|câmera/i.test(r.meta.source) ? "Nenhum endereço escrito foi lido na imagem." : "Nenhum link encontrado no conteúdo.", 9, C.muted);
     else para("Os links abaixo foram desarmados (hxxp e [.]) para ninguém clicar sem querer.", 8, C.muted), y += 2;
     r.urls.slice(0, 14).forEach(u => {
       font(7.8, "normal", C.neon, "courier"); const ul = lines(campo(u.defanged), CW - 8);

@@ -1192,6 +1192,7 @@ html:not([lang^="pt"]) .idioma-nota { display: block; }
 /* Botão no print: como copiar o endereço dele e conferir junto */
 .link-pega { margin-top: 12px; padding: 14px 16px; border: 1px solid var(--med); border-radius: 14px; font-size: 14.5px; line-height: 1.5; }
 .link-pega { text-align: left; }
+.link-pega.talvez { border-color: var(--border); }
 .link-pega p { margin: 0; }
 .link-pega ol { margin: 8px 0 12px; padding-left: 22px; }
 .link-pega li + li { margin-top: 4px; }
