@@ -53,7 +53,7 @@ Nas Configurações dá para escolher **Português, English ou Español**. A int
 Uma trilha prática para aprender a reconhecer golpes digitais, para quem quer aprender e não só conferir um e-mail. Para chegar: clique em **Academia**, no topo do site (ou pergunte à Lumi "Academia ISCA"), digite seu nome e comece.
 - **3 módulos com 4 atividades cada:** E-mail; SMS e ligação; Redes, apps e Wi-Fi. Você grifa trechos suspeitos, inspeciona links, decide o que fazer e põe os passos de reação na ordem, sempre em casos inventados.
 - **Cada tentativa sorteia casos diferentes**, entre 66, e não repete os que você já viu enquanto houver casos novos naquela etapa, então não dá para decorar as respostas.
-- **Com 70% ou mais**, fazendo os 3 módulos na mesma tentativa, você baixa o **certificado do ISCA em PNG** (nome, nota de cada módulo, data e código de conferência) e pode **compartilhar no LinkedIn**: escolha o título, e ele abre com o texto e o link do ISCA. A imagem fica copiada para colar com Ctrl+V. Ele comprova a conclusão da trilha; não é certificação profissional de nenhuma empresa ou instituição. São seis cores para escolher.
+- **Com 70% ou mais**, fazendo os 3 módulos na mesma tentativa, você baixa o **certificado do ISCA em PNG** (nome, nota de cada módulo, data e código de conferência) e pode **compartilhar no LinkedIn**: escolha o título, e o ISCA baixa a imagem na cor escolhida e mostra na tela os passos do post, com um botão que abre o LinkedIn já com o texto e o link. Ele comprova a conclusão da trilha; não é certificação profissional de nenhuma empresa ou instituição. São cinco cores para escolher; a dourada é reservada para quem fica em primeiro no Top da semana.
 - **Dica da Lumi:** se você passar 2 minutos numa atividade sem conferir, a Lumi oferece uma dica que mostra o caminho sem dar a resposta. Aceitar é opcional; quem aceita tem “com dica da Lumi” escrito no certificado, ao lado do código.
 - **Nada é salvo:** nome e nota só existem enquanto a página está aberta.
 
@@ -82,7 +82,7 @@ Quando o link repassa para outro endereço (`?url=https://…` ou uma página do
 
 **Links escondidos atrás de botões (26/12/2026):** a imagem não mostra o endereço de um botão. Há dois jeitos de o ISCA conferir sem clicar: selecionar a mensagem no e-mail, copiar e colar no ISCA (o endereço vem na cópia), ou arrastar o botão até a barra do Ler da tela. Nada é aberto nem enviado.
 
-**Top da semana:** o site não tem servidor, então ninguém entra sozinho. Em Academia → Conferir um certificado, um certificado da semana mostra a linha pronta para colar em `js/top-semana.js`. O ISCA ordena, limita a 10 e esconde o que não é da semana atual.
+**Top da semana:** o site não tem servidor, então ninguém entra sozinho. Quem quer participar manda a imagem do certificado para o autor no LinkedIn. `node tools/top-semana.js lista.json` confere os códigos, ordena e devolve as linhas prontas para `js/top-semana.js`; com `--dourado pagina.html`, gera também o certificado dourado do primeiro lugar. O código pega imagem editada, mas não é à prova de fraude: ele é calculado no navegador. O ISCA ordena, limita a 10 e esconde o que não é da semana atual.
 
 **Leitura de boleto (19/12/2026):** se a mensagem ou o print tem linha digitável, o ISCA mostra banco, valor e vencimento, confere os dígitos e avisa quando o banco do boleto não bate com quem a mensagem diz ser.
 
