@@ -72,6 +72,8 @@ Nota (24/12/2026, versão 1.8.2): endereços como `google.zip` não passam mais 
 
 Nota (26/12/2026, versão 1.8.4): os links ganham as conferências novas do site: “gov” falso, apelido de banco, login verdadeiro usado como ponte, código para conectar outro aparelho e link que abre aplicativo.
 
+Nota (26/12/2026, versão 1.8.5): mesmo motor da versão 154 do site. Avisos de verdade de marcas (código de acesso, novo login, recibo, reserva) dão menos alarme falso, e há sinais novos para quem pede código, tela ou códigos de reserva.
+
 Nota (26/12/2026, versão 1.8.3): avisos comuns de serviços brasileiros (governo, Jusbrasil, Serasa, bancos, contas e lojas) recebem notas mais baixas. Golpes com o mesmo assunto continuam sendo apontados.
 
 Nota (24/12/2026, versão 1.8.1): link que imita o redirecionador do Google é julgado pelo site verdadeiro, remetente com dois endereços no Outlook vira “não confirmado”, e-mail só com imagem, fundo ou anexo é avisado, e e-mails com muitos links abrem mais rápido.

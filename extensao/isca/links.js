@@ -554,6 +554,9 @@
     document.body.appendChild(z); document.body.style.overflow = "hidden";
     z.querySelector('[data-z="x"]').focus();
   }
+  /* Redes que só mostram a página para quem está logado: a foto quase nunca sai, e a espera é menor */
+  const SO_LOGADO = ["linkedin.com", "instagram.com", "facebook.com", "x.com", "twitter.com"];
+  const soLogado = u => { try { const h = new URL(u).hostname; return SO_LOGADO.some(d => h === d || h.endsWith("." + d)); } catch (e) { return false; } };
   const botaoVer = `<button type="button" class="rt-ver" id="rt-ver"><i data-lucide="scan-eye" class="i"></i><span><b>Ver a página sem abrir</b><small>Uma foto do site, tirada por um serviço de fora. Precisa de internet.</small></span></button>`;
   function previa(box, alvo) {
     const { limpo } = urlPrevia(alvo);
@@ -594,8 +597,8 @@
         im.onload = () => {
           if (meu !== pedido) return;
           // Enquanto a foto não fica pronta, o serviço devolve uma imagem pequena de "gerando"
-          if ((im.naturalWidth < min || im.naturalWidth === 400) && ++tent < 12) { setTimeout(tentar, 2500); return; }
-          if (im.naturalWidth < min || im.naturalWidth === 400) { foto.innerHTML = `<div class="alert err">O serviço não conseguiu fotografar a página (pode estar fora do ar, não existir ou bloquear robôs). Isso não diz se o link é seguro.</div>`; return; }
+          if ((im.naturalWidth < min || im.naturalWidth === 400) && ++tent < (soLogado(limpo) ? 5 : 12)) { setTimeout(tentar, 2500); return; }
+          if (im.naturalWidth < min || im.naturalWidth === 400) { foto.innerHTML = soLogado(limpo) ? `<div class="alert info"><span><b>A foto não saiu.</b> <span>Esta rede social bloqueia robôs e só mostra a página para quem está logado. Isso é normal e não diz se o link é seguro: vale a análise do endereço, aqui na tela.</span></span></div>` : `<div class="alert err">O serviço não conseguiu fotografar a página (pode estar fora do ar, não existir ou bloquear robôs). Isso não diz se o link é seguro.</div>`; return; }
           im.tabIndex = 0; im.title = "Clique para ampliar";
           im.onclick = im.onkeydown = e => { if (e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return; e.preventDefault(); abrirZoom(im.src, im.alt, im); };
           foto.innerHTML = ""; foto.appendChild(im);
@@ -646,7 +649,8 @@
     if (ultimo && K.lumiImg) K.lumiImg.usar({ tipo: "link", res: ultimo });
     const out = $("ld-out");
     siba(res && !res.error ? res : null);
-    if (!res) { out.innerHTML = `<div class="ld-empty"><div class="ld-hero"><span class="mascot mascot-siba"><img src="assets/personagens/siba-feliz.webp" alt="Doutor Siba, especialista em disfarces" /></span><div class="say-bubble ok">Todo link usa uma máscara. Vamos tirá-la?</div></div><b>Cole um link para conferir.</b><br>Nada é aberto, nada é enviado.</div>`; return; }
+    if (!res) { out.innerHTML = `<div class="ld-empty"><div class="ld-hero"><span class="mascot mascot-siba"><img src="assets/personagens/siba-feliz.webp" alt="Doutor Siba, especialista em disfarces" /></span><div class="say-bubble ok">Todo link usa uma máscara. Vamos tirá-la?</div></div><b>Cole um link para conferir.</b>
+      <ul class="ld-olha"><li><i data-lucide="building-2" class="i"></i><b>De quem é</b><span>o dono de verdade do site</span></li><li><i data-lucide="venetian-mask" class="i"></i><b>Se imita alguém</b><span>banco, loja ou governo falso</span></li><li><i data-lucide="eye-off" class="i"></i><b>Se esconde algo</b><span>destino, letra trocada, encurtador</span></li></ul></div>`; if (window.lucide) window.lucide.createIcons(); return; }
     if (res.error) { out.innerHTML = `<div class="alert err">${esc(res.error)}</div>`; return; }
     const c = `var(--${res.level.id === "low" ? "low" : res.level.id === "med" ? "med" : res.level.id === "high" ? "high" : "extreme"})`;
     const group = (title, list) => !list.length ? "" : `<div class="sub-h">${title} (${list.length})</div><ul class="ld-list">${list.map(i => `
