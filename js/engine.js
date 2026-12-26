@@ -1633,10 +1633,12 @@
   const TIPO_AUTO = [
     ["codigo", /\b(?:codigo|code|otp|clave|token|senha de uso unico|chave)\b[^\n]{0,60}\n?[^\n]{0,12}\b(?:[a-z]-)?(?=[a-z0-9 -]{0,9}\d)[a-z0-9]{3,8}(?:[ -][a-z0-9]{3,4})?\b|(?:^|\s)\d{3}[ -]?\d{2,4}\b (?:e|eh|is|es) \w+|\b(?:verification|authentication) code\b|\bcodigo de (?:verificacao|acesso|seguranca)\b/],
     ["acesso", /\b(?:new (?:sign-?in|login|device)|novo (?:login|acesso|aparelho|dispositivo)|nova (?:conexao|entrada)|nuevo inicio de sesion|inicio de sesion nuevo|(?:sign-?in|login) (?:attempt|from)|was used to sign in|tried to log in|passkey|chave de acesso|saiu de todos|aparelho (?:foi )?(?:cadastrado|vinculado)|dispositivo (?:foi )?(?:cadastrado|vinculado))\b/],
-    ["mudanca", /\b(?:(?:senha|e-?mail de recuperacao|contrasena|password|recovery email)\b[^.!?\n]{0,60}\b(?:alterad[ao]|trocad[ao]|was changed|changed|cambio|atualizad[ao])|(?:two-?factor|two-?step|2-?step|duas etapas|2 etapas|autenticador|authenticator)\b[^.!?\n]{0,60}\b(?:enabled|disabled|added|ativad[ao]|habilitad[ao]|desativad[ao]|adicionad[ao]|turned on)|(?:access token|ssh key|public key|phone number)\b[^.!?\n]{0,60}\badded|added a (?:phone|passkey)|(?:apps?|app\(s\)) connected|connected to (?:the|your) \w+ account|voce permitiu que)/],
+    // o alerta mais copiado do mundo: com o botão sem endereço à vista, fica na dúvida se a IA também estranhar
+    ["alerta", /\b(?:unusual sign-?in|unusual about a recent sign-?in|acessad[ao] de um novo (?:local|lugar)|bloque(?:ou|amos) uma tentativa de (?:login|acesso)|blocked (?:the|a) sign-?in|(?:someone|alguem) (?:knows|usou|has|sabe) (?:your|a sua|sua) (?:password|senha))\b/],
+    ["mudanca", /\b(?:(?:senha|e-?mail de recuperacao|contrasena|password|recovery email)\b[^.!?\n]{0,60}\b(?:alterad[ao]|trocad[ao]|was changed|changed|cambio|atualizad[ao])|(?:two-?factor|two-?step|2-?step|duas etapas|2 etapas|autenticador|authenticator)\b[^.!?\n]{0,60}\b(?:enabled|disabled|added|redefinid[ao]|ativad[ao]|habilitad[ao]|desativad[ao]|adicionad[ao]|turned on)|(?:access token|ssh key|public key|phone number)\b[^.!?\n]{0,60}\badded|added a (?:phone|passkey)|(?:apps?|app\(s\)) connected|connected to (?:the|your) \w+ account|voce permitiu que)/],
     ["robo", /\b(?:run failed|jobs (?:have|were)\b|build failed|pipeline #?\d*|workflow|deploy\w*|dependabot|failed jobs?|pull request|github actions)\b/],
     ["termos", /\b(?:privacy (?:notices?|policy|statement)|terms of (?:service|use)|(?:aviso|politica) de privacidad\w*|termos de (?:uso|servico)|contrato de servicos|user agreement)\b/],
-    ["recibo", /\b(?:receipt|recibo|comprovante|you sent a payment|payment was successful|pix (?:enviado|recebido|agendado)|recebeu um pix|compra (?:aprovada|internacional)|fez uma compra|pagamento recebido|transaction id|id da transacao|trip fare|thanks for riding|obrigado por viajar)\b/],
+    ["recibo", /\b(?:receipt|recibo|comprovante|you sent a payment|payment (?:was successful|of \S+ succeeded)|pagamento de [^\n]{1,40} (?:processado|aprovado)|pix (?:enviado|recebido|agendado)|recebeu um pix|compra (?:aprovada|internacional)|fez uma compra|pagamento recebido|transaction id|id da transacao|trip fare|thanks for riding|obrigado por viajar)\b/],
     ["agenda", /\b(?:booking|reservation|appointment|reserva|consulta|agendamento|cita|passagem|viagem|visita|inscricao|matricula|check-?in|mesa)\b[^!?]{0,90}\b(?:confirmed|confirmad[ao]|agendad[ao]|marcad[ao]|booked|emitida|reservad[ao]|open)\b|\b(?:consulta agendada|agendamento confirmado|passagem emitida)\b|\b(?:invitation|convite|meeting id|joining info|google meet|teams meeting|google agenda|google calendar|reuniao atualizada)\b/],
     ["cadastro", /\b(?:verify|confirm) your e-?mail|\bconfirm\w+ (?:o )?seu e-?mail\b|\bthanks for signing up\b|\bobrigad[oa] por (?:criar|se cadastrar)/],
     ["redefinir", /\b(?:redefini\w+|reset(?:ting)?|trocar|restablecer)\b[^.!?\n]{0,40}\b(?:senha|password|contrasena)\b/],
@@ -1750,7 +1752,9 @@
     // Aviso comum: as palavras do assunto não sobem a nota sozinhas. Com a IA achando a história suspeita, fica no máximo em Médio
     if (F.avisoComum && crit === 0) raw = Math.min(raw, !F.useML ? 0.3 : F.ml < (F.avisoComum === "casa" ? 0.7 : 0.6) ? 0.24 : 0.36);
     // Aviso automático que não leva para fora: Baixo. Com a IA desconfiando muito, ou mandando clicar num botão sem endereço à vista, no máximo Médio
-    if (F.avisoAuto && crit === 0 && high === 0) raw = Math.min(raw, F.avisoAuto === "porta" || F.useML && F.ml >= 0.9 ? 0.32 : 0.2);
+    if (F.avisoAuto && crit === 0 && high === 0) raw = Math.min(raw, (F.avisoAuto === "porta" || F.avisoAuto === "alerta" && F.ml >= 0.5) || F.useML && F.ml >= 0.9 ? 0.32 : 0.2);
+    // SMS de compra com telefone, igual ao que o banco manda: dúvida, com o conselho de ligar para o número do verso do cartão
+    if (F.smsBanco && crit === 0 && high === 0 && F.ml < 0.85) raw = Math.min(raw, 0.38);
     if (F.relato && crit === 0 && high === 0 || F.respostaHonesta) raw = Math.min(raw, 0.24);
     // Quem conta o caso ("ganhei um prêmio, é verdade?"): prêmio sem prova nunca é Baixo; se já pediram taxa, dado ou código, é Alto
     if (F.contaPedido) raw = Math.max(raw, 0.56); else if (F.contaPremio) raw = Math.max(raw, 0.32);
@@ -2608,7 +2612,7 @@
     const remOficialCb = !!(senderDomain && !senderLook && !provider.free && (K.BRANDS.some(b => isOfficialFor(senderDomain, b)) || isKnownOfficial(senderDomain)));
     const CB_PEDE = /\b(?:ligue|liguem|ligar para|telefone para(?! (?:contato|atendimento|duvidas|recados|informac\w*))|telefonar|telefone agora|retorne|retornar|chame|chamar|fale (?:com|conosco)|entre em contato|contate|responda (?:pelo|no|via) (?:whatsapp|zap)|mande (?:uma )?mensagem|call|dial|phone|text us|contact us|llam[ae])\b/;
     // "protocolo" e "suporte" sozinhos são de chamado de atendimento comum: só contam junto de outro pretexto
-    const CB_PRETEXTO = /\b(?:cobranc\w*|cobrad[ao]s?|debitad[ao]s?|bloque\w*|nao (?:reconhece|reconhecid\w*|foi voce)|suspeit\w*|clonad[ao]s?|fraude|mensage[nm] de voz|recado|caixa postal|antivirus|licenca|assinatura (?:foi )?renovad[ao]|renovad[ao] automaticamente|renovacao automatica|estorno|reembolso|renewed|refund|unauthorized|subscription|(?:did not|didn.?t) (?:authorize|make|recognize)|not you|wasn.?t you|auto-?debit|no (?:fuiste|reconoces))\b/;
+    const CB_PRETEXTO = /\b(?:cobranc\w*|cobrad[ao]s?|debitad[ao]s?|bloque\w*|nao (?:reconhece|reconhecid\w*|foi voce)|suspeit\w*|clonad[ao]s?|fraude|mensage[nm] de voz|recado|caixa postal|antivirus|licenca|assinatura (?:foi )?renovad[ao]|renovad[ao] automaticamente|renovacao automatica|estorno|reembolso|renewed|refund|unauthorized|subscription|(?:did not|didn.?t) (?:authorize|make|recognize)|not you|wasn.?t you|auto-?debit|no (?:fuiste|reconoces)|was accessed|to (?:block|cancel|stop|secure|dispute) (?:it|this|the|your))\b/;
     // "nunca ligue para números de e-mail" é conselho, não pedido; "se precisar, ligue para o SAC" / "dúvidas? ligue" / "em caso de emergência, ligue" é cortesia
     const cbNegado = t => /\b(?:nao|nunca|jamais|nem)\s+(?:(?!reconhece|reconheceu|reconhecer|foi|fez|autorizou|solicitou|realizou|comprou|pediu)\w+\s+)?$/.test(t);
     const cbCortesia = t => /\b(?:se precisar|caso precise|se tiver (?:alguma )?duvida|em caso de (?:duvidas?|emergencia)|emergencias?|qualquer duvida|duvidas|para mais informacoes)\b[^.\n]{0,20}$/.test(t);
@@ -2639,7 +2643,12 @@
         const antes = f.slice(Math.max(0, waLink.index - 120), waLink.index).split(/[.!?\n]/).pop(), pa = antes.match(CB_PEDE);
         if (pa && !cbNaoConta(antes.slice(0, pa.index), antes)) trecho = content.slice(waLink.index - (antes.length - pa.index), waLink.index + waLink[0].length).replace(/\s+/g, " ").trim();
       }
-      if (trecho) addSignal({ id: "callback", label: urls.length ? "Pede para ligar ou chamar no WhatsApp num número do próprio e-mail (golpe por telefone)" : "Sem link, mas pede para ligar ou chamar no WhatsApp num número do e-mail (golpe por telefone, o callback)", pts: urls.length ? 14 : 20, sev: "high", types: ["callback", "vishing"], matches: [trecho.slice(0, 120)] });
+      // SMS de compra do banco ("compra aprovada, final 4821… não reconhece? ligue 4004-…"): o banco manda assim e o golpista copia. Sem pressa, link nem
+      // pedido junto, é dúvida, não alarme: o conselho é ligar para o número do verso do cartão
+      const smsCompra = trecho && !urls.length && !waLink && !cbRiscoAntes && f.length < 260 && /\bcompra\b[^\n]{0,40}\baprovada\b/.test(f) && /\bfinal \d{4}\b/.test(f) && /\bnao reconhece\w*\?? (?:ligue|ligar)(?: para)? (?:4\d{3}|300\d)[ -]?\d{4}\b/.test(f)
+        && !/\b(?:agora|imediat\w+|urgent\w*|hoje|senha|codigo|token|cancel\w*|estorn\w*|central de|analise|pendente|bloque\w*|whats\w*|0800)\b/.test(f);
+      if (smsCompra) addSignal({ id: "callback_banco", label: "Traz um telefone para ligar: o banco manda assim, mas golpista copia. Ligue só para o número do verso do seu cartão", pts: 14, sev: "med", types: ["callback"], matches: [trecho.slice(0, 120)] });
+      else if (trecho) addSignal({ id: "callback", label: urls.length ? "Pede para ligar ou chamar no WhatsApp num número do próprio e-mail (golpe por telefone)" : "Sem link, mas pede para ligar ou chamar no WhatsApp num número do e-mail (golpe por telefone, o callback)", pts: urls.length ? 14 : 20, sev: "high", types: ["callback", "vishing"], matches: [trecho.slice(0, 120)] });
     }
 
     // 7) Cabeçalhos técnicos
@@ -3277,7 +3286,7 @@
     // Há por onde o dinheiro ou o segredo sair: link de fora, telefone, outra pessoa, chave, segredo. "Pague até sexta, segunda via no app" não tem
     const temDestino = linkDeFora || urls.some(u => !u.official && !mesmaOrg(u.host)) || !!phone || pix.length > 0 || pedeSegredo(foraDoAviso) || pedidos(foraDoAviso).includes("codigo") || ["terceiro", "paraMim", "recebedorNovo", "chavePix", "contaSegura", "foraDoCanal", "segredo", "pedeAjuda", "dizCodigo", "reserva", "primeiroPaga", "laranjaUso", "trocaConta"].some(pc) || pc("valor") && (pc("investe") || pc("pagar") && ["desculpa", "parente", "apuro"].some(pc))
       || signals.some(s => s.sev === "critical" || HIST_IDS.has(s.id) || s.sev === "high" && ["secrecy", "crypto", "pedido_no_ar", "personal_data", "reply_bait", "relato_pedido", "install", "bank_change", "thread_hijack", "callback"].includes(s.id));
-    const feat = { avisoComum, avisoAuto: avisoAuto && !(trechoGolpe && pedidos(foraDoAviso).includes("dinheiro")) ? (autoSemEndereco ? "porta" : avisoAuto) : "", temDestino, guiaOficial: trustKind === "official" && semPorta && urls.length > 0 && !destinosLinks.length && signals.every(x => ["tax_doc", "financial", "format"].includes(x.id)) && !pedeSegredo(f) && !/\b(?:pix|chave|conta|transf\w+|deposit\w+|codigo|senha|whatsapp|zap|instal\w+|baix(?:e|ar))\b/.test(f.replace(/https?:\/\/\S+/g, " ")),
+    const feat = { avisoComum, smsBanco: has("callback_banco") && signals.every(s => ["callback_banco", "financial", "format"].includes(s.id)), avisoAuto: avisoAuto && !(trechoGolpe && pedidos(foraDoAviso).includes("dinheiro")) ? (autoSemEndereco ? "porta" : avisoAuto) : "", temDestino, guiaOficial: trustKind === "official" && semPorta && urls.length > 0 && !destinosLinks.length && signals.every(x => ["tax_doc", "financial", "format"].includes(x.id)) && !pedeSegredo(f) && !/\b(?:pix|chave|conta|transf\w+|deposit\w+|codigo|senha|whatsapp|zap|instal\w+|baix(?:e|ar))\b/.test(f.replace(/https?:\/\/\S+/g, " ")),
       soConvite: useML && signals.length === 1 && signals[0].id === "cta" && !urls.length && semPorta && !pedeForte && !pedeAmplo,
       soCanalProprio: (pc("noApp") || new RegExp(LIGUE_VERSO.source).test(foraDoAviso)) && semPorta && !urls.length && !pedeForte && !pedeAmplo && !temHistoria && signals.every(x => ["threat", "financial", "account_alert", "urgency", "cta", "format", "generic_greeting", "emotional", "authority"].includes(x.id)),
       historia: signals.some(s => HIST_IDS.has(s.id) && s.pts >= 26) && !baseConfiavel && !naCasa && !oferece, oficialSemPorta: trustKind === "official" && semPorta && !urls.length && !pedeForte && !pedidos(foraDoAviso).includes("dados") && !has("reply_bait") && !["valor", "foraDoCanal", "telaDividida"].some(pc),
@@ -3433,7 +3442,8 @@
       return `Provável golpe: ${what}.${factTxt} ${act}`;
     }
     if (lv === "med") {
-      if (!r.signals.length) return "Parece com golpes conhecidos, mas não achei uma prova clara. Não responda ainda: confirme pelo app ou pelo número do verso do cartão, nunca pelo número ou link da mensagem.";
+      if (!r.signals.length && !r.feat.avisoAuto) return "Parece com golpes conhecidos, mas não achei uma prova clara. Não responda ainda: confirme pelo app ou pelo número do verso do cartão, nunca pelo número ou link da mensagem.";
+      if (r.feat.avisoAuto) return "Parece um aviso automático comum, mas golpista copia esse texto. Não use o botão da mensagem: abra o app ou o site oficial e confira por lá.";
       const top = r.signals[0].label.charAt(0).toLowerCase() + r.signals[0].label.slice(1);
       return `Suspeito (${top}). Confirme pelo app ou site oficial antes de agir.`;
     }
@@ -3455,6 +3465,8 @@
       now.push("Se precisar acessar algo, vá direto pelo app ou digitando o endereço oficial.");
     } else {
       now.push(r.meta.incompleto.length ? "Uma parte desta mensagem não foi lida. Não clique nem pague antes de confirmar com quem mandou." : "Não achei sinal forte de golpe. Mesmo assim, confira quem mandou antes de clicar ou pagar.");
+      if (r.feat.avisoAuto === "codigo") now.push("Esse código é só seu: digite apenas no site ou app em que você está entrando e não passe para ninguém.");
+      else if (["acesso", "alerta", "mudanca", "redefinir"].includes(r.feat.avisoAuto)) now.push("Foi você? Então está tudo certo. Se não foi, abra o app oficial e troque a senha por lá, sem usar o link da mensagem.");
       now.push("Se o pedido for incomum, confirme por outro canal: mensagem escrita por IA pode vir sem nenhum erro.");
     }
     // Troca de conta sozinha (sem link nem anexo): o primeiro passo é confirmar com quem você conhece, antes de denunciar/apagar
@@ -3462,7 +3474,7 @@
       now.unshift("Antes de qualquer pagamento, confirme por telefone com quem você já conhece, num número que você já tinha (nunca o do e-mail).");
     r.impersonated.slice(0, 2).forEach(b => now.push(`Se você tem relação com ${b.name}, abra o app oficial ou digite ${b.site} no navegador para ver se existe alguma pendência real.`));
     if (types.has("bec") || types.has("whaling")) now.push("Pedido de dinheiro/dados bancários: ligue para a pessoa num número que você já tinha (nunca o do e-mail) e siga a regra de dupla aprovação.");
-    if (has("callback")) now.push("Não ligue para o telefone do e-mail. Use o número do site oficial ou do verso do cartão.");
+    if (has("callback") || has("callback_banco")) now.push("Não ligue para o telefone do e-mail. Use o número do site oficial ou do verso do cartão.");
     if (has("macro") || has("risky_file") || types.has("attachment")) now.push("Não abra o anexo. Se abriu, NÃO habilite macros/conteúdo e rode o antivírus.");
     if (has("qr") || has("qr_found")) now.push("Não escaneie o QR Code. Se escanear, leia a URL na prévia da câmera e não faça login.");
     if ((lv === "extreme" || lv === "high") && (r.urls || []).some(u => u.flags.length && !u.official)) {
