@@ -399,6 +399,7 @@
     const r = E.analyze(input);
     if (!r || !Number.isFinite(r.percent)) throw new Error("análise sem resultado");
     if (!naoLido(r).length && state.incompleto.length) r.meta.incompleto = state.incompleto.slice();
+    if (semConferir(r)) r.msChecklist.forEach(c => { if (c.id === 1 && c.status === "clear") c.status = "unknown"; }); // destino do botão: ninguém viu ainda
     r.meta.porque = naoLido(r).length ? state.porque.filter(k => NAO_LI[k]) : [];
     state.last = r;
     if (K.lumiImg) K.lumiImg.usar({ tipo: "msg", r });

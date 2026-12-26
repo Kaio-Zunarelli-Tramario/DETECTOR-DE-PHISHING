@@ -257,6 +257,16 @@ teste("C10 passos de emergência e textos novos em inglês e espanhol", () => {
   [...ler("js/app.js").match(/const NAO_LI = \{[^}]*\}/)[0].matchAll(/"([^"]+)"/g)].forEach(m => ver(m[1]));
   if (process.env.LISTA) console.log([...new Set(falta)].join("\n")); certo(!falta.length, falta.length + " sem tradução: " + falta.slice(0, 5).join(" | "));
 });
+teste("Imagem com botão: mostra como conferir, não diz que está tudo certo e some depois do link", async () => {
+  const t = tela(); t.limparTela(); const print = b => { t.K.analisarTexto(b, "print (OCR)"); };
+  print("Uma novidade para quem gosta de música.\nOuvir agora\nAté logo."); certo(t.visivel("link-escondido") && t.visivel("link-pega-certo") && !t.visivel("link-pega-talvez"), "não mostrou o caminho do botão");
+  certo(/falta conferir o botão/.test(t.get("verdict-title").textContent), "título: " + t.get("verdict-title").textContent); certo(!/Nenhum link encontrado/.test(t.get("links").innerHTML), "disse que não havia link");
+  await t.get("btn-copy").ev.click[0](); await espera(5); certo(/falta conferir o botão/.test(t.ctx.copiado) && !/- nenhum\n/.test(t.ctx.copiado), "resumo não fala do botão");
+  const pct = t.get("pct").textContent; t.get("link-pega-url").value = "https://musica.example/ouvir"; t.get("link-pega-form").ev.submit[0]({ preventDefault() {} });
+  certo(!t.visivel("link-escondido"), "o quadro ficou depois do link"); certo(/musica/.test(t.get("links").innerHTML), "o link colado não entrou na análise"); certo(pct !== "", "sem porcentagem");
+  print("Uma novidade para quem gosta de música.\nAté logo, equipe da rádio."); certo(t.visivel("link-escondido") && t.visivel("link-pega-talvez") && !t.visivel("link-pega-certo"), "não mostrou o aviso leve");
+  print("Sua entrega chegou. Veja em https://entrega.example/x"); certo(!t.visivel("link-escondido"), "pediu link com o endereço à vista"); analisarBoa(t); certo(!t.visivel("link-escondido"), "pediu link em texto colado");
+});
 teste("C10 resumo e indicadores dizem quando e com qual versão", async () => {
   const t = tela(), v = ler("sw.js").match(/VERSION = "isca-v([^"]+)"/)[1]; analisarBoa(t); await t.get("btn-copy").ev.click[0](); await espera(5);
   for (const s of [t.ctx.copiado, t.K.indicadores(t.K.engine.analyze({ body: BOA }))]) certo(new RegExp("\\b" + v + "\\b").test(s) && /\d{2}\/\d{2}\/\d{4}/.test(s), `sem data ou versão ${v}: ${String(s).slice(0, 160)}`);
