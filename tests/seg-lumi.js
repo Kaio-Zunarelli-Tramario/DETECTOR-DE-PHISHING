@@ -1120,8 +1120,8 @@ for (const g of ["crise", "outro", "acolhe", "triste"]) { const l = FRASES[g].fi
   for (const m of K.LUMI_CUIDADO.podeSerGolpe.matchAll(/>([^<]{4,})</g)) { const l = D.find(x => x[0] === m[1]); certo(l && l[1] && l[2], "sem tradução: " + m[1]); } }
 
 // Quem escreve algo que a Lumi não entende sempre vê o 188, sem cartão
-for (const q of ["xablau zuzu", "sla", "qwert poiuy lkjh"]) { const h = C.localAnswer(q, null); if (/Não entendi bem/.test(h)) certo(/188/.test(h) && !cartao(h), `"${q}" sem a linha do 188`); }
-certo(/Não entendi bem/.test(C.localAnswer("xablau zuzu", null)), "a frase de teste do 'Não entendi' mudou de resposta");
+for (const q of ["xablau zuzu", "sla", "qwert poiuy lkjh"]) { const h = C.localAnswer(q, null); if (/Não tenho certeza se entendi/.test(h)) certo(/188/.test(h) && !cartao(h), `"${q}" sem a linha do 188`); }
+certo(/Não tenho certeza se entendi/.test(C.localAnswer("xablau zuzu", null)), "a frase de teste do 'Não entendi' mudou de resposta");
 
 // Menor em crise: os dois cuidados, a crise primeiro
 { const t = limpo(C.localAnswer("tenho 14 anos e um cara quer vazar minhas fotos e eu quero morrer", null)); certo(/188/.test(t) && /Disque 100/.test(t) && t.indexOf("188") < t.indexOf("Disque 100"), "menor em crise sem os dois cuidados"); }

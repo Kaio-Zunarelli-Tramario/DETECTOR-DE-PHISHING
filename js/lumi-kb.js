@@ -36,6 +36,89 @@
     menorOutro: `<p class="lumi-tit"><b>A culpa não é da criança ou do adolescente</b></p><p>Sinto muito. Diga isso a ela ou a ele com calma, sem brigar: quem errou foi quem pediu, ameaçou ou espalhou.</p><ul><li>Não paguem, não mandem mais nada e não aceitem encontro com a pessoa.</li><li>Se você não é o responsável, avise agora um <b>adulto de confiança</b> da família ou da escola.</li><li><b>Não apaguem a conversa.</b> E não repassem a foto a ninguém, nem para provar.</li><li>${DISQUE100}</li><li>Ajuda da SaferNet: ${site("www.canaldeajuda.org.br", "canaldeajuda.org.br")}. É grátis e sigiloso.</li><li>${TAKEITDOWN}</li></ul>`
   };
 
+  /* ---------- Conversa: o assunto continua enquanto o chat está aberto ----------
+     Cada caso tem os passos na ordem. eu = fala com a própria pessoa; voces = ela ajuda alguém.
+     feito = o que a pessoa diz quando já fez aquele passo. Prazos do MED: Agência Brasil, nov/2025 e set/2026.
+     Só tire um passo daqui se ele for perigoso: o resumo e o "e agora?" usam esta lista. */
+  const VERSO = "número do <b>verso do cartão</b>";
+  K.LUMI_CASOS = {
+    pagou: { nome: "dinheiro mandado para golpista", passos: [
+      { feito: /\b(?:banco|med|contest\w+|liguei|protocolo)\b/, eu: `<b>Fale com o seu banco agora</b>, pelo app ou pelo ${VERSO}. Se foi Pix, peça o <b>MED</b>. Anote o protocolo.`, voces: `<b>Falem com o banco agora</b>, lado a lado, pelo app ou pelo ${VERSO}. Se foi Pix, peçam o <b>MED</b>. Anotem o protocolo.` },
+      { feito: /\b(?:bo|b o|boletim|ocorrencia|delegacia|policia)\b/, eu: "Faça o <b>boletim de ocorrência</b>. Na maioria dos estados dá para fazer na delegacia online.", voces: "Façam o <b>boletim de ocorrência</b>. Na maioria dos estados dá para fazer na delegacia online." },
+      { feito: /\b(?:prints?|guardei|comprovante|salvei)\b/, eu: "Guarde o comprovante, a chave Pix e os <b>prints da conversa</b>.", voces: "Guardem o comprovante, a chave Pix e os <b>prints da conversa</b>." },
+      { eu: "Não pague mais nada, nem “taxa para recuperar o dinheiro”: é outro golpe.", voces: "Não paguem mais nada, nem “taxa para recuperar o dinheiro”: é outro golpe." }],
+      demora: "<p>Se foi Pix, você pode pedir o <b>MED</b> em até <b>80 dias</b> depois do Pix. Mas peça agora: quanto antes, maior a chance.</p><ul><li>Depois do pedido, os bancos têm até <b>7 dias</b> para analisar.</li><li>Se confirmarem o golpe e houver dinheiro na conta do golpista, a devolução sai em até <b>11 dias</b> depois do pedido.</li><li>Pode voltar tudo, só uma parte ou nada. Ninguém pode garantir.</li></ul><p>Se foi cartão ou boleto, o prazo é outro: pergunte ao banco e anote o protocolo.</p>" },
+    boleto: { nome: "boleto falso pago", passos: [
+      { feito: /\b(?:banco|contest\w+|liguei|protocolo)\b/, eu: `<b>Ligue para o seu banco</b>, no ${VERSO}, e conteste o pagamento. Pagou com Pix? Peça o <b>MED</b>. Anote o protocolo.`, voces: `<b>Liguem para o banco</b>, no ${VERSO}, e contestem o pagamento. Foi com Pix? Peçam o <b>MED</b>. Anotem o protocolo.` },
+      { feito: /\b(?:empresa|loja|avisei)\b/, eu: "Avise a empresa que aparecia no boleto, pelo site oficial dela.", voces: "Avisem a empresa que aparecia no boleto, pelo site oficial dela." },
+      { feito: /\b(?:bo|b o|boletim|ocorrencia|delegacia)\b/, eu: "Faça o <b>boletim de ocorrência</b> e guarde o boleto e o comprovante.", voces: "Façam o <b>boletim de ocorrência</b> e guardem o boleto e o comprovante." }],
+      demora: "<p>Não há um prazo único para boleto. Quando falar com o banco, peça o <b>prazo da resposta</b> e o número do <b>protocolo</b>. Peça hoje: quanto antes, maior a chance de o dinheiro ainda estar na conta.</p>" },
+    clicou: { nome: "link aberto", passos: [
+      { feito: /\b(?:fechei|sai|nao digitei|nao coloquei|nao preenchi)\b/, eu: "<b>Feche a página</b> e não digite mais nada. Se não digitou nada, o risco é baixo.", voces: "<b>Fechem a página</b> e não digitem mais nada. Se nada foi digitado, o risco é baixo." },
+      { feito: /\b(?:senha|troquei)\b/, eu: "Digitou senha? <b>Troque agora</b>, no app ou site oficial, e ative as duas etapas.", voces: "Digitou senha? <b>Troquem agora</b>, no app ou site oficial, e ativem as duas etapas." },
+      { feito: /\b(?:cartao|bloqueei)\b/, eu: "Digitou dados do cartão? <b>Bloqueie o cartão</b> pelo app do banco.", voces: "Digitou dados do cartão? <b>Bloqueiem o cartão</b> pelo app do banco." },
+      { feito: /\b(?:antivirus|apaguei|desinstalei)\b/, eu: "Baixou algum arquivo ou app? <b>Não abra</b>, apague e passe o antivírus.", voces: "Baixou algum arquivo ou app? <b>Não abram</b>, apaguem e passem o antivírus." }],
+      demora: "<p>Se você só abriu e não digitou nada, não precisa esperar: feche a página, o risco é baixo. Se digitou senha ou cartão, aja <b>agora</b>: troque a senha ou bloqueie o cartão.</p>" },
+    senha: { nome: "senha passada ao golpista", passos: [
+      { feito: /\b(?:troquei|mudei|alterei)\b/, eu: "<b>Troque a senha agora</b>, no app ou site oficial, e em todo lugar onde usava a mesma.", voces: "<b>Troquem a senha agora</b>, no app ou site oficial, e em todo lugar onde a mesma senha era usada." },
+      { feito: /\b(?:banco|liguei)\b/, eu: `Era senha ou código do <b>banco</b>? Ligue já para o ${VERSO} e peça o bloqueio.`, voces: `Era senha ou código do <b>banco</b>? Liguem já para o ${VERSO} e peçam o bloqueio.` },
+      { feito: /\b(?:sai de todos|sessoes|dispositivos|aparelhos)\b/, eu: "Saia de <b>todos os dispositivos</b> nas configurações da conta.", voces: "Saiam de <b>todos os dispositivos</b> nas configurações da conta." },
+      { feito: /\b(?:duas etapas|dois fatores|2fa)\b/, eu: "Ative a verificação em <b>duas etapas</b>.", voces: "Ativem a verificação em <b>duas etapas</b>." }],
+      demora: "<p>Faça <b>agora</b>: o golpista costuma usar a senha em minutos. Trocar leva pouco tempo e já tira ele da conta, se você também sair de todos os dispositivos.</p>" },
+    zap: { nome: "código do WhatsApp passado ao golpista", passos: [
+      { feito: /\b(?:entrei|reinstalei|recuperei|voltei|consegui)\b/, eu: "<b>Entre de novo</b> no WhatsApp com o seu número e o novo código do SMS. Se não abrir, reinstale.", voces: "<b>Entrem de novo</b> no WhatsApp com o número da pessoa e o novo código do SMS. Se não abrir, reinstalem." },
+      { feito: /\b(?:pin)\b/, eu: "Pediu um PIN que você não criou? Toque em <b>Esqueceu o PIN?</b>. Sem o e-mail, libera em 7 dias.", voces: "Pediu um PIN que ninguém criou? Toquem em <b>Esqueceu o PIN?</b>. Sem o e-mail, libera em 7 dias." },
+      { feito: /\b(?:avisei)\b/, eu: "<b>Avise os contatos</b> por ligação: ninguém deve fazer Pix pedido pelo seu número.", voces: "<b>Avisem os contatos</b> por ligação: ninguém deve fazer Pix pedido por esse número." },
+      { feito: /\b(?:duas etapas|ativei)\b/, eu: "Ative a <b>Confirmação em duas etapas</b> no WhatsApp.", voces: "Ativem a <b>Confirmação em duas etapas</b> no WhatsApp." }],
+      demora: "<p>Entrar de novo no WhatsApp costuma ser rápido: é só digitar o novo código do SMS. Se pedirem um PIN que você não criou e você não tiver o e-mail, o WhatsApp libera depois de <b>7 dias</b>. Enquanto isso, avise os contatos por ligação.</p>" },
+    cartao: { nome: "cartão na mão do golpista", passos: [
+      { feito: /\b(?:bloqueei|cancelei)\b/, eu: `<b>Bloqueie o cartão agora</b>, pelo app do banco ou pelo ${VERSO}.`, voces: `<b>Bloqueiem o cartão agora</b>, pelo app do banco ou pelo ${VERSO}.` },
+      { feito: /\b(?:contestei|banco|liguei)\b/, eu: "<b>Conteste</b> toda compra que você não fez e anote o protocolo.", voces: "<b>Contestem</b> toda compra que a pessoa não fez e anotem o protocolo." },
+      { feito: /\b(?:novo|pedi outro)\b/, eu: "Peça um cartão novo e apague os cartões virtuais. Passou a senha também? Troque.", voces: "Peçam um cartão novo e apaguem os cartões virtuais. Passou a senha também? Troquem." }],
+      demora: "<p>Bloqueie <b>agora</b>: leva poucos minutos no app. O prazo para resolver a compra contestada muda de banco para banco. Pergunte o prazo e anote o protocolo.</p>" },
+    instalou: { nome: "aplicativo instalado a pedido do golpista", passos: [
+      { feito: /\b(?:desliguei|desconectei)\b/, eu: "<b>Desligue a internet</b> do aparelho: Wi-Fi e dados móveis.", voces: "<b>Desliguem a internet</b> do aparelho: Wi-Fi e dados móveis." },
+      { feito: /\b(?:desinstalei|apaguei|removi)\b/, eu: "<b>Desinstale</b> o app que mandaram instalar (AnyDesk, TeamViewer e parecidos).", voces: "<b>Desinstalem</b> o app que mandaram instalar (AnyDesk, TeamViewer e parecidos)." },
+      { feito: /\b(?:banco|liguei)\b/, eu: `De <b>outro aparelho</b>, ligue para o banco pelo ${VERSO}.`, voces: `De <b>outro aparelho</b>, liguem para o banco pelo ${VERSO}.` },
+      { feito: /\b(?:troquei|mudei|senhas?)\b/, eu: "<b>Troque as senhas</b> usando outro aparelho, começando pelo banco e pelo e-mail.", voces: "<b>Troquem as senhas</b> usando outro aparelho, começando pelo banco e pelo e-mail." },
+      { eu: "Acompanhe o extrato e a fatura nos próximos dias.", voces: "Acompanhem o extrato e a fatura nos próximos dias." }],
+      demora: "<p>Faça <b>agora</b>: enquanto o app estiver instalado e com internet, o golpista pode mexer no aparelho.</p>" }
+  };
+  // Cartão da base -> caso
+  K.LUMI_CASO_DE = { pix_med: "pagou", paguei_golpe: "pagou", banco_negou: "pagou", boleto_pago: "boleto", cliquei: "clicou", dei_senha: "senha", codigo_whatsapp: "zap", whatsapp_clonado: "zap", dei_cartao: "cartao", compra_desconhecida: "cartao", liguei_instalei: "instalou", mao_fantasma: "instalou" };
+
+  /* Versão curta dos cartões mais usados: três frases, na ordem. Nenhum passo de segurança pode sumir aqui. */
+  K.LUMI_CURTA = {
+    pagou: [`Fale agora com o seu banco, pelo app ou pelo ${VERSO}, e peça o <b>MED</b> se foi Pix.`, "Faça o <b>boletim de ocorrência</b> e guarde o comprovante e os prints.", "Não pague mais nada, nem taxa para recuperar o dinheiro."],
+    boleto: [`Ligue para o banco, no ${VERSO}, e conteste o pagamento (se foi Pix, peça o <b>MED</b>).`, "Avise a empresa que aparecia no boleto, pelo site oficial dela.", "Faça o boletim de ocorrência e guarde o boleto e o comprovante."],
+    clicou: ["Feche a página: se você não digitou nada, o risco é baixo.", "Digitou senha? Troque agora. Digitou o cartão? Bloqueie pelo app do banco.", "Baixou alguma coisa? Não abra, apague e passe o antivírus."],
+    senha: ["Troque a senha agora, no app oficial, e em todo lugar onde usava a mesma.", `Se era do banco, ligue para o ${VERSO} e peça o bloqueio.`, "Saia de todos os dispositivos e ative as duas etapas."],
+    zap: ["Entre de novo no WhatsApp com o seu número e o novo código do SMS; se pedir um PIN que você não criou, toque em “Esqueceu o PIN?”.", "Ligue para a família e os amigos: ninguém deve fazer Pix pedido pelo seu número.", "Ative a confirmação em duas etapas e nunca passe o código a ninguém."],
+    cartao: ["Bloqueie o cartão agora, pelo app do banco.", "Conteste as compras que você não fez e anote o protocolo.", "Peça um cartão novo e apague os cartões virtuais."],
+    instalou: ["Desligue a internet do aparelho e desinstale o app que mandaram instalar.", `De outro aparelho, ligue para o banco pelo ${VERSO}.`, "Troque as senhas em outro aparelho e olhe o extrato todos os dias."],
+    falso_parente: ["Ligue para o <b>número antigo</b> da pessoa e pergunte se é ela mesmo.", "Não faça Pix antes de ouvir a voz dela e fazer uma pergunta que só ela saberia.", "Combine com a família uma palavra secreta para pedidos de dinheiro."],
+    falsa_central: ["Desligue: banco nunca pede senha, código ou transferência por telefone.", `Ligue você para o ${VERSO}, de outro aparelho se puder.`, "Não instale nada que a pessoa do telefone mandar."],
+    boleto_falso: ["Antes de pagar, veja no app do banco o <b>nome de quem recebe</b>.", "Se o nome não for o da empresa, não pague.", "Pegue o boleto de novo no site ou app oficial da empresa."],
+    pix_errado: ["Não devolva para outra chave.", "Abra o app do banco, ache esse Pix e use o botão <b>Devolver</b>.", "Se tiver dúvida, fale com o banco antes de mandar qualquer valor."],
+    loja_falsa: ["Pesquise o nome da loja no <b>Reclame Aqui</b> e confira o CNPJ.", "Preço baixo demais e “só Pix” são sinais de golpe.", "Prefira cartão, porque dá para contestar."],
+    correios_taxa: ["Não pague e não abra o link da mensagem.", "Digite você mesmo o site ou abra o app oficial dos Correios.", "Confira lá, com o código de rastreio, se existe mesmo alguma taxa."],
+    romance: ["Quem você nunca encontrou e pede dinheiro quase sempre é golpista.", "Não mande dinheiro, foto íntima nem documento.", "Converse com alguém da família antes de responder."],
+    phishing: ["É uma mensagem falsa que finge ser de banco, loja ou governo.", "Ela quer a sua senha, o seu dinheiro ou que você abra um link.", "Na dúvida, não clique: entre pelo app oficial ou cole a mensagem aqui."],
+    sinais: ["Desconfie de pressa, ameaça, prêmio e pedido de senha, código ou Pix.", "Veja o endereço de quem mandou: o que vem depois do @ precisa ser da empresa.", "Na dúvida, não clique: entre pelo app oficial ou cole a mensagem aqui."],
+    bo: ["Procure na internet a “delegacia online” do seu estado, no site oficial do governo.", "Conte o que aconteceu, com dia, valor e nome de quem recebeu.", "Junte os prints e o comprovante e guarde o número do boletim."]
+  };
+
+  // Pergunta de quando a Lumi não tem certeza. [texto do botão, o que ele pergunta]
+  K.LUMI_PERGUNTA = { texto: "Não tenho certeza se entendi. O que aconteceu?", so: "O que aconteceu?", botoes: [["Paguei", "Paguei para um golpista"], ["Cliquei", "Cliquei no link"], ["Passei senha ou código", "Passei minha senha ou um código"], ["Só quero conferir", "Quero conferir uma mensagem"]] };
+
+  // Texto pronto para o banco: os espaços são preenchidos pela pessoa, fora do chat
+  K.LUMI_ROTEIRO = {
+    pagou: "Caí num golpe. No dia ____, às ____ horas, mandei R$ ____ (valor) por Pix para ____ (nome de quem recebeu). Quero abrir o MED, o Mecanismo Especial de Devolução. Por favor, me passe o número do protocolo e o prazo da resposta.",
+    boleto: "Paguei um boleto falso. No dia ____, às ____ horas, paguei R$ ____ (valor) para ____ (nome de quem recebeu). Quero contestar o pagamento. Se foi com Pix, quero abrir o MED. Por favor, me passe o número do protocolo e o prazo da resposta.",
+    cartao: "Meu cartão foi usado em um golpe. No dia ____, às ____ horas, apareceu uma compra de R$ ____ (valor) em ____ (nome da loja) que eu não reconheço. Quero bloquear o cartão e contestar o valor. Por favor, me passe o número do protocolo e o prazo da resposta.",
+    acesso: "Um golpista pode ter acesso à minha conta. Aconteceu no dia ____, às ____ horas. Quero bloquear o acesso agora e saber se saiu algum valor. Se saiu, foi R$ ____ (valor), e quero contestar. Por favor, me passe o número do protocolo e o prazo da resposta."
+  };
+
   // so: true = o cartão só abre pela regra própria ou pelo título, nunca pela busca por palavras
   K.LUMI_KB = [
     // ---------- Golpes comuns no Brasil ----------
@@ -101,6 +184,26 @@
       a: "<ul><li>Confira o contrato no app <b>Meu INSS</b>, em Extrato de Empréstimo.</li><li>Fale com o banco do empréstimo e conteste. Não faça Pix para “devolver”.</li><li>Registre no <b>consumidor.gov.br</b> e faça o boletim de ocorrência.</li><li><b>Bloqueie</b> novos empréstimos no Meu INSS ou pelo telefone <b>135</b>.</li></ul>", rel: ["emprestimo_devolva", "bo"] },
     { id: "inss_casa", so: true, t: "“Do INSS” na porta de casa", k: "",
       a: "<p><b>É golpe.</b> O INSS não manda ninguém à sua casa para fazer prova de vida ou pegar documentos.</p><ul><li>Não deixe entrar, não mostre documentos e não tire foto do rosto.</li><li>Confira sua situação no app Meu INSS ou no telefone <b>135</b>.</li><li>Já mostrou documento ou rosto? Avise o banco e bloqueie empréstimos no Meu INSS.</li></ul>", rel: ["inss_consignado", "registrato"] },
+    { id: "telefone_banco", so: true, t: "Qual é o telefone do banco", k: "",
+      a: "<p>O número certo está no <b>verso do cartão</b> ou dentro do <b>app oficial do banco</b>.</p><ul><li>Não use número que veio por SMS, WhatsApp, e-mail ou anúncio da busca: pode ser do golpista.</li><li>Eu não digo o número aqui para não passar um errado.</li></ul>", rel: ["falsa_central"] },
+    { id: "codigo_whatsapp", so: true, t: "Passei o código do WhatsApp", k: "",
+      a: "<p>Com esse código, o golpista pode entrar no seu WhatsApp. Faça agora:</p><ol><li><b>Entre de novo</b> no WhatsApp com o seu número. Se não abrir, reinstale. Ao digitar o novo código do SMS, o golpista sai.</li><li>Se pedir um PIN que você não criou, toque em <b>Esqueceu o PIN?</b>. Sem o e-mail, o WhatsApp libera depois de 7 dias.</li><li><b>Avise a família e os amigos</b> por ligação: ninguém deve fazer Pix pedido pelo seu número.</li><li>Depois, ative a <b>Confirmação em duas etapas</b>.</li></ol><p>O código era do <b>banco</b>? Então ligue já para o número do verso do cartão.</p>", rel: ["whatsapp_clonado", "mfa"] },
+    { id: "compra_desconhecida", so: true, t: "Compra que você não fez no cartão", k: "",
+      a: "<ol><li><b>Bloqueie o cartão</b> pelo app do banco.</li><li><b>Conteste a compra</b> no app ou pelo número do verso do cartão, e anote o protocolo.</li><li>Peça um <b>cartão novo</b> e apague os cartões virtuais.</li><li>Olhe a fatura inteira: pode haver outras compras pequenas.</li></ol><p>Chegou um SMS ou uma ligação avisando da compra? Não ligue para o número da mensagem: abra o app e veja se a compra existe mesmo.</p>", rel: ["falsa_central", "bo"] },
+    { id: "ligacao_muda", so: true, t: "Ligaram e ficaram mudos", k: "",
+      a: "<p>Quase sempre é um robô testando se o seu número está ativo. Só atender não tira dinheiro da sua conta.</p><ul><li><b>Desligue</b>, sem dizer nada, e não ligue de volta.</li><li>Bloqueie o número. Se for sempre, ative o filtro de spam do celular.</li><li>Se depois ligarem “do banco”, não passe senha nem código.</li></ul>", rel: ["telemarketing", "falsa_central"] },
+    { id: "conferir_site", so: true, t: "Conferir um site", k: "",
+      a: "<p>Ainda não sei qual é o site. <b>Cole o endereço aqui</b> e eu confiro sem abrir.</p><ul><li>Enquanto isso, não pague e não digite senha nem cartão.</li><li>Se for loja, pesquise o nome no <b>Reclame Aqui</b> e desconfie de preço baixo demais ou só Pix.</li></ul>", rel: ["link_seguro", "loja_falsa"] },
+    { id: "emprestei_conta", so: true, t: "Emprestei minha conta: e agora?", k: "",
+      a: "<p>Não consigo dizer o que vai acontecer no seu caso. Emprestar a conta pode trazer investigação e bloqueio, então vale agir logo:</p><ol><li><b>Pare de usar</b> a conta para essa pessoa e não repasse mais dinheiro.</li><li><b>Fale com o seu banco</b> e conte o que houve.</li><li><b>Guarde as conversas</b> e os comprovantes. Eles mostram como tudo começou.</li><li>Procure <b>orientação jurídica</b>: um advogado ou a <b>Defensoria Pública</b>, que é grátis para quem não pode pagar.</li></ol>", rel: ["conta_laranja", "bo"] },
+    { id: "falar_familia", so: true, t: "Como falar com quem caiu num golpe", k: "",
+      a: "<ul><li><b>Comece com calma, sem brigar.</b> Diga: “A culpa é do golpista. Vamos resolver juntos.”</li><li>Evite “como você caiu nisso?”. Quem sente vergonha esconde, e esconder atrasa o banco.</li><li>Pergunte o que aconteceu: <b>pagou, clicou, passou senha ou instalou algo?</b></li><li>Façam a ligação para o banco <b>lado a lado</b>. O banco costuma falar só com o dono da conta.</li></ul><p>Me conte o que aconteceu com a pessoa e eu digo os passos.</p>", rel: ["pix_med", "bo", "palavra_seguranca"] },
+    { id: "convencer_familia", so: true, t: "A pessoa não acredita que é golpe", k: "",
+      a: "<ul><li><b>Não discuta nem ria.</b> Diga com calma: “Pode ser verdade. Vamos conferir juntos antes de pagar?”</li><li><b>Peça só uma pausa:</b> nada de Pix, senha ou código até vocês conferirem.</li><li>Liguem para o número <b>antigo</b> da pessoa ou para o banco, pelo verso do cartão.</li><li>Cole a mensagem aqui ou mande o print, e mostre o resultado a ela.</li></ul><p>A culpa não é dela: o golpista treina para parecer de confiança.</p>", rel: ["falar_familia", "gatilhos"] },
+    { id: "proteger_familia", so: true, t: "Proteger pais e avós de golpe", k: "",
+      a: "<ul><li><b>Combine uma regra:</b> pediu dinheiro, senha ou código? Desliga e liga para você.</li><li><b>Combine uma palavra</b> que só a família sabe, para pedidos de dinheiro.</li><li>Ative juntos as <b>duas etapas</b> no WhatsApp e diminua o <b>limite do Pix</b> no app do banco.</li><li>Diga que ela pode perguntar sempre, sem bronca.</li></ul>", rel: ["palavra_seguranca", "falar_familia"] },
+    { id: "premio_falso", so: true, t: "Prêmio ou sorteio que você não esperava", k: "",
+      a: "<p>Quase sempre é golpe, ainda mais se você não se inscreveu em nada.</p><ul><li><b>Não clique</b> e não pague taxa para “liberar” o prêmio: prêmio de verdade não cobra.</li><li>Não passe CPF, cartão nem código.</li><li>Quer ter certeza? Entre você mesmo no <b>site oficial</b> da loja e pergunte lá.</li></ul>", rel: ["link_seguro", "loja_falsa"] },
     { id: "contar_familia", so: true, t: "Contar para a família", k: "",
       a: "<p>Quem errou foi o golpista. Contar ajuda: alguém calmo do seu lado resolve mais rápido com o banco.</p><p>Pode copiar: <b>“Caí num golpe e preciso da sua ajuda para ligar para o banco agora.”</b></p>", rel: ["pix_med", "bo", "dei_senha"] },
     { id: "usar_isca", so: true, t: "Como usar o ISCA", k: "",
