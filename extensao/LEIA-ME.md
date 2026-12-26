@@ -72,6 +72,8 @@ Nota (24/12/2026, versão 1.8.2): endereços como `google.zip` não passam mais 
 
 Nota (26/12/2026, versão 1.8.4): os links ganham as conferências novas do site: “gov” falso, apelido de banco, login verdadeiro usado como ponte, código para conectar outro aparelho e link que abre aplicativo.
 
+Nota (26/12/2026, versão 1.8.6): mesmo motor da versão 155 do site. Reconhece melhor o pedágio falso e a tarefa paga, e promoção de loja com frete grátis não conta mais como cobrança de taxa.
+
 Nota (26/12/2026, versão 1.8.5): mesmo motor da versão 154 do site. Avisos de verdade de marcas (código de acesso, novo login, recibo, reserva) dão menos alarme falso, e há sinais novos para quem pede código, tela ou códigos de reserva.
 
 Nota (26/12/2026, versão 1.8.3): avisos comuns de serviços brasileiros (governo, Jusbrasil, Serasa, bancos, contas e lojas) recebem notas mais baixas. Golpes com o mesmo assunto continuam sendo apontados.

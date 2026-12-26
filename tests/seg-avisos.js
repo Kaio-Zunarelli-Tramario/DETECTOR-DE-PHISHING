@@ -34,6 +34,14 @@ const AVISOS = [
 ];
 AVISOS.forEach(a => CAUDAS.forEach(c => { const r = E.analyze({ body: a + "\n" + c }); ver("aviso copiado + pedido de golpe", r.percent >= 25 && !r.feat.avisoAuto, diz(r) + " " + a.slice(0, 40) + " … " + c); }));
 
+/* v155: liquidação de loja não é taxa nem dívida; o golpe com as mesmas palavras continua em Alto */
+[["Últimos dias da liquidação", "Tudo para a sala com até 40% de desconto\nSofás e tapetes com frete grátis para todo o Sudeste.\nVer ofertas\nSofá Duna R$ 1.890,00\nOfertas até domingo.", 0],
+ ["Livros com 30% de desconto", "Semana do leitor: 30% de desconto em romances.\nFrete grátis acima de R$ 99.\nPromoção válida até sexta.", 0],
+ ["Só hoje", "Só hoje TV 50 por R$ 399, só no Pix. Últimas unidades, pague agora na chave tvbarata@pix.example. Frete grátis.", 1],
+ ["Você foi sorteado", "Parabéns! Você ganhou um celular. O prêmio é grátis, pague só o frete de R$ 29,90 hoje para receber em casa.", 1],
+ ["Quite hoje", "Seu nome está negativado. Até 95% de desconto hoje, pague o boleto de R$ 87,90 via Pix agora.", 1]
+].forEach(([subject, body, golpe]) => { const r = E.analyze({ sender: "ofertas@loja-teste.example", subject, body }); ver("liquidação: " + subject, golpe ? r.percent >= 75 : r.percent < 25 && !tem(r, "taxa_antes") && !tem(r, "debt_deal"), diz(r)); });
+
 /* 3. O que tira a proteção do aviso: endereço, remetente e botão de fora. Endereço oficial copiado não protege */
 {
   const corpo = "Percebemos um novo login na sua Conta do Google em um dispositivo Windows. Se foi você, não é preciso fazer nada. Verificar atividade";

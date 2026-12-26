@@ -1,5 +1,37 @@
 # Mudanças do ISCA
 
+## 26/12/2026 — Atualização sem tela quebrada, link da imagem sempre explicado e 60 golpes
+
+**Atualização do site**
+
+- Quem já usa o ISCA abre sempre uma versão inteira. Antes, logo depois de publicar, a página antiga podia abrir com o visual novo.
+- A versão nova entra sozinha se você ainda não mexeu em nada. Se já escreveu algo, o ISCA só avisa.
+- Atualizar baixa só o que mudou: o leitor de imagens não é baixado de novo.
+
+**Entrada e Sobre**
+
+- Painel e cartões maiores, “Escanear mensagem” maior e no centro, Tico e Doutor Siba mais longe do painel.
+
+**Leitura de imagens**
+
+- Leu uma imagem e não deu para ver o link? O ISCA sempre mostra como copiar o link do botão e conferir junto.
+- O resultado de uma imagem não diz que está tudo certo enquanto o botão não foi conferido. O laudo em PDF também avisa.
+- Reconhece muito mais botões em português, inglês e espanhol.
+- Gravar rolagem: foto e capa de disco geram bem menos avisos falsos de “não consegui ler”; se a rolagem pular um pedaço, o ISCA percebe. Assunto e remetente não ficam mais de fora.
+- Quando falta uma parte, o aviso diz o quê: texto borrado, rolagem rápida demais ou mensagem comprida.
+
+**Análise e Biblioteca**
+
+- Biblioteca com 60 golpes: entram a cobrança falsa de pedágio sem cancela, a tarefa paga e o falso intermediário na venda de carro. A última fila não termina mais com um cartão sozinho.
+- 98 amostras novas sobre esses três golpes, metade golpe e metade mensagem de verdade parecida.
+- Promoção de loja com “frete grátis” não conta mais como cobrança de taxa, nem “40% de desconto” como quitação de dívida.
+
+**Academia**
+
+- Compartilhar no LinkedIn: o ISCA baixa e copia a imagem na cor escolhida antes de abrir o LinkedIn e mostra os passos numa caixa que fica na tela.
+- O certificado dourado é reservado para o primeiro lugar do Top da semana.
+- Conferir um certificado: saiu a parte que era só do autor. O Top desempata por quem não usou dica e por quem terminou primeiro.
+
 ## 26/12/2026 — Entrada mais leve, Lumi que conversa e certificado em cores
 
 **Entrada**

@@ -259,6 +259,7 @@ Se você tiver o [Ollama](https://ollama.com) instalado com algum modelo (ex.: `
 - `vendor/` — bibliotecas, fontes e modelo de OCR locais (com `CHECKSUMS.sha384`)
 - `extensao/` — extensão para Gmail/Outlook · `tools/` — geração das listas e montagem da extensão
 - `sw.js`, `manifest.webmanifest`, `js/pwa.js` — app instalável e offline · `js/feedback.js` — treino pessoal
+- `tools/versao.js` — antes de publicar, rode `node tools/versao.js <número novo>`: ele troca a versão em todos os lugares e refaz as impressões digitais que impedem misturar versões
 - `js/engine.js` — regras, IA local e cálculo do risco
 - `js/parsers.js` — OCR, `.eml`, texto colado, QR Code
 - `js/cabecalho.js` — quadro "Lendo o cabeçalho" na Análise técnica

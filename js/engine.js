@@ -246,7 +246,7 @@
   const PC = {
     valor: /(?:r\$|us\$|usd|eur|€|£|\$) ?\d|\b\d[\d.,]{0,14} ?(?:reais|conto|contos|pila|mil|euros?|dolares|dollars?|%)|\bmetade\b(?! (?:pra|para) cada)|\b(?:dois|duas|tres|um|uma|primeir[oa]|segunda) (?:d[oe] )?(?:alugue(?:l|is)|parcelas?|mensalidades?|valor|semanas?)\b|\b(?:sao|custa|custam|custava|falta|faltam|faco|sai|saem|uns|umas|por|de|manda|mandar|deposita|depositar|deixar|adiantar|adianta|acertar|acerta|cobrar|receber|pagar|pague|pago|resgata|com|ficou|fica|deu|taxa|frete|documentacao|entrada|seguro|transporte|quer|pede|pedem|precisa|pix|wire|pay|send|necesito|charge|balance of)(?::| so| apenas| os| uns)? (?:\d{1,3}(?:\.\d{3})+|\d{2,6}(?:[.,]\d{2})?)\b(?! ?(?:h\b|hs?\b|horas?|dias?|min|km|kg|anos?|vezes|parcelas|pessoas|de (?:janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro))|\/|:)|(?<![\d/:.-])\b\d{2,5}(?:[.,]\d{2,3})? (?:cada|por (?:apto|apartamento|unidade|pessoa|familia|aluno)|pra|para|no pix)\b/,
     pagar: /\b(?:pag(?:a|ar|ue|uem|uei|ando|amentos?|o|os|as)|quit(?:a|e|ar|em|arem|ando|acao)|deposit\w*|transfer\w*|transfir\w*|adiant\w*|recolh(?:a|er|imento)|acert(?:a|e|ar)|efetu(?:e|ar)|contribu\w*|repass\w*|compr(?:e|ar)|pix|arrecad\w*|purchase|wire|pay|settle|abonar|cobr(?:a|ar|amos))\b/,
-    taxa: /\b(?:taxas?|caucao|seguro|honorarios|custas|emolumentos|tarifas?|frete|despacho|licenca|matricula|book|ensaio|kit|curso|treinamento|certificado|apostilamento|legalizacao|laudo|avaliacao|vistoria|habilitacao|impostos?|guia|documentacao|selo|lance|diferenca|exame|uniforme|registro|garantia|deposito|verificacao|cadastro|vacina|material|fee|deposit|license|clearance|charge|training|transporte|nota|adesao|analise|revisao|inscricao|visita|ensaio fotografico|book|manutencao|certidao|liberacao|embarque|despacho|curso y|envio|uniforme y el curso)\b/,
+    taxa: /\b(?:taxas?|caucao|seguro|honorarios|custas|emolumentos|tarifas?|frete(?! gratis| gratuito)|despacho|licenca|matricula|book|ensaio|kit|curso|treinamento|certificado|apostilamento|legalizacao|laudo|avaliacao|vistoria|habilitacao|impostos?|guia|documentacao|selo|lance|diferenca|exame|uniforme|registro|garantia|deposito|verificacao|cadastro|vacina|material|fee|deposit|license|clearance|charge|training|transporte|nota|adesao|analise|revisao|inscricao|visita|ensaio fotografico|book|manutencao|certidao|liberacao|embarque|despacho|curso y|envio(?! gratis| gratuito)|uniforme y el curso)\b/,
     ganho: /\b(?:vagas?|embaixador\w*|de graca|gratuit[oa]|comissao|aprovad[oa]s?|aceit[oa]|liberad[oa]s?|ganhamos|promocao|seguro do|frota|contrata\w*|parcelas atrasadas|atrasados|vistos?|selecionad[oa]s?|pre-?selecionad[oa]s?|contratad[oa]s?|passou|perfil|emprego|trabalho|salario|estagio|cache|visto|bolsa|premio|ganhou|ganhar|levou|sorteio|sorte|sortead[oa]|contemplad[oa]|carta de credito|emprestimo|saldo|ressarcid[oa]|ressarcir|devolvemos|indenizacao|heranca|herdeiros?|a receber|para receber|apolice|precatorio|causa|acao|comprador|interessad[oa]s?|filhote|gatinho|cachorro|adocao|casas? popular\w*|fornecedor|licitacao|credito|beneficio|auxilio|abono|desconto|revisao|application|approved|role|position|package|funds|compensation|inheritance|prize|puesto|empleo|consorcio|carta|liberacao|juros abusivos|devolucao|estudos|matricula|mala|caixa|encomenda|refund|savings|inscrit[oa]|reservad[oa])\b/,
     volta: /\b(?:devolvid\w*|devolve\w*|reembolsad\w*|reembolsavel|descontad\w*|abatid\w*|ressarcid\w*|volta|retorna|refunded|returned|devuelve)\b[^.!?\n]{0,50}\b(?:primeir\w*|1o?|first|salario|holerite|contrato|escritura|assinatura|depois|parcela|entrega|week|sueldo)\b/,
     antes: /\b(?:antes|antecipad\w*|antecipadamente|adiantad\w*|na frente|so (?:falta|precisa|depende|libera|garanto|sai|cai|tem que|faz)|falta (?:so|apenas)|faltam?|restando|resta|exig\w+|obrigatori\w*|precisa\w*|depende|mediante|depois (?:do|da) (?:pix|pagamento|deposito)|assim que|apos o|(?:para|pra) (?:cair|sair)|para (?:liberar|receber|garantir|manter|comecar|iniciar|enviarmos|emitir|habilitar|publicar|cadastro)|pra (?:liberar|receber|garantir|manter|comecar|desbloquear|segurar|abrir)|custa so|so o|sem isso|so (?:cobre|paga|pagar|depois do comprovante)|mas o|custa|se o (?:senhor|sr)|se (?:voce|vc|a senhora) adiantar|e por conta d[oa] candidat[oa]|por conta do cliente|to start|before|solo falta)\b/,
@@ -2361,6 +2361,8 @@
         if (rule.id === "credentials" && /^senhas?$/.test(f.slice(start, end)) && /^(?: d[aeo] \S+)? (?:(?:é|eh|será) (?!a mesma|o mesmo)(?:o|a|os|as) |(?:que )?(?:está |esta |fica )?(?:impress[ao]s? )?(?:n[ao] (?:etiqueta|quadro|papel|aparelho|comprovante)|impress[ao]s? n))/i.test(content.slice(end, end + 40))) continue;
         // "Me passa a chave Pix que eu te mando": o dinheiro vai para você
         if (rule.id === "personal_data" && f.slice(start, end) === "chave pix" && /\b(?:que|pra|para) eu (?:ja |te |lhe )*(?:mand|pag|transfir|deposit|faz|faco|devolv)\w*/.test(fraseDe(start, end).t.slice(0, 400)) && !/https?:|www\./.test(f)) continue;
+        // "Até 40% de desconto" em sofá é liquidação; só fala de dívida se a mensagem falar de dívida
+        if (rule.id === "debt_deal" && /% de desconto/.test(f.slice(start, end)) && !umaVez("temDivida", () => /\b(?:divid\w*|debit\w*|negativ\w*|renegoci\w*|quit(?:e|ar|acao)|acordo|serasa|spc|protest\w*|cobranca|fatura|boleto|ipva|iptu|multas?|licenciamento|em atraso|atrasad\w*|pendencias?|limp\w+ (?:o )?(?:seu )?nome)\b/.test(f))) continue;
         if (rule.id === "prize" && !(/^gratis$|^gratuit[ao]$/.test(f.slice(start, end)) && /\b(?:frete|entrega|envio|troca|devolucao|estacionamento|cancelamento)\s+$/.test(f.slice(Math.max(0, start - 20), start)))) premioDeVerdade = true;
         matches.push(content.slice(start, end));
         ranges.push({ start, end, sev: rule.sev, id: rule.id });
@@ -3194,9 +3196,11 @@
       if (some.length) { signals.splice(0, signals.length, ...signals.filter(s => !some.includes(s))); }
     }
     // "Frete grátis" é condição de venda, não prêmio. Quando há sinal grave (imita marca, link falso), continua valendo como isca
+    let liquidacao = false;
     {
       const p = signals.find(s => s.id === "prize");
-      if (p && !premioDeVerdade && !signals.some(s => s.sev === "critical" || (s.sev === "high" && s !== p))) { p.pts = 4; p.sev = "low"; }
+      const semPedido = !/\b(?:pix|boleto|deposit\w*|transfer\w*|whats\w*|telegram|cpf|senha|codigo|premio|sorte\w*)\b/.test(f); // liquidação "só hoje" tem pressa, mas não pede nada fora da loja
+      if (p && !premioDeVerdade && !signals.some(s => s.sev === "critical" || (s.sev === "high" && s !== p && !(semPedido && s.id === "urgency")))) { p.pts = 4; p.sev = "low"; liquidacao = semPedido && !urls.length && !phone; }
     }
     // Lista de discussão escreve "fulano@casa via Grupo" no nome. Vale com a lista assinando pelo próprio domínio
     {
@@ -3276,7 +3280,7 @@
     if (!pede.length && pedeAmplo && ai.ml >= 0.86 && !oferece && !["calma", "semCusto", "jaPago", "naoPrecisa"].some(pc)) pede.push(!pedeSegredo(foraDoAviso) && (pc("valor") || pc("pagar")) ? "dinheiro" : "dados");
     // Todos os links na casa de quem escreve ou em site oficial: loja e escola também mandam pagar. Aí a IA precisa estar quase certa
     const naCasa = !!urls.length && senderDomain && !provider.free && !senderLook && !linkDeFora && urls.concat(destinosLinks).every(u => !u.deTerceiros && semFlagGrave(u));
-    if (useML && !avisoAuto && ai.ml >= (naCasa ? 0.97 : 0.75) && pede.length && !baseConfiavel && !SO_CANAL_OFICIAL(f) && signals.reduce((s, x) => s + x.pts, 0) < 26) {
+    if (useML && !avisoAuto && ai.ml >= (naCasa ? 0.97 : 0.75) && pede.length && !(liquidacao && pede.every(k => k === "dinheiro" || k === "acesso")) && !baseConfiavel && !SO_CANAL_OFICIAL(f) && signals.reduce((s, x) => s + x.pts, 0) < 26) {
       const NOME = { dinheiro: "dinheiro", codigo: "um código", acesso: "que você entre ou instale algo", dados: "seus dados" };
       const quer = pede.map(k => NOME[k]); const lista = quer.length > 1 ? quer.slice(0, -1).join(", ") + " e " + quer[quer.length - 1] : quer[0];
       const trechos = pede.map(k => { const m = PEDE[k].exec(f) || (k === "dinheiro" ? PC.valor.exec(f) || PC.pagar.exec(f) : null); return m ? content.slice(m.index, m.index + m[0].length).trim().slice(0, 90) : ""; }).filter(Boolean);
@@ -3284,7 +3288,7 @@
     }
     // A IA quase certa também basta sem pedido escrito (golpe contado em voz passiva, "só falta…", outro idioma), desde que nada na mensagem acalme
     const calmo = ["calma", "semCusto", "jaPago", "naoPrecisa", "noApp"].some(pc) || avisos.length > 0 || AVISO_GOLPE.test(f);
-    if (useML && !avisoAuto && ai.ml >= 0.9 && !calmo && !naCasa && !oferece && !avisoComum && !baseConfiavel && pc.texto.split(/\s+/).length >= 10 && !has("roteiro_golpe") && !SO_CANAL_OFICIAL(f) && signals.reduce((s, x) => s + x.pts, 0) < 26)
+    if (useML && !avisoAuto && ai.ml >= 0.9 && !liquidacao && !calmo && !naCasa && !oferece && !avisoComum && !baseConfiavel && pc.texto.split(/\s+/).length >= 10 && !has("roteiro_golpe") && !SO_CANAL_OFICIAL(f) && signals.reduce((s, x) => s + x.pts, 0) < 26)
       addSignal({ id: "roteiro_golpe", label: "A história é muito parecida com golpes conhecidos", pts: 13, sev: "high", types: [], matches: [] });
     const crit = signals.filter(s => s.sev === "critical").length;
     const trustKind = trusted ? "official" : (reputableSender && linksClean && !has("auth_fail") && !has("reply_to")) ? "reputable" : null;

@@ -2,7 +2,7 @@
    Uso: node tools/versao.js 156   (versão nova: use a cada publicação)
         node tools/versao.js       (mantém o número e só refaz as impressões digitais)
    Rode por último, depois de juntar tudo: qualquer mudança em index.html, js, assets ou vendor muda a impressão digital.
-   Onde o número aparece: index.html (?v= de cada css e js do ISCA), primeira linha de cada css, js/pwa.js, js/app.js e sw.js. */
+   Onde o número aparece: index.html (?v= de cada css e js do ISCA), primeira linha de cada css, js/pwa.js, js/app.js, js/capturar.js e sw.js. */
 const fs = require("fs"), path = require("path"), crypto = require("crypto");
 const raiz = path.join(__dirname, "..");
 const TEXTO = /\.(?:html|js|css|json|webmanifest|svg|vtt)$/;
@@ -33,6 +33,7 @@ for (const [, nome] of ler("index.html").matchAll(/href="assets\/([\w-]+)\.css\?
   else fs.writeFileSync(path.join(raiz, f), linha + (ler(f).includes("\r\n") ? "\r\n" : "\n") + ler(f));
 }
 for (const f of ["js/pwa.js", "js/app.js"]) trocar(f, /const VERSAO = "\d+"/, `const VERSAO = "${n}"`);
+trocar("js/capturar.js", /painel-tela\.css\?v=\w+/, `painel-tela.css?v=${n}`);
 trocar("sw.js", /const VERSION = "isca-v\d+"/, `const VERSION = "isca-v${n}"`);
 const fim = ler("sw.js").includes("\r\n") ? "\r\n" : "\n";
 trocar("sw.js", /const MARCAS = \{[^}]*\};/, "const MARCAS = {" + fim + Object.entries(marcas()).map(([f, m]) => `  "${f}": "${m}"`).join("," + fim) + fim + "};");
