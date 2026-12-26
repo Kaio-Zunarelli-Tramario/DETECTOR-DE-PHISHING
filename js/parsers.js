@@ -45,6 +45,18 @@
       .replace(/ /g, " ");
   }
 
+  // A tela quebra a frase no fim da linha, e "nova conta / bancária" deixa de ser lido como uma coisa só. Emenda o que é a mesma frase
+  function emendar(linhas) {
+    const out = [];
+    for (const l of linhas) {
+      const a = out[out.length - 1];
+      const segue = a && a.length >= 25 && a.length + l.length < 1500 && !/[.!?;:]$/.test(a) && !/^\S*(?:https?:|www\.)\S*$/i.test(a) && !/^https?:|^www\./i.test(l)
+        && (/^[a-zà-ÿ]/.test(l) || a.length >= 40 && (/^[\d(R]/.test(l) && !/^\d+\s*[.)-]\s/.test(l) || /(?:,|\s(?:de|da|do|das|dos|em|no|na|nos|nas|o|a|os|as|e|ou|para|por|com|sem|seu|sua|que|ao|à|pelo|pela|R\$))$/i.test(a)));
+      if (segue && !DATE_LINE.test(l) && !DATE_LINE.test(a)) out[out.length - 1] = a + " " + l; else out.push(l);
+    }
+    return out;
+  }
+
   // Interpreta texto de print ou de e-mail colado
   function parseVisibleEmail(rawText) {
     const info = { incompleto: [] };
@@ -119,6 +131,7 @@
       return !UI_NOISE.test(fl) && !BUTTONS_ONLY.test(fl) && !BARRA.test(fl) && !PARA_MIM.test(fl) && !DATE_LINE.test(l) && !(fl.length < 3);
     });
     if (bodyLines.length === 0) bodyLines = body;
+    bodyLines = emendar(bodyLines);
 
     if (!subject) {
       for (let i = 0; i < Math.min(3, bodyLines.length); i++) {
