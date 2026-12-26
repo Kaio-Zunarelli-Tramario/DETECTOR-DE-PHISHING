@@ -1169,6 +1169,16 @@ html:not([lang^="pt"]) .idioma-nota { display: block; }
   .layout:not(.tem-resultado) .entrada-card > .exemplos { gap: 10px; }
   .layout:not(.tem-resultado) .entrada-card > .exemplos .chip { padding-left: 7px; padding-right: 7px; font-size: 12px; }
 }
+@media (min-width: 761px) and (max-width: 1340px) {
+  .layout:not(.tem-resultado) .entrada-card .btn-ja-cai { max-width: calc(100% - 12px); padding: 8px 11px; font-size: 13px; white-space: normal; }
+  .layout:not(.tem-resultado) .entrada-card > .exemplos .sub-h { width: 100%; }
+}
+@media (min-width: 761px) and (max-height: 740px) {
+  .layout:not(.tem-resultado) .entrada-card { padding: 14px 24px 18px; }
+  .layout:not(.tem-resultado) .entrada-card > .dropzone, .layout:not(.tem-resultado) .captura-acoes .captura-btn { min-height: 104px; padding: 10px 18px; }
+  .layout:not(.tem-resultado) .entrada-card #body { height: 80px; }
+  .layout:not(.tem-resultado) .entrada-card .scan { min-height: 58px; margin-top: 12px !important; }
+}
 /* Tico: o balão sai do lado dele, para a frente, como o do Doutor Siba. Fica na altura do título, sem cobrir os cartões. */
 @media (min-width: 1180px) {
   .cena-tico { top: -14px; }
