@@ -1990,7 +1990,7 @@
   function botaoSemConferir(body, input, urls, senderEmail) {
     if ((input.anchors || []).some(a => /^(?:https?:\/\/|www\.)/i.test(String((a && a.href) || "").trim()))) return ""; // a pessoa já trouxe o link
     if (/c[âa]mera \(/i.test(String(input.source || ""))) return ""; // código de barras ou QR lido direto
-    const l = body.split("\n").map(x => x.trim()).filter(Boolean), temEndereco = x => /https?:|www\.|\b[a-z0-9-]+\.(?:com|net|org|br|io|me|app|example)\b/i.test(x) && !/@/.test(x);
+    const l = body.split("\n").map(x => x.trim()).filter(Boolean), temEndereco = x => /https?:|www\.|[a-z0-9]\.(?:com|net|org|br|io|me|app|example)\b/i.test(x) && !/@/.test(x);
     // Endereço escrito logo abaixo ou acima do botão já é o caminho à vista
     if (l.some((x, i) => linhaDeBotao(x) && !(urls.length && [i - 1, i + 1, i + 2].some(k => l[k] && temEndereco(l[k]))))) return "certo";
     if (urls.length) return "";
