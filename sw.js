@@ -95,7 +95,7 @@ const MARCAS = {
   "js/lumi-passos.js": "1eb67509d7e6c039",
   "js/parsers.js": "cc7240ae615f83d1",
   "js/pdf.js": "6949105b9fabcb69",
-  "js/pwa.js": "5dd8a9ccfd7c8141",
+  "js/pwa.js": "9053b33d29b31dd3",
   "js/quiz-casos.js": "e7a76f04d5a8e59d",
   "js/quiz.js": "2bee546531455d80",
   "js/rolagem.js": "8724c69810c3fc64",

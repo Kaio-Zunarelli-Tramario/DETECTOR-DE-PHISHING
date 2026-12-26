@@ -97,13 +97,13 @@ function pagina({ v = N, css = N, busca = "", hash = "", campo = "", resultado =
   const c = { K, ISCA: K, URL, setTimeout: f => f(), matchMedia: () => ({ matches: true }), getComputedStyle: () => ({ getPropertyValue: () => ` ${css}` }), addEventListener: (t, f) => { (ouv[t] = ouv[t] || []).push(f); },
     location: { protocol: "https:", pathname: "/isca/", search: busca, hash, replace: u => idas.push(u) }, history: { state: null, replaceState: (a, b, u) => { c.endereco = u; } },
     navigator: comWorker ? { userAgent: "", serviceWorker: { controller, addEventListener: (t, f) => { swOuv[t] = f; }, register: async () => ({ addEventListener() {} }) } } : { userAgent: "" },
-    document: { currentScript: { src: BASE + "js/pwa.js?v=" + v }, readyState: "loading", documentElement: {}, addEventListener() {}, getElementById: id => id === "result" ? el : null, querySelectorAll: s => /link/.test(s) ? [link] : [{ value: campo, defaultValue: "" }] } };
+    document: { currentScript: { src: BASE + "js/pwa.js" + (v ? "?v=" + v : "") }, readyState: "loading", documentElement: {}, addEventListener() {}, getElementById: id => id === "result" ? el : null, querySelectorAll: s => /link/.test(s) ? [link] : [{ value: campo, defaultValue: "" }] } };
   c.window = c; vm.runInNewContext(ler("js/pwa.js"), c);
   return { idas, avisos, perguntas, c, ev: t => (ouv[t] || []).forEach(f => f({})), worker: n => swOuv.message({ data: { isca: n } }), trocou: () => swOuv.controllerchange() };
 }
 teste("página inteira não recarrega; sem service worker também confere", () => {
   const p = pagina(); p.ev("load"); p.worker(N); certo(!p.idas.length && !p.avisos.length && p.perguntas.length === 1, "mexeu à toa"); p.trocou(); certo(p.perguntas.length === 2, "não perguntou a versão ao trocar");
-  for (const o of [{ css: "1" }, { v: "1", css: "1" }]) { const q = pagina({ ...o, worker: false }); certo(q.idas.length === 1 && q.idas[0] === "/isca/?nova=rede", JSON.stringify(o) + " -> " + q.idas); }
+  for (const o of [{ css: "1" }, { v: "1", css: "1" }, { v: "" }]) { const q = pagina({ ...o, worker: false }); certo(q.idas.length === 1 && q.idas[0] === "/isca/?nova=rede", JSON.stringify(o) + " -> " + q.idas); }
 });
 teste("nunca recarrega em círculo e limpa o endereço", () => {
   const p = pagina({ css: "1", busca: "?shot=1&nova=rede" }); certo(!p.idas.length && p.avisos.length === 1, "tentou pela rede duas vezes"); p.ev("load"); certo(p.c.endereco === "/isca/?shot=1", p.c.endereco);
