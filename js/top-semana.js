@@ -3,11 +3,14 @@
 
    COMO COLOCAR UMA PESSOA NO TOP
    1. Só entra quem pediu e concordou em ter o nome publicado aqui (o arquivo é público).
-   2. No site: Academia > Conferir um certificado. Se ele for desta semana, aparece "Sou o Kaio":
-      copie a linha pronta e abra a lista no GitHub.
-   3. Cole a linha dentro de "pessoas" e salve (Commit changes). Em poucos minutos ela aparece no site:
-        { nome: "Nome que a pessoa escolheu", percentual: 91.7, data: "2026-12-26" },
-   4. A ordem não importa: o ISCA ordena pela nota e mostra no máximo 10.
+   2. A pessoa manda o certificado para o autor. Os dados vão para um arquivo JSON FORA do projeto
+      e a ferramenta do dono confere os códigos, ordena e escreve as linhas:
+        node tools/top-semana.js caminho/dos/certificados.json
+   3. Cole as linhas dentro de "pessoas":
+        { nome: "Nome que a pessoa escolheu", percentual: 91.7, data: "2026-12-26", hora: "14:32", dica: false },
+   4. A ordem não importa: o ISCA ordena pela nota e mostra no máximo 10. "hora" e "dica" são opcionais
+      e só servem para desempatar: antes quem não usou dica da Lumi, depois quem terminou primeiro.
+      Se faltar o dado de alguém do empate, todos ficam na mesma posição.
    5. A semana vai de segunda a domingo e vira sozinha: linha de outra semana some da tela.
    Se a pessoa pedir para sair, apague a linha dela.
 
@@ -35,25 +38,30 @@
   T._semana = q => { const d = new Date(q.getFullYear(), q.getMonth(), q.getDate()), i = new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7); return { ini: i, fim: new Date(i.getFullYear(), i.getMonth(), i.getDate() + 6) }; };
   T._dia = t => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(t || "")); if (!m) return null; const d = new Date(+m[1], +m[2] - 1, +m[3]); return d.getMonth() === +m[2] - 1 ? d : null; };
   T._naSemana = (t, agora) => { const d = T._dia(t), s = T._semana(agora || new Date()); return !!d && d >= s.ini && d <= s.fim; };
-  T._linha = o => `{ nome: ${JSON.stringify(String(o.nome).replace(/\s+/g, " ").trim())}, percentual: ${o.percentual}, data: "${o.data}" },`;
   const MES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
   T._periodo = q => { const { ini, fim } = T._semana(q); return ini.getDate() + (ini.getMonth() === fim.getMonth() ? "" : " de " + MES[ini.getMonth()]) + " a " + fim.getDate() + " de " + MES[fim.getMonth()]; };
-  /* Da maior nota para a menor. Nota igual = mesma posição (1, 1, 3), em ordem alfabética.
-     empate: a nota do último lugar continua fora da lista (mais de 10 pessoas). */
+  /* Momento da conclusão ("AAAA-MM-DDHH:MM"), para comparar como texto; sem data e hora válidas, "" */
+  const fim = p => (T._dia(p.data) && /^([01]\d|2[0-3]):[0-5]\d$/.test(p.hora || "") ? p.data + p.hora : "");
+  /* Da maior nota para a menor. Nota igual: antes quem não usou dica da Lumi, depois quem terminou primeiro.
+     Cada critério só vale se TODOS os empatados têm o dado; senão, mesma posição (1, 1, 3), em ordem alfabética.
+     empate: alguém na posição do último lugar ficou fora da lista. desempate: algum empate de nota foi resolvido. */
   T._ordenar = pessoas => {
     const l = (Array.isArray(pessoas) ? pessoas : []).filter(p => p && typeof p.nome === "string" && p.nome.trim())
-      .map(p => ({ nome: Array.from(p.nome.replace(/\s+/g, " ").trim()).slice(0, 60).join(""), nota: nota(p) })).filter(p => p.nota !== null)
-      .sort((a, b) => b.nota - a.nota || a.nome.localeCompare(b.nome, "pt-BR"));
-    l.forEach((p, i) => { p.lugar = i && l[i - 1].nota === p.nota ? l[i - 1].lugar : i + 1; });
-    const linhas = l.slice(0, T.MAX), fora = l[T.MAX];
-    return { linhas, empate: !!fora && fora.nota === linhas[T.MAX - 1].nota };
+      .map(p => ({ nome: Array.from(p.nome.replace(/\s+/g, " ").trim()).slice(0, 60).join(""), nota: nota(p), dica: typeof p.dica === "boolean" ? p.dica : null, fim: fim(p) })).filter(p => p.nota !== null);
+    const separa = (g, chave) => [...new Set(g.map(chave))].sort((a, b) => (a < b ? -1 : 1)).map(v => g.filter(p => chave(p) === v));
+    const grupos = separa(l, p => -p.nota)
+      .flatMap(g => (g.every(p => p.dica !== null) ? separa(g, p => +p.dica).flatMap(h => (h.every(p => p.fim) ? separa(h, p => p.fim) : [h])) : [g]));
+    let antes = 0;
+    const todos = grupos.flatMap(g => { const lugar = antes + 1; antes += g.length; return g.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")).map(p => ({ nome: p.nome, nota: p.nota, lugar })); });
+    const linhas = todos.slice(0, T.MAX), fora = todos[T.MAX];
+    return { linhas, empate: !!fora && fora.lugar === linhas[T.MAX - 1].lugar, desempate: linhas.some((p, i) => i && p.nota === linhas[i - 1].nota && p.lugar !== linhas[i - 1].lugar) };
   };
 
   /* Monta o quadro só com textContent: nome nenhum vira HTML */
   T._montar = (doc, alvo, dados, agora) => {
     agora = agora || new Date();
     const el = (tag, cls, txt) => { const x = doc.createElement(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; return x; };
-    const { linhas, empate } = T._ordenar((dados.pessoas || []).filter(p => p && T._naSemana(p.data, agora))), url = T._linkedin(dados.linkedin);
+    const { linhas, empate, desempate } = T._ordenar((dados.pessoas || []).filter(p => p && T._naSemana(p.data, agora))), url = T._linkedin(dados.linkedin);
     alvo.textContent = "";
     const h = el("h3", "ac-q", "Top da semana"); h.id = "top-semana-t"; alvo.appendChild(h);
     if (!linhas.length) alvo.appendChild(el("p", "top-vazio", "O top desta semana ainda está vazio. Pode ser você."));
@@ -68,6 +76,7 @@
         ol.appendChild(li);
       });
       alvo.appendChild(ol);
+      if (desempate) alvo.appendChild(el("p", "top-periodo", "Nota igual: vem antes quem não usou dica da Lumi e, depois, quem terminou primeiro."));
       if (empate) alvo.appendChild(el("p", "top-periodo", "Mais gente empatou com a nota do último lugar."));
     }
     const pe = el("p", "top-rodape");
