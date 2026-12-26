@@ -28,6 +28,10 @@
 **Detector de links**
 
 - “Ver a página sem abrir” virou um botão grande, logo abaixo do resultado.
+- O motivo mais forte aparece primeiro, no destaque e na lista.
+- **Conferências novas:** “gov” em site que não é do governo, apelido de banco no nome, endereço sorteado para cada vítima, página em pasta técnica, login verdadeiro usado como ponte, pedido de acesso a e-mails, código para conectar outro aparelho, link que abre aplicativo e WhatsApp de fora do Brasil.
+- **Menos alarme falso** em descadastro, endereço com acento, códigos de rastreio, Canva, Notion, Google Maps e Linktree.
+- **Medido em links guardados à parte:** golpes com 50% ou mais, de 39 para **43** em 47; os 47 legítimos continuam em risco baixo.
 - O crédito ao Phishing Link Detector, de Assia Malal, foi para a aba Sobre.
 
 ## 26/12/2026 — Avisos brasileiros, Ler da tela mais direto e LinkedIn

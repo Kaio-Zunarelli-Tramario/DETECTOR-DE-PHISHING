@@ -474,7 +474,7 @@
   // Cartão de destaque, como o da Análise: a frase que resume e os números do link em chips
   function destaque(res, c) {
     const ruins = res.items.filter(i => i.state === "bad"), atencao = res.items.filter(i => i.state === "warn"), oks = res.items.filter(i => i.state === "ok");
-    const principal = ruins[0] || atencao[0];
+    const pesa = l => l.slice().sort((a, b) => (b.pts || 0) - (a.pts || 0))[0], principal = pesa(ruins) || pesa(atencao); // o motivo mais forte, não o primeiro conferido
     const golpe = res.score >= 50, ic = golpe ? "shield-x" : res.score >= 25 ? "shield-alert" : "shield-check";
     const frase = principal
       ? (golpe ? "Não abra: " : "Atenção: ") + principal.title.replace(/\.$/, "") + "."
@@ -495,10 +495,7 @@
         <div><small>${p.tipo === "inicio" ? "Você clica em" : p.tipo === "passa" ? "Passa por" : p.tipo === "escondido" ? "Destino escondido" : "Chega em"}</small>
         <b class="mono">${esc(p.host)}</b>${p.dono && p.dono !== p.host ? ` <span class="faint">· quem controla: ${esc(p.dono)}</span>` : ""}${p.risco != null && i ? ` <span class="rt-risco ${cor(p.risco)}">${p.risco}%</span>` : ""}
         <span class="rt-d">${esc(p.desc)}</span></div></li>`).join("");
-    const pv = res.preview ? `<div class="rt-prev" id="rt-prev">
-        <button type="button" class="btn sm" id="rt-ver"><i data-lucide="scan-eye" class="i"></i>Ver a página sem abrir (prévia online)</button>
-        <span class="faint">Opcional. Só funciona com internet.</span></div>` : "";
-    return `<div class="ld-rota"><div class="sub-h">Para onde este link leva</div><ol class="rt-lista">${passos}</ol>${pv}</div>`;
+    return `<div class="ld-rota"><div class="sub-h">Para onde este link leva</div><ol class="rt-lista">${passos}</ol></div>`;
   }
   // Prévia online: um serviço de captura de tela (WordPress mShots) visita o link no servidor DELE e devolve só uma foto.
   // Nada roda no seu computador e só o endereço (sem o que vem depois do "?" e do "#") sai do navegador, e só depois do seu clique.
@@ -557,7 +554,7 @@
     document.body.appendChild(z); document.body.style.overflow = "hidden";
     z.querySelector('[data-z="x"]').focus();
   }
-  const botaoVer = `<button type="button" class="btn sm" id="rt-ver"><i data-lucide="scan-eye" class="i"></i>Ver a página sem abrir (prévia online)</button><span class="faint">Opcional. Só funciona com internet.</span>`;
+  const botaoVer = `<button type="button" class="rt-ver" id="rt-ver"><i data-lucide="scan-eye" class="i"></i><span><b>Ver a página sem abrir</b><small>Uma foto do site, tirada por um serviço de fora. Precisa de internet.</small></span></button>`;
   function previa(box, alvo) {
     const { limpo } = urlPrevia(alvo);
     box.innerHTML = `<div class="rt-aviso"><b>Antes de continuar:</b> a prévia é feita pelo WordPress mShots, um serviço de fora. Ele abre o link no servidor dele e devolve só uma foto da página. Nada é aberto no seu computador e o ISCA envia apenas este endereço:
@@ -676,8 +673,9 @@
             </div>
           </div>
         </div>
+        ${res.preview ? `<div class="rt-prev" id="rt-prev">${botaoVer}</div>` : ""}
         ${rotaHtml(res)}
-        ${group("O que preocupa", res.items.filter(i => i.state === "bad" || i.state === "warn"))}
+        ${group("O que preocupa", res.items.filter(i => i.state === "bad" || i.state === "warn").sort((a, b) => (b.pts || 0) - (a.pts || 0)))}
         ${group("O que está ok", res.items.filter(i => i.state === "ok"))}
         ${group("Não dá para saber sem internet", res.items.filter(i => i.state === "unk"))}
         <div class="disclaimer panel" style="padding:12px 14px">Na dúvida, não clique: digite o endereço oficial da empresa no navegador ou use o app dela.</div>

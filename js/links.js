@@ -474,7 +474,7 @@
   // Cartão de destaque, como o da Análise: a frase que resume e os números do link em chips
   function destaque(res, c) {
     const ruins = res.items.filter(i => i.state === "bad"), atencao = res.items.filter(i => i.state === "warn"), oks = res.items.filter(i => i.state === "ok");
-    const principal = ruins[0] || atencao[0];
+    const pesa = l => l.slice().sort((a, b) => (b.pts || 0) - (a.pts || 0))[0], principal = pesa(ruins) || pesa(atencao); // o motivo mais forte, não o primeiro conferido
     const golpe = res.score >= 50, ic = golpe ? "shield-x" : res.score >= 25 ? "shield-alert" : "shield-check";
     const frase = principal
       ? (golpe ? "Não abra: " : "Atenção: ") + principal.title.replace(/\.$/, "") + "."
@@ -675,7 +675,7 @@
         </div>
         ${res.preview ? `<div class="rt-prev" id="rt-prev">${botaoVer}</div>` : ""}
         ${rotaHtml(res)}
-        ${group("O que preocupa", res.items.filter(i => i.state === "bad" || i.state === "warn"))}
+        ${group("O que preocupa", res.items.filter(i => i.state === "bad" || i.state === "warn").sort((a, b) => (b.pts || 0) - (a.pts || 0)))}
         ${group("O que está ok", res.items.filter(i => i.state === "ok"))}
         ${group("Não dá para saber sem internet", res.items.filter(i => i.state === "unk"))}
         <div class="disclaimer panel" style="padding:12px 14px">Na dúvida, não clique: digite o endereço oficial da empresa no navegador ou use o app dela.</div>

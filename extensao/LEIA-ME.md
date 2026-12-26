@@ -70,6 +70,8 @@ e refaz o .zip), troque a pasta e clique em **Recarregar** na página de extens�
 
 Nota (24/12/2026, versão 1.8.2): endereços como `google.zip` não passam mais por Google, a idade do domínio só vale se a resposta for sobre o domínio perguntado, e nomes de remetente gigantes não travam a página.
 
+Nota (26/12/2026, versão 1.8.4): os links ganham as conferências novas do site: “gov” falso, apelido de banco, login verdadeiro usado como ponte, código para conectar outro aparelho e link que abre aplicativo.
+
 Nota (26/12/2026, versão 1.8.3): avisos comuns de serviços brasileiros (governo, Jusbrasil, Serasa, bancos, contas e lojas) recebem notas mais baixas. Golpes com o mesmo assunto continuam sendo apontados.
 
 Nota (24/12/2026, versão 1.8.1): link que imita o redirecionador do Google é julgado pelo site verdadeiro, remetente com dois endereços no Outlook vira “não confirmado”, e-mail só com imagem, fundo ou anexo é avisado, e e-mails com muitos links abrem mais rápido.
