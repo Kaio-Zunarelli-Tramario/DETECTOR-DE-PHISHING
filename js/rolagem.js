@@ -105,13 +105,14 @@
      Devolve os tons de cinza, ou null quando quase não há fundo liso (foto de papel, paisagem): aí vale o jeito comum. */
   async function fundoBranco(d, w, h, respirar) {
     const n = w * h, TOM = 3, LADO = 14, FATIA = 256; // LADO: um fundo tem de caber um quadrado assim; traço de letra não cabe
-    const perto = (i, j) => { i *= 4; j *= 4; return abs(d[i] - d[j]) <= TOM && abs(d[i + 1] - d[j + 1]) <= TOM && abs(d[i + 2] - d[j + 2]) <= TOM; };
+    const cor = new Uint32Array(d.buffer, d.byteOffset, n); // a mesma cor é o caso comum: compara de uma vez
+    const perto = (i, j) => { if (cor[i] === cor[j]) return true; i *= 4; j *= 4; return abs(d[i] - d[j]) <= TOM && abs(d[i + 1] - d[j + 1]) <= TOM && abs(d[i + 2] - d[j + 2]) <= TOM; };
     const pai = new Int32Array(n), raiz = i => { while (pai[i] !== i) i = pai[i] = pai[pai[i]]; return i; };
     for (let y = 0, i = 0; y < h; y++) {
       if (respirar && y % FATIA === 0) await respirar();
       for (let x = 0; x < w; x++, i++) {
-        pai[i] = x && perto(i, i - 1) ? raiz(i - 1) : i;
-        if (y && perto(i, i - w)) { const a = raiz(i), b = raiz(i - w); if (a < b) pai[b] = a; else pai[a] = b; }
+        pai[i] = x && perto(i, i - 1) ? pai[i - 1] : i;
+        if (y && pai[i] !== pai[i - w] && perto(i, i - w)) { const a = raiz(i), b = raiz(i - w); if (a < b) pai[b] = a; else pai[a] = b; }
       }
     }
     // Tamanho de cada mancha: pontos, largura, altura e o maior quadrado que cabe dentro
@@ -151,6 +152,14 @@
     const ganho = hist.map(q => { if (!q) return 1; let t = 0, s = 0, v = 255; for (const x of q) t += x; for (; v > 0; v--) { s += q[v]; if (s > t * 0.1) break; } return 235 / max(60, v); });
     const cinza = new Uint8ClampedArray(n);
     for (let i = 0; i < n; i++) cinza[i] = dist[i] ? 255 - dif[i] * ganho[num[dono[i]]] : 255;
+    // Risco fino entre dois fundos é só a borda de um botão ou desenho: sai, para não virar letra solta
+    const PERTO = 8, R = 3;
+    for (let y = R; y < h - R; y++) for (let x = R, i = y * w + R; x < w - R; x++, i++) {
+      if (!dist[i] && !dist[i + 1] && !dist[i + w]) { if (num[i] === num[i + 1] && num[i] === num[i + w]) continue; }
+      else if (dist[i] > PERTO || dist[i + 1] > PERTO || dist[i + w] > PERTO) continue;
+      const k = num[dono[i]]; if (k === num[dono[i + 1]] && k === num[dono[i + w]]) continue;
+      for (let v = -R; v <= R; v++) cinza.fill(255, i + v * w - R, i + v * w + R + 1);
+    }
     return { cinza, fundos: fundo.filter(Boolean).length };
   }
   K.rolagem = { COL, assinatura, mudou, areaQueMexe, andou, costura, cortes, fundoBranco };
