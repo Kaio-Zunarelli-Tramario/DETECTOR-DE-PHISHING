@@ -16,6 +16,26 @@
   // Itens do motor que já viram checagem clássica (não repetir)
   const DUP = /^(Endereço IP|Termos de login|Sem HTTPS|URL muito longa)/;
 
+  // Pedaços de palavra que parecem isca e não são: conta(to), pix(el), cpf(l), de(senha)r, des(cadastr)o
+  const INOCUAS = /descadastr|contat[oe]s?|contabil|contador|contagem|pixel|pixar|cpfl|desenha|accounting/g;
+  // Códigos que loja e rede social penduram no link para contar cliques: não dizem nada sobre o destino
+  const RASTREIO = /([?&])(?:utm_[a-z]{1,20}|gclid|gbraid|wbraid|fbclid|msclkid|ttclid|srsltid|mc_[ce]id|_hsenc|_hsmi|igshid|igsh)=[^&#]*/gi;
+  const PAGINA_DE_LINKS = /^(?:www\.)?(?:linktr\.ee|beacons\.ai|lnk\.bio)$/;
+  // Programas do Windows que um link consegue abrir (search-ms, ms-appinstaller…)
+  const ESQUEMA_WIN = /^(?:search-ms|ms-(?:appinstaller|msdt|officecmd|search))$/i;
+
+  /* intent://…#Intent;…;end — só existe no Android: abre um aplicativo ou, se ele faltar, a página reserva escrita no fim do link */
+  function linkDeApp(raw, nivel) {
+    const campo = n => { const i = raw.indexOf(";" + n + "="); if (i < 0) return ""; const v = raw.slice(i + n.length + 2).split(";")[0]; try { return decodeURIComponent(v); } catch { return v; } };
+    const reserva = campo("S.browser_fallback_url"), pacote = campo("package").replace(/[^\w.]/g, "").slice(0, 80);
+    const r = nivel === 0 && /^https?:\/\//i.test(reserva) ? analyzeLink(reserva, null, 1) : null, dest = r && !r.error ? r : null;
+    const seguro = dest && dest.score < 25 && dest.u.official, ruim = dest && dest.score >= 50;
+    const items = [{ state: seguro ? "warn" : "bad", title: "Link que abre um aplicativo no celular", desc: `Não é uma página comum: no Android ele abre um aplicativo${pacote ? ` (${pacote})` : ""} sem passar pela loja. Só abra se você mesmo começou essa ação.`, pts: seguro ? 15 : 40, extra: "" }];
+    if (dest) items.push({ state: ruim ? "bad" : dest.score >= 25 ? "warn" : "ok", title: "Página reserva do link", desc: `Se o aplicativo não estiver instalado, você vai parar em ${dest.u.display || dest.u.host} (risco ${dest.score}%).`, pts: ruim ? 30 : 0, extra: "" });
+    const score = seguro ? 15 : Math.max(40, ruim ? Math.max(70, dest.score) : 0);
+    return { raw, u: { url: raw, host: "", display: "intent:", reg: "", flags: [], defanged: E.defang(raw.slice(0, 60).replace(":", "[:]")), marks: null }, items, score, level: score >= 75 ? LV.extreme : score >= 50 ? LV.high : score >= 25 ? LV.med : LV.low };
+  }
+
   // ctx (opcional, só na extensão): o e-mail aberto { sender, verified, anchors: [{ text, href }] }.
   // Só é usado se o link conferido estiver mesmo nesse e-mail; um link colado de outro lugar não herda o remetente.
   function analyzeLink(input, ctx, nivel = 0) {
@@ -23,10 +43,11 @@
     const MAX_COLADO = 20000, MAX_LINK = 4000; // endereço de verdade não chega a 4.000 letras; além disso só serve para travar
     let raw = E.lerEntidades(String(input || "").trim().slice(0, MAX_COLADO), true).trim();
     // javascript:, data:, blob:, vbscript: não levam a um site: rodam código ou abrem um arquivo montado ali mesmo
-    let esq = raw.replace(/[\u0000-\u001f\u007f]/g, "").match(/^\s*(javascript|data|blob|vbscript|file):(?!\s*\d)/i);
+    let esq = raw.replace(/[\u0000-\u001f\u007f]/g, "").match(/^\s*(javascript|data|blob|vbscript|file|search-ms|ms-(?:appinstaller|msdt|officecmd|search)):(?!\s*\d)/i);
+    if (/^intent:/i.test(raw)) return linkDeApp(raw.slice(0, MAX_LINK), nivel);
     if (!esq) { const p = E.linksPerigosos(raw)[0]; if (p) { raw = p.url; esq = [p.esquema + ":", p.esquema]; } } // no meio de um texto colado
     if (esq) {
-      const items = [{ state: "bad", title: `Link do tipo “${esq[1].toLowerCase()}:”`, desc: esq[1].toLowerCase() === "file" ? "Abre um arquivo do computador, não um site. Em e-mail isso não tem uso legítimo." : "Não é um endereço de site: ele roda código ou abre um arquivo montado dentro do próprio link. Em e-mail isso não tem uso legítimo.", pts: 90, extra: "" }];
+      const items = [{ state: "bad", title: `Link do tipo “${esq[1].toLowerCase()}:”`, desc: esq[1].toLowerCase() === "file" ? "Abre um arquivo do computador, não um site. Em e-mail isso não tem uso legítimo." : ESQUEMA_WIN.test(esq[1]) ? "Não é um endereço de site: ele abre um programa do Windows ou uma pasta em outro computador, e golpistas usam isso para instalar vírus." : "Não é um endereço de site: ele roda código ou abre um arquivo montado dentro do próprio link. Em e-mail isso não tem uso legítimo.", pts: 90, extra: "" }];
       return { raw, u: { url: raw, host: "", display: esq[1].toLowerCase() + ":", reg: "", flags: [], defanged: E.defang(raw.slice(0, 60).replace(":", "[:]")), marks: null }, items, score: 90, level: LV.extreme };
     }
     const found = E.extractUrls(raw);
@@ -52,14 +73,22 @@
     const zap = /^(?:www\.)?(?:wa\.me|api\.whatsapp\.com)$/.test(u.host);
     if (zap) u.flags = u.flags.filter(fl => !/^Encurtador/.test(fl.label));
 
+    // Página de links (Linktree): ela aparece antes e mostra os botões, então não é encurtador
+    const pagLinks = PAGINA_DE_LINKS.test(u.host);
+    if (pagLinks) u.flags = u.flags.filter(fl => !/^Encurtador/.test(fl.label));
+    // LinkedIn e Baidu têm um repasse próprio que guarda o destino no servidor deles, como um encurtador
+    const repasse = /(?:^|\.)linkedin\.com$/.test(u.host) && /^https?:\/\/[^/]+\/slink\?/i.test(raw) ? "link curto do LinkedIn" : /^(?:www\.)?baidu\.com$/.test(u.host) && /^https?:\/\/[^/]+\/link\?/i.test(raw) ? "repasse do Baidu" : "";
+    if (repasse && !u.reescrito) u.reescrito = { via: repasse, original: raw, opaco: true };
+
     if (u.reescrito) add("unk", "Link reescrito: " + u.reescrito.via, E.notaReescrito(u.reescrito, u.defanged));
 
     // 1) Tamanho
-    const len = Math.max(tamanho, raw.length); // o que a pessoa colou
+    const limpo = raw.replace(RASTREIO, "$1"), rastros = raw.length - limpo.length;
+    const len = cortado ? tamanho : limpo.length; // sem os códigos de rastreio de clique
     if (cortado) add("bad", "Endereço gigante", "Só o começo foi conferido. Endereço desse tamanho costuma esconder o destino ou travar programas.", 25);
     const conhecido = oficialDeVerdade(u) || (u.rank && !u.lookalike);
     if (len > 54 && conhecido) add("ok", "Tamanho do link", `${len} caracteres: longo, mas normal em site conhecido (links de e-mail de marca levam códigos de rastreio do clique).`);
-    else if (len <= 54) add("ok", "Tamanho do link", `${len} caracteres: curto e fácil de conferir.`);
+    else if (len <= 54) add("ok", "Tamanho do link", `${len} caracteres${rastros > 0 ? ", sem contar os códigos de rastreio de clique" : ""}: curto e fácil de conferir.`);
     else if (len <= 75) add("warn", "Tamanho do link", `${len} caracteres: um pouco longo, confira o começo do endereço.`, 5);
     else add("bad", "Tamanho do link", `${len} caracteres: links muito longos costumam esconder o destino real.`, 10);
 
@@ -68,7 +97,7 @@
     else add("ok", "Usa nome de site (não IP)", `Domínio: ${u.display || u.host}`);
 
     // 3) Palavras suspeitas
-    const low = raw.toLowerCase();
+    const low = limpo.toLowerCase().replace(INOCUAS, "");
     const hits = [...new Set(WORDS.filter(w => low.includes(w)))];
     if (!hits.length) add("ok", "Sem palavras de isca", "Nada de “login”, “verificar”, “senha”, “conta”… no endereço.");
     else if (oficialDeVerdade(u)) add("ok", "Palavras de login em site oficial", `Tem ${hits.map(w => "“" + w + "”").join(", ")}, mas o domínio é oficial: normal para páginas de acesso.`);
@@ -138,16 +167,20 @@
       if (marca) { add("bad", "Marca citada só no caminho do link", `O endereço fala em ${marca.name} depois da “/”, mas o site é ${reg}. O oficial é ${marca.site}.`, 25); pisos.push(hits.length ? 60 : 50); }
     }
     // E-mail da pessoa dentro do link (texto puro ou escondido em base64): página montada para uma vítima específica
-    if (!conhecidoOuProprio && busca) {
+    let caminhoDec = caminho; try { caminhoDec = decodeURIComponent(caminho); } catch { /* como veio */ }
+    if (!conhecidoOuProprio && (busca || caminhoDec.includes("@"))) {
       const emailRe = /[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+/i;
       // E-mail do mesmo site do link (login da própria empresa) não conta
       const outro = m => !!m && E.registeredDomain(m[0].split("@")[1].toLowerCase()) !== reg;
-      let achou = outro(buscaDec.match(emailRe));
+      let achou = outro(buscaDec.match(emailRe)) || caminhoDec.includes("@") && caminhoDec.split("/").some(p => p.length < 200 && outro(p.match(/^[a-z0-9._%+-]{1,64}@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i)));
       if (!achou) for (const t of busca.split(/[=&#?/]/)) {
         if (t.length < 16 || !/^[A-Za-z0-9+/_-]+={0,2}$/.test(t)) continue;
         try { const d = (typeof atob === "function" ? atob : x => Buffer.from(x, "base64").toString("binary"))(t.replace(/-/g, "+").replace(/_/g, "/")); if (outro(d.match(emailRe))) { achou = true; break; } } catch { /* não é base64 */ }
       }
-      if (achou) { add("bad", "Traz um e-mail dentro do link", "O link já carrega o endereço de e-mail de alguém. Páginas falsas fazem isso para mostrar o seu e-mail preenchido e parecer de confiança.", 20); pisos.push(55); }
+      // Descadastro e confirmação de presença levam o e-mail da pessoa por natureza
+      const rotina = !hits.length && !u.flags.some(fl => fl.sev === "critical" || fl.sev === "high") && /descadastr|unsubscribe|opt-?out|cancelar-?(?:inscricao|newsletter|email)|preferencia|rsvp|convite/i.test(E.fold(caminho));
+      if (achou && rotina) add("warn", "Traz um e-mail dentro do link", "O link já carrega um endereço de e-mail. É comum em descadastro e em confirmação de presença, mas não digite senha nem dados nessa página.", 5);
+      else if (achou) { add("bad", "Traz um e-mail dentro do link", "O link já carrega o endereço de e-mail de alguém. Páginas falsas fazem isso para mostrar o seu e-mail preenchido e parecer de confiança.", 20); pisos.push(55); }
     }
     // Nome de site com cara de sorteado (xk7q2-pj9w.top): golpe troca de domínio todo dia e gera nomes aleatórios
     const rotulo = (reg.split(".")[0] || "").toLowerCase();
@@ -181,10 +214,12 @@
     // Site com data ou campanha no nome (natal2026, blackfriday-ofertas, promo-dezembro): feito para durar semanas
     if (!conhecidoOuProprio && /(?:natal|blackfriday|black-friday|cyber|promo|oferta|liquida|queima|sorteio|premio|bonus|saque|resgate)\D{0,3}(?:20[2-3]\d|\d{2})?|(?:20[2-3]\d)/.test(rotulo) && /(?:natal|black|cyber|promo|oferta|liquida|queima|sorteio|premio|bonus|saque|resgate|20[2-3]\d)/.test(rotulo) && rotulo.length >= 6 && !/\.(?:gov|jus|leg|mil)\.br$/.test(reg)) {
       add("warn", "Nome do site com data ou campanha", `“${rotulo}” parece site feito só para uma promoção ou data. Esses sites somem depois de semanas, e golpistas usam isso no Natal e na Black Friday.`, 12);
-      if (hits.length || u.flags.some(fl => /Extensão de domínio comum/.test(fl.label))) pisos.push(50);
+      // Em .br (que exige CPF ou CNPJ), a palavra do próprio nome não conta duas vezes
+      if ((/\.br$/.test(reg) ? hits.some(w => !rotulo.includes(w)) : hits.length) || u.flags.some(fl => /Extensão de domínio comum/.test(fl.label))) pisos.push(50);
     }
     // Muitos códigos %xx no nome ou no caminho: esconde o texto de verdade do endereço
-    const pct = ((u.host + caminho).match(/%[0-9a-f]{2}/gi) || []).length;
+    // Só letras, números e pontuação comum: acento (%C3%A7) e espaço (%20) o navegador codifica sozinho
+    const pct = ((u.host + caminho).match(/%(?:3[0-9]|[46][1-9a-f]|[57][0-9a]|2[5def])/gi) || []).length;
     if (!conhecidoOuProprio && pct >= 6) {
       let lido = caminho; try { lido = decodeURIComponent(caminho); } catch { /* como veio */ }
       const esc2 = WORDS.filter(w => E.fold(lido).toLowerCase().includes(w));
@@ -220,11 +255,53 @@
       if (marcaF || isca.length) { add("bad", "Formulário online pedindo login ou dados", `É um formulário comum${marcaF ? ` usando o nome ${marcaF.name}` : ""}${isca.length ? ` e fala em ${isca.slice(0, 2).map(w => "“" + w + "”").join(" e ")}` : ""}. Banco e empresa nunca pedem senha, cartão ou código em formulário.`, 20); pisos.push(55); }
       else add("warn", "É um formulário online", "Qualquer pessoa cria um formulário desses. Responda só se você sabe quem mandou, e nunca coloque senha, cartão ou código.", 0);
     }
+    // "gov" escrito no nome ou na primeira pasta, num site que não termina em .gov.br
+    const h0 = u.host.toLowerCase(), hBr = /\.br$/.test(reg), partes = h0.split(/[.-]/);
+    if (!conhecidoOuProprio && !/(?:^|\.)(?:gov|gob|gouv)(?:\.[a-z]{2})?$/.test(h0)) {
+      const noNome = partes.some(p => p === "gov" || p === "govbr"), naPasta = /^\/gov(?:[.-]?br)?(?:\/|$)/i.test(caminho) && /cidad|regular|declar|brasil|cpf|login|entrar|acess|consult|receita|benef/i.test(h0 + caminho);
+      if (noNome || naPasta) { add("bad", "Fala em “gov”, mas não é site do governo", `Site do governo brasileiro termina em “.gov.br”. Este é de ${reg}: a palavra “gov” ${noNome ? "no nome" : "na pasta"} é só enfeite.`, 22); if (!hBr || naPasta || hits.length) pisos.push(55); }
+    }
+    // Apelido curto de banco + palavra de banco (bb-…, inter-…, c6-…): curto demais para a conferência de marcas
+    const pr = rotulo.split("-");
+    if (!conhecidoOuProprio && !u.lookalike && !u.nomeLink && pr.length > 1 && /^(?:bb|inter|c6|pan|iti|btg|bv|next)$/.test(pr[0]) && pr.slice(1).some(p => /^(?:pix|i?token|contas?|cartao|modulo|chave|pj|correntista|emprestimo|cliente|seguranca|atualiza(?:cao|r)?)$/.test(p))) {
+      add(hBr ? "warn" : "bad", "Apelido de banco no nome do site", `“${rotulo}” junta “${pr[0]}” com palavra de banco, mas ${reg} não está na lista de sites oficiais do ISCA. Abra o banco pelo aplicativo.`, hBr ? 12 : 22); if (!hBr) pisos.push(55);
+    }
+    // Começo sorteado antes de um nome que pede confirmação (7f3a-91bc.office-verificar.net): um endereço para cada vítima
+    const ini = partes.length > 2 ? h0.split(".")[0] : "", nDig = ini.replace(/[^0-9]/g, "").length;
+    if (!conhecidoOuProprio && !fh && h0 !== reg && ini.length >= 5 && ini.length <= 24 && nDig >= 2 && (ini.match(/[a-z][0-9]|[0-9][a-z]/g) || []).length >= 2 && WORDS.some(w => rotulo.includes(w))) {
+      add("bad", "Começo do endereço sorteado", `“${ini}” parece gerado na hora. Golpistas criam um endereço para cada pessoa, assim o bloqueio de um não derruba os outros.`, 20); pisos.push(55);
+    }
+    // Página em pasta técnica (/.well-known/, /cgi-bin/): costuma ser site invadido
+    const tecnica = /^\/\.well-known\/(?!(?:acme-challenge|pki-validation|openid|oauth|apple-|assetlinks|security\.txt|change-password|webfinger|passkey|jwks|matrix|nostr|caldav|carddav|host-meta|nodeinfo|mta-sts|gpc|ai-plugin)).+/i.test(caminho) || /^\/cgi-bin\/.*\.(?:php|html?)$/i.test(caminho) && hits.length > 0;
+    if (tecnica && !conhecidoOuProprio) { add("bad", "Página em pasta técnica do site", `A página está em “/${caminho.split("/")[1]}/”, uma pasta de uso interno. Quando aparece um login ali, quase sempre o site foi invadido e o dono nem sabe.`, 22); pisos.push(55); }
+    // Hospedagem gratuita ou depósito de arquivos com página de entrada
+    const entra = /(?:^|[/._-])(?:entrar|acessar|sign-?in|webmail|itoken)(?:[/._-]|$)/i.test(h0 + caminho);
+    if (u.freeHosting && !proprio && !oficialDeVerdade(u) && entra) pisos.push(50);
+    if (/(?:^|\.)(?:blob\.core\.windows\.net|s3[a-z0-9.-]{0,30}\.amazonaws\.com|digitaloceanspaces\.com)$/.test(h0) && /\.html?$/i.test(caminho)) {
+      add("warn", "Página dentro de um depósito de arquivos", "Esse endereço serve para guardar arquivos, e qualquer pessoa aluga um. O nome da Microsoft ou da Amazon no fim não quer dizer que a página é delas.", 15); if (hits.length || entra) pisos.push(55);
+    }
+    // Login verdadeiro da Microsoft ou do Google usado como ponte
+    if (/^(?:login\.microsoftonline\.com|login\.live\.com|accounts\.google\.com)$/.test(h0) && /\/(?:oauth20?_?authorize|authorize|auth|oauthchooseaccount)(?:[/.]|$)/i.test(caminho)) {
+      let q = null; try { q = new URL(raw).searchParams; } catch { /* sem parâmetros */ }
+      const volta = q ? q.get("redirect_uri") || "" : "", escopo = q ? q.get("scope") || "" : "";
+      const amplo = /\bMail\.(?:Read|Send)|\bFiles\.Read(?:Write)?\b|\bContacts\.Read|mail\.google\.com|auth\/gmail|auth\/drive(?:\s|$)/i.test(escopo);
+      if (q && !volta && /(?:^|\s)none(?:\s|$)/i.test(q.get("prompt") || "")) { add("bad", "Login verdadeiro usado como ponte", "O endereço é mesmo do serviço de login, mas pede para pular a tela e seguir para outro site, que não aparece no link. Golpistas usam isso para parecer confiável.", 20); pisos.push(50); }
+      if (amplo) add("warn", "Pede acesso aos seus e-mails ou arquivos", "Se você aceitar, um aplicativo de outra pessoa passa a ler seus e-mails ou arquivos, mesmo sem a sua senha. Aceite só se você conhece o aplicativo.", 10);
+      if (/^https?:\/\//i.test(volta)) {
+        const v = E.inspectUrl(volta, false), ruim = v.lookalike || v.nomeLink || v.tunel || v.flags.some(fl => /Extensão de domínio comum|Endereço IP/.test(fl.label)) && !/^http:\/\/127\./.test(volta);
+        if (ruim || v.freeHosting && !oficialDeVerdade(v)) { add("bad", "Depois do login, leva a um site duvidoso", `A tela de login é verdadeira, mas ao terminar você é enviado para ${v.display || v.host}, que qualquer pessoa pode ter criado.`, 20); pisos.push(ruim || amplo ? 60 : 30); }
+      }
+    }
+    // Página onde se digita um código para conectar outro aparelho
+    if (/^(?:www\.)?microsoft\.com\/(?:devicelogin|link)\b|^login\.microsoftonline\.com\/[^/]+\/oauth2\/(?:v2\.0\/)?deviceauth|^(?:www\.)?google\.com\/device\b|^github\.com\/login\/device\b/i.test(h0 + caminho)) add("warn", "Página para conectar outro aparelho", "A página é verdadeira, mas o código digitado nela dá acesso à sua conta. Só digite um código que apareceu na sua própria TV ou no seu computador, nunca um que alguém mandou.", 0);
+    // Nome comprido: no celular só aparece o começo
+    if (!conhecidoOuProprio && !fh && h0.length >= 45 && partes.length >= 5 && !/\.(?:gov|jus|leg|mp|edu|mil)\.br$/.test(h0)) add("warn", "Nome comprido demais para a tela do celular", `No celular aparece só o começo do endereço, e quem manda é o final: ${reg}.`, 12);
     // Porta fora do padrão (…com:8443): site comum não precisa disso
     const porta = (raw.match(/^https?:\/\/[^/?#]+:(\d{2,5})(?=[/?#]|$)/i) || [])[1];
     if (porta && !["80", "443"].includes(porta) && !conhecidoOuProprio) add("warn", "Porta fora do padrão", `O link usa a porta ${porta}. Sites comuns não precisam disso; é mais visto em servidor improvisado.`, 10);
     // Encurtador ou página de links (bit.ly, linktr.ee) cujo nome já fala em pix, prêmio, saque…
-    const curto = u.flags.some(fl => /^Encurtador/.test(fl.label)) || /^(?:www\.)?(?:linktr\.ee|beacons\.ai|lnk\.bio)$/.test(u.host);
+    const curto = u.flags.some(fl => /^Encurtador/.test(fl.label)) || pagLinks || !!repasse;
+    if (pagLinks) add("warn", "Página de links", "É uma lista de botões que qualquer pessoa monta. Confira para onde cada botão leva antes de abrir.", 8);
     if (curto) {
       const slug = E.fold(caminho).toLowerCase(), isca = WORDS.filter(w => slug.includes(w)).concat(/natal|gratis|premio|ganhe|ganhou|saque|beneficio/.test(slug) ? [slug.match(/natal|gratis|premio|ganhe|ganhou|saque|beneficio/)[0]] : []);
       if (isca.length) { add("bad", "O link curto já fala em dinheiro", `O nome escolhido para o link (${caminho.slice(0, 40)}) tem ${[...new Set(isca)].slice(0, 3).map(w => "“" + w + "”").join(", ")}. Link curto de empresa séria não promete nada no nome.`, 15); pisos.push(55); }
@@ -237,6 +314,7 @@
       zapInfo = { num, texto };
       add("ok", "Link de conversa do WhatsApp", num ? `Abre uma conversa com o número ${fmtTel(num)}. Antes de pagar ou passar dados, confirme quem é por outro canal.` : "Abre o WhatsApp. Confira com quem é a conversa antes de mandar dados.");
       const tf = E.fold(texto).toLowerCase();
+      if (num.length >= 10 && !num.startsWith("55")) { const isca = /\b(?:vagas?|emprego|home ?office|trabalho|renda|investi\w*|premio|pix|banco|suporte)\b/.test(tf); add("warn", "Número de fora do Brasil", "O número não começa com 55, o código do Brasil. Se quem escreveu diz ser empresa brasileira, desconfie.", isca ? 20 : 8); if (isca) pisos.push(50); }
       if (/\b(pix|premio|ganhei|ganhou|resgat\w*|saque|sorteio|desbloque\w*|codigo|senha|cpf|emprestimo|taxa)\b/.test(tf)) { add("warn", "A mensagem já vem escrita", `Ao abrir, o WhatsApp já preenche: “${texto.slice(0, 80)}”. Isso é comum em golpe de prêmio e de “atendimento”.`, 20); pisos.push(50); }
     }
 
@@ -295,7 +373,7 @@
     // Sinais críticos (marca imitada, IP, Punycode, arquivo perigoso…) puxam o risco para cima
     const crit = u.flags.filter(fl => fl.sev === "critical").length + (/^\d{1,3}(\.\d{1,3}){3}$/.test(u.host) ? 1 : 0);
     if (!oficialDeVerdade(u)) { if (u.lookalike) score = Math.max(score, 80); if (crit >= 2) score = Math.max(score, 80); else if (crit === 1) score = Math.max(score, 60); }
-    if (u.flags.some(fl => /^Encurtador/.test(fl.label))) score = Math.max(score, 35); // destino escondido
+    if (repasse || u.flags.some(fl => /^Encurtador/.test(fl.label))) score = Math.max(score, 35); // destino escondido
     // Página de login/pagamento num site gratuito ou temporário (workers.dev, ngrok, netlify…): quase sempre golpe
     if (!oficialDeVerdade(u) && !proprio && u.freeHosting && hits.length) score = Math.max(score, 50);
     // .br exige CPF/CNPJ para registrar, então pesa menos; mas tema de golpe no nome + isca no caminho já é golpe
@@ -618,6 +696,8 @@
     ["Marca no subdomínio", "https://nubank.seguro-app.xyz/pix"],
     ["Letra trocada", "https://www.bradesc0.com.br/senha"],
     ["Encurtador", "https://bit.ly/3xR9aQp"],
+    ["Governo falso", "https://cidadao-regular.example/gov/login"],
+    ["Arroba no meio", "https://www.itau.com.br@acesso-conta.example/token"],
     ["Site oficial", "https://www.gov.br/receitafederal/pt-br"]
   ];
 

@@ -525,7 +525,8 @@
   const topRank = reg => TOP_RANK.get(reg) || 0;
 
   // Hospedagem gratuita (qualquer pessoa publica uma página nesses endereços)
-  const FREE_HOSTING = (K.FREE_HOSTING || []).concat(K.FREE_HOSTING_EXTRA || []);
+  const FREE_HOSTING = (K.FREE_HOSTING || []).concat(K.FREE_HOSTING_EXTRA || [], ["framer.website", "framer.ai", "up.railway.app", "azurestaticapps.net", "edgeone.app", "weeblysite.com", "plesk.page",
+    "hostingersite.com", "infinityfreeapp.com", "amplifyapp.com", "base44.app", "manus.space"]);
   function freeHosting(host, path) {
     const hp = host + (path || "");
     return FREE_HOSTING.find(h => h.includes("/") ? hp.startsWith(h) : (host === h || host.endsWith("." + h))) || null;
@@ -1125,8 +1126,10 @@
     if (host && naListaDeGolpes(raw, host)) add(`Endereço está numa lista pública de golpes já denunciados (${K.AMEACAS.fonte})`, "critical", 30, "website_spoofing");
     if (host.split(".").some(p => p.startsWith("xn--"))) add("Domínio Punycode (caracteres disfarçados)", "critical", 25, "domain_spoofing");
     // maps.app.goo.gl só leva ao Google Maps: não esconde o destino. wa.me/?text=… sem número é o botão "compartilhar no WhatsApp"
-    if (!opaco && (K.SHORTENERS.has(host) || K.SHORTENERS.has(reg)) && host !== "maps.app.goo.gl" && !(host === "wa.me" && /^\/?$/.test(path))) add("Encurtador de URL (esconde o destino)", "high", 16, "smishing");
-    if (K.SUSPICIOUS_TLDS.some(t => host.endsWith(t))) add("Extensão de domínio comum em golpes", "high", 14, "website_spoofing");
+    if (!opaco && (K.SHORTENERS.has(host) || K.SHORTENERS.has(reg)) && host !== "maps.app.goo.gl" && !(host === "goo.gl" && path.startsWith("/maps/")) && !(host === "wa.me" && /^\/?$/.test(path))) add("Encurtador de URL (esconde o destino)", "high", 16, "smishing");
+    // canva.site e notion.site: o ".site" é do serviço de hospedagem, não de quem fez a página (a hospedagem já é avisada abaixo)
+    const casa = host ? freeHosting(host, path) || "" : "";
+    if (K.SUSPICIOUS_TLDS.some(t => host.endsWith(t) && !casa.endsWith(t))) add("Extensão de domínio comum em golpes", "high", 14, "website_spoofing");
     const lk = lookalike(host);
     if (lk) add(`Domínio imitando ${lk.brand.name}: ${lk.reason}`, "critical", 28, "domain_spoofing");
     // Domínio oficial inteiro no começo do endereço (samsung.com.login-seguro.xyz, xp.com.br.login.xyz): o site real é o do fim
@@ -1260,6 +1263,8 @@
       const toks = semTld.split(/[.-]/).filter(Boolean);
       const cand = new Set();
       toks.forEach((t, i) => { cand.add(t); cand.add(limpaAfixos(t)); if (toks[i + 1]) cand.add(t + toks[i + 1]); });
+      // "arnericanas", "netf1ix": a marca escrita com letra parecida ("rn" no lugar de "m") vale como a marca
+      for (const t of toks) { const h = deHomoglyph(t); if (h !== t && h.length >= 7 && NOMES_EM_LINK.some(n => n[2].includes(h))) { const n = NOMES_EM_LINK.find(x => x[2].includes(h)); return { nome: n[0], oficial: n[1], chave: h, onde: "endereço" }; } }
       if (/(^|[.-])gov[.-]br([.-]|$)/.test(host) && !/\.gov\.br$/.test(host)) cand.add("govbr");
       const comIsca = toks.some(t => ISCA_TOKEN.test(t)) || toks.some(t => limpaAfixos(t) !== t) || !!fh || K.SUSPICIOUS_TLDS.some(t => host.endsWith(t));
       for (const [nome, oficial, chaves] of NOMES_EM_LINK) {
@@ -1283,9 +1288,9 @@
   // juntas são isca. Uma palavra só não basta, e site oficial, popular ou com "golpe/dicas/blog" no nome não conta.
   const TEMAS = {
     ganho: ["premio", "premios", "premiado", "sorteio", "ganhador", "ganhe", "ganhar", "brinde", "bonus", "gratis", "cashback", "indenizacao", "auxilio", "abono", "saque", "resgate", "resgatar", "estorno", "devolucao", "reembolso", "renda", "dinheiro", "lucro", "recompensa", "valores", "esquecido", "esquecidos", "milhas", "restituicao", "reembolso", "robux", "seguidores", "voucher"],
-    cobranca: ["cpf", "divida", "dividas", "negativado", "limpar", "quitar", "multa", "multas", "ipva", "taxa", "taxas", "debito", "debitos", "pendente", "pendencia", "pendencias", "boleto", "fatura", "licenciamento", "pedagio", "tributo", "imposto", "cnh"],
-    acao: ["consulta", "consultar", "pagar", "pagamento", "regularizar", "regularize", "liberar", "liberado", "liberacao", "rastreio", "rastrear", "rastreamento", "confirmar", "verificar", "validar", "desbloqueio", "desbloquear", "aprovado", "receber", "resgatar", "desconto", "cadastro", "atualizado", "atualizar", "facil", "rapido", "agora", "ja", "hoje", "2026", "2027"],
-    assunto: ["encomenda", "entrega", "pacote", "objeto", "emprestimo", "credito", "leilao", "receita", "vaga", "vagas", "transito", "celular", "curtindo", "extra", "natal", "pix", "fgts", "inss", "detran", "digital", "vazamento", "dados", "eletronico", "transacao"],
+    cobranca: ["cpf", "divida", "dividas", "negativado", "limpar", "quitar", "multa", "multas", "ipva", "taxa", "taxas", "debito", "debitos", "pendente", "pendencia", "pendencias", "boleto", "fatura", "licenciamento", "pedagio", "tributo", "imposto", "cnh", "retida", "retido", "taxada", "taxado", "alfandega", "alfandegaria", "renegociacao"],
+    acao: ["consulta", "consultar", "pagar", "pagamento", "regularizar", "regularize", "liberar", "liberado", "liberacao", "rastreio", "rastrear", "rastreamento", "confirmar", "verificar", "validar", "desbloqueio", "desbloquear", "aprovado", "receber", "resgatar", "desconto", "cadastro", "atualizado", "atualizar", "facil", "rapido", "agora", "ja", "hoje", "2026", "2027", "inscricao", "atualizacao"],
+    assunto: ["encomenda", "entrega", "pacote", "objeto", "emprestimo", "credito", "cartao", "leilao", "receita", "vaga", "vagas", "transito", "celular", "curtindo", "extra", "natal", "pix", "fgts", "inss", "detran", "digital", "vazamento", "dados", "eletronico", "transacao"],
     aposta: ["tigrinho", "tiger", "fortune", "aviator", "cassino", "casino", "slots", "bet"]
   };
   const TEMA_DE = Object.create(null); Object.entries(TEMAS).forEach(([g, l]) => l.forEach(w => (TEMA_DE[w] = TEMA_DE[w] || []).push(g)));
