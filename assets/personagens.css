@@ -912,10 +912,6 @@ details.tecnico[open] > summary { margin-bottom: 16px; }
 
 .cam-acoes .cam-fechar, .cam-acoes .cam-parar { background: #e3eef9; color: #062044; border: 1px solid #9fbfdd; }
 .cam-acoes .cam-fechar:hover, .cam-acoes .cam-parar:hover { background: #d2e4f6; }
-.cam-tela video { object-fit: contain; }
-.cam-tela .cam-mira { display: none; }
-.tela-vid { cursor: crosshair; touch-action: none; user-select: none; }
-.tela-sel { position: absolute; border: 3px solid #6fdcff; border-radius: 6px; box-shadow: 0 0 0 9999px rgba(0, 10, 30, .55); pointer-events: none; }
 .link-ir { margin-top: 10px; display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; color: #062044; background: linear-gradient(90deg, #6fdcff, #4aa8ff); border: 0; box-shadow: 0 4px 14px rgba(74, 168, 255, .35); }
 .link-ir:hover { filter: brightness(1.08); }
 .link-ir .i { width: 16px; height: 16px; }

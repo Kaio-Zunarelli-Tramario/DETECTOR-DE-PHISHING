@@ -17,7 +17,8 @@
   <link rel="stylesheet" href="vendor/fonts.css" />
   <link rel="stylesheet" href="assets/styles.css" />
   <link rel="stylesheet" href="assets/oceano.css?v=6" />
-  <link rel="stylesheet" href="assets/personagens.css?v=81" />
+  <link rel="stylesheet" href="assets/personagens.css?v=82" />
+  <link rel="stylesheet" href="assets/painel-tela.css" />
   <link rel="stylesheet" href="assets/intro.css?v=7" />
   <link rel="stylesheet" href="assets/academia.css?v=8" />
   <script src="vendor/lucide.min.js"></script>
@@ -193,7 +194,7 @@
               </div>
             </div>
             <div class="captura-acoes" id="captura-acoes">
-              <button class="captura-btn" id="btn-tela" type="button"><i data-lucide="monitor-up" class="i"></i><span><b>Ler da tela</b><small>compartilhe a janela e clique em Analisar quando quiser</small></span></button>
+              <button class="captura-btn" id="btn-tela" type="button"><i data-lucide="monitor-up" class="i"></i><span><b>Ler da tela</b><small>corte só a mensagem ou grave enquanto rola</small></span></button>
               <button class="captura-btn" id="btn-camera" type="button"><i data-lucide="scan-barcode" class="i"></i><span><b>Escanear com a câmera</b><small>boleto ou mensagem impressa</small></span></button>
               <span class="captura-nota">Sem extensão · nada é gravado nem enviado</span>
             </div>
@@ -653,7 +654,7 @@
         <li><b>Navegador isolado (opcional):</b> dentro da prévia, “Quero clicar nos botões” mostra um segundo aviso e só então abre o site no Browserling, numa aba nova. O site roda no computador deles, não no seu. Vai só o endereço. Não digite dados lá.</li>
         <li><b>Imagem para a Lumi:</b> o print que você manda no chat é lido aqui, pelo mesmo leitor da tela Análise. A imagem não sai do computador.</li>
         <li><b>PDF</b> é gerado no seu PC e baixado direto para a sua pasta de Downloads.</li>
-        <li><b>Ler da tela e câmera:</b> a imagem da janela compartilhada ou da câmera é lida aqui mesmo e descartada. Nada é gravado, e o compartilhamento desliga assim que a foto é tirada.</li>
+        <li><b>Ler da tela e câmera:</b> a imagem da aba, janela ou câmera é lida aqui mesmo e descartada. Em “Gravar rolagem”, os quadros ficam só na memória até a leitura acabar. Nada é salvo nem enviado, e o compartilhamento desliga assim que você corta, termina ou para.</li>
         <li><b>Voz online (opcional):</b> o ISCA lê com a voz do aparelho. Se você escolher uma voz online, o texto das três frases do “Explica pra minha avó” sai do computador pelo serviço de voz do navegador, nunca a mensagem analisada.</li>
       </ul>
       </details>
@@ -681,6 +682,7 @@
   <script src="js/lumi-imagem.js"></script>
   <script src="js/vovo.js"></script>
   <script src="js/boleto.js"></script>
+  <script src="js/rolagem.js"></script>
   <script src="js/capturar.js"></script>
   <script src="js/i18n.js"></script>
   <script src="js/chat.js"></script>

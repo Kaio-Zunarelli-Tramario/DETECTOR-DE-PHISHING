@@ -7,7 +7,7 @@
   const $ = id => document.getElementById(id);
   const icons = () => { if (window.lucide) window.lucide.createIcons(); };
 
-  const VERSAO = "150"; // a mesma do sw.js (tests/seg-tela.js confere)
+  const VERSAO = "151"; // a mesma do sw.js (tests/seg-tela.js confere)
   const state = { ocrText: "", source: "texto", incompleto: [], analisado: "", partes: null, vez: 0, lendo: null, qrUrls: [], anchors: [], last: null, history: [], thumbUrl: null, chat: [], ollamaModel: "" };
 
   /* ------------------------------ Presets ------------------------------ */
@@ -677,7 +677,7 @@
   function dzError(msg) { $("ocr-error").classList.remove("info"); $("ocr-error").classList.add("err"); $("ocr-error-msg").textContent = msg; $("ocr-error").classList.remove("hidden"); $("ocr-progress").classList.add("err"); $("ocr-progress").firstElementChild.style.width = "100%"; }
   const setProg = (p, status, sub) => { $("ocr-progress").firstElementChild.style.width = p + "%"; if (status) $("ocr-status").textContent = status; if (sub) $("ocr-sub").textContent = sub; };
 
-  async function handleFile(file) {
+  async function handleFile(file, extra = {}) { // extra: tela gravada enquanto rolava, em partes (js/capturar.js)
     if (!file) return;
     // Depois de cada espera: se a pessoa já mandou outra coisa (ou cancelou), esta leitura para aqui, sem tocar na tela
     const vez = state.vez, job = state.lendo || {}, passou = () => vez !== state.vez;
@@ -715,8 +715,15 @@
     busy(true);
     try {
     setProg(6, "Procurando QR Codes…", "OCR no seu navegador — a imagem não sai do computador");
-    const qr = await lerQr(file, job);
-    if (passou()) return;
+    const partes = extra.partes || [file], qr = [];
+    qr.incompleto = (extra.incompleto || []).slice();
+    for (const p of partes) {
+      const um = await lerQr(p, job);
+      if (passou()) return;
+      if (um.aviso) { qr.aviso = um.aviso; break; }
+      um.forEach(u => { if (!qr.includes(u)) qr.push(u); });
+      (um.incompleto || []).forEach(x => { if (!qr.incompleto.includes(x)) qr.incompleto.push(x); });
+    }
     if (qr.aviso) { dzError(qr.aviso); return; }
     if (typeof Tesseract === "undefined") { dzError("O módulo de OCR não carregou. Preencha os campos manualmente."); return; }
     if (location.protocol === "file:") { dzError("Para ler prints, abra pelo “Abrir ISCA.bat”, pelo site ou pelo app instalado (o navegador bloqueia o OCR em arquivos abertos com duplo clique). Você ainda pode colar o texto."); return; }
@@ -724,16 +731,20 @@
       setProg(10, "Melhorando a imagem para leitura…");
       await respirar();
       if (passou()) return;
-      const prep = await preprocessImage(file);
-      if (passou()) return;
-      setProg(14, "Carregando modelo de leitura (OCR)…");
-      const result = await lerOcr(prep.canvas, job, m => {
+      let prep = null, raw = "", conf = 0, letras = 0;
+      for (let i = 0; i < partes.length; i++) {
+        prep = await preprocessImage(partes[i]);
         if (passou()) return;
-        if (m.status === "recognizing text") setProg(Math.max(20, Math.round(m.progress * 100)), "Lendo texto do print…"); // a barra mostra o avanço; o leitor de tela não fala cada número
-      });
-      if (passou()) return;
-      const raw = ((result && result.data && result.data.text) || "").trim();
-      state.ocrConfidence = result && result.data ? Math.round(result.data.confidence) : null;
+        if (!i) setProg(14, "Carregando modelo de leitura (OCR)…");
+        const result = await lerOcr(prep.canvas, job, m => {
+          if (passou()) return;
+          if (m.status === "recognizing text") setProg(Math.max(20, Math.round((i + m.progress) / partes.length * 100)), "Lendo texto do print…"); // a barra mostra o avanço; o leitor de tela não fala cada número
+        });
+        if (passou()) return;
+        const t = ((result && result.data && result.data.text) || "").trim(); if (!t) continue;
+        raw += (raw ? "\n" : "") + t; conf += result.data.confidence * t.length; letras += t.length;
+      }
+      state.ocrConfidence = letras ? Math.round(conf / letras) : null;
       if (!raw && !qr.length) { dzError("Não encontrei texto legível. Tente um print mais nítido ou cole o texto."); $("ocr-status").textContent = "Nenhum texto encontrado"; return; }
       // Só vira análise o que parece mensagem (e-mail, SMS, chat, ligação, anúncio). Uma imagem qualquer não ganha porcentagem.
       const pm = P.pareceMensagem(raw, state.ocrConfidence);
@@ -750,21 +761,22 @@
   }
   // Usados pela leitura da tela e pela câmera (js/capturar.js)
   // Porta única dos arquivos: some o resultado antigo e, se nada foi analisado, a tela avisa
-  async function abrirArquivo(file) {
+  async function abrirArquivo(file, extra) {
     if (!file) return;
     // O texto da mensagem anterior sai já: se esta leitura falhar, "Escanear" não pode analisar a antiga. O que a pessoa escreveu e não analisou fica.
     const rascunho = temRascunho();
     esconderResultado(); largarAnterior(); resetInputExtras();
     if (!rascunho) limparCampos();
     const vez = state.vez, job = state.lendo = {};
-    try { await handleFile(file); }
+    try { await handleFile(file, extra); }
     catch (err) { if (vez === state.vez) { console.error(err); dzError("Não consegui ler este arquivo. Tente outro print ou cole o texto da mensagem."); } }
     if (vez !== state.vez) return;
     if (state.lendo === job) state.lendo = null;
     busy(false);
     mostrarFalha($("ocr-error").classList.contains("hidden") ? "" : $("ocr-error-msg").textContent); // ninguém analisou nada desde então
   }
-  K.analisarArquivo = f => abrirArquivo(f);
+  K.analisarArquivo = (f, extra) => abrirArquivo(f, extra);
+  K.tirarResultado = () => esconderResultado();
   // Da análise técnica (05 · Links) direto para o Detector de links
   $("links").addEventListener("click", e => { const b = e.target.closest("[data-ir-link]"); if (b && K.links && K.links.abrir) K.links.abrir(b.dataset.irLink); });
   K.toast = toast;

@@ -1,7 +1,8 @@
 /* ISCA · Ler da tela e escanear com a câmera (sem extensão)
-   - Ler da tela: você compartilha a janela do e-mail, vê a prévia, abre o e-mail com calma, arrasta
-     para marcar só a mensagem (sem as pastas do lado) e clica em "Analisar agora": só então o ISCA
-     tira UMA foto da área marcada, para de compartilhar e lê aqui mesmo.
+   - Ler da tela: você compartilha a aba ou janela do e-mail e os botões do ISCA ficam numa janelinha por cima dela:
+     "Cortar tela" (arrasta em volta da mensagem e solta), "Gravar rolagem" (mensagem comprida) e "Ler toda a tela".
+     Depois de cada um, o compartilhamento desliga, o ISCA volta para a frente e a análise começa.
+     Navegador sem janelinha (Firefox, Safari): os mesmos botões aparecem na própria página.
    - Câmera: aponte para o boleto. Se o navegador sabe ler código de barras (Chrome/Edge no
      Android e em alguns computadores), o ISCA lê o código direto; senão, use "Tirar foto".
    Nada é gravado nem enviado: a imagem só passa pela leitura local e é descartada. */
@@ -11,98 +12,196 @@
   const podeTela = () => !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
   const podeCamera = () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
 
-  // corte = {x,y,w,h} em frações (0 a 1) da imagem; sem corte, a imagem inteira
-  function quadroDoVideo(video, corte) {
-    const W = video.videoWidth, H = video.videoHeight, k = corte || { x: 0, y: 0, w: 1, h: 1 };
-    const sx = Math.round(k.x * W), sy = Math.round(k.y * H), sw = Math.max(1, Math.round(k.w * W)), sh = Math.max(1, Math.round(k.h * H));
-    const c = document.createElement("canvas");
-    c.width = sw; c.height = sh;
-    c.getContext("2d").drawImage(video, sx, sy, sw, sh, 0, 0, sw, sh);
-    return new Promise(ok => c.toBlob(b => ok(b), "image/png"));
-  }
-  // Área onde o vídeo aparece de verdade dentro da caixa (object-fit: contain deixa faixas pretas)
-  function areaDoVideo(video) {
-    const r = video.getBoundingClientRect(), va = video.videoWidth / video.videoHeight || 16 / 9, ba = r.width / r.height;
-    let w = r.width, h = r.height;
-    if (va > ba) h = w / va; else w = h * va;
-    return { left: r.left + (r.width - w) / 2, top: r.top + (r.height - h) / 2, width: w, height: h };
-  }
-  // Arrastar sobre a prévia para marcar só a mensagem (fica lembrado enquanto a página está aberta)
-  let marcaTela = null;
-  function marcador(el, video, aoMudar) {
-    const box = el.querySelector(".cam-vid"), sel = document.createElement("div");
-    sel.className = "tela-sel"; sel.hidden = true; box.appendChild(sel);
-    const desenhar = () => {
-      if (!marcaTela || !video.videoWidth) { sel.hidden = true; return; }
-      const a = areaDoVideo(video), b = box.getBoundingClientRect();
-      sel.hidden = false;
-      Object.assign(sel.style, { left: (a.left - b.left + marcaTela.x * a.width) + "px", top: (a.top - b.top + marcaTela.y * a.height) + "px", width: marcaTela.w * a.width + "px", height: marcaTela.h * a.height + "px" });
-    };
-    const ponto = e => { const a = areaDoVideo(video); return { x: Math.min(1, Math.max(0, (e.clientX - a.left) / a.width)), y: Math.min(1, Math.max(0, (e.clientY - a.top) / a.height)) }; };
-    let ini = null;
-    box.addEventListener("pointerdown", e => { if (!video.videoWidth) return; ini = ponto(e); box.setPointerCapture(e.pointerId); e.preventDefault(); });
-    box.addEventListener("pointermove", e => {
-      if (!ini) return; const p = ponto(e);
-      marcaTela = { x: Math.min(ini.x, p.x), y: Math.min(ini.y, p.y), w: Math.abs(p.x - ini.x), h: Math.abs(p.y - ini.y) }; desenhar();
-    });
-    box.addEventListener("pointerup", () => { if (!ini) return; ini = null; if (marcaTela && (marcaTela.w < 0.04 || marcaTela.h < 0.04)) marcaTela = null; desenhar(); aoMudar(); });
-    video.addEventListener("loadedmetadata", desenhar); window.addEventListener("resize", desenhar);
-    return { desenhar, limpar: () => { marcaTela = null; desenhar(); aoMudar(); } };
-  }
   const pararTudo = stream => { if (stream) stream.getTracks().forEach(t => t.stop()); };
 
   // ---------- Ler da tela ----------
-  // A janela compartilhada aparece ao vivo numa prévia. Você abre o e-mail com calma e só quando
-  // clicar em "Analisar agora" o ISCA tira a foto. Dá para analisar várias vezes; "Parar" desliga.
-  let telaStream = null;
+  const TETO_QUADROS = 240, PASSO = 250, TETO_PARTES = 12; // até 1 minuto de rolagem
+  const T = t => (K.i18n ? K.i18n.traduz(t) : t);
+  const respirar = () => new Promise(r => setTimeout(r, 0));
+  const avisar = t => { if (K.toast) K.toast(T(t)); };
+  const foto = c => new Promise(ok => c.toBlob(ok, "image/png"));
+  let sessao = null; // { stream, win, el, fim }
+
   async function tela() {
-    if (!podeTela()) { K.toast && K.toast("Este navegador não deixa ler a tela. Use um print (Ctrl+V)."); return; }
+    if (!podeTela()) { avisar("Este navegador não deixa ler a tela. Use um print (Ctrl+V)."); return; }
     fecharTela();
-    try {
-      const opcoes = { video: { displaySurface: "window" }, audio: false, selfBrowserSurface: "exclude", preferCurrentTab: false };
-      telaStream = await navigator.mediaDevices.getDisplayMedia(opcoes);
-    } catch (e) {
-      telaStream = null;
-      if (e && e.name === "NotAllowedError") return; // a pessoa cancelou
-      K.toast && K.toast("Não consegui ler a tela. Tente de novo ou use um print."); return;
-    }
-    const el = document.createElement("div");
-    el.id = "tela"; el.className = "cam-bg"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Ler da tela");
-    el.innerHTML = `
-      <div class="cam cam-tela">
-        <button class="vovo-x cam-x" type="button" aria-label="Parar de compartilhar"><i data-lucide="x" class="i"></i></button>
-        <h2>Ler da tela</h2>
-        <p class="cam-dica">Abra o e-mail na janela compartilhada. Depois <b>arraste sobre a prévia para marcar só a mensagem</b>, sem as pastas e menus do lado, e clique em <b>Analisar agora</b>. Nada é gravado: só a imagem desse momento é lida, aqui no computador.</p>
-        <div class="cam-vid tela-vid"><video playsinline muted></video></div>
-        <p class="cam-status" role="status">Compartilhando. Abra o e-mail e volte aqui.</p>
-        <div class="cam-acoes"><button class="btn primary cam-foto" type="button"><i data-lucide="scan-search" class="i"></i>Analisar agora</button><button class="btn cam-parar tela-limpar" type="button" hidden><i data-lucide="maximize" class="i"></i>Usar a tela inteira</button><button class="btn cam-parar" type="button" data-parar><i data-lucide="square" class="i"></i>Parar de compartilhar</button></div>
-      </div>`;
-    document.body.appendChild(el);
-    if (window.lucide) window.lucide.createIcons();
-    const video = el.querySelector("video");
-    video.srcObject = telaStream;
-    try { await video.play(); } catch (e) { /* segue: o quadro chega em seguida */ }
-    // Se a pessoa parar pelo aviso do navegador, fecha a janela também
-    telaStream.getVideoTracks().forEach(t => t.addEventListener("ended", fecharTela));
-    const status = el.querySelector(".cam-status"), limparBt = el.querySelector(".tela-limpar");
-    const mk = marcador(el, video, () => {
-      limparBt.hidden = !marcaTela;
-      status.textContent = marcaTela ? "Só a área marcada vai ser lida. Pode arrastar de novo para ajustar." : "Sem marcação: a tela inteira vai ser lida (pastas e menus também).";
-    });
-    limparBt.hidden = !marcaTela;
-    setTimeout(mk.desenhar, 300);
-    limparBt.addEventListener("click", () => mk.limpar());
-    el.addEventListener("click", e => { if (e.target.closest(".cam-x, [data-parar]")) fecharTela(); });
-    el.addEventListener("keydown", e => { if (e.key === "Escape") fecharTela(); });
-    el.querySelector(".cam-foto").addEventListener("click", async () => {
-      if (!video.videoWidth) { el.querySelector(".cam-status").textContent = "A imagem ainda não chegou. Espere um instante e clique de novo."; return; }
-      const blob = await quadroDoVideo(video, marcaTela);
-      fecharTela(); // desliga o compartilhamento assim que a foto é tirada
-      if (blob) K.analisarArquivo(new File([blob], "tela.png", { type: "image/png" }));
-    });
-    el.querySelector(".cam-foto").focus();
+    const s = sessao = { stream: null, win: null, el: null, relogio: 0, fechada: false };
+    // Primeiro a janelinha, depois o compartilhamento, pedido por um botão dentro dela: abrir a janelinha
+    // enquanto o navegador pergunta o que compartilhar derruba o pedido (testado no Edge)
+    if (window.documentPictureInPicture) try { s.win = await window.documentPictureInPicture.requestWindow({ width: 430, height: 330 }); } catch (e) { s.win = null; }
+    if (!s.win) { compartilhar(s); return; }
+    preparar(s); inicio(s);
   }
-  function fecharTela() { pararTudo(telaStream); telaStream = null; const el = $("tela"); if (el) el.remove(); }
+  function inicio(s, recado) {
+    s.modo = "inicio";
+    s.el.innerHTML = `
+      <p class="pt-topo"><b>${T("Ler da tela")}</b></p>
+      <p class="pt-dica" role="status">${T(recado || "Esta janelinha fica por cima da sua mensagem, com os botões para ler a tela.")}</p>
+      <div class="pt-botoes"><button type="button" class="pt-b pt-forte" data-a="escolher"><b>${T("Escolher a aba ou janela")}</b><small>${T("onde a mensagem está aberta")}</small></button></div>
+      <button type="button" class="pt-sair" data-a="parar">${T("Cancelar")}</button>`;
+    s.el.onclick = e => { const b = e.target.closest("[data-a]"); if (!b) return; if (b.dataset.a === "parar") { voltar(s); encerrar(s); } else compartilhar(s); };
+    s.el.querySelector("[data-a=escolher]").focus();
+  }
+  async function compartilhar(s) {
+    if (s.pedindo) return; s.pedindo = true;
+    try {
+      const st = await navigator.mediaDevices.getDisplayMedia({ video: { displaySurface: "browser", frameRate: { ideal: 15 } }, audio: false, selfBrowserSurface: "exclude", monitorTypeSurfaces: "exclude", surfaceSwitching: "include", preferCurrentTab: false });
+      if (s.fechada) { pararTudo(st); return; } // a janelinha foi fechada enquanto a pessoa escolhia
+      s.stream = st;
+    } catch (e) {
+      const cancelou = e && e.name === "NotAllowedError";
+      if (s.fechada) return;
+      if (s.win) inicio(s, cancelou ? "Nada foi compartilhado. Clique abaixo quando quiser escolher." : "Não consegui ler a tela. Tente de novo ou use um print.");
+      else { encerrar(s); if (!cancelou) avisar("Não consegui ler a tela. Tente de novo ou use um print."); }
+      return;
+    } finally { s.pedindo = false; }
+    if (!s.win) preparar(s);
+    s.stream.getVideoTracks().forEach(t => t.addEventListener("ended", () => { if (s.modo !== "fim") encerrar(s); }));
+    s.video = s.doc.createElement("video"); s.video.muted = true; s.video.playsInline = true; s.video.srcObject = s.stream;
+    try { await s.video.play(); } catch (e) { /* o quadro chega em seguida */ }
+    if (!s.fechada) botoes(s);
+  }
+  // Onde os botões ficam: na janelinha por cima de tudo ou, sem ela, numa caixa na página
+  function preparar(s) {
+    s.doc = s.win ? s.win.document : document;
+    s.el = s.doc.createElement("div"); s.el.id = "tela"; s.el.className = "pt"; s.el.setAttribute("role", "dialog"); s.el.setAttribute("aria-label", T("Ler da tela"));
+    if (s.win) {
+      const css = s.doc.createElement("link"); css.rel = "stylesheet"; css.href = new URL("assets/painel-tela.css", location.href).href; s.doc.head.appendChild(css);
+      s.doc.title = "ISCA"; s.doc.documentElement.lang = document.documentElement.lang; s.doc.body.className = "pt-janela";
+      s.win.addEventListener("pagehide", () => encerrar(s));
+    } else s.el.classList.add("pt-pagina");
+    s.doc.body.appendChild(s.el);
+    s.el.addEventListener("keydown", e => { if (e.key === "Escape") { if (s.modo === "corte" || s.modo === "gravar") botoes(s); else encerrar(s); } });
+  }
+  function botoes(s, recado) {
+    clearInterval(s.relogio); s.modo = "botoes"; s.el.classList.remove("pt-corte"); tamanho(s, 430, 330);
+    s.el.innerHTML = `
+      <p class="pt-topo"><b>${T("Compartilhando com o ISCA")}</b></p>
+      <p class="pt-dica" role="status">${T(recado || "Abra a mensagem e escolha:")}</p>
+      <div class="pt-botoes">
+        <button type="button" class="pt-b pt-forte" data-a="corte"><b>${T("Cortar tela")}</b><small>${T("arraste só em volta da mensagem")}</small></button>
+        <button type="button" class="pt-b" data-a="gravar"><b>${T("Gravar rolagem")}</b><small>${T("mensagem comprida: role até o fim")}</small></button>
+        <button type="button" class="pt-b" data-a="tudo"><b>${T("Ler toda a tela")}</b><small>${T("lê menus e marcadores também")}</small></button>
+      </div>
+      <button type="button" class="pt-sair" data-a="parar">${T("Parar de compartilhar")}</button>`;
+    s.el.onclick = e => {
+      const b = e.target.closest("[data-a]"), a = b && b.dataset.a; if (!a) return;
+      if (a === "parar") { voltar(s); encerrar(s); return; }
+      if (!s.video.videoWidth) { s.el.querySelector(".pt-dica").textContent = T("A imagem ainda não chegou. Espere um instante e clique de novo."); return; }
+      if (a === "corte") corte(s);
+      if (a === "gravar") gravar(s);
+      if (a === "tudo") { const c = quadro(s.video); entregar(s, async () => ({ fotos: [await foto(c)] })); }
+    };
+    s.el.querySelector("[data-a=corte]").focus();
+  }
+  const tamanho = (s, w, h) => { if (s.win) try { s.win.resizeTo(w + s.win.outerWidth - s.win.innerWidth, h + s.win.outerHeight - s.win.innerHeight); } catch (e) { /* sem clique recente: fica do tamanho que está */ } };
+  function quadro(v) { const c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext("2d").drawImage(v, 0, 0); return c; }
+
+  // Cortar: a tela congela, a pessoa arrasta em volta da mensagem e, ao soltar, a análise começa
+  function corte(s) {
+    s.modo = "corte"; const c = quadro(s.video);
+    const larg = Math.min(screen.availWidth * 0.9, 1500), alt = Math.min(screen.availHeight * 0.88, larg * c.height / c.width + 60);
+    tamanho(s, Math.round(larg), Math.round(alt));
+    s.el.classList.add("pt-corte");
+    s.el.innerHTML = `<div class="pt-linha"><p class="pt-dica" role="status">${T("Arraste em volta da mensagem. Ao soltar, o ISCA analisa.")}</p><button type="button" class="pt-sair" data-a="volta">${T("Voltar")}</button></div><div class="pt-foto"><div class="pt-sel" hidden></div></div>`;
+    s.el.onclick = e => { if (e.target.closest("[data-a=volta]")) botoes(s); };
+    const caixa = s.el.querySelector(".pt-foto"), sel = s.el.querySelector(".pt-sel"); caixa.prepend(c); s.el.querySelector("button").focus();
+    let ini = null, m = null;
+    const ponto = e => { const r = c.getBoundingClientRect(), f = (v, a, t) => Math.min(1, Math.max(0, (v - a) / t)); return { x: f(e.clientX, r.left, r.width), y: f(e.clientY, r.top, r.height) }; };
+    caixa.addEventListener("pointerdown", e => { if (e.button) return; ini = ponto(e); m = null; caixa.setPointerCapture(e.pointerId); e.preventDefault(); });
+    caixa.addEventListener("pointermove", e => {
+      if (!ini) return; const p = ponto(e), r = c.getBoundingClientRect(), b = caixa.getBoundingClientRect();
+      m = { x: Math.min(ini.x, p.x), y: Math.min(ini.y, p.y), w: Math.abs(p.x - ini.x), h: Math.abs(p.y - ini.y) }; sel.hidden = false;
+      Object.assign(sel.style, { left: r.left - b.left + m.x * r.width + "px", top: r.top - b.top + m.y * r.height + "px", width: m.w * r.width + "px", height: m.h * r.height + "px" });
+    });
+    caixa.addEventListener("pointercancel", () => { ini = null; sel.hidden = true; });
+    caixa.addEventListener("pointerup", () => {
+      if (!ini) return; ini = null;
+      if (!m || m.w < 0.04 || m.h < 0.03) { sel.hidden = true; s.el.querySelector(".pt-dica").textContent = T("Ficou pequeno demais. Arraste de um canto ao outro da mensagem."); return; }
+      const f = recorte(c, Math.round(m.x * c.width), Math.round(m.y * c.height), Math.round(m.w * c.width), Math.round(m.h * c.height));
+      entregar(s, async () => ({ fotos: [await foto(f)] }));
+    });
+  }
+  function recorte(img, x, y, w, h) { const c = document.createElement("canvas"); c.width = Math.max(1, w); c.height = Math.max(1, h); c.getContext("2d").drawImage(img, x, y, w, h, 0, 0, c.width, c.height); return c; }
+
+  // Gravar rolagem: guarda quadros só na memória, enquanto a pessoa rola, e junta o que se mexeu (js/rolagem.js)
+  function gravar(s) {
+    const L = K.rolagem, q = []; let cheio = false, mexeu = false, ocupado = false; const inicio = Date.now();
+    s.modo = "gravar"; tamanho(s, 430, 250);
+    s.el.innerHTML = `
+      <p class="pt-topo pt-rec"><b>${T("Gravando a rolagem")}</b> <span class="pt-tempo">0 s</span></p>
+      <p class="pt-dica" role="status">${T("Role a mensagem devagar, do começo ao fim.")}</p>
+      <div class="pt-botoes"><button type="button" class="pt-b pt-forte" data-a="fim" disabled><b>${T("Terminar e analisar")}</b></button></div>
+      <button type="button" class="pt-sair" data-a="volta">${T("Voltar")}</button>`;
+    const dica = s.el.querySelector(".pt-dica"), fim = s.el.querySelector("[data-a=fim]"), tempo = s.el.querySelector(".pt-tempo");
+    const mini = document.createElement("canvas"), g = mini.getContext("2d", { willReadFrequently: true });
+    const olhar = async () => {
+      tempo.textContent = Math.round((Date.now() - inicio) / 1000) + " s";
+      const v = s.video; if (ocupado || cheio || !v.videoWidth) return;
+      if (q.length && (q[0].W !== v.videoWidth || q[0].H !== v.videoHeight)) { botoes(s, "A janela mudou de tamanho. Comece a gravação de novo."); return; }
+      ocupado = true;
+      try {
+        const c = quadro(v), h = Math.min(1080, c.height); mini.width = L.COL; mini.height = h; g.drawImage(c, 0, 0, L.COL, h);
+        const a = L.assinatura(g.getImageData(0, 0, L.COL, h).data, h);
+        if (q.length && L.mudou(q[q.length - 1].a, a) < 0.004) return;
+        const foto = await new Promise(ok => c.toBlob(ok, "image/jpeg", 0.95));
+        if (!foto || s.modo !== "gravar") return;
+        q.push({ a, foto, W: c.width, H: c.height });
+        if (!mexeu && L.areaQueMexe(q.slice(-6).map(x => x.a))) { mexeu = true; fim.disabled = false; dica.textContent = T("Estou vendo a mensagem rolar. Vá até o fim e clique em Terminar."); }
+        if (q.length >= TETO_QUADROS) { cheio = true; dica.textContent = T("Chegou no limite da gravação. Clique em Terminar para analisar o que já foi lido."); }
+      } finally { ocupado = false; }
+    };
+    // O relógio é o da janelinha: o da página do ISCA fica lento quando ela está atrás de outra
+    clearInterval(s.relogio); s.relogio = (s.win || window).setInterval(olhar, PASSO); olhar();
+    s.el.onclick = e => {
+      const b = e.target.closest("[data-a]"); if (!b) return;
+      if (b.dataset.a === "volta") botoes(s); else { avisar("Juntando os pedaços da mensagem…"); entregar(s, () => juntar(q, cheio)); }
+    };
+  }
+  async function juntar(q, cheio) {
+    const L = K.rolagem, p = await L.costura(q.map(x => x.a), respirar);
+    if (!p) return { erro: "Não vi a mensagem rolar. Tente de novo ou use Cortar tela." };
+    // As contas são feitas numa miniatura; "k" volta para os pontos de verdade
+    const { W, H } = q[0], k = H / q[0].a.h, x0 = Math.max(0, Math.floor((p.area.x0 - 1) * W / L.COL)), x1 = Math.min(W, Math.ceil((p.area.x1 + 2) * W / L.COL)), larg = x1 - x0;
+    const px = v => Math.round(v * k); let teto = px(p.altura), incompleto = p.faltou || cheio;
+    if (teto > TETO_PARTES * 1400) { teto = TETO_PARTES * 1400; incompleto = true; }
+    const c = document.createElement("canvas"); c.width = larg; c.height = teto; const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, larg, teto);
+    for (const f of p.faixas) {
+      if (f.n < 1 || px(f.em) >= teto) continue;
+      const b = await createImageBitmap(q[f.i].foto), de = px(f.de), em = px(f.em), n = Math.min(H - de, px(f.em + f.n) - em);
+      g.drawImage(b, x0, de, larg, n, 0, em, larg, n); b.close();
+    }
+    const m = document.createElement("canvas"); m.width = L.COL; m.height = teto; const mg = m.getContext("2d", { willReadFrequently: true }); mg.drawImage(c, 0, 0, L.COL, teto);
+    const y = L.cortes(L.assinatura(mg.getImageData(0, 0, L.COL, teto).data, teto)), fotos = [];
+    for (let i = 1; i < y.length; i++) fotos.push(await foto(recorte(c, 0, y[i - 1], larg, y[i] - y[i - 1])));
+    return { fotos, incompleto };
+  }
+
+  // Fim de todos os botões: desliga o compartilhamento, volta para o ISCA e analisa
+  function voltar(s) { if (s.win) try { window.focus(); } catch (e) { /* o navegador não deixou: fica o botão "Ver no ISCA" */ } }
+  async function entregar(s, preparo) {
+    clearInterval(s.relogio); s.modo = "fim"; voltar(s); pararTudo(s.stream);
+    if (s.win) { // ISCA ainda escondido (o navegador não deixou trazer de volta sozinho)? Fica um botão para isso.
+      s.el.classList.remove("pt-corte"); s.el.onclick = () => { voltar(s); encerrar(s); };
+      s.el.innerHTML = `<p class="pt-topo"><b>${T("Pronto! O ISCA está analisando.")}</b></p><div class="pt-botoes"><button type="button" class="pt-b pt-forte"><b>${T("Ver no ISCA")}</b></button></div>`;
+      setTimeout(() => { if (!document.hidden) encerrar(s); }, 500);
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) encerrar(s); }, { once: true }); // a pessoa voltou por conta própria
+    } else encerrar(s);
+    if (K.tirarResultado) K.tirarResultado(); // a nota da mensagem anterior sai já, mesmo se esta leitura falhar
+    try {
+      const r = await preparo(), fotos = (r.fotos || []).filter(Boolean);
+      if (!fotos.length) { avisar(r.erro || "Não consegui ler a tela. Tente de novo ou use um print."); return; }
+      const arq = fotos.map((b, i) => new File([b], fotos.length > 1 ? "tela-" + (i + 1) + ".png" : "tela.png", { type: "image/png" }));
+      K.analisarArquivo(arq[0], { partes: arq, incompleto: r.incompleto ? ["corpo"] : [] });
+    } catch (e) { console.error(e); avisar("Não consegui ler a tela. Tente de novo ou use um print."); }
+  }
+  function encerrar(s) {
+    if (s.fechada) return; s.fechada = true;
+    clearInterval(s.relogio); pararTudo(s.stream); s.stream = null;
+    if (s.win) { try { s.win.close(); } catch (e) { /* já fechada */ } } else if (s.el) s.el.remove();
+    if (sessao === s) sessao = null;
+  }
+  function fecharTela() { if (sessao) encerrar(sessao); }
 
   // ---------- Câmera (boleto e prints em papel) ----------
   let camStream = null, loop = 0;
@@ -133,7 +232,7 @@
       el.querySelector(".cam-foto").disabled = true; return;
     }
     el.querySelector(".cam-foto").addEventListener("click", async () => {
-      const blob = await quadroDoVideo(video); fecharCamera();
+      const c = quadro(video); fecharCamera(); const blob = await foto(c);
       if (blob) K.analisarArquivo(new File([blob], "camera.png", { type: "image/png" }));
     });
     // Leitura automática do código de barras do boleto (ITF de 44 dígitos), quando o navegador sabe ler

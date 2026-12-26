@@ -1,5 +1,16 @@
 # Mudanças do ISCA
 
+## 25/12/2026 — Ler da tela: só a mensagem
+
+Lendo a tela inteira, o ISCA também lia marcadores e menus. Um marcador chamado “Boleto” podia deixar um e-mail comum com nota alta.
+
+- **Janelinha por cima do e-mail** (Chrome e Edge de computador): os botões do ISCA acompanham você na aba da mensagem. Nos outros navegadores, eles aparecem na própria página.
+- **Cortar tela:** arraste em volta da mensagem. Ao soltar, o ISCA volta para a frente e analisa.
+- **Gravar rolagem:** para mensagem comprida. Role até o fim e o ISCA junta os pedaços. Só entra o que se mexeu, então marcadores e menus ficam de fora. Vai até cerca de 1 minuto.
+- **Ler toda a tela:** continua existindo e avisa que lê os menus também.
+- Se você rolar depressa demais e faltar um pedaço, o resultado diz “Não li tudo”.
+- No teste no Edge, com um e-mail comum e marcadores como “Boleto vencido urgente” ao lado, a nota foi 73% lendo tudo e 17% cortando ou gravando.
+
 ## 24/12/2026 — Teste de invasão, correções e mais acertos
 
 Uma equipe de agentes de IA tentou enganar, travar e invadir o ISCA em três ondas. Outra corrigiu as falhas, numa ordem decidida por um agente juiz. Na primeira onda, 58 falhas foram confirmadas (1 crítica e 15 altas). Nenhum ataque executou código nem fez a página enviar dados.

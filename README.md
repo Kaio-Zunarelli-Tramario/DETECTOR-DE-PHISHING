@@ -77,7 +77,7 @@ Quando o link repassa para outro endereço (`?url=https://…` ou uma página do
 
 **Explica pra minha avó (19/12/2026):** depois da análise, um botão mostra o resultado em três frases com letra grande e lê em voz alta com a voz do próprio aparelho.
 
-**Ler da tela e câmera (19/12/2026):** sem instalar a extensão, o botão “Ler da tela” mostra a janela compartilhada e só tira a foto quando você clica em “Analisar agora”, e “Escanear com a câmera” lê o código de barras ou a foto do boleto. Nada é gravado nem enviado.
+**Ler da tela e câmera (atualizado em 25/12/2026):** sem instalar a extensão, “Ler da tela” abre uma janelinha do ISCA que fica por cima do e-mail, com três botões. **Cortar tela:** arraste em volta da mensagem e solte. **Gravar rolagem:** role uma mensagem comprida; o ISCA junta só a parte que se mexeu, então marcadores e menus ficam de fora. **Ler toda a tela:** lê tudo, inclusive os menus. Depois de cada um, o compartilhamento desliga, o ISCA volta para a frente e analisa. A janelinha existe no Chrome e no Edge de computador; nos outros navegadores, os botões aparecem na própria página. “Escanear com a câmera” lê o código de barras ou a foto do boleto. As imagens ficam só na memória durante a leitura; nada é salvo nem enviado.
 
 **Leitura de boleto (19/12/2026):** se a mensagem ou o print tem linha digitável, o ISCA mostra banco, valor e vencimento, confere os dígitos e avisa quando o banco do boleto não bate com quem a mensagem diz ser.
 
