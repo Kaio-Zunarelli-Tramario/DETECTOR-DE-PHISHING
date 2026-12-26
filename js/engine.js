@@ -1245,6 +1245,10 @@
     do { prev = t; for (const re of [AFIXO_INI, AFIXO_FIM]) { const n = t.replace(re, ""); if (n.length >= 3) t = n; } } while (t !== prev);
     return t;
   }
+  // Serviços cujo nome aparece em endereço honesto de terceiros (projeto, comunidade): só contam ao lado de palavra de login, suporte ou alerta
+  [["GitHub", "github.com", ["github"]], ["GitLab", "gitlab.com", ["gitlab"]], ["npm", "npmjs.com", ["npmjs", "npm"]], ["Discord", "discord.com", ["discord"]], ["Telegram", "telegram.org", ["telegram"]], ["Slack", "slack.com", ["slack"]]].forEach(x => NOMES_EM_LINK.push(x));
+  const NOME_SERVICO = new Set(["github", "gitlab", "npmjs", "npm", "discord", "telegram", "slack"]);
+  const ISCA_SERVICO = /^(?:security|secure|support|verify|verification|login|signin|auth|account|accounts|alerts?|notice|appeals?|review|update|billing|help|scanner|patch|devfund|fund|airdrop|claim|2fa|mfa|session|recovery|suporte|seguranca|verificar|acesso|conta|premio|nitro)$/;
   // Palavras que também são comuns em português/inglês: só contam com uma "isca" junto
   const NOME_AMBIGUO = new Set(["caixa", "receita", "cnh", "apple", "outlook", "smiles", "steam"]);
   // Nomes que também são palavras, sobrenomes ou nomes de loja comuns (Vivo, Gol, Azul, Renner, Unimed local…):
@@ -1277,7 +1281,7 @@
       if (/(^|[.-])gov[.-]br([.-]|$)/.test(host) && !/\.gov\.br$/.test(host)) cand.add("govbr");
       const comIsca = toks.some(t => ISCA_TOKEN.test(t)) || toks.some(t => limpaAfixos(t) !== t) || !!fh || K.SUSPICIOUS_TLDS.some(t => host.endsWith(t));
       for (const [nome, oficial, chaves] of NOMES_EM_LINK) {
-        const hit = chaves.find(k => NOME_COMUM.has(k) ? toks.includes(k) && (toks.some(t => ISCA_FORTE.test(t)) || (k.length > 5 && comIsca)) : cand.has(k) && (!NOME_AMBIGUO.has(k) || comIsca));
+        const hit = chaves.find(k => NOME_SERVICO.has(k) ? toks.includes(k) && toks.some(t => ISCA_SERVICO.test(t)) : NOME_COMUM.has(k) ? toks.includes(k) && (toks.some(t => ISCA_FORTE.test(t)) || (k.length > 5 && comIsca)) : cand.has(k) && (!NOME_AMBIGUO.has(k) || comIsca));
         if (hit) return { nome, oficial, chave: hit, onde: "endereço" };
       }
     }
@@ -1286,7 +1290,7 @@
       const pc = new Set(pt.concat(pt.map(limpaAfixos)));
       const iscaNoCaminho = pt.some(t => ISCA_TOKEN.test(t)) || pt.some(t => limpaAfixos(t) !== t);
       for (const [nome, oficial, chaves] of NOMES_EM_LINK) {
-        const hit = chaves.find(k => k.length >= 4 && pc.has(k) && (!["caixa", "receita", "smiles", "apple", "steam"].includes(k) || iscaNoCaminho));
+        const hit = chaves.find(k => k.length >= 4 && pc.has(k) && !NOME_SERVICO.has(k) && (!["caixa", "receita", "smiles", "apple", "steam"].includes(k) || iscaNoCaminho));
         if (hit) return { nome, oficial, chave: hit, onde: "caminho" };
       }
     }
@@ -1562,6 +1566,79 @@
   // Trechos como "nunca pedimos sua senha" não devem contar como pedido de senha
   const NEGATION = /(nunca|jamais|ninguem [^.!?\n]{0,30}(?:pede|pedir|pedira|solicita\w*)|nao (?:pedimos|solicitamos|pede|solicita|envia|enviamos|compartilhe|informe|passe)|never (?:ask|share)|do not share|nao compartilhe)[^.!?\n]{0,40}$|\b(?:sem|dispensa) $/;
 
+  /* ---- Código que chegou no celular (v154). Digitar o código no site ou no app é o uso certo; o golpe quer que ele vá para uma PESSOA:
+     responder com ele, encaminhar, ler para o atendente, mandar "para mim". Em português, inglês e espanhol. ---- */
+  const COD = "(?:codigos?|codes?|otp|token|digitos|digits|passcode|claves?)", DESTINO_COD = "(?:me|mim|m|nosso|nossa|atendentes?|atendimento|agentes?|agents?|consultor\\w*|suporte|support|soporte|tecnic[oa]s?|technicians?|equipe|equipo|team|gerente|supervisor\\w*|operador\\w*|admin\\w*|moderador\\w*|central|gente|whats\\w*|zap|telegram|por aqui|aqui|here|chat|conversa|us|him|her|them|nos|este numero|neste numero|this number|un agente|entregador|motoboy|vendedor\\w*|comprador\\w*|seller|buyer)";
+  const VERBO_COD = "(?:encaminh(?:e|a|ar)|reenvi(?:e|a|ar)|repass(?:e|a|ar)|pass(?:e|a|ar)|mand(?:e|a|ar)|envi(?:e|a|ar|anos|ame)|inform(?:e|a|ar)|dig(?:a|ale)|diz|fal(?:e|a|ar)|leia|ler|le|dit(?:e|a|ar)|compartilh(?:e|a|ar)|confirm(?:e|a|ar)|forneca|forward|send|text|read|tell|give|provide|share|dictate|dime|diga|comparte|pasame|pasar|pasas|pasarmelo)";
+  const REPASSA = [
+    new RegExp("\\b" + VERBO_COD + "\\b[^.!?\\n]{0,70}\\b" + COD + "\\b[^.!?\\n]{0,70}\\b" + DESTINO_COD + "\\b", "g"),
+    new RegExp("\\b" + VERBO_COD + "\\b[^.!?\\n]{0,45}\\b" + DESTINO_COD + "\\b[^.!?\\n]{0,60}\\b(?:" + COD + "|numbers?|numeros?)\\b", "g"),
+    new RegExp("\\bme (?:fal[ae]|diz|diga|dit[ae]|pass[ae]|mand[ae]|envi[ae]|inform[ae]|encaminh[ae]|repass[ae])\\b[^.!?\\n]{0,60}\\b(?:" + COD + "|numeros?|qual (?:e|eh))\\b", "g"),
+    new RegExp("\\b(?:respond(?:a|er|endo|e|iendo)|repl(?:y|ying)|respond|contest[ae])\\b[^.!?\\n]{0,50}\\b(?:com|with|con|informando)\\b[^.!?\\n]{0,40}\\b" + COD + "\\b", "g"),
+    new RegExp("\\b" + COD + "\\b[^!?\\n]{0,120}\\b(?:me (?:passa|manda|fala|diz|pass[ea]r?)|(?:puedes|podes) pasar|pasar por favor|le (?:pra|para) mim|(?:passa|manda) (?:pra|para) (?:mim|ca|o))\\b", "g"),
+    new RegExp("\\b(?:mande|manda|envie|responda|informe|send|forward)\\b[^.!?\\n]{0,25}\\b" + COD + "\\b[^.!?\\n]{0,40}\\b(?:que (?:chegou|voce recebeu|enviamos)|recebid[oa]|you (?:just )?(?:got|received)|para cancelar|to cancel)\\b", "g"),
+    new RegExp("(?<!\\b(?:voce|vc|you) )\\b(?:precisa|precisamos|preciso|needs|necesita|necesitamos)\\b (?:d[oe]s?|your|the|el|tu|saber o)\\b[^.!?\\n]{0,25}\\b" + COD + "\\b", "g")
+  ];
+  // O código é o da conta da pessoa (e não o do pedido, do cupom, do wi-fi)
+  const COD_DA_CONTA = /\b(?:sms|torpedo|verificacao|verification|verificacion|login|sign-?in|inicio de sesion|seguranca|security|otp|one-?time|single-?use|uso unico|2fa|steam guard|autenticacao|\d (?:digitos|numeros|digits)|\d-digit|\d digit|(?:que|just) (?:chegou|chegar|vai chegar|recebeu|received|got|came in)|chegou|recebido|you (?:just )?(?:received|got)|acesso|desbloque\w*|conta|account|cuenta)\b|\b\d{3}[ -]?\d{3}\b/;
+  const COD_COMUM = /\b(?:codigo|code|token)s? (?:d[oae]s? |of |de la )?(?:pedido|reserva|rastreio|rastreamento|barras|entrega|retirada|coleta|cupom|desconto|produto|convite|turma|sala|booking|order|tracking|discount|invite|cor|erro|error|fonte|source|penal|civil|wi-?fi|localizador|postal|area)\b/;
+  const NAO_ANTES = /\b(?:(?:nao|nunca|jamais|nem|never|not|don.?t|no|nadie|ninguem|nobody|cannot|won.?t)(?: (?!mas\b|but\b|perca|demore|se preocupe)[a-z']+){0,7}|(?:pedir|pedirem|pede|pedem|asks?|asking|asked)(?: [a-z]+){0,5}) $/;
+  function repassaCodigo(t) {
+    if (!/\b(?:codigos?|codes?|otp|token|digitos|digits|numeros|passcode|claves?)\b/.test(t) || !COD_DA_CONTA.test(t)) return "";
+    for (const re of REPASSA) {
+      re.lastIndex = 0; let m;
+      while ((m = re.exec(t))) {
+        if (!m[0].length) { re.lastIndex++; continue; }
+        if (!NAO_ANTES.test(t.slice(Math.max(0, m.index - 80), m.index).split(/[.!?\n]/).pop()) && !COD_COMUM.test(m[0]) && !/\bao entregador (?:so|somente|apenas)\b/.test(m[0])) return m[0];
+      }
+    }
+    return "";
+  }
+
+  /* ---- Aviso automático (v154): código, novo acesso, senha trocada, recibo, reserva, termos de uso, robô de programação.
+     Reconhece o TIPO do aviso e exige que nada nele leve para fora: sem telefone, sem cobrança, sem ameaça, sem pedido de senha, cartão ou código.
+     Nome de marca e endereço oficial escrito no texto não contam a favor: qualquer um copia. ---- */
+  const TIPO_AUTO = [
+    ["codigo", /\b(?:codigo|code|otp|clave|token|senha de uso unico|chave)\b[^\n]{0,60}\n?[^\n]{0,12}\b(?:[a-z]-)?(?=[a-z0-9 -]{0,9}\d)[a-z0-9]{3,8}(?:[ -][a-z0-9]{3,4})?\b|(?:^|\s)\d{3}[ -]?\d{2,4}\b (?:e|eh|is|es) \w+|\b(?:verification|authentication) code\b|\bcodigo de (?:verificacao|acesso|seguranca)\b/],
+    ["acesso", /\b(?:new (?:sign-?in|login|device)|novo (?:login|acesso|aparelho|dispositivo)|nova (?:conexao|entrada)|nuevo inicio de sesion|inicio de sesion nuevo|(?:sign-?in|login) (?:attempt|from)|was used to sign in|tried to log in|passkey|chave de acesso|saiu de todos|aparelho (?:foi )?(?:cadastrado|vinculado)|dispositivo (?:foi )?(?:cadastrado|vinculado))\b/],
+    ["mudanca", /\b(?:(?:senha|e-?mail de recuperacao|contrasena|password|recovery email)\b[^.!?\n]{0,60}\b(?:alterad[ao]|trocad[ao]|was changed|changed|cambio|atualizad[ao])|(?:two-?factor|two-?step|2-?step|duas etapas|2 etapas|autenticador|authenticator)\b[^.!?\n]{0,60}\b(?:enabled|disabled|added|ativad[ao]|habilitad[ao]|desativad[ao]|adicionad[ao]|turned on)|(?:access token|ssh key|public key|phone number)\b[^.!?\n]{0,60}\badded|added a (?:phone|passkey)|(?:apps?|app\(s\)) connected|connected to (?:the|your) \w+ account|voce permitiu que)/],
+    ["robo", /\b(?:run failed|jobs (?:have|were)\b|build failed|pipeline #?\d*|workflow|deploy\w*|dependabot|failed jobs?|pull request|github actions)\b/],
+    ["termos", /\b(?:privacy (?:notices?|policy|statement)|terms of (?:service|use)|(?:aviso|politica) de privacidad\w*|termos de (?:uso|servico)|contrato de servicos|user agreement)\b/],
+    ["recibo", /\b(?:receipt|recibo|comprovante|you sent a payment|payment was successful|pix (?:enviado|recebido|agendado)|recebeu um pix|compra (?:aprovada|internacional)|fez uma compra|pagamento recebido|transaction id|id da transacao|trip fare|thanks for riding|obrigado por viajar)\b/],
+    ["agenda", /\b(?:booking|reservation|appointment|reserva|consulta|agendamento|cita|passagem|viagem|visita|inscricao|matricula|check-?in|mesa)\b[^!?]{0,90}\b(?:confirmed|confirmad[ao]|agendad[ao]|marcad[ao]|booked|emitida|reservad[ao]|open)\b|\b(?:consulta agendada|agendamento confirmado|passagem emitida)\b|\b(?:invitation|convite|meeting id|joining info|google meet|teams meeting|google agenda|google calendar|reuniao atualizada)\b/],
+    ["cadastro", /\b(?:verify|confirm) your e-?mail|\bconfirm\w+ (?:o )?seu e-?mail\b|\bthanks for signing up\b|\bobrigad[oa] por (?:criar|se cadastrar)/],
+    ["redefinir", /\b(?:redefini\w+|reset(?:ting)?|trocar|restablecer)\b[^.!?\n]{0,40}\b(?:senha|password|contrasena)\b/],
+    ["pedido", /\b(?:pedido (?:entregue|confirmado|enviado)|order (?:has )?(?:shipped|delivered|#)|arriving|seu pacote chega|saiu para entrega|seu pedido foi)\b/]
+  ];
+  const AUTO_NEGA = [
+    // ameaça ou prazo para perder algo
+    /\b(?:will be|sera|serao|vai ser|estara|foi|esta|has been|is|sera) (?:permanently |temporariamente |imediatamente )?(?:suspend\w*|suspens\w*|delet\w*|closed|locked|blocked|terminat\w*|restrict\w*|limited|removed|erased|bloquead\w*|encerrad\w*|desativad[ao] (?:em|hoje|por)|apagad\w*|banid\w*|cerrad\w*|rebaixad\w*|excluid\w*)\b|\b(?:lose|losing|perder|perdera|perca) (?:o |a |your |seu |sua |all )?(?:access|acesso|account|conta|files|arquivos|mailbox|vaga|dados|chats|musicas)\b|\b(?:to avoid|para evitar|para nao|or your|ou sua conta|senao|caso contrario|within \d+ hours?|em ate \d+ ?h\w*|nas proximas \d+|in the next \d+|before midnight|meia-?noite|final notice|ultimo aviso|immediately|imediatamente|urgent\w*|act now|ainda hoje|expires? today|expira hoje|vence hoje)\b/,
+    // dinheiro para fora
+    /\b(?:pague|pagando|pay (?:the|a|now|your|us|\$)|transfira|deposite|faca (?:um|o) pix|gift cards?|bitcoin|btc|usdt|usdc|wallet|carteira|airdrop|taxa de (?:liberacao|entrega|confirmacao|cadastro)|copia e cola|chave (?:pix|aleatoria)|pix para|desconto|premi\w+|prize|reward|you won|ganhou|resgat\w+|claim)\b/,
+    // senha, cartão, documento ou códigos de reserva entregues
+    /\b(?:enter|confirm|update|provide|verify|send|submit|re-?enter|type|validate|informe|informar|informando|envie|enviar|digite|confirme|atualize|valide|preencha|mande|entre com|entrando com|ingresa|introduce|verifica|actualiza)\b[^.!?\n]{0,45}\b(?:passwords?|senhas?|cards?|cartao|tarjeta|cvv|bank|credentials|recovery codes?|codigos de backup|backup codes?|seed|billing|payment|cpf|rg|selfie|documento|identity|identidade|contrasena|dados|datos|token)\b/,
+    // conversa com "atendente", programa, comando, aplicativo a autorizar
+    /\b(?:atendentes?|our (?:agents?|staff|technicians?|team)|an? (?:agent|technician|specialist)|nosso (?:tecnico|agente|suporte|time)|nossa (?:equipe|central)|supervisor\w*|gerente|consultor\w*|anydesk|teamviewer|remote access|acesso remoto|compartilh\w+ (?:a |sua )?tela|instal[ea]r?|install|baixe|download|apk|exe|powershell|curl|paste|cole|colar|terminal|windows ?\+|devicelogin|device code|codigo d[eo] dispositivo|skype|signal|line id|qr ?code (?:que|abaixo)|escane\w+|scan)\b/,
+    /\b(?:authoriz\w+|autoriz\w+|approve|aprove|re-?authorize|connect|conecte)\b[^.!?\n]{0,30}\b(?:app|application|aplicativo|tool|security|wallet|carteira|access|acesso)\b/,
+    /\b(?:respond\w*|repl(?:y|ying)|contest\w*)\b[^.!?\n]{0,40}\b(?:com|with|con|informando)\b/,
+    /\b(?:call|dial|phone us|ligue|ligar|telefone para|chame|llam[ae]|fale com (?!a gente))\b/,
+    /(?:^|[\s(])@[a-z0-9_]{3,}/
+  ];
+  // Negado na mesma frase ("nunca ligamos", "never enter your password") não conta como pedido
+  const AUTO_NEGADO = /\b(?:nao|nunca|jamais|nem|never|not|don.?t|no one|ninguem|nadie)\b(?: [a-z'-]+){0,6}$/;
+  function tipoAutomatico(t) {
+    if (t.length > 5000) return "";
+    const tipo = (TIPO_AUTO.find(x => x[1].test(t)) || [])[0]; if (!tipo) return "";
+    // Trocar a senha na própria conta e entrar no site oficial é o conselho que esses avisos dão
+    const s = t.replace(/https?:\/\/\S+/g, " ").replace(/\b(?:reset|change|create|troque|altere|redefina|cambia)\b[^.!?\n]{0,30}\b(?:password|senha|contrasena)\b/g, " ")
+      .replace(/\bapp store\b|\bpayment method\b(?= (?:visa|master|elo|pix))|\btaxa de intermediacao\b|\bcontact (?:github )?support\b/g, " ");
+    for (const re of AUTO_NEGA) {
+      const g = new RegExp(re.source, "g"); let m;
+      while ((m = g.exec(s))) { if (!m[0].length) { g.lastIndex++; continue; } if (!AUTO_NEGADO.test(s.slice(Math.max(0, m.index - 70), m.index).split(/[.!?\n]/).pop().trimEnd())) return ""; }
+    }
+    return tipo;
+  }
+
   const SEV_ORDER = { critical: 4, high: 3, med: 2, low: 1 };
 
   /* --------------------------- Análise ------------------------------- */
@@ -1640,6 +1717,8 @@
     if (F.casaComum && crit === 0 && high === 0 && (!F.useML || F.ml < 0.7)) raw = Math.min(raw, P.tetoFraco);
     // Aviso comum: as palavras do assunto não sobem a nota sozinhas. Com a IA achando a história suspeita, fica no máximo em Médio
     if (F.avisoComum && crit === 0) raw = Math.min(raw, !F.useML ? 0.3 : F.ml < (F.avisoComum === "casa" ? 0.7 : 0.6) ? 0.24 : 0.36);
+    // Aviso automático que não leva para fora: Baixo. Com a IA desconfiando muito, ou mandando clicar num botão sem endereço à vista, no máximo Médio
+    if (F.avisoAuto && crit === 0 && high === 0) raw = Math.min(raw, F.avisoAuto === "porta" || F.useML && F.ml >= 0.9 ? 0.32 : 0.2);
     if (F.relato && crit === 0 && high === 0 || F.respostaHonesta) raw = Math.min(raw, 0.24);
     // Quem conta o caso ("ganhei um prêmio, é verdade?"): prêmio sem prova nunca é Baixo; se já pediram taxa, dado ou código, é Alto
     if (F.contaPedido) raw = Math.max(raw, 0.56); else if (F.contaPremio) raw = Math.max(raw, 0.32);
@@ -1932,7 +2011,7 @@
     ["taxa_antes", "Promete algo bom, mas pede um pagamento antes de entregar", 30, ["deceptive", "social_engineering"],
       t => t("ganho") && t("taxa") && t("valor") && (t("antes") || t("volta") || t("pressa")) && !t("semCusto") && !t("calma"), ["volta", "taxa"]],
     ["aceita_estorno", "Diz que você vai receber, mas manda aceitar ou autorizar algo no banco: isso tira dinheiro da sua conta", 32, ["falsa_central", "deceptive"],
-      t => t("aceita") && t("noBanco") && t("devolucao"), ["aceita"]],
+      t => t("aceita") && t("noBanco") && t("devolucao") && !(/\bconfirm\w+ (?:o )?recebimento (?:no app|do (?:pedido|produto|pacote))\b/.test(t.texto) && !/\b(?:estorn\w*|pix|banco|reembols\w*|cobranca)\b/.test(t.texto)), ["aceita"]],
     ["repete_codigo", "Quer que você leia ou confirme um código que chegou no seu celular", 32, ["mitm_mfa", "social_engineering"],
       t => t("dizCodigo") && t("codigoSeu") && !t("codigoSemRisco"), ["dizCodigo"]],
     ["parente_apuro", "Diz ser alguém da família em apuros e quer dinheiro: ligue para o número antigo dessa pessoa", 30, ["vishing", "social_engineering"],
@@ -2225,6 +2304,14 @@
     // 1c) Disfarce no próprio texto: só conta em 3 palavras ou mais (uma letra perdida pode vir de copiar e colar)
     if (disfarce.invisiveis + disfarce.misturadas >= 3)
       addSignal({ id: "texto_disfarcado", label: "Palavras disfarçadas (caracteres invisíveis ou letras trocadas) para escapar dos filtros", pts: 18, sev: "high", types: ["deceptive"], matches: [`${disfarce.invisiveis + disfarce.misturadas} palavras`] });
+    {
+      const rc = repassaCodigo(foraDoAviso);
+      if (rc && !["mfa", "code_fwd", "le_codigo"].some(id => signals.some(s => s.id === id)))
+        addSignal({ id: "codigo_repassa", label: "Quer que você passe para alguém um código que chegou no seu celular ou e-mail: com ele entram na sua conta", pts: 32, sev: "critical", types: ["mitm_mfa", "social_engineering"], ms: 2, matches: [rc.trim().slice(0, 90)], source: "conteúdo" });
+      const cw = /\b(?:connect|link|conect\w+|vincul\w+)\b[^.!?\n]{0,20}\b(?:wallet|carteira|billetera)\b/.exec(foraDoAviso);
+      if (cw && /\b(?:claim|receive|tokens?|airdrop|eth|usdc|usdt|nft|resgat\w+|receb\w+|reclama\w*)\b/.test(foraDoAviso))
+        addSignal({ id: "carteira_conecta", label: "Pede para conectar sua carteira de criptomoedas para receber algo: quem conecta pode perder tudo", pts: 30, sev: "critical", types: ["social_engineering", "credential_harvest"], matches: [cw[0]], source: "conteúdo" });
+    }
     if (disfarce.etiquetas >= 20)
       addSignal({ id: "texto_oculto", label: "Texto invisível escondido na mensagem (só programas e assistentes de IA conseguem ler)", pts: 24, sev: "critical", types: ["ai_prompt_injection", "deceptive"], matches: [`${disfarce.etiquetas} caracteres invisíveis`] });
 
@@ -2476,13 +2563,13 @@
     //    (cobrança, compra não reconhecida, bloqueio, recado de voz, protocolo). O golpe acontece na ligação.
     //    Telefone solto na assinatura ou no rodapé ("SAC: 0800…", "Tel. (11)…") não é pedido: sem verbo dirigido
     //    a quem lê, na mesma frase do número, não conta.
-    const phoneRe = /(0800[\s.-]?\d{3}[\s.-]?\d{4}|\b(?:400\d|4020|4062|3003|3004)[\s-]\d{4}\b|\(?\+?\d{0,3}\)?\s?\(?\d{2}\)?\s?9?\d{4}[\s.-]?\d{4}|\+1[\s.-]?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4})/;
+    const phoneRe = /(0800[\s.-]?\d{3}[\s.-]?\d{4}|\b(?:400\d|4020|4062|3003|3004)[\s-]\d{4}\b|\(?\+?\d{0,3}\)?\s?\(?\d{2}\)?\s?9?\d{4}[\s.-]?\d{4}|(?<![\d-])(?:1[\s.-])?\(?[2-9]\d{2}\)?[\s.-]\d{3}[\s.-]\d{4}(?![\d-])|\+1[\s.-]?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4})/;
     // Números dentro de links não são telefone; SAC/Ouvidoria em e-mail do domínio oficial é obrigação legal, não golpe
     const phone = semPix.replace(/https?:\/\/\S+/g, " ").match(phoneRe);
     const remOficialCb = !!(senderDomain && !senderLook && !provider.free && (K.BRANDS.some(b => isOfficialFor(senderDomain, b)) || isKnownOfficial(senderDomain)));
-    const CB_PEDE = /\b(?:ligue|liguem|ligar para|telefone para(?! (?:contato|atendimento|duvidas|recados|informac\w*))|telefonar|telefone agora|retorne|retornar|chame|chamar|fale (?:com|conosco)|entre em contato|contate|responda (?:pelo|no|via) (?:whatsapp|zap)|mande (?:uma )?mensagem|call|contact us)\b/;
+    const CB_PEDE = /\b(?:ligue|liguem|ligar para|telefone para(?! (?:contato|atendimento|duvidas|recados|informac\w*))|telefonar|telefone agora|retorne|retornar|chame|chamar|fale (?:com|conosco)|entre em contato|contate|responda (?:pelo|no|via) (?:whatsapp|zap)|mande (?:uma )?mensagem|call|dial|phone|text us|contact us|llam[ae])\b/;
     // "protocolo" e "suporte" sozinhos são de chamado de atendimento comum: só contam junto de outro pretexto
-    const CB_PRETEXTO = /\b(?:cobranc\w*|cobrad[ao]s?|debitad[ao]s?|bloque\w*|nao (?:reconhece|reconhecid\w*|foi voce)|suspeit\w*|clonad[ao]s?|fraude|mensage[nm] de voz|recado|caixa postal|antivirus|licenca|assinatura (?:foi )?renovad[ao]|renovad[ao] automaticamente|renovacao automatica|estorno|reembolso|renewed|refund|unauthorized|subscription)\b/;
+    const CB_PRETEXTO = /\b(?:cobranc\w*|cobrad[ao]s?|debitad[ao]s?|bloque\w*|nao (?:reconhece|reconhecid\w*|foi voce)|suspeit\w*|clonad[ao]s?|fraude|mensage[nm] de voz|recado|caixa postal|antivirus|licenca|assinatura (?:foi )?renovad[ao]|renovad[ao] automaticamente|renovacao automatica|estorno|reembolso|renewed|refund|unauthorized|subscription|(?:did not|didn.?t) (?:authorize|make|recognize)|not you|wasn.?t you|auto-?debit|no (?:fuiste|reconoces))\b/;
     // "nunca ligue para números de e-mail" é conselho, não pedido; "se precisar, ligue para o SAC" / "dúvidas? ligue" / "em caso de emergência, ligue" é cortesia
     const cbNegado = t => /\b(?:nao|nunca|jamais|nem)\s+(?:(?!reconhece|reconheceu|reconhecer|foi|fez|autorizou|solicitou|realizou|comprou|pediu)\w+\s+)?$/.test(t);
     const cbCortesia = t => /\b(?:se precisar|caso precise|se tiver (?:alguma )?duvida|em caso de (?:duvidas?|emergencia)|emergencias?|qualquer duvida|duvidas|para mais informacoes)\b[^.\n]{0,20}$/.test(t);
@@ -3038,6 +3125,19 @@
         && !signals.some(s => s !== a && (s.sev === "critical" || s.sev === "high"))) { a.sev = "med"; a.pts = 8; }
     }
 
+    // Aviso automático (código, novo acesso, recibo, reserva, termos, robô de programação) sem nada que leve para fora.
+    // O endereço escrito não ajuda nem basta: remetente de domínio desconhecido, número de pessoa ou link de fora tiram a proteção
+    const linkDeAuto = u => u.official && !u.deTerceiros && semFlagGrave(u) || /^(?:www\.)?(?:github|gitlab)\.com$/.test(u.host || "") && /^https:\/\/[^/]+\/(?:settings|password_reset|notifications|sessions|-\/profile|[\w.-]+\/[\w.-]+\/(?:actions|security|-\/pipelines))(?:[/?#]|$)/i.test(u.url || "");
+    const telAuto = () => { const re = new RegExp("(?<![\\w-])(?:" + phoneRe.source + ")(?![\\w-])", "g"); let m; const x = f.replace(/https?:\/\/\S+/g, " "); while ((m = re.exec(x))) if (!/\b(?:id|pedido|order|protocolo|confirmacao|confirmation|number|numero|transac\w+|meeting|localizador|recibo|receipt|codigo|code)\b[^\n]{0,25}$/.test(x.slice(Math.max(0, m.index - 40), m.index + 1))) return true; return false; };
+    const avisoAuto = !cortado && !faltou.size && input._avisoComum !== false && !pix.length && !(input.attachments || []).length && !(input.qrUrls || []).length && !anchors.some(a => !a.href)
+      && !(phone && telAuto()) && !(remSemEmail && !senderEmail && remSemEmail.replace(/\D/g, "").length >= 8) && !(senderEmail && !(officialSender && provado || reputableSender)) && !(headersRaw && !provado)
+      && !signals.some(s => s.sev === "critical" || s.source !== "conteúdo" && !/^(?:url_Termos de login|short_link$|format$)/.test(s.id) && (s.sev === "high" || HIST_IDS.has(s.id)))
+      && signals.every(s => ["credentials", "cta", "urgency", "collab", "financial", "account_alert", "format", "short_link", "threat", "seasonal", "generic_greeting", "personal_data", "sender_digits", "prize", "br_baits", "sender_invalid"].includes(s.id) || s.id.startsWith("url_Termos de login"))
+      && !pedeSegredo(foraDoAviso) && !pedeEntregar && disfarce.invisiveis + disfarce.misturadas < 3 && urls.concat(destinosLinks).every(linkDeAuto) && !dominioDeFora() ? tipoAutomatico(f) : "";
+    // Manda clicar para confirmar ou entrar, e o endereço do botão não aparece: aí não dá para dizer que está tudo certo
+    const autoSemEndereco = !!avisoAuto && !urls.length && /\b(?:click|tap|follow|clique|toque|pulsa|haz clic)\b[^.!?\n]{0,50}\b(?:button|link|here|below|botao|aqui|abaixo|criar nova senha|enlace|boton)\b/.test(f);
+    if (avisoAuto) signals.forEach(s => { if (["credentials", "urgency", "threat", "account_alert", "personal_data", "cta", "collab"].includes(s.id)) { s.pts = Math.min(s.pts, 4); s.sev = "low"; if (s.id === "credentials") s.label = "Fala de senha ou código, mas não pede para você passar a ninguém"; } });
+
     // ---------- Pontuação ----------
     // Os sinais não dependem dos pesos; o cálculo da % fica em scoreFeat() com os pesos de PESOS.
     const H = signals.reduce((s, x) => s + x.pts, 0);
@@ -3091,7 +3191,7 @@
     if (!pede.length && pedeAmplo && ai.ml >= 0.86 && !oferece && !["calma", "semCusto", "jaPago", "naoPrecisa"].some(pc)) pede.push(!pedeSegredo(foraDoAviso) && (pc("valor") || pc("pagar")) ? "dinheiro" : "dados");
     // Todos os links na casa de quem escreve ou em site oficial: loja e escola também mandam pagar. Aí a IA precisa estar quase certa
     const naCasa = !!urls.length && senderDomain && !provider.free && !senderLook && !linkDeFora && urls.concat(destinosLinks).every(u => !u.deTerceiros && semFlagGrave(u));
-    if (useML && ai.ml >= (naCasa ? 0.97 : 0.75) && pede.length && !baseConfiavel && !SO_CANAL_OFICIAL(f) && signals.reduce((s, x) => s + x.pts, 0) < 26) {
+    if (useML && !avisoAuto && ai.ml >= (naCasa ? 0.97 : 0.75) && pede.length && !baseConfiavel && !SO_CANAL_OFICIAL(f) && signals.reduce((s, x) => s + x.pts, 0) < 26) {
       const NOME = { dinheiro: "dinheiro", codigo: "um código", acesso: "que você entre ou instale algo", dados: "seus dados" };
       const quer = pede.map(k => NOME[k]); const lista = quer.length > 1 ? quer.slice(0, -1).join(", ") + " e " + quer[quer.length - 1] : quer[0];
       const trechos = pede.map(k => { const m = PEDE[k].exec(f) || (k === "dinheiro" ? PC.valor.exec(f) || PC.pagar.exec(f) : null); return m ? content.slice(m.index, m.index + m[0].length).trim().slice(0, 90) : ""; }).filter(Boolean);
@@ -3099,7 +3199,7 @@
     }
     // A IA quase certa também basta sem pedido escrito (golpe contado em voz passiva, "só falta…", outro idioma), desde que nada na mensagem acalme
     const calmo = ["calma", "semCusto", "jaPago", "naoPrecisa", "noApp"].some(pc) || avisos.length > 0 || AVISO_GOLPE.test(f);
-    if (useML && ai.ml >= 0.9 && !calmo && !naCasa && !oferece && !avisoComum && !baseConfiavel && pc.texto.split(/\s+/).length >= 10 && !has("roteiro_golpe") && !SO_CANAL_OFICIAL(f) && signals.reduce((s, x) => s + x.pts, 0) < 26)
+    if (useML && !avisoAuto && ai.ml >= 0.9 && !calmo && !naCasa && !oferece && !avisoComum && !baseConfiavel && pc.texto.split(/\s+/).length >= 10 && !has("roteiro_golpe") && !SO_CANAL_OFICIAL(f) && signals.reduce((s, x) => s + x.pts, 0) < 26)
       addSignal({ id: "roteiro_golpe", label: "A história é muito parecida com golpes conhecidos", pts: 13, sev: "high", types: [], matches: [] });
     const crit = signals.filter(s => s.sev === "critical").length;
     const trustKind = trusted ? "official" : (reputableSender && linksClean && !has("auth_fail") && !has("reply_to")) ? "reputable" : null;
@@ -3138,7 +3238,7 @@
     // Há por onde o dinheiro ou o segredo sair: link de fora, telefone, outra pessoa, chave, segredo. "Pague até sexta, segunda via no app" não tem
     const temDestino = linkDeFora || urls.some(u => !u.official && !mesmaOrg(u.host)) || !!phone || pix.length > 0 || pedeSegredo(foraDoAviso) || pedidos(foraDoAviso).includes("codigo") || ["terceiro", "paraMim", "recebedorNovo", "chavePix", "contaSegura", "foraDoCanal", "segredo", "pedeAjuda", "dizCodigo", "reserva", "primeiroPaga", "laranjaUso", "trocaConta"].some(pc) || pc("valor") && (pc("investe") || pc("pagar") && ["desculpa", "parente", "apuro"].some(pc))
       || signals.some(s => s.sev === "critical" || HIST_IDS.has(s.id) || s.sev === "high" && ["secrecy", "crypto", "pedido_no_ar", "personal_data", "reply_bait", "relato_pedido", "install", "bank_change", "thread_hijack", "callback"].includes(s.id));
-    const feat = { avisoComum, temDestino, guiaOficial: trustKind === "official" && semPorta && urls.length > 0 && !destinosLinks.length && signals.every(x => ["tax_doc", "financial", "format"].includes(x.id)) && !pedeSegredo(f) && !/\b(?:pix|chave|conta|transf\w+|deposit\w+|codigo|senha|whatsapp|zap|instal\w+|baix(?:e|ar))\b/.test(f.replace(/https?:\/\/\S+/g, " ")),
+    const feat = { avisoComum, avisoAuto: avisoAuto && !(trechoGolpe && pedidos(foraDoAviso).includes("dinheiro")) ? (autoSemEndereco ? "porta" : avisoAuto) : "", temDestino, guiaOficial: trustKind === "official" && semPorta && urls.length > 0 && !destinosLinks.length && signals.every(x => ["tax_doc", "financial", "format"].includes(x.id)) && !pedeSegredo(f) && !/\b(?:pix|chave|conta|transf\w+|deposit\w+|codigo|senha|whatsapp|zap|instal\w+|baix(?:e|ar))\b/.test(f.replace(/https?:\/\/\S+/g, " ")),
       soConvite: useML && signals.length === 1 && signals[0].id === "cta" && !urls.length && semPorta && !pedeForte && !pedeAmplo,
       soCanalProprio: (pc("noApp") || new RegExp(LIGUE_VERSO.source).test(foraDoAviso)) && semPorta && !urls.length && !pedeForte && !pedeAmplo && !temHistoria && signals.every(x => ["threat", "financial", "account_alert", "urgency", "cta", "format", "generic_greeting", "emotional", "authority"].includes(x.id)),
       historia: signals.some(s => HIST_IDS.has(s.id) && s.pts >= 26) && !baseConfiavel && !naCasa && !oferece, oficialSemPorta: trustKind === "official" && semPorta && !urls.length && !pedeForte && !pedidos(foraDoAviso).includes("dados") && !has("reply_bait") && !["valor", "foraDoCanal", "telaDividida"].some(pc),
