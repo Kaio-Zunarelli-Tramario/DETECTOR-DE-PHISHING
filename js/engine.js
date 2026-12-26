@@ -385,7 +385,11 @@
       if (n > 0) v.forEach((w, i) => v.set(i, w / n));
       return v;
     }
-    const X = docsN.map(vetorDe);
+    let X = docsN.map(vetorDe);
+    // Para achar o texto parecido basta uma lista corrida de números: gasta bem menos memória que um mapa por texto
+    const fimX = new Int32Array(N + 1); X.forEach((v, i) => { fimX[i + 1] = fimX[i] + v.size; });
+    const ixX = new Int32Array(fimX[N]), vlX = new Float64Array(fimX[N]);
+    { let q = 0; X.forEach(v => v.forEach((w, j) => { ixX[q] = j; vlX[q++] = w; })); }
 
     // Pedaços de palavra (3 a 5 letras): reconhecem "transferência", "transfere" e "transferir" como parentes e aguentam
     // erro de digitação e gíria. Entram só na regressão logística, com peso menor que as palavras inteiras.
@@ -416,23 +420,24 @@
     docsM.forEach(t => t.forEach(x => { const i = vocM.get(x); if (i === undefined) { vocM.set(x, dfM.length); dfM.push(1); } else dfM[i]++; }));
     const iniM = V + dfP.length;
     // Vetor da regressão: palavras (como acima) + pedaços que aparecem em 2 textos ou mais + peças da história em 3 ou mais
-    function vetorLR(palavras, peds, pecas) {
-      const ix = [], vl = [], usados = [];
-      palavras.forEach((x, j) => { ix.push(j); vl.push(x); });
+    // Escreve a partir da posição p e devolve onde parou: no treino, todos os textos vão para a mesma lista de números
+    function vetorLR(palavras, peds, pecas, ix, vl, p) {
+      const usados = [];
+      palavras.forEach((x, j) => { ix[p] = j; vl[p++] = x; });
       for (const i of peds) if (i !== undefined && dfP[i] >= 2 && somaP[i]++ === 0) usados.push(i);
-      let n = 0; const ini = vl.length;
-      for (const i of usados) { const w = (somaP[i] === 1 ? 1 : 1 + Math.log(somaP[i])) * idfP[i]; somaP[i] = 0; ix.push(V + i); vl.push(w); n += w * w; }
-      n = Math.sqrt(n) || 1; for (let k = ini; k < vl.length; k++) vl[k] = vl[k] / n * 0.7;
+      let n = 0;
+      for (const i of usados) { const w = (somaP[i] === 1 ? 1 : 1 + Math.log(somaP[i])) * idfP[i]; n += w * w; }
+      n = Math.sqrt(n) || 1;
+      for (const i of usados) { const w = (somaP[i] === 1 ? 1 : 1 + Math.log(somaP[i])) * idfP[i]; somaP[i] = 0; ix[p] = V + i; vl[p++] = w / n * 0.7; }
       const ms = pecas.map(x => vocM.get(x)).filter(i => i !== undefined && dfM[i] >= 3), pm = PESO_PECAS / Math.sqrt(ms.length || 1);
-      ms.forEach(i => { ix.push(iniM + i); vl.push(pm); });
-      return [ix, vl];
+      ms.forEach(i => { ix[p] = iniM + i; vl[p++] = pm; });
+      return p;
     }
-    const XL = X.map((v, i) => vetorLR(v, docsP[i], docsM[i]));
 
     // Todos os textos em duas listas corridas: o treino lê a memória em sequência e fica bem mais rápido
-    const fim = new Int32Array(N + 1); XL.forEach((v, i) => { fim[i + 1] = fim[i] + v[0].length; });
-    const todosIx = new Int32Array(fim[N]), todosVl = new Float32Array(fim[N]);
-    XL.forEach((v, i) => { todosIx.set(v[0], fim[i]); todosVl.set(v[1], fim[i]); });
+    const cabe = X.reduce((q, v, i) => q + v.size + docsP[i].length + docsM[i].length, 0), fim = new Int32Array(N + 1);
+    const todosIx = new Int32Array(cabe), todosVl = new Float32Array(cabe);
+    X.forEach((v, i) => { fim[i + 1] = vetorLR(v, docsP[i], docsM[i], todosIx, todosVl, fim[i]); }); X = null;
 
     // Regressão logística (SGD esparso + L2)
     const sig = z => 1 / (1 + Math.exp(-Math.max(-30, Math.min(30, z))));
@@ -447,7 +452,7 @@
 
     // Só a nota do texto (sem procurar o golpe mais parecido, que é a parte cara): usada nas janelas
     function notaDe(toks, vec, text) {
-      let z = b; { const [ix, vl] = vetorLR(vec, pedacos(toks).map(x => vocP.get(x)), pecasDe(text)); for (let q = 0; q < ix.length; q++) z += vl[q] * W[ix[q]]; }
+      let z = b; { const ix = [], vl = []; vetorLR(vec, pedacos(toks).map(x => vocP.get(x)), pecasDe(text), ix, vl, 0); for (let q = 0; q < ix.length; q++) z += vl[q] * W[ix[q]]; }
       const lr = sig(z);
       // NB (temperado para não ficar superconfiante)
       let l0 = logPrior[0], l1 = logPrior[1], known = 0;
@@ -469,8 +474,9 @@
         const { lr, nb, known, ml } = notaDe(toks, vec, text), contrib = [];
         vec.forEach((x, j) => { contrib.push([rev[j], x * W[j]]); });
         // kNN / similaridade com campanhas
-        const sims = X.map((xv, i) => {
-          let s = 0; vec.forEach((w, j) => { const o = xv.get(j); if (o) s += w * o; });
+        const pesos = new Float64Array(V); vec.forEach((w, j) => { pesos[j] = w; });
+        const sims = Array.from({ length: N }, (_, i) => {
+          let s = 0; for (let q = fimX[i], ate = fimX[i + 1]; q < ate; q++) s += vlX[q] * pesos[ixX[q]];
           return { i, s };
         }).sort((a, c) => c.s - a.s);
         const phish = sims.filter(o => labels[o.i] === 1).slice(0, 3).map(o => ({
