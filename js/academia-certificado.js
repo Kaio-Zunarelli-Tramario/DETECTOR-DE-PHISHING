@@ -92,12 +92,14 @@
     if (n) { t = t.replace(re(n, "giu"), "$1"); n.split(" ").filter(p => Array.from(p).length >= 3 && !/^(das|dos)$/i.test(p)).forEach(p => { t = t.replace(re(p, "gu"), "$1"); }); }
     return t.replace(/\s+/g, " ").replace(/ ([,.!?:;])/g, "$1").replace(/^[\s,.:;-]+/, "").trim().replace(/^\p{Ll}/u, c => c.toUpperCase());
   };
+  C.AUTOR = "@Kaio Zunarelli Tramario"; // o LinkedIn só transforma em marcação quando a pessoa escolhe o nome na lista dele
   /* Post pronto: texto puro, sem nome, sem promessa de certificação oficial */
   C._textoLinkedIn = (d, titulo) => [
     C._semNome(titulo, d.nome) || C._titulos(d)[0],
     tr("Nota final: {n}%.").replace("{n}", nota(d.percent)) + " " + (d.modulos || []).map(m => `${tr(m.nome)} (${nota(m.percent)}%)`).join(" · "),
     tr("Foi um treino prático, com casos fictícios. O certificado do ISCA comprova meu compromisso com a segurança digital."),
     tr("Quer testar? O detector de golpes e a Academia rodam no navegador, e nada é salvo:") + " " + C.SITE,
+    tr("Projeto criado por") + " " + C.AUTOR,
     "#SegurançaDigital #Phishing #ISCA #DetectorDePhishing"
   ].join("\n\n").replace(/[<>]/g, "");
   C._urlPost = texto => "https://www.linkedin.com/feed/?shareActive=true&text=" + encodeURIComponent(texto);
