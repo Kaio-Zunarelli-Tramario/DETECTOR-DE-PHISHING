@@ -662,13 +662,18 @@
   }
 
   /* O que o leitor de imagem entregou, linha por linha. Desenho e foto dentro do e-mail viram letras soltas com nota
-     bem baixa: essas linhas saem. "certo" é só o que foi lido com segurança; "parcial" avisa que sobrou coisa sem ler. */
+     bem baixa: essas linhas saem. "certo" é só o que foi lido com segurança; "parcial" avisa que sobrou coisa sem ler. "duvida" é a mesma conta sem os
+     rabiscos de foto: serve quando o ISCA também procura na imagem as linhas puladas (js/rolagem.js). "caixas": onde está o que foi lido bem. */
   function textoDoOcr(data) {
     const d = data || {}, linhas = (d.lines || []).map(l => ({ t: String(l.text || "").trim(), c: +l.confidence || 0, b: l.bbox })).filter(l => l.t);
-    if (!linhas.length) { const t = String(d.text || "").trim(), c = Math.round(+d.confidence || 0); return { texto: t, conf: c, certo: t, confCerto: c, parcial: false, caixas: [], nota: t.length * c / 100 }; }
-    const junta = l => l.map(x => x.t).join("\n"), letras = l => l.reduce((s, x) => s + x.t.length, 0), media = l => l.length ? Math.round(l.reduce((s, x) => s + x.c * x.t.length, 0) / letras(l)) : 0;
-    const fica = linhas.filter(l => l.c >= 35 || /@|https?:|www\.|\d{4}/i.test(l.t)), certo = linhas.filter(l => l.c >= 70); // endereço e número ficam mesmo mal lidos
-    return { texto: junta(fica), conf: media(fica), certo: junta(certo), confCerto: media(certo), parcial: letras(certo) < letras(linhas) * 0.7, caixas: linhas.map(l => l.b).filter(Boolean), nota: certo.reduce((s, x) => s + x.t.length * x.c / 100, 0) };
+    if (!linhas.length) { const t = String(d.text || "").trim(), c = Math.round(+d.confidence || 0); return { texto: t, conf: c, certo: t, confCerto: c, parcial: false, linhas: [], caixas: [], duvida: false, nota: t.length * c / 100 }; }
+    const junta = l => l.map(x => x.t).join("\n"), letras = l => l.reduce((s, x) => s + x.t.replace(/\s+/g, "").length, 0), media = l => l.length ? Math.round(l.reduce((s, x) => s + x.c * letras([x]), 0) / letras(l)) : 0;
+    // Palavra de verdade: três letras ou mais, com vogal, sem maiúscula no meio. Foto e capa de disco viram letras soltas
+    const palavras = t => t.split(/[^\p{L}'-]+/u).filter(p => /^\p{L}?\p{Ll}{2,}$|^\p{Lu}{4,}$/u.test(p) && /[aeiouyà-ü]/i.test(p)).join("");
+    linhas.forEach(l => { l.lida = palavras(l.t).length >= Math.max(3, l.t.replace(/\s+/g, "").length * 0.5); });
+    const fica = linhas.filter(l => l.c >= 70 || l.c >= 35 && (l.lida || /r\$|\d{3}/i.test(l.t)) || /@|https?:|www\.|\d{4}/i.test(l.t)), certo = linhas.filter(l => l.c >= 70), duvida = linhas.filter(l => l.c < 70 && l.lida); // endereço e número ficam mesmo mal lidos
+    return { texto: junta(fica), linhas: fica, conf: media(fica), certo: junta(certo), confCerto: media(certo), parcial: letras(certo) < letras(linhas) * 0.7, caixas: linhas.filter(l => l.c >= 55 && l.lida || l.c >= 70 && /\p{L}{3}|\d{2}/u.test(l.t)).map(l => l.b).filter(Boolean),
+      duvida: letras(duvida) > (letras(certo) + letras(duvida)) * 0.3 || letras(certo) < 40 && letras(certo) < letras(linhas) * 0.7, nota: certo.reduce((s, x) => s + x.t.length * x.c / 100, 0) };
   }
 
   /* O texto lido de uma imagem parece uma mensagem (e-mail, SMS, chat, anúncio, ligação)?

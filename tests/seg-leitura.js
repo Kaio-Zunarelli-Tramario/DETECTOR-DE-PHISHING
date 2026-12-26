@@ -43,6 +43,16 @@ const tom = (r, x, y) => r.cinza[y * L + x];
     const t = new Uint8ClampedArray(L * A).fill(255); for (let y = 200; y < 203; y++) t.fill(60, y * L + 30, y * L + 560);
     confere("risco de tabela não é linha escrita", R.linhasPuladas(t, L, A, []) === 0);
   }
+  // Rabisco dentro de foto não é texto perdido; linha borrada fora da foto é
+  {
+    let z = 11; const s = () => (z = (z * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff, W = 1000, H = 700, g = new Uint8ClampedArray(W * H).fill(255);
+    for (let y = 60; y < 360; y++) for (let x = 200; x < 800; x++) g[y * W + x] = s() * 230;
+    confere("foto não conta como linha pulada", R.faixasPuladas(g, W, H, []).length === 0, JSON.stringify(R.faixasPuladas(g, W, H, [])));
+    confere("beirada de foto ao lado de uma caixa lida também não", R.faixasPuladas(g, W, H, [{ x0: 200, y0: 60, x1: 800, y1: 310 }]).length === 0);
+    for (let y = 500; y < 536; y++) for (let x = 100; x < 900; x++) { const p = (x - 100) % 100; if (p < 90) g[y * W + x] = 255 - 230 * Math.sin((y - 500) / 36 * Math.PI) * Math.sin(p / 90 * Math.PI); }
+    const f = R.faixasPuladas(g, W, H, []); confere("linha borrada é percebida, com o lugar dela", f.length === 1 && !f[0].curta && f[0].y0 >= 490 && f[0].y1 <= 550, JSON.stringify(f));
+    const b = new Uint8ClampedArray(W * H).fill(255); for (let y = 200; y < 230; y++) b.fill(20, y * W + 100, y * W + 900); confere("barra lisa não é linha escrita", R.faixasPuladas(b, W, H, []).length === 0);
+  }
   // Foto cheia de ruído não tem fundo liso: devolve null e o ISCA usa o jeito comum
   let s = 7; const sorte = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff, f = tela([0, 0, 0]);
   for (let i = 0; i < f.length; i += 4) { f[i] = sorte() * 255; f[i + 1] = sorte() * 255; f[i + 2] = sorte() * 255; }
@@ -56,6 +66,9 @@ const tom = (r, x, y) => r.cinza[y * L + x];
   confere("texto seguro separado do resto", t.certo === "A sua entrega chega na quarta-feira." && t.confCerto === 95);
   confere("metade ilegível: parcial", P.textoDoOcr({ lines: [li("Linha lida com clareza", 95), li("lnha qve nao fo1 l1da bem", 45)] }).parcial === true);
   confere("tudo lido: não é parcial", P.textoDoOcr({ lines: [li("Linha lida com clareza", 95), li("Outra linha boa", 90)] }).parcial === false);
+  const foto = P.textoDoOcr({ lines: [li("Volte a ouvir sem pausas e aproveite o plano da casa", 96), li(":\\  N    2 SA  «    x   Fi", 58), li("y  hr  - & 3 on o JN & Ss iy", 41), li("EA EAS TR   ge FT = SNE", 47)] });
+  confere("rabisco de foto não vira dúvida nem entra no texto", !foto.duvida && !/SNE|JN/.test(foto.texto), JSON.stringify([foto.duvida, foto.texto]));
+  confere("palavra mal lida é dúvida", P.textoDoOcr({ lines: [li("Linha lida com clareza aqui", 95), li("lnha qve nao foi lida bem agora", 45)] }).duvida === true);
   confere("sem linhas: usa o texto inteiro", P.textoDoOcr({ text: " oi ", confidence: 88 }).texto === "oi" && P.textoDoOcr(null).texto === "");
 
   // Aviso bem lido é aceito mesmo sem palavra de golpe

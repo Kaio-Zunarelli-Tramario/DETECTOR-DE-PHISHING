@@ -8,7 +8,7 @@
   const icons = () => { if (window.lucide) window.lucide.createIcons(); };
 
   const VERSAO = "154"; // a mesma do sw.js (tests/seg-tela.js confere)
-  const state = { ocrText: "", source: "texto", incompleto: [], analisado: "", partes: null, vez: 0, lendo: null, qrUrls: [], anchors: [], last: null, history: [], thumbUrl: null, chat: [], ollamaModel: "" };
+  const state = { ocrText: "", source: "texto", incompleto: [], porque: [], analisado: "", partes: null, vez: 0, lendo: null, qrUrls: [], anchors: [], last: null, history: [], thumbUrl: null, chat: [], ollamaModel: "" };
 
   /* ------------------------------ Presets ------------------------------ */
   const PRESETS = [
@@ -152,7 +152,7 @@
   function updateCount() { const n = $("body").value.length; $("char-count").textContent = n + (n === 1 ? " caractere" : " caracteres"); }
   $("body").addEventListener("input", updateCount);
 
-  function resetInputExtras() { state.ocrText = ""; state.qrUrls = []; state.anchors = []; state.attachments = []; state.eml = null; state.incompleto = []; state.source = "texto"; resetDrop(); }
+  function resetInputExtras() { state.ocrText = ""; state.qrUrls = []; state.anchors = []; state.attachments = []; state.eml = null; state.incompleto = []; state.porque = []; state.source = "texto"; resetDrop(); }
   // O que está escrito agora e se a pessoa escreveu algo que ainda não foi analisado
   const campos = () => ["sender", "subject", "body", "headers"].map(id => $(id).value).join("\n\n");
   const temRascunho = () => !!campos().trim() && campos() !== state.analisado;
@@ -391,7 +391,7 @@
     const input = {
       sender: $("sender").value, subject: $("subject").value, body: $("body").value, headers: $("headers").value,
       useML: $("toggle-ml").checked, platformChoice: $("platform").value,
-      uiText: [state.ocrText, $("headers").value ? "" : ""].join("\n"), qrUrls: state.qrUrls, anchors: state.anchors, attachments: state.attachments || [], eml: state.eml, source: state.source, incompleto: state.incompleto
+      uiText: [state.ocrText, $("headers").value ? "" : ""].join("\n"), qrUrls: state.qrUrls, anchors: state.anchors, attachments: state.attachments || [], eml: state.eml, source: state.source, incompleto: state.incompleto, porque: state.porque
     };
     if (!input.sender.trim() && !input.subject.trim() && !input.body.trim() && !input.headers.trim()) { $("form-error").classList.remove("hidden"); $("body").focus(); return false; }
     $("form-error").classList.add("hidden");
@@ -399,6 +399,7 @@
     const r = E.analyze(input);
     if (!r || !Number.isFinite(r.percent)) throw new Error("análise sem resultado");
     if (!naoLido(r).length && state.incompleto.length) r.meta.incompleto = state.incompleto.slice();
+    r.meta.porque = naoLido(r).length ? state.porque.filter(k => NAO_LI[k]) : [];
     state.last = r;
     if (K.lumiImg) K.lumiImg.usar({ tipo: "msg", r });
     if (save) marcarAba("now"); // cada análise começa pelo "Agora"
@@ -431,7 +432,10 @@
   });
 
   // Partes da mensagem que o ISCA não leu: uma linha curta embaixo do veredito, e nada de verde
-  const NAO_LI = { imagem: "A mensagem é uma imagem: mande o print.", corpo: "Só li parte do texto.", links: "Só li parte dos links.", conversa: "Só li parte da conversa.", anexo: "Não li os anexos.", cabecalho: "Só li parte dos cabeçalhos.", erro: "Não consegui ler uma parte.", cifrado: "O texto está protegido por senha.", vazio: "Não achei texto na mensagem.", ilegivel: "O arquivo não parece um e-mail." };
+  const NAO_LI = { imagem: "A mensagem é uma imagem: mande o print.", corpo: "Só li parte do texto.", links: "Só li parte dos links.", conversa: "Só li parte da conversa.", anexo: "Não li os anexos.", cabecalho: "Só li parte dos cabeçalhos.", erro: "Não consegui ler uma parte.", cifrado: "O texto está protegido por senha.", vazio: "Não achei texto na mensagem.", ilegivel: "O arquivo não parece um e-mail.",
+    // Quando dá para saber o que faltou numa imagem, a frase diz
+    rolagem: "A rolagem pulou um pedaço. Grave de novo, mais devagar.", limite: "A mensagem é muito comprida: não li o final.", borrado1: "Não consegui ler um texto borrado ou apagado no começo da imagem.", borrado2: "Não consegui ler um texto borrado ou apagado no meio da imagem.", borrado3: "Não consegui ler um texto borrado ou apagado no fim da imagem.", tempo: "A leitura demorou demais e um pedaço ficou sem ler.", qr: "Não deu tempo de procurar QR Code na imagem." };
+  const linhasNaoLi = r => { const p = (r.meta && r.meta.porque) || [], f = naoLido(r); return (p.length ? p : Object.keys(NAO_LI).filter(k => f.includes(k))).slice(0, 2); };
   // Análise de imagem com botão que ninguém conferiu: "certo" (vi o botão), "talvez" (pode haver) ou ""
   function semConferir(r) { const m = (r && r.meta) || {}; return m.linkEscondido ? "certo" : m.linkTalvez ? "talvez" : ""; }
   const deImagem = r => /OCR|câmera/i.test((r.meta && r.meta.source) || "");
@@ -450,7 +454,7 @@
     // Veredito
     const falta = naoLido(r), semVerde = falta.length > 0 && r.level.id === "low";
     const lc = semVerde ? "var(--med)" : lvVar(r);
-    const linhas = Object.keys(NAO_LI).filter(k => falta.includes(k)).slice(0, 2);
+    const linhas = linhasNaoLi(r);
     $("nao-li").classList.toggle("hidden", !falta.length);
     // A imagem mostra o botão, mas não o destino dele: o caminho para conferir aparece sempre que falta um endereço
     const pend = semConferir(r), pega = $("link-escondido"); pega.classList.toggle("hidden", !pend); pega.classList.toggle("talvez", pend === "talvez");
@@ -463,7 +467,7 @@
     animateNumber($("pct"), r.percent);
     const titles = { low: "Parece seguro — nenhum sinal forte de golpe", med: "Suspeito — confirme antes de qualquer ação", high: "Tem muita cara de golpe", extreme: "Golpe quase certo — não interaja" };
     $("verdict-title").textContent = semVerde ? "Não li tudo — confirme antes de agir" : r.level.id === "low" && pend ? (pend === "certo" ? "Nada estranho no texto — falta conferir o botão" : "Nada estranho no texto da imagem") : titles[r.level.id];
-    $("verdict-sub").textContent = r.headline || r.level.summary;
+    $("verdict-sub").textContent = semVerde && (r.meta.porque || []).length ? "No que eu li não achei sinal forte. Confirme com quem mandou antes de clicar ou pagar." : r.headline || r.level.summary;
     $("verdict-sub").title = r.level.summary;
     const m = mood(r);
     $("tico-react").className = "panel card-oceano mascot-react " + m;
@@ -645,7 +649,7 @@
     const h = state.history[+b.dataset.h]; if (!h) return;
     esconderResultado(); resetDrop();
     $("sender").value = h.input.sender; $("subject").value = h.input.subject; $("body").value = h.input.body; $("headers").value = h.input.headers || "";
-    state.ocrText = h.input.uiText || ""; state.qrUrls = h.input.qrUrls || []; state.anchors = h.input.anchors || []; state.attachments = h.input.attachments || []; state.eml = h.input.eml || null; state.incompleto = h.input.incompleto || []; state.source = h.input.source;
+    state.ocrText = h.input.uiText || ""; state.qrUrls = h.input.qrUrls || []; state.anchors = h.input.anchors || []; state.attachments = h.input.attachments || []; state.eml = h.input.eml || null; state.incompleto = h.input.incompleto || []; state.porque = h.input.porque || []; state.source = h.input.source;
     updateCount(); run(false);
   });
   $("btn-clear-history").addEventListener("click", () => { state.history = []; renderHistory(); toast("Histórico da sessão apagado"); });
@@ -665,7 +669,7 @@
     const txt = [
       `ISCA — Análise de phishing: ${r.percent}% (${r.level.label})`,
       `Gerado em ${agora()} | ISCA versão ${VERSAO} | Confiança da análise: ${r.confidence}`,
-      ...naoLido(r).filter(k => NAO_LI[k]).map(k => "Atenção: " + NAO_LI[k]),
+      ...linhasNaoLi(r).map(k => "Atenção: " + NAO_LI[k]),
       `Remetente: ${d(r.sender.raw) || "-"} | Assunto: ${d(r.subject) || "-"}`,
       `Plataforma: ${r.platform.name} | Tipo provável: ${r.attackTypes.map(t => t.name).join(", ") || "-"}`,
       "", "Sinais:", ...r.signals.map(s => `- [${s.sev}] ${d(s.label)}`),
@@ -742,13 +746,13 @@
     try {
     setProg(6, "Procurando QR Codes…", "OCR no seu navegador — a imagem não sai do computador");
     const partes = extra.partes || [file], qr = [];
-    qr.incompleto = (extra.incompleto || []).slice();
+    qr.incompleto = (extra.incompleto || []).slice(); const porque = (extra.porque || []).slice(), diz = k => { if (!porque.includes(k)) porque.push(k); };
     for (const p of partes) {
       const um = await lerQr(p, job);
       if (passou()) return;
       if (um.aviso) { qr.aviso = um.aviso; break; }
       um.forEach(u => { if (!qr.includes(u)) qr.push(u); });
-      (um.incompleto || []).forEach(x => { if (!qr.incompleto.includes(x)) qr.incompleto.push(x); });
+      (um.incompleto || []).forEach(x => { if (!qr.incompleto.includes(x)) qr.incompleto.push(x); diz("qr"); });
     }
     if (qr.aviso) { dzError(qr.aviso); return; }
     if (typeof Tesseract === "undefined") { dzError("O módulo de OCR não carregou. Preencha os campos manualmente."); return; }
@@ -759,12 +763,14 @@
       if (passou()) return;
       let prep = null, raw = "", conf = 0, letras = 0, certo = "", confCerto = 0, parcial = false;
       for (let i = 0; i < partes.length; i++) {
-        const lido = await lerImagem(partes[i], job, passou, m => {
+        let lido = null;
+        try { lido = await lerImagem(partes[i], job, passou, m => {
           if (passou()) return;
           if (m.status === "recognizing text") setProg(Math.max(20, Math.round((i + m.progress) / partes.length * 100)), "Lendo texto do print…"); // a barra mostra o avanço; o leitor de tela não fala cada número
         }, () => { if (!i) setProg(14, "Carregando modelo de leitura (OCR)…"); });
+        } catch (err) { if (passou()) return; if (partes.length < 2 || err.message !== "tempo" || i === partes.length - 1 && !raw) throw err; parcial = true; diz("tempo"); continue; } // um pedaço travou: os outros ainda valem
         if (passou()) return;
-        prep = lido.prep; parcial = parcial || lido.parcial; const t = lido.texto; if (!t) continue;
+        prep = lido.prep; parcial = parcial || lido.parcial; if (lido.falta >= 0) diz("borrado" + (1 + Math.min(2, Math.floor((i + lido.falta) / partes.length * 3)))); const t = lido.texto; if (!t) continue;
         raw += (raw ? "\n" : "") + t; conf += lido.conf * t.length; letras += t.length;
         certo += (certo ? "\n" : "") + lido.certo; confCerto += lido.confCerto * lido.certo.length;
       }
@@ -777,7 +783,7 @@
       if (parcial && !qr.incompleto.includes("erro")) qr.incompleto.push("erro"); // a tela avisa: "Não consegui ler uma parte"
       // Foto de boleto também vale (não é "mensagem", mas o ISCA confere a linha digitável)
       if (!qr.length && !pm.ok && !(K.boleto && K.boleto.ler(raw))) { naoMensagem(raw, prep, pm.motivo); return; }
-      aplicarOcr(raw, prep, qr);
+      state.porque = porque; aplicarOcr(raw, prep, qr);
     } catch (err) {
       if (passou()) return;
       console.error(err);
@@ -937,18 +943,35 @@
     if (passou()) return null;
     if (antes) antes();
     const inicio = Date.now(), ler = async (c, modo) => { const x = await lerOcr(c, job, progresso, modo); return P.textoDoOcr(x && x.data); };
-    const pulou = b => prep.plano && b.texto ? K.rolagem.linhasPuladas(prep.plano, prep.canvas.width, prep.canvas.height, b.caixas) : 0;
+    // Sobrou linha escrita sem ler? Com o fundo separado, procura na própria imagem: rabisco de foto não conta como texto perdido
+    const conferir = b => { b.falta = -1; b.pulou = []; if (!prep.plano || !b.texto) return b; b.pulou = K.rolagem.faixasPuladas(prep.plano, prep.canvas.width, prep.canvas.height, b.caixas); return avaliar(b); };
+    const avaliar = b => { const f = b.pulou.filter(x => !x.curta); b.parcial = b.duvida || f.length > 0; b.falta = f.length ? f[0].y0 / prep.canvas.height : -1; return b; };
+    // Linha nítida que o leitor pulou (acontece com texto de botão perto de foto): recorta só ela e tenta de novo
+    const relerPuladas = async b => {
+      const novas = [];
+      for (const f of b.pulou.slice(0, 8)) {
+        const c = document.createElement("canvas"), m = 14; c.width = f.x1 - f.x0 + m * 2; c.height = f.y1 - f.y0 + m * 2;
+        const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(prep.canvas, f.x0 - 6, f.y0 - 6, f.x1 - f.x0 + 12, f.y1 - f.y0 + 12, m - 6, m - 6, f.x1 - f.x0 + 12, f.y1 - f.y0 + 12);
+        const x = await lerOcr(c, job, null, "7"); if (passou()) return;
+        const l = P.textoDoOcr(x && x.data).linhas.filter(k => k.c >= 70 && k.lida); if (!l.length) continue;
+        l.forEach(k => novas.push({ t: k.t, c: k.c, b: f })); b.pulou = b.pulou.filter(k => k !== f);
+      }
+      for (const n of novas) { const i = b.linhas.findIndex(k => k.b && k.b.y0 > n.b.y0); b.linhas.splice(i < 0 ? b.linhas.length : i, 0, n); b.certo += (b.certo ? "\n" : "") + n.t; }
+      if (novas.length) b.texto = b.linhas.map(k => k.t).join("\n");
+      avaliar(b);
+    };
     let bom = await ler(prep.canvas);
     if (passou()) return null;
-    if (pulou(bom)) bom.parcial = true; // tem linha escrita que não foi lida: a tela avisa, em vez de dizer que está tudo certo
+    conferir(bom); // tem linha escrita que não foi lida: a tela avisa, em vez de dizer que está tudo certo
     if ((bom.parcial || bom.conf < 60 || bom.nota < 20) && Date.now() - inicio < OCR_REPETE) {
       try {
         const outro = prep.plano ? await preprocessImage(file, true) : prep;
         if (passou()) return null;
         const b2 = await ler(outro.canvas, prep.plano ? null : "11"); // 11: textos espalhados, sem procurar colunas
-        if (b2.nota > bom.nota * 1.1) { if (pulou(b2)) b2.parcial = true; bom = b2; prep = outro; }
+        if (b2.nota > bom.nota * 1.1) { prep = outro; bom = conferir(b2); }
       } catch (err) { if (passou() || !bom.texto) throw err; } // a segunda falhou: vale a primeira
     }
+    if (bom.pulou && bom.pulou.length) { try { await relerPuladas(bom); } catch (err) { if (passou() || !bom.texto) throw err; } if (passou()) return null; }
     return Object.assign(bom, { prep });
   }
 
