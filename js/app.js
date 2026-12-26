@@ -948,7 +948,7 @@
     const img = ctx.getImageData(0, 0, w, h), d = img.data;
     const ampliada = scale > 1.05 ? `imagem ampliada ${scale.toFixed(1)}×` : "";
     // Print de tela: cada fundo liso vira branco (js/rolagem.js). Imagem enorme pula, para não pesar na memória
-    const plano = !comum && w * h <= 12e6 && K.rolagem && K.rolagem.fundoBranco ? await K.rolagem.fundoBranco(d, w, h, respirar) : null;
+    const plano = !comum && w * h <= 8e6 && K.rolagem && K.rolagem.fundoBranco ? await K.rolagem.fundoBranco(d, w, h, respirar) : null;
     if (plano) {
       for (let i = 0, j = 0; j < d.length; i++, j += 4) { d[j] = d[j + 1] = d[j + 2] = plano.cinza[i]; d[j + 3] = 255; }
       ctx.putImageData(img, 0, 0); return { canvas: c, note: ampliada, plano: plano.cinza };

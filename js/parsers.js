@@ -708,7 +708,7 @@
     const prosa = linhas.filter(l => (l.match(/[a-z]{2,}/g) || []).length >= 4).length;
     const fala = /\b(voce|voces|vc|seu|sua|seus|suas|te|teu|tua|lhe|you|your)\b/.test(t); // fala com quem lê
     // Texto corrido e bem lido numa imagem já basta: recusar um aviso só porque ele não tem palavra conhecida deixava a pessoa sem resposta
-    const corrido = typeof conf === "number" && conf >= 70 && palavras >= 12 && (prosa >= 2 || prosa >= 1 && pistas >= 1);
+    const corrido = typeof conf === "number" && conf >= 70 && palavras >= 12 && (prosa >= 2 || prosa >= 1 && (pistas >= 1 || linhas.some(l => (l.match(/[a-z]{2,}/g) || []).length >= 9)));
     const ok = corrido || palavras >= 4 && (fraco
       ? pistas >= 3 && prosa >= 2
       : (pistas >= 3 || (pistas >= 2 && prosa >= 1) || (pistas >= 1 && prosa >= 1 && fala)));

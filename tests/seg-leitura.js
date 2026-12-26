@@ -62,6 +62,7 @@ const tom = (r, x, y) => r.cinza[y * L + x];
   const M = (x, n) => P.pareceMensagem(x, n).ok;
   confere("aviso de termos em inglês", M("Terms of service update\nOur updated terms will be effective March 3, 2027.\nRead the terms\nWe have updated our terms for your city.", 92));
   confere("aviso de sistema que falhou", M("[lua-dev/pescador] Verificar precisão e segurança workflow run\nVerificar precisão e segurança: All jobs have failed\nFailed in 3 minutes and 41 seconds", 90));
+  confere("aviso curto de uma frase", M("Biblioteca do bairro\nO setor infantil abre mais cedo a partir da segunda semana de fevereiro.\nMais detalhes", 93));
   confere("tela de ajustes continua recusada", !M("Settings\nDisplay and brightness\nSound and vibration\nBattery\nStorage\nAbout this device", 95));
   confere("lixo com nota baixa continua recusado", !M("hoje 12345 online\nvoce sua codigo mensagem\nlll ii", 30));
   confere("texto vazio continua recusado", !M("", 95) && !M("x7 kk", 95));
