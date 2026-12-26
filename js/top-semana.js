@@ -69,9 +69,10 @@
       alvo.appendChild(el("p", "top-periodo", T._periodo(agora)));
       const ol = el("ol", "top-lista"); ol.setAttribute("role", "list");
       linhas.forEach(p => {
-        const li = el("li");
+        const li = el("li"); li.dataset.lugar = p.lugar;
         li.appendChild(el("span", "top-lugar", p.lugar + "º"));
-        li.appendChild(el("span", "top-nome", p.nome));
+        const nome = el("span", "top-nome", p.nome); if (p.lugar === 1) nome.appendChild(el("small", "", "Primeiro lugar da semana"));
+        li.appendChild(nome);
         li.appendChild(el("b", "top-nota", String(p.nota).replace(".", ",") + "%"));
         ol.appendChild(li);
       });
