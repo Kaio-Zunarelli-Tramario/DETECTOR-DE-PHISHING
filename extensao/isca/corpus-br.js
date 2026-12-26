@@ -3156,6 +3156,23 @@
     P("Your mailbox administrator has stopped five messages. Release them by logging in with your email password tonight.", "Golpe gêmeo — Inglês e espanhol, novos assuntos", "credential_harvest"),
     L("Your weekly summary: five messages were moved to junk. You can check them in the junk folder.", "Aviso de verdade — Inglês e espanhol, novos assuntos"),
     P("Marketplace buyer here. I paid extra by accident through Zelle, refund me $200 and the rest will clear tomorrow.", "Golpe gêmeo — Inglês e espanhol, novos assuntos", "social_engineering"),
-    L("Marketplace buyer here. Is the table still available? I can pick it up on Saturday morning.", "Aviso de verdade — Inglês e espanhol, novos assuntos")
+    L("Marketplace buyer here. Is the table still available? I can pick it up on Saturday morning.", "Aviso de verdade — Inglês e espanhol, novos assuntos"),
+    // Reforço do dia a dia, em português e inglês
+    P("Seu benefício do INSS foi liberado. Para receber, mande a foto da identidade e uma selfie com um papel na mão.", "Golpe gêmeo — Reforço do dia a dia, em português e inglês", "deceptive"),
+    P("Consulte no app oficial e volte aqui: a restituição só cai depois que você enviar a foto do rosto e do documento.", "Golpe gêmeo — Reforço do dia a dia, em português e inglês", "deceptive"),
+    P("Sua aposentadoria tem um valor atrasado. Envie a foto do rosto e da identidade, dos dois lados, para dar entrada.", "Golpe gêmeo — Reforço do dia a dia, em português e inglês", "deceptive"),
+    L("A prova de vida do INSS é feita no aplicativo oficial ou no banco. Ninguém pede foto por mensagem.", "Aviso de verdade — Reforço do dia a dia, em português e inglês"),
+    L("Me passa o código do livro que eu procuro na estante para você.", "Aviso de verdade — Reforço do dia a dia, em português e inglês"),
+    L("Oi, qual é a senha do wi-fi do salão? Vou ligar a caixa de som para a festa.", "Aviso de verdade — Reforço do dia a dia, em português e inglês"),
+    L("Your password was updated. If you made this change, you can ignore this email.", "Aviso de verdade — Reforço do dia a dia, em português e inglês"),
+    L("You finished setting up two-step sign-in on your account. Keep your recovery codes in a safe place.", "Aviso de verdade — Reforço do dia a dia, em português e inglês"),
+    L("Please verify your device to finish this sign in. Enter the verification code on the computer you are using.", "Aviso de verdade — Reforço do dia a dia, em português e inglês"),
+    L("Click the button to confirm your address and finish signing up. If you did not sign up, ignore this email.", "Aviso de verdade — Reforço do dia a dia, em português e inglês"),
+    L("You sent $18 to the book store. You can see this payment in your activity.", "Aviso de verdade — Reforço do dia a dia, em português e inglês"),
+    P("Please verify your device by sending the verification code to the agent who is writing to you right now.", "Golpe gêmeo — Reforço do dia a dia, em português e inglês", "mitm_mfa"),
+    P("Your password was updated by a stranger. Phone the recovery team in the next hour and have your card with you.", "Golpe gêmeo — Reforço do dia a dia, em português e inglês", "callback"),
+    P("Hi, I want your couch. I mailed a check for more than the price, please wire the extra to my movers tonight.", "Golpe gêmeo — Reforço do dia a dia, em português e inglês", "social_engineering"),
+    L("Hi, is the couch still for sale? I can come by tomorrow with cash and carry it down the stairs.", "Aviso de verdade — Reforço do dia a dia, em português e inglês"),
+    L("Hi, I think you have the wrong number. No problem, have a nice day.", "Aviso de verdade — Reforço do dia a dia, em português e inglês")
   );
 })();

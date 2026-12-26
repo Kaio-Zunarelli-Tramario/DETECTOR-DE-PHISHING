@@ -3413,15 +3413,15 @@
   const QUER_CURTO = [
     [["sextortion", "extortion_password"], "faz chantagem para você pagar"],
     [["codigo_dispositivo", "codigo_microsoft", "aparelho_conectado", "le_codigo", "copie_endereco", "code_fwd", "codigo_repassa", "liga_pede_codigo", "codigos_reserva"], "quer entrar na sua conta pelo código que você recebeu"],
-    [["credentials", "cred_reuse", "login_terceiro", "hosted_login", "oauth_consent", "form_email", "anexo_escondido", "seed", "palavras_carteira", "documento_senha", "retido_correio", "entrevista_login", "golpe_es_en", "senha_ligacao", "reserva_retida", "passkey_falsa"], "quer a sua senha ou a sua conta"],
+    [["credentials", "cred_reuse", "login_terceiro", "hosted_login", "oauth_consent", "form_email", "anexo_escondido", "seed", "palavras_carteira", "documento_senha", "retido_correio", "entrevista_login", "golpe_es_en", "senha_ligacao", "reserva_retida", "passkey_falsa", "senha_desfaz"], "quer a sua senha ou a sua conta"],
     [["clickfix", "install", "macro", "risky_file", "double_ext", "voice_html", "anexo_programa", "anexo_invertido", "abre_no_pc", "apk_mensagem", "visualizador", "teste_script"], "quer que você abra um arquivo ou instale algo"],
     [["conta_alugada"], "quer usar a sua conta para passar dinheiro de crime"],
     [["bank_change", "conta_recebe", "boleto_trocado", "bec"], "quer desviar um pagamento"],
     [["gift_card", "raspe_cartao"], "quer cartões-presente"],
-    [["falsa_central", "extorsao_ameaca", "tela_banco", "audiencia_video", "emprestimo_engano", "uti_medico", "conta_pessoal", "troco_cheque", "deposito_verificacao", "anuidade_conselho", "inss_devolve", "sem_recibo", "pay_first", "job_fee", "loan_fee", "beneficio_taxa", "sinal_pix", "conta_pix", "pix_terceiro", "pix_pessoa", "advance_fee", "recupera_golpe", "presente_taxa", "toll", "debt_deal", "familiar_emergencia", "emotional", "financial", "bill_discount"], "quer que você mande dinheiro"],
+    [["falsa_central", "conta_reserva", "carteira_conecta", "extorsao_ameaca", "tela_banco", "audiencia_video", "emprestimo_engano", "uti_medico", "conta_pessoal", "troco_cheque", "deposito_verificacao", "anuidade_conselho", "inss_devolve", "sem_recibo", "pay_first", "job_fee", "loan_fee", "beneficio_taxa", "sinal_pix", "conta_pix", "pix_terceiro", "pix_pessoa", "advance_fee", "recupera_golpe", "presente_taxa", "toll", "debt_deal", "familiar_emergencia", "emotional", "financial", "bill_discount"], "quer que você mande dinheiro"],
     [["mfa"], "quer o código de segurança que chega para você"],
     [["callback", "ligue_celular", "salario_telefone"], "quer que você ligue para um número deles"],
-    [["personal_data", "biometria_pede", "reply_bait", "isca_vazamento"], "quer os seus dados"],
+    [["personal_data", "biometria_pede", "reply_bait", "isca_vazamento", "documento_desfaz", "cartao_ingles"], "quer os seus dados"],
     [["get_rich", "dobra_dinheiro", "money_multiplier", "easy_job", "crypto", "money_salary", "prize"], "promete dinheiro fácil"]
   ];
   function buildHeadlineBase(r) {
