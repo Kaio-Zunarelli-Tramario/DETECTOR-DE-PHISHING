@@ -624,13 +624,13 @@ body.lm-open { overflow: hidden; }
   /* Tico: em cima à esquerda, olhando para o painel */
   .cena-tico { z-index: 3; width: calc(var(--pw) * .8); left: auto; right: calc(100% + var(--vao)); top: 34px; bottom: auto; }
   /* Doutor Siba: no meio da lateral direita, virado para o painel */
-  .cena-siba { z-index: 3; width: calc(var(--pw) * .84); right: auto; left: calc(100% + var(--vao)); top: 44%; }
+  .cena-siba { z-index: 3; width: calc(var(--pw) * .84); right: auto; left: calc(100% + var(--vao)); top: 54%; }
   .cena-siba .mascot { scale: -1 1; }
   /* balões ao lado de cada um, virados para o centro */
   .cena-fala { bottom: auto; top: auto; max-width: 330px; }
   .fala-tico { left: calc(var(--pw) * -1 - 12px); right: auto; width: max-content; max-width: calc(var(--pw) + 4px); top: calc(44px + var(--pw) * .75); transform-origin: 0 0; font-size: 14px; }
   .fala-tico::after { left: 22px; bottom: auto; top: -9px; border: 0; border-left: 2px solid #22c58b; border-top: 2px solid #22c58b; transform: rotate(45deg); border-radius: 3px 0 0 0; }
-  .fala-siba { right: calc(var(--pw) * -.02); left: auto; top: calc(44% + var(--pw) * .28); transform-origin: 100% 50%; }
+  .fala-siba { right: calc(var(--pw) * -.02); left: auto; top: calc(54% + var(--pw) * .28); transform-origin: 100% 50%; }
 }
 @media (min-width: 1180px) and (max-height: 820px) {
   .layout:not(.tem-resultado) { --pw: clamp(130px, 10vw, 180px); }
@@ -1138,11 +1138,11 @@ html:not([lang^="pt"]) .idioma-nota { display: block; }
 .layout:not(.tem-resultado) .msg-caixa { grid-area: caixa; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 18px; margin-top: 16px; padding: 4px 18px 18px; border: 1px solid var(--border); border-radius: 16px; background: rgba(141, 235, 255, .04); }
 .layout:not(.tem-resultado) .msg-caixa .field { grid-area: auto !important; }
 .layout:not(.tem-resultado) .msg-caixa .field:has(#body) { grid-column: 1 / -1 !important; }
-.layout:not(.tem-resultado) .entrada-card #body { flex: none; height: clamp(88px, 16vh, 170px); min-height: 0; }
+.layout:not(.tem-resultado) .entrada-card #body { flex: none; height: clamp(88px, 16vh, 190px); min-height: 0; }
 @media (min-width: 761px) {
   .layout:not(.tem-resultado) .input-col { min-height: 0; }
   .layout:not(.tem-resultado) .entrada-card {
-    flex: none; grid-template-columns: minmax(0, 28fr) minmax(0, 5.33fr) minmax(0, 33.34fr) minmax(0, 5.33fr) minmax(0, 28fr); grid-template-rows: none; column-gap: 0; padding: 20px 26px 26px;
+    flex: none; grid-template-columns: minmax(0, 25fr) minmax(0, 5fr) minmax(0, 40fr) minmax(0, 5fr) minmax(0, 25fr); grid-template-rows: none; column-gap: 0; padding: 20px 26px 26px;
     grid-template-areas: "head head head head head" "drop drop capt capt capt" "oerr oerr oerr oerr oerr" "caixa caixa caixa caixa caixa" "ex ex ex ex ex" "ferr ferr ferr ferr ferr" "mais scan scan scan caiu";
   }
   .layout:not(.tem-resultado) .entrada-card:has(#mais-opcoes[open]) { grid-template-areas: "head head head head head" "drop drop capt capt capt" "oerr oerr oerr oerr oerr" "caixa caixa caixa caixa caixa" "ex ex ex ex ex" "mais mais mais mais mais" "ferr ferr ferr ferr ferr" ". scan scan scan caiu"; }
@@ -1167,11 +1167,12 @@ html:not([lang^="pt"]) .idioma-nota { display: block; }
   .layout:not(.tem-resultado) .msg-caixa .field:has(#body) { order: -1; }
 }
 @media (min-width: 761px) and (max-width: 1500px) {
+  .layout:not(.tem-resultado) .entrada-card .btn-ja-cai { max-width: calc(100% - 10px); padding: 8px 10px; font-size: 13px; }
   .layout:not(.tem-resultado) .entrada-card > .exemplos { gap: 10px; }
   .layout:not(.tem-resultado) .entrada-card > .exemplos .chip { padding-left: 7px; padding-right: 7px; font-size: 12px; }
 }
 @media (min-width: 761px) and (max-width: 1340px) {
-  .layout:not(.tem-resultado) .entrada-card .btn-ja-cai { max-width: calc(100% - 12px); padding: 8px 11px; font-size: 13px; white-space: normal; }
+  .layout:not(.tem-resultado) .entrada-card .btn-ja-cai { white-space: normal; }
   .layout:not(.tem-resultado) .entrada-card > .exemplos .sub-h { width: 100%; }
 }
 @media (min-width: 761px) and (max-height: 740px) {
@@ -1180,11 +1181,14 @@ html:not([lang^="pt"]) .idioma-nota { display: block; }
   .layout:not(.tem-resultado) .entrada-card #body { height: 80px; }
   .layout:not(.tem-resultado) .entrada-card .scan { min-height: 58px; margin-top: 12px !important; }
 }
-/* Tico: o balão sai do lado dele, para a frente, como o do Doutor Siba. Fica na altura do título, sem cobrir os cartões. */
+/* Computador: a sobra de altura fica dividida em cima e embaixo do painel. Tico na altura dos cartões, com o balão em cima dele. */
 @media (min-width: 1180px) {
-  .cena-tico { top: -14px; }
-  .fala-tico { left: 4px; right: auto; top: -24px; width: max-content; max-width: 460px; transform-origin: 0 50%; }
-  .fala-tico::after { left: -9px; top: 50%; bottom: auto; margin-top: -7px; border: 0; border-left: 2px solid #22c58b; border-bottom: 2px solid #22c58b; transform: rotate(45deg); border-radius: 0 0 0 3px; }
+  main:has(#view-analyze:not(.hidden) .layout:not(.tem-resultado)) { padding-top: 22px; padding-bottom: 22px; }
+  #view-analyze:not(.hidden):has(.layout:not(.tem-resultado)) { display: grid; align-content: center; min-height: calc(100dvh - var(--topo-h, 77px) - 44px); }
+  #view-analyze > .layout:not(.tem-resultado) { width: 100%; padding-top: 0; }
+  .cena-tico { top: 11%; }
+  .fala-tico { left: calc(var(--vao) * -1 - var(--pw) * .42); right: auto; top: calc(11% - 68px); width: max-content; max-width: 460px; transform-origin: 30px 100%; }
+  .fala-tico::after { left: 26px; top: auto; bottom: -9px; margin: 0; border: 0; border-right: 2px solid #22c58b; border-bottom: 2px solid #22c58b; transform: rotate(45deg); border-radius: 0 0 3px 0; }
 }
 
 /* Detector de links: os dois quadros têm a mesma altura e os exemplos formam uma grade alinhada */
