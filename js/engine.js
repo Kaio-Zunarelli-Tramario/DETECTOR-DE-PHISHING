@@ -1811,11 +1811,14 @@
   // Manda resolver num lugar que a pessoa já conhece e abre sozinha
   const CASA = /\b(?:n[oa]s?|pel[oa]s?|em|a|ao|dentro d[oa]|abr(?:a|ir) [oa]?|us(?:e|ar) [oa]?|entr(?:e|ar) n?[oa]?|acess(?:e|ar) [oa]?|consult(?:e|ar) [oa]?|procur(?:e|ar) [oa]?|entrando na)\s?(?:(?:seu|sua|nosso|nossa|proprio|propria) )?(?:app|aplicativo|minhas? (?:conta|compras|viagens|importacoes)|meus pedidos|seus pedidos|sua conta|area (?:do|da|de|restrita|logada)|agencia|central de ajuda|e-?cac|meu inss|e-?saj|pje|cartorio|cras|portal (?:do|da|de|e-cac)|pagina do participante|propria fatura|sistema academico|internet banking|site (?:oficial|do|da)|loja do seu celular|canais oficiais|caixa de mensagens|chat|guiche|unidade|faculdade|advogado|banco de origem)\b|\bcodigo de barras da (?:sua )?(?:fatura|conta)\b/;
   // Ordem de tirar dinheiro do bolso (o substantivo "pagamento" ou "foi pago" não conta)
-  const MANDA_DINHEIRO = /\b(?:pag(?:ue|uem|a) |pagando|transfira|transfere|deposit[ae]|recolha|quite|adiante|(?:faca|faz|fazer|gere|mande|envie|manda) (?:o |um |esse |este )?(?:pix|deposito|ted|transferencia|sinal|valor|comprovante)|compre|efetue o pagamento|por pix|via pix|no pix|chave pix[: ]|(?:pix )?copia e cola (?:abaixo|a seguir))/;
+  const MANDA_DINHEIRO = /\b(?:pag(?:ue|uem|a) |pagando|transfira|transfere|deposit[ae]|recolha|quite|adiante|(?:faca|faz|fazer|gere|mande|envie|manda) (?:o |um |esse |este )?(?:pix|deposito|ted|transferencia|sinal|valor|comprovante)|(?:faca|faz|fazer) (?:uma |a |sua )?recarga|recarregue|compre|efetue o pagamento|por pix|via pix|no pix|chave pix[: ]|(?:pix )?copia e cola (?:abaixo|a seguir))/;
   // Ordem de entregar dado, código, foto ou acesso
-  const MANDA_DADO = /\b(?:inform(?:e|ar|ando)|envi(?:e|ar|ando)|mand(?:e|a|ar)|digit(?:e|ar|ando)|preench(?:a|er)|confirm(?:e|ar|ando)|valid(?:e|ar)|atualiz(?:e|ar)|pass(?:e|a|ar)|respond(?:a|er|endo) com|forneca|complet(?:e|ar)|cadastr(?:e|ar)|insir[ao]|tenha em maos|entre com|dig(?:a|ite))\b[^.!?\n]{0,70}\b(?:cpf|rg|senhas?|codigos?|token|cvv|cartao|selfie|fotos?|documentos?|dados|agencia|conta e senha|pin|nome completo|data de nascimento|assinatura eletronica|biometria|reconhecimento facial|chave (?:j|pix)|telefone)\b|\b(?:login|senha) d[aeo] [^.!?\n]{0,30}\be o codigo\b/;
+  const MANDA_DADO = /\b(?:inform(?:e|ar|ando)|envi(?:e|ar|ando)|mand(?:e|a|ar)|digit(?:e|ar|ando)|preench(?:a|er)|confirm(?:e|ar|ando)|valid(?:e|ar)|atualiz(?:e|ar)|pass(?:e|a|ar)|respond(?:a|er|endo) com|(?:precis|necessit|solicit)amos (?:d[oae]s? )?|forneca|complet(?:e|ar)|cadastr(?:e|ar)|insir[ao]|tenha em maos|entre com|dig(?:a|ite))\b[^.!?\n]{0,70}\b(?:cpf|rg|senhas?|codigos?|token|cvv|cartao|selfie|fotos?|documentos?|dados|agencia|conta e senha|pin|nome completo|data de nascimento|assinatura eletronica|biometria|reconhecimento facial|chave (?:j|pix)|telefone)\b|\b(?:login|senha) d[aeo] [^.!?\n]{0,30}\be o codigo\b/;
   // Porta sem endereço à vista: quem lê vai clicar sem saber para onde
   const PORTA_CEGA = /\bcli(?:que|car|cando|ca)\b|\btoque\b|\b(?:(?:n[oa]|pel[oa]|nest[ea]|ness[ea]|d[eo]|meu|est[ea]|ess[ea]|seguinte|segue(?: o)?|abra o|acesse o|siga o)s? links?\b(?! d[ae] (?:sala|reuniao))|link (?:encurtado|abaixo|a seguir)|botao|formulario|whats\w*|telegram|zap|escane\w+|compactad\w+|zip|anexad[oa]|planilha|central (?:abaixo|0800)|numero abaixo|telefone abaixo)\b|\b(?:site|pagina|endereco|arquivo|anexo|portal) (?:abaixo|a seguir|acima|ao lado)\b|\bnovo portal\b|\b(?:ness[ea]|nest[ea]|dess[ea]) (?:site|app|aplicativo|pagina|portal|numero|contato)\b|\bacess(?:e|ar) (?:aqui|agora|ja|o site\b(?! (?:d[aeo]|oficial))|(?:a )?plataforma)|\b(?:faca|fazendo|faz) (?:o )?login\b|\blog(?:ue|a|ar)\b|\b(?:abra|baixe|baixar|descompacte|execute|instal\w+) (?!(?:o |a |seu |nosso )?(?:app|aplicativo|sua conta|minhas?)\b)\w+|\bconsulte sua placa\b|\b(?:ligue|ligar)\b(?! (?:1\d\d|para (?:1\d\d|o numero (?:que esta |do |no ))))|\bfal[ae] com\b(?! (?:a |o |seu |sua )?(?:imobiliaria|condominio|sindico|escola|secretaria|clinica|medico|gerente))|\b(?:entre|entrar) com (?:a |o )?(?:sua|seu)\b(?! conta gov)|\bresponda (?:a |est[ea]|sim|nao\b)|\bresponda (?:a )?pesquisa|\bcompartilhe com\b/;
+  const PIX_NA_MAO = /\b(?:via|por|pelo|no|um|em) (?:qr ?code )?pix\b|\bpix (?:abaixo|pra mim|para mim)\b|\bqr ?code\b|\bchave pix\b/;
+  const ORDEM = /\b(?:pague|quite|regularize|renove|atualize|recadastre|cadastr[ea]|verifique|confirme|valide|resgate|troque|desbloqueie|libere|gere|emita|doe|envie|mande|informe|responda|contate|contestar|aproveite|garanta|acesse o documento)\b/;
+  const MEXE_NA_CONTA = /\b(?:metodo de pagamento|identidade|assinatura eletronica|dispositivo de seguranca|informacoes|sua conta (?:para|de anuncios)|dados bancarios)\b/;
   const APERTO = /\b(?:hoje|agora(?: mesmo)?|imediat\w+|urgente\w*|ultim[ao] (?:chance|aviso|dia|oportunidade|notificacao)|\d+ ?(?:h|horas?|minutos?) (?:para|pra)|senao|(?:em|dentro de|nas proximas) (?:ate )?\d+ ?(?:h|horas?|minutos?)|ate (?:hoje|as \d+)|sob pena|caso contrario|para (?:evitar|nao perder|nao ter|desbloquear|liberar|reativar))\b/;
   // Convite de rodapé para ter o aplicativo da empresa: não é o "instale este programa" do golpe
   const APP_RODAPE = /\bbaixe o (?:app|aplicativo)\b[^.!?\n]{0,60}/g, APP_COM_MOTIVO = /\b(?:link|anexo|apk|abaixo|envia\w+|suporte|atendente|tecnic\w+|seguranca|protecao|whats\w*|instal\w+|para (?!(?:android|iphone|ios|celular)\b)\w+|e (?:confirm|inform|digit|valid|regulariz|desbloque|liber|pag)\w+)\b/;
@@ -2037,11 +2040,14 @@
     return k ? out + t.slice(k) : t;
   }
   function analyze(input) {
-    const r = analisar(input);
+    let r = analisar(input);
     if (!r.temConsolo) { delete r.temConsolo; return r; }
-    const p = analisar(Object.assign({}, input, { _semConsolo: true, _avisoComum: r.feat.avisoComum })); delete r.temConsolo; delete p.temConsolo;
+    const p = analisar(Object.assign({}, input, { _semConsolo: true }));
+    // "É só um aviso comum" precisa valer também sem as frases que acalmam: quem escreve o golpe pode colar "Consulte no app oficial." no fim
+    if (r.feat.avisoComum && !p.feat.avisoComum) r = analisar(Object.assign({}, input, { _avisoComum: false }));
+    delete r.temConsolo; delete p.temConsolo;
     if (r.percent >= 50) return p.percent - r.percent > 15 ? p : r; // já é Alto: só troca se a frase tirou muito
-    return p.percent >= 50 && (p.feat.roteiro && p.feat.ml >= 0.9 || p.signals.some(s => s.id === "thread_hijack" || s.id === "reply_to") || p.feat.temDestino && (!p.feat.semPedido || p.feat.ml >= 0.7 || p.signals.some(s => HIST_IDS.has(s.id)))) ? p : r;
+    return p.percent >= 50 && (p.feat.roteiro && p.feat.ml >= 0.87 || p.signals.some(s => s.id === "thread_hijack" || s.id === "reply_to") || p.feat.temDestino && (!p.feat.semPedido || p.feat.ml >= 0.7 || p.signals.some(s => HIST_IDS.has(s.id)))) ? p : r;
   }
   function analisar(input) {
     limparMemo();
@@ -3032,14 +3038,19 @@
     const topSim = ai.phish[0] ? ai.phish[0].similarity : 0;
     // A história parece golpe E ela pede algo: sinal próprio. Não vale para remetente confiável, aviso ou boletim.
     // Aviso comum: ninguém manda pagar, entregar dado nem clicar às cegas, e nada na mensagem leva para fora do que é oficial
-    const avisoComum = input._avisoComum !== undefined ? input._avisoComum : (() => {
+    const soSinaisDeAviso = signals.every(s => s.sev !== "critical" && (AVISO_COMUM_IDS.has(s.id) || s.id === "roteiro_golpe"));
+    const avisoComum = input._avisoComum === false ? false : (() => {
       if (useML && ai.ml >= 0.85) return false;
       if (f.length > 6000 || phone || pix.length || cortado || (input.attachments || []).length || (input.qrUrls || []).length || anchors.some(a => !a.href)) return false;
-      if (!signals.every(s => s.sev !== "critical" && (AVISO_COMUM_IDS.has(s.id) || s.id === "roteiro_golpe"))) return false;
+      if (!soSinaisDeAviso || lerPecas(f)("trocaConta")) return false;
       if (!semSiteDeFora() || urls.some(u => !u.official && !NEUTRAS.has(registeredDomain(u.host)) && !mesmaOrg(u.host) && !ehDe(u, REDES_E_LOJAS)) || pedeSegredo(foraDoAviso) || pedeEntregar || disfarce.invisiveis + disfarce.misturadas >= 3) return false;
       const fr = semRodape(foraDoAviso).replace(/https?:\/\/\S+/g, " ").split(/[.!?\n]+/), casa = CASA.test(foraDoAviso) || urls.length > 0 && urls.every(u => u.official);
       if (PORTA_CEGA.test(semRodape(foraDoAviso).replace(/\b(?:nao|nunca|sem|nem)\b(?: [a-z]+){0,4} links?\b/g, " ")) || lerPecas(f)("foraDoCanal")) return false;
-      if (fr.some(x => MANDA_DINHEIRO.test(x) && !CASA.test(x))) return false;
+      if (fr.some(x => MANDA_DINHEIRO.test(x) && (!CASA.test(x) || PIX_NA_MAO.test(x)))) return false;
+      // O lugar seguro ("consulte no aplicativo") só desculpa a frase em que está: colado no fim do golpe não apaga a ordem com pressa
+      if (fr.some(x => !CASA.test(x) && ORDEM.test(x) && (APERTO.test(x) || lerPecas(x)("ameaca") || MEXE_NA_CONTA.test(x)))) return false;
+      if (fr.some(x => !CASA.test(x) && APERTO.test(x) && lerPecas(x)("ameaca")) && fr.some(x => !CASA.test(x) && ORDEM.test(x))) return false;
+      if ((f.match(/\b(?:your|you|the|please|account|usted|su cuenta|haga|ingrese)\b/g) || []).length > 1) return false; // estas listas são em português
       // Digitar o CPF ou a senha no próprio site oficial escrito ali é entrar na conta; em qualquer outro lugar é entregar
       if (fr.some(x => MANDA_DADO.test(x) && !/\bcodigo na tela\b|\bcodigo (?:\d{3,8}|de rastreio|informado)\b|\bao entregador\b/.test(x)) && !(urls.length && urls.every(u => u.official))) return false;
       // Pressa sem dizer onde resolver é a cara do golpe; taxa ou valor a pagar, também
@@ -3048,7 +3059,7 @@
       if (/\b(?:agencia e conta|(?:nov[ao]|outr[ao]) (?:conta|chave)|conta d[ao] (?:noss\w+|filial)|mesma senha|manter (?:a )?senha|esportula|por conta do candidato|\d ?x|entrada de)\b/.test(foraDoAviso) && !/\bmesma senha de sempre\b/.test(foraDoAviso)) return false;
       if (has("bank_update") && !signals.find(s => s.id === "bank_update").matches.every(m => /prova de vida/.test(m))) return false;
       // Quem oferece ganho, vaga, crédito ou favor não está dando aviso
-      if (/\b(?:ganh(?:e|ei|ou)|premi\w+|sorte\w+|gratis|bonus|resgat\w+|renda|vaga|emprestimo|lucro|invest\w+|empresta|adianta\w*|heranca|doe|doacao|contemplad\w+|voce (?:tem|possui) (?:r\$|um credito|saldo|valor)|parabens|cupom|pontos)\b/.test(foraDoAviso) && !casa) return false;
+      if (/\b(?:ganh(?:e|ei|ou)|premi\w+|sorte\w+|gratis|bonus|resgat\w+|renda|vaga(?! nao)|emprestimo|lucro|invest\w+|empresta|adianta\w*|heranca|doe|doacao|contemplad\w+|voce (?:tem|possui) (?:r\$|um credito|saldo|valor)|parabens|cupom|pontos)\b/.test(foraDoAviso) && (!casa || lp("valor") && (lp("volta") || lp("taxa") || lp("pagar") && lp("ganho")))) return false;
       return casa ? "casa" : "aviso";
     })();
     const pede = (oferece ? pedeFora : pedidos(textoIA === semPix ? f : fold(textoIA))).filter(k => !(k === "acesso" && avisoComum)), baseConfiavel = trusted || (reputableSender && linksClean) || treino.confiavel || input.senderVerified || (boletim && !trechoGolpe) || conscientizacao || conselho;

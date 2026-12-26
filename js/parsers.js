@@ -25,8 +25,8 @@
   const BARRA = /^(?:(?:responder(?: a todos)?|encaminhar|reply|forward|arquivar|archive|excluir|delete|apagar|spam|mover|mais|more|imprimir|voltar|denunciar|marcar como (?:nao )?lida|adiar|caixa de entrada|inbox)|[^a-z0-9\s]{1,3}|[a-z0-9])(?:\s+(?:(?:responder(?: a todos)?|encaminhar|reply|forward|arquivar|archive|excluir|delete|apagar|spam|mover|mais|more|imprimir|voltar|denunciar|marcar como (?:nao )?lida|adiar|caixa de entrada|inbox)|[^a-z0-9\s]{1,3}|[a-z0-9](?![a-z0-9])))*$/;
   // "para mim" com a setinha do Gmail, que o OCR lê como v, y ou ~
   const PARA_MIM = /^(?:para|to) (?:mim|me|eu)\b.{0,3}$/;
-  const HORA_FIM = /[\s,·|-]*(?:(?:seg|ter|qua|qui|sex|sab|dom)[a-z.]*,?\s*)?(?:\d{1,2} de [a-zç.]{3,9}\.?(?: de \d{4})?,?\s*)?\d{1,2}[:h]\d{2}\s*(?:\([^)]{0,30}\)?)?.{0,6}$/i;
-  const COLA_ASSUNTO = /(?<!\s)\s+(?:caixa de entrada|inbox)\s*[x×✕*]?\s*$/i;
+  const HORA_FIM = /[\s,·|-]{0,6}(?:(?:seg|ter|qua|qui|sex|sab|dom)[a-z.]{0,8},?\s{0,3})?(?:\d{1,2} de [a-zç.]{3,9}\.?(?: de \d{4})?,?\s{0,3})?\d{1,2}[:h]\d{2}\s{0,3}(?:\([^)]{0,30}\)?)?.{0,6}$/i;
+  const COLA_ASSUNTO = /\s{1,6}(?:caixa de entrada|inbox)\s{0,4}[x×✕*]?\s{0,4}$/i;
   const DATE_LINE = /^((seg|ter|qua|qui|sex|s[aá]b|dom|mon|tue|wed|thu|fri|sat|sun)[a-z.\-]*,?\s)?\d{1,2}(\/|\sde\s|\s)[\w\/]{2,12}(\/|\sde\s|\s)?\d{0,4}.{0,20}\d{1,2}[:h]\d{2}/i;
   const RECIPIENT = /^(para|to|cc|cco|bcc|destinat[aá]rio|enviado para)\s*[:\-]/i;
   const META = /^(enviado|sent|data|date|enviada em|recebido)\s*[:\-]/i;
@@ -80,7 +80,9 @@
       .replace(/\bh[tl]{1,2}p(s?)\s{0,2}[:;]?\s{0,2}\/\s{0,2}\/[ \t]{0,2}(?=[a-z0-9])/gi, "http$1://")
       .replace(/\b(https?)\s{0,2}:\s{0,2}\/?(?=[a-z0-9-]{2,63}\.[a-z0-9-]{2})/gi, "$1://")
       .replace(/\bwww(?:\s{0,2}[.,]\s{0,2}|[ \t])(?=[a-z0-9-]{2,63}\s{0,3}[.,])/gi, "www."))
-      .replace(SOLTO, ligarSolto);
+      .replace(SOLTO, ligarSolto)
+      // "abc,com" sem espaço: só quando não vem uma palavra comum em seguida ("queijo,com presunto")
+      .replace(/(^|[^\wÀ-ÿ.,-])([a-z0-9-]{3,63}),(com|br|net|org|online|site|top|click|shop|app)(?![\wÀ-ÿ-])(?=\s*$|\s*\n|[/.)!?]|\s+(?:https?:|www\.|\S{1,64}@))/gi, "$1$2.$3");
   }
 
   function cleanOcr(str) {

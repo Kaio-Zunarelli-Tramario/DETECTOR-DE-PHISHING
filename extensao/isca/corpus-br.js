@@ -2637,6 +2637,12 @@
     L("Dica de segurança: cubra o teclado ao digitar a senha e guarde o comprovante. Se a máquina parecer adulterada, peça outra ou pague de outro jeito.", "Aviso brasileiro — Dica de segurança"),
     P("A máquina está sem sinal. Digite a senha de novo aqui no meu celular e mostre os números do cartão para eu concluir a venda.", "Golpe gêmeo — Maquininha", "deceptive"),
     L("Nas compras de fim de ano, prefira o cartão virtual e desconfie de preço muito baixo. A loja nunca precisa da sua senha.", "Aviso brasileiro — Dica de segurança"),
-    P("Nas compras de fim de ano, confirme a senha do cartão com a nossa loja para ativar o desconto de 80%.", "Golpe gêmeo — Loja", "deceptive")
+    P("Nas compras de fim de ano, confirme a senha do cartão com a nossa loja para ativar o desconto de 80%.", "Golpe gêmeo — Loja", "deceptive"),
+    P("Bom dia, financeiro. Mudei de banco e preciso que o meu pagamento caia no novo já neste mês. Anote: agência 0000, conta 99999-9.", "Golpe gêmeo — Empresa", "deceptive"),
+    L("Bom dia. Para mudar o banco do seu pagamento, use o portal do funcionário ou venha ao RH com documento. Não aceitamos pedido por e-mail.", "Aviso brasileiro — Empresa"),
+    L("Não está vendo as imagens? Leia esta edição na página da loja. Para deixar de receber, use o link no fim.", "Aviso brasileiro — Loja"),
+    P("Não está vendo as imagens? Instale o visualizador e entre com a senha do e-mail para liberar a mensagem.", "Golpe gêmeo — Loja", "deceptive"),
+    L("Esta é a versão em texto da nossa newsletter. A versão completa está na página da papelaria.", "Aviso brasileiro — Loja"),
+    P("Esta é a versão em texto do comprovante. Para ver o valor a receber, entre com os dados do cartão.", "Golpe gêmeo — Loja", "deceptive")
   );
 })();
