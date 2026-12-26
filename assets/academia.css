@@ -1,3 +1,4 @@
+:root { --versao-academia: 154; } /* escrito por tools/versao.js */
 /* =====================================================================
    ISCA — Academia ISCA (trilha com certificado)
    Usa os mesmos tokens dos dois temas (styles.css). Nada depende só de cor:

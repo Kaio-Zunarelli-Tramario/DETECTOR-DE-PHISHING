@@ -4,9 +4,16 @@
    e-mails, prints ou resultados de análise. A única exceção dura um instante:
    quando você compartilha uma mensagem com o app instalado (WhatsApp, SMS…),
    ela é entregue à página por aqui, sem sair do aparelho, e apagada na leitura
-   (ou, se a página não abrir, na próxima abertura depois de 10 minutos ou na atualização). */
+   (ou, se a página não abrir, na próxima abertura depois de 10 minutos ou na atualização).
+
+   Uma página é sempre servida inteira de UMA versão. O GitHub Pages guarda cada arquivo por até 10 minutos,
+   separado dos outros, e ignora o "?v=": logo depois de publicar, ele entrega arquivos novos misturados com velhos.
+   Por isso cada versão traz a impressão digital de todos os seus arquivos (MARCAS). Se algum vier diferente, a versão
+   nova não é instalada, a anterior continua inteira e o ISCA tenta de novo depois.
+   Mudou qualquer arquivo do site? Rode: node tools/versao.js <número novo> */
 const COMPARTILHADO = "isca-compartilhado";
 const PRAZO = 10 * 60 * 1000, MAX_LETRAS = 500000, MAX_ENDERECO = 4000, MAX_IMAGEM = 20 * 1024 * 1024;
+const ARQUIVOS = "isca-arquivos"; // um só para todas as versões: o arquivo que não mudou (modelo de OCR, figuras) não é baixado de novo
 const VERSION = "isca-v154";
 const CORE = [
   "./", "index.html", "manifest.webmanifest",
@@ -21,9 +28,144 @@ const CORE = [
   "assets/personagens/siba-feliz.webp", "assets/personagens/siba-alerta.webp", "assets/personagens/lumi-feliz.webp", "assets/personagens/lumi-alerta.webp", "assets/personagens/estrela.webp", "assets/video/isca-tour-capa.webp"
 ];
 
-// "reload": sem isso, a versão nova podia guardar a biblioteca velha que estava no cache do navegador
+// Escrito por tools/versao.js. Não edite à mão.
+const MARCAS = {
+  "index.html": "9ad3d8b0a08ccaf3",
+  "manifest.webmanifest": "9776a384c0320161",
+  "assets/academia.css": "037baaef433b7b8d",
+  "assets/academia/certificado-base.webp": "332aec9ac7d96e56",
+  "assets/favicon-32.png": "c8891865a8c75d76",
+  "assets/favicon-64.png": "0247c9e6918e0796",
+  "assets/intro.css": "5b3acc04e3548694",
+  "assets/isca-app-192.png": "2fc09accb4f06beb",
+  "assets/isca-app-512.png": "3fcac9eb1e09117a",
+  "assets/isca-app-maskable-512.png": "8d91fabb3d684caf",
+  "assets/isca-link.jpg": "f709de126a727b7f",
+  "assets/oceano.css": "716256fd9bdb92f7",
+  "assets/oceano/bolha0.webp": "299b3b027871249b",
+  "assets/oceano/bolha1.webp": "95916e2ced44502d",
+  "assets/oceano/bolha2.webp": "6ada4ae66f4565a1",
+  "assets/oceano/bolha3.webp": "0111304035626072",
+  "assets/oceano/cardume.svg": "7d9a2b621f4526f8",
+  "assets/oceano/coral-dir.webp": "1f38121424bcc726",
+  "assets/oceano/coral-esq.webp": "d06d7590ed2e8251",
+  "assets/oceano/fundo-golpe.webp": "af4b7976094c9acc",
+  "assets/oceano/fundo.webp": "9a791e23b99ae5e9",
+  "assets/oceano/recife.svg": "a0664cd82ed9704a",
+  "assets/painel-tela.css": "d8957b596970b72d",
+  "assets/personagens.css": "bbc4adbd5a32e285",
+  "assets/personagens/concha-alerta.webp": "4d84865267f79726",
+  "assets/personagens/concha-casca.webp": "a3af262a57d0ae79",
+  "assets/personagens/concha-corpo.webp": "4627fa1cb977a259",
+  "assets/personagens/concha-feliz.webp": "313a18ffbef5b19a",
+  "assets/personagens/enviar.webp": "c3c26be75a3c3c61",
+  "assets/personagens/estrela.webp": "30fbb44ea0381ba0",
+  "assets/personagens/logo.webp": "8102e373574e6351",
+  "assets/personagens/lumi-alerta.webp": "a3caf37a2dd77f19",
+  "assets/personagens/lumi-feliz.webp": "1c8fe09883431dac",
+  "assets/personagens/siba-alerta.webp": "4fead8215fa3dbab",
+  "assets/personagens/siba-feliz.webp": "67e6cd89dc3c60fd",
+  "assets/personagens/tico-alerta.webp": "35725bcc457bfe93",
+  "assets/personagens/tico-feliz.webp": "7ea248784484a01f",
+  "assets/styles.css": "8fc06bb3b1a235e1",
+  "assets/video/isca-tour-capa.webp": "ca9d15d39d20b56c",
+  "js/abertura.js": "d58eddc05a986e7b",
+  "js/academia-celular.js": "7f27828ce4ca7dfb",
+  "js/academia-certificado.js": "bcbf7eddb9d5e7fa",
+  "js/academia-email.js": "7c75877540cbf7dd",
+  "js/academia-extra.js": "3b61325a92eb09fa",
+  "js/academia-redes.js": "4657a0ca68a4311f",
+  "js/academia.js": "47b7112a064c8d8c",
+  "js/app.js": "9d3c0f4f7e627006",
+  "js/biblioteca.js": "2cab523f083a54b3",
+  "js/boleto.js": "b712efcdcc082053",
+  "js/cabecalho.js": "a69a26942e870dab",
+  "js/capturar.js": "b497f44bd7cb5873",
+  "js/chat.js": "6a56f3f0d86d4c8a",
+  "js/corpus-br.js": "8b8082353112a60d",
+  "js/datasets.js": "474d6f84a5f6aa00",
+  "js/engine.js": "7081752b42784663",
+  "js/feedback.js": "17004980161e20d7",
+  "js/i18n.js": "c40c3b3a2a001a01",
+  "js/intro.js": "83653c58dc24b540",
+  "js/knowledge.js": "7ecedcfb554bd471",
+  "js/links.js": "df397a2c14720bc7",
+  "js/lumi-imagem.js": "1104af710ffb2a06",
+  "js/lumi-kb.js": "b7a6b24a7d73865a",
+  "js/lumi-passos.js": "1eb67509d7e6c039",
+  "js/parsers.js": "cc7240ae615f83d1",
+  "js/pdf.js": "6949105b9fabcb69",
+  "js/pwa.js": "5dd8a9ccfd7c8141",
+  "js/quiz-casos.js": "e7a76f04d5a8e59d",
+  "js/quiz.js": "2bee546531455d80",
+  "js/rolagem.js": "8724c69810c3fc64",
+  "js/top-semana.js": "075260352c1fe37b",
+  "js/tour.js": "bf4913555ac1b5f9",
+  "js/vovo.js": "8f307edd9a96143c",
+  "vendor/fonts.css": "48b2a55bf6e3a9f2",
+  "vendor/fonts/inter-400.woff2": "dd05e326cf8eac3b",
+  "vendor/fonts/inter-500.woff2": "b0e7558f4710a1e2",
+  "vendor/fonts/inter-600.woff2": "62553d159189834a",
+  "vendor/fonts/inter-700.woff2": "aac638f7503cebb0",
+  "vendor/fonts/jbmono-400.woff2": "7c53386f55c866c1",
+  "vendor/fonts/jbmono-500.woff2": "4765dee1c0be507c",
+  "vendor/fonts/jbmono-600.woff2": "1cd6778760d101a5",
+  "vendor/fonts/jbmono-700.woff2": "ed8b8f71b22bf3b6",
+  "vendor/jsQR.min.js": "32214c74ee92d37d",
+  "vendor/jspdf.umd.min.js": "e6551fcdc32f09d6",
+  "vendor/lucide.min.js": "1b22c6c04a1c69b7",
+  "vendor/tesseract/core/tesseract-core-lstm.wasm.js": "8f04aa0cc81e7bde",
+  "vendor/tesseract/core/tesseract-core-simd-lstm.wasm.js": "ce20eda9533cbed1",
+  "vendor/tesseract/lang/eng.traineddata.gz": "45b4cb346724ac17",
+  "vendor/tesseract/lang/por.traineddata.gz": "dacebc1386ddaaf8",
+  "vendor/tesseract/tesseract.min.js": "a8e29918d098b2b0",
+  "vendor/tesseract/worker.min.js": "aca1229639fc9907"
+};
+
+const NUMERO = VERSION.replace("isca-v", "");
+const endereco = arq => new URL(arq, self.registration.scope).href;
+const chave = (arq, marca) => endereco(arq) + "?marca=" + marca;
+const chaveVersao = n => endereco("versao.json") + "?n=" + n;
+
+// Impressão digital do conteúdo. Nos textos, a quebra de linha do Windows não conta (igual em tools/versao.js)
+async function impressao(arq, corpo) {
+  if (/\.(?:html|js|css|json|webmanifest|svg|vtt)$/.test(arq) && !/^vendor\//.test(arq)) corpo = new TextEncoder().encode(new TextDecoder().decode(corpo).replace(/\r\n/g, "\n"));
+  return [...new Uint8Array(await crypto.subtle.digest("SHA-256", corpo))].slice(0, 8).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+// Só vai para o aparelho o arquivo que bate com a impressão digital da versão
+async function baixar(cache, arq, marca) {
+  const req = new Request(endereco(arq) + "?v=" + marca, { cache: "reload" }), res = await fetch(req), corpo = await res.arrayBuffer();
+  const pronta = () => new Response(corpo, { status: res.status, headers: { "content-type": res.headers.get("content-type") || "" } });
+  const certo = res.status === 200 && await impressao(arq, corpo) === marca;
+  if (certo) await cache.put(chave(arq, marca), pronta());
+  return { certo, resposta: pronta() };
+}
+// Até a versão 154 cada versão tinha um cache só dela: aproveita o que não mudou
+async function herdar(cache) {
+  for (const nome of (await caches.keys()).filter(k => /^isca-v\d+$/.test(k))) {
+    const velho = await caches.open(nome);
+    for (const r of await velho.keys()) {
+      const arq = (typeof r === "string" ? r : r.url).split("?")[0].slice(self.registration.scope.length), marca = Object.hasOwn(MARCAS, arq) && MARCAS[arq];
+      if (!marca || await cache.match(chave(arq, marca))) continue;
+      const res = await velho.match(r), corpo = await res.arrayBuffer();
+      if (await impressao(arq, corpo) === marca) await cache.put(chave(arq, marca), new Response(corpo, { headers: { "content-type": res.headers.get("content-type") || "" } }));
+    }
+  }
+}
+
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
+  e.waitUntil((async () => {
+    const cache = await caches.open(ARQUIVOS);
+    await herdar(cache).catch(() => {});
+    await Promise.all([...new Set(CORE.map(a => a === "./" ? "index.html" : a))].map(async arq => {
+      if (!await cache.match(chave(arq, MARCAS[arq])) && !(await baixar(cache, arq, MARCAS[arq])).certo) throw new Error("versão " + NUMERO + " ainda incompleta no servidor: " + arq);
+    }));
+    // A página precisa dizer a mesma versão daqui: senão ela se acharia velha e recarregaria à toa
+    const pagina = await (await cache.match(chave("index.html", MARCAS["index.html"]))).text();
+    if (!pagina.includes('js/pwa.js?v=' + NUMERO + '"')) throw new Error("index.html de outra versão");
+    await cache.put(chaveVersao(NUMERO), new Response(JSON.stringify({ quando: Date.now(), marcas: MARCAS })));
+    await self.skipWaiting(); // seguro: a página aberta pede "?v=<versão dela>" e continua recebendo os arquivos dela
+  })());
 });
 
 async function apagarCompartilhado() {
@@ -41,8 +183,17 @@ function origemPropria(ref) {
   try { return new URL(ref).origin === self.location.origin; } catch (_) { return false; }
 }
 
+// Ficam esta versão e a anterior (para a página que ainda estava abrindo com ela)
+async function limpar() {
+  const cache = await caches.open(ARQUIVOS), itens = (await cache.keys()).map(r => typeof r === "string" ? r : r.url), outras = [];
+  for (const u of itens.filter(u => u.startsWith(chaveVersao("")) && u !== chaveVersao(NUMERO))) outras.push({ u, ...await (await cache.match(u)).json() });
+  const anterior = outras.sort((x, y) => y.quando - x.quando)[0], ficam = new Set([chaveVersao(NUMERO)]);
+  for (const [arq, marca] of Object.entries(MARCAS)) ficam.add(chave(arq, marca));
+  if (anterior) { ficam.add(anterior.u); for (const [arq, marca] of Object.entries(anterior.marcas)) ficam.add(chave(arq, marca)); }
+  await Promise.all(itens.filter(u => !ficam.has(u)).map(u => cache.delete(u)));
+}
 self.addEventListener("activate", e => {
-  e.waitUntil(apagarCompartilhado().catch(() => {}).then(() => caches.keys()).then(keys => Promise.all(keys.filter(k => /^isca-/.test(k) && k !== VERSION && k !== COMPARTILHADO).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(apagarCompartilhado().catch(() => {}).then(() => caches.keys()).then(keys => Promise.all(keys.filter(k => /^isca-/.test(k) && k !== ARQUIVOS && k !== COMPARTILHADO).map(k => caches.delete(k)))).then(() => limpar().catch(() => {})).then(() => self.clients.claim()));
 });
 
 self.addEventListener("fetch", e => {
@@ -72,28 +223,23 @@ self.addEventListener("fetch", e => {
   if (req.method !== "GET" || url.origin !== self.location.origin) return; // nada de terceiros
   if (/\.mp4$/.test(url.pathname)) return; // o vídeo não é guardado: é grande e vem em pedaços
   if (req.mode === "navigate") e.waitUntil(apagarVelho().catch(() => {}));
-  const chave = url.origin + url.pathname; // sem o "?...": senão cada endereço inventado viraria uma cópia nova no aparelho
-  const immutable = /\/vendor\//.test(url.pathname); // bibliotecas e modelo de OCR: não mudam
+  const raiz = self.registration.scope;
+  if (!url.href.startsWith(raiz)) return; // outro site do mesmo endereço
+  const arq = (url.origin + url.pathname).slice(raiz.length) || "index.html"; // sem o "?...": senão cada endereço inventado viraria uma cópia nova no aparelho
+  if (!Object.hasOwn(MARCAS, arq)) { // não faz parte do app (extensão para baixar, endereço que não existe)
+    if (req.mode === "navigate") e.respondWith(fetch(req).catch(async () => await (await caches.open(ARQUIVOS)).match(chave("index.html", MARCAS["index.html"])) || Response.error()));
+    return;
+  }
   e.respondWith((async () => {
-    const cache = await caches.open(VERSION);
-    if (immutable) {
-      const hit = await cache.match(chave);
-      if (hit) return hit;
-      const res = await fetch(req, { cache: "no-cache" });
-      if (res.status === 200) cache.put(chave, res.clone()).catch(() => {});
-      return res;
+    const cache = await caches.open(ARQUIVOS), v = /\.(?:js|css)$/.test(arq) && url.searchParams.get("v");
+    let marca = MARCAS[arq];
+    if (v && v !== NUMERO) { // página aberta com outra versão: recebe os arquivos dela
+      const outra = await cache.match(chaveVersao(v));
+      if (outra) marca = (await outra.json()).marcas[arq] || marca;
     }
-    // Código do app: tenta a versão mais nova; sem internet, usa a guardada
-    try {
-      const res = await fetch(req, { cache: "no-cache" });
-      if (res.status === 200) cache.put(chave, res.clone()).catch(() => {});
-      return res;
-    } catch {
-      const hit = await cache.match(chave) || (req.mode === "navigate" ? await cache.match("index.html") : null);
-      if (hit) return hit;
-      throw new Error("offline");
-    }
+    return await cache.match(chave(arq, marca)) || (await baixar(cache, arq, marca)).resposta;
   })());
 });
 
-self.addEventListener("message", e => { if (e.data === "skipWaiting") self.skipWaiting(); });
+// A página pergunta qual versão está valendo, para saber se ficou para trás
+self.addEventListener("message", e => { if (e.data === "versao" && e.source) e.source.postMessage({ isca: NUMERO }); });

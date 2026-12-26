@@ -1,3 +1,4 @@
+:root { --versao-painel-tela: 154; } /* escrito por tools/versao.js */
 /* Barra do ISCA durante o "Ler da tela": numa janelinha por cima do e-mail e, sem ela, numa caixa na página */
 .pt-janela { margin: 0; height: 100vh; overflow: hidden; background: #06244c; }
 .pt, .pt * { box-sizing: border-box; }
