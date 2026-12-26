@@ -1568,7 +1568,7 @@
 
   /* ---- Código que chegou no celular (v154). Digitar o código no site ou no app é o uso certo; o golpe quer que ele vá para uma PESSOA:
      responder com ele, encaminhar, ler para o atendente, mandar "para mim". Em português, inglês e espanhol. ---- */
-  const COD = "(?:codigos?|codes?|otp|token|digitos|digits|passcode|claves?)", DESTINO_COD = "(?:me|mim|m|nosso|nossa|atendentes?|atendimento|agentes?|agents?|consultor\\w*|suporte|support|soporte|tecnic[oa]s?|technicians?|equipe|equipo|team|gerente|supervisor\\w*|operador\\w*|admin\\w*|moderador\\w*|central|gente|whats\\w*|zap|telegram|por aqui|aqui|here|chat|conversa|us|him|her|them|nos|este numero|neste numero|this number|un agente|entregador|motoboy|vendedor\\w*|comprador\\w*|seller|buyer)";
+  const COD = "(?:codigos?|codes?|otp|token|digitos|digits|passcode|claves?)", DESTINO_COD = "(?:me|mim|m|nosso|nossa|our|seguranca|security|atendentes?|atendimento|agentes?|agents?|consultor\\w*|suporte|support|soporte|tecnic[oa]s?|technicians?|equipe|equipo|team|gerente|supervisor\\w*|operador\\w*|admin\\w*|moderador\\w*|central|gente|whats\\w*|zap|telegram|por aqui|aqui|here|chat|conversa|helper|ajudante|ele|ela|eles|us|him|her|them|nos|este numero|neste numero|this number|un agente|entregador|motoboy|vendedor\\w*|comprador\\w*|seller|buyer)";
   const VERBO_COD = "(?:encaminh(?:e|a|ar)|reenvi(?:e|a|ar)|repass(?:e|a|ar)|pass(?:e|a|ar)|mand(?:e|a|ar)|envi(?:e|a|ar|anos|ame)|inform(?:e|a|ar)|dig(?:a|ale)|diz|fal(?:e|a|ar)|leia|ler|le|dit(?:e|a|ar)|compartilh(?:e|a|ar)|confirm(?:e|a|ar)|forneca|forward|send|text|read|tell|give|provide|share|dictate|dime|diga|comparte|pasame|pasar|pasas|pasarmelo)";
   const REPASSA = [
     new RegExp("\\b" + VERBO_COD + "\\b[^.!?\\n]{0,70}\\b" + COD + "\\b[^.!?\\n]{0,70}\\b" + DESTINO_COD + "\\b", "g"),
@@ -1577,10 +1577,11 @@
     new RegExp("\\b(?:respond(?:a|er|endo|e|iendo)|repl(?:y|ying)|respond|contest[ae])\\b[^.!?\\n]{0,50}\\b(?:com|with|con|informando)\\b[^.!?\\n]{0,40}\\b" + COD + "\\b", "g"),
     new RegExp("\\b" + COD + "\\b[^!?\\n]{0,120}\\b(?:me (?:passa|manda|fala|diz|pass[ea]r?)|(?:puedes|podes) pasar|pasar por favor|le (?:pra|para) mim|(?:passa|manda) (?:pra|para) (?:mim|ca|o))\\b", "g"),
     new RegExp("\\b(?:mande|manda|envie|responda|informe|send|forward)\\b[^.!?\\n]{0,25}\\b" + COD + "\\b[^.!?\\n]{0,40}\\b(?:que (?:chegou|voce recebeu|enviamos)|recebid[oa]|you (?:just )?(?:got|received)|para cancelar|to cancel)\\b", "g"),
+    new RegExp("\\b(?:escreva|escriba|escribe|digite|coloque|type|post)\\b[^.!?\\n]{0,30}\\b" + COD + "\\b[^.!?\\n]{0,20}\\b(?:n?est[ea]|aqui n[oa]|en este|in this|in the|here in) ?(?:chat|conversa|conversation)\\b", "g"),
     new RegExp("(?<!\\b(?:voce|vc|you) )\\b(?:precisa|precisamos|preciso|needs|necesita|necesitamos)\\b (?:d[oe]s?|your|the|el|tu|saber o)\\b[^.!?\\n]{0,25}\\b" + COD + "\\b", "g")
   ];
   // O código é o da conta da pessoa (e não o do pedido, do cupom, do wi-fi)
-  const COD_DA_CONTA = /\b(?:sms|torpedo|verificacao|verification|verificacion|login|sign-?in|inicio de sesion|seguranca|security|otp|one-?time|single-?use|uso unico|2fa|steam guard|autenticacao|\d (?:digitos|numeros|digits)|\d-digit|\d digit|(?:que|just) (?:chegou|chegar|vai chegar|recebeu|received|got|came in)|chegou|recebido|you (?:just )?(?:received|got)|acesso|desbloque\w*|conta|account|cuenta)\b|\b\d{3}[ -]?\d{3}\b/;
+  const COD_DA_CONTA = /\b(?:sms|torpedo|verificacao|verification|verificacion|login|sign-?in|inicio de sesion|seguranca|security|otp|one-?time|single-?use|uso unico|2fa|steam guard|autenticacao|\d (?:digitos|numeros|digits)|\d-digit|\d digit|(?:que|just) (?:chegou|chegar|vai chegar|recebeu|received|got|came in)|chegou|recebido|you (?:just )?(?:received|got)|acesso|desbloque\w*|conta|account|cuenta|wasn.?t you|nao foi voce|no fuiste|vai (?:te |lhe )?ligar|will (?:call|phone))\b|\b\d{3}[ -]?\d{3}\b/;
   const COD_COMUM = /\b(?:codigo|code|token)s? (?:d[oae]s? |of |de la )?(?:pedido|reserva|rastreio|rastreamento|barras|entrega|retirada|coleta|cupom|desconto|produto|convite|turma|sala|booking|order|tracking|discount|invite|cor|erro|error|fonte|source|penal|civil|wi-?fi|localizador|postal|area)\b/;
   const NAO_ANTES = /\b(?:(?:nao|nunca|jamais|nem|never|not|don.?t|no|nadie|ninguem|nobody|cannot|won.?t)(?: (?!mas\b|but\b|perca|demore|se preocupe)[a-z']+){0,7}|(?:pedir|pedirem|pede|pedem|asks?|asking|asked)(?: [a-z]+){0,5}) $/;
   function repassaCodigo(t) {
@@ -1592,8 +1593,33 @@
         if (!NAO_ANTES.test(t.slice(Math.max(0, m.index - 80), m.index).split(/[.!?\n]/).pop()) && !COD_COMUM.test(m[0]) && !/\bao entregador (?:so|somente|apenas)\b/.test(m[0])) return m[0];
       }
     }
+    if (/\b\d{3}[ -]?\d{3}\b/.test(t)) {
+      const m = /\b(?:mand[ae]|envi[ae]|encaminh[ae]|pass[ae]|text|send|forward|tell|give)\b[^.!?\n]{0,15}\b(?:(?:esse|este|the|this|those|these|o) (?:numero|number|numbers|digits)|os numeros)\b[^.!?\n]{0,30}\b(?:para o|para a|para um|ao|to (?:our|the|this|a)|al)\b/.exec(t);
+      if (m && !NAO_ANTES.test(t.slice(Math.max(0, m.index - 80), m.index).split(/[.!?\n]/).pop()) && !/\b(?:entregador|motorista|driver|courier)\b/.test(t.slice(m.index, m.index + m[0].length + 25))) return m[0];
+    }
     return "";
   }
+
+  /* O que o golpe gruda no aviso verdadeiro copiado: alguém que vai ligar pedindo os números, tela compartilhada, senha atual "para cancelar"… */
+  const DESFAZ = "(?:cancel\\w*|desfaz\\w*|bloque\\w*|desbloque\\w*|reativ\\w*|estorn\\w*|undo|stop|block|revert\\w*|deshacer|anular)";
+  const PORTAS_V154 = [
+    ["liga_pede_codigo", "Avisa que alguém vai falar com você e pedir os números do código: é assim que roubam a conta", 32, "critical", ["mitm_mfa", "vishing"],
+      /\b(?:colaborador\w*|funcionari\w+|atendente|agente|equipe|analista|especialista|colleague|agent|staff|specialist|team|technician)\b[^!?\n]{0,60}\b(?:vai|vao|ira|fara|entrara|will|is about to|va a)\b[^!?\n]{0,80}\b(?:pedir|pedira|solicitar|ask|dite|informe|pedirle)\b[^!?\n]{0,40}\b(?:codigos?|digitos|numeros|sequencia|code|digits|numbers)\b/],
+    ["tela_suporte", "Quer ver a sua tela para “cancelar” ou “desbloquear” algo: quem vê a tela vê sua senha e seus códigos", 30, "critical", ["vishing", "falsa_central"],
+      new RegExp("\\b(?:compartilh(?:e|ar)|espelh(?:e|ar)|share)\\b[^.!?\\n]{0,15}\\b(?:tela|screen)\\b[^!?\\n]{0,60}\\b" + DESFAZ + "\\b")],
+    ["codigos_reserva", "Pede os códigos de reserva da sua conta: eles abrem a conta sem o celular", 32, "critical", ["mitm_mfa", "credential_harvest"],
+      /\b(?:send|email|share|reply with|give|paste|envi(?:e|ar)|mand(?:e|ar)|inform(?:e|ar)|respond\w+ com|pass(?:e|ar)|compartilh(?:e|ar))\b[^.!?\n]{0,25}\b(?:(?:recovery|backup) codes?|codigos? (?:de (?:backup|recuperacao|reserva)|reserva))\b/],
+    ["senha_desfaz", "Manda digitar a senha atual para cancelar algo: empresa de verdade não precisa dela para isso", 28, "high", ["credential_harvest"],
+      new RegExp("\\b(?:type|enter|digit(?:e|ar|ando)|inform(?:e|ar|ando)|coloque|entr(?:e|ar|ando) com)\\b[^.!?\\n]{0,40}\\b(?:current password|senha(?: atual)?|password|contrasena)\\b[^.!?\\n]{0,30}\\b(?:to|para|abaixo|below)\\b[^.!?\\n]{0,15}\\b" + DESFAZ + "\\b|\\bpara " + DESFAZ + "\\b[^.!?\\n]{0,40}\\b(?:digite|informe|informando|entre com|coloque)\\b[^.!?\\n]{0,30}\\bsenha\\b")],
+    ["cartao_ingles", "Pede os dados do cartão para a conta não ser fechada", 26, "high", ["credential_harvest", "deceptive"],
+      /\b(?:unless|until|or)\b[^.!?\n]{0,40}\b(?:confirm|update|verify|provide|enter|re-enter)\b[^.!?\n]{0,20}\b(?:card|bank|billing|payment)\b|\b(?:confirm|verify|re-enter)\b[^.!?\n]{0,15}\b(?:card|bank)\b[^.!?\n]{0,60}\b(?:or|before|within|unless)\b/],
+    ["ajuda_por_fora", "O “suporte” é um perfil numa rede de conversa: atendimento de verdade fica no site ou no aplicativo", 26, "high", ["angler", "social_engineering"],
+      /\b(?:ajudante|suporte|atendente|atendimento|support|helper|helpdesk|admin|soporte)\b[^.!?\n]{0,40}(?:telegram|whats\w*|discord|signal|instagram)[^.!?\n]{0,10}@[a-z0-9_]{3,}|\b(?:code|codigo)\b[^.!?\n]{0,40}(?:^|\s)@[a-z0-9_]{3,}\b/],
+    ["conta_reserva", "Manda passar o dinheiro para uma conta que eles vão informar: banco nunca faz isso", 30, "critical", ["falsa_central", "vishing"],
+      /\b(?:transfira|transferir|mova|passe|envie|mande)\b[^.!?\n]{0,40}\b(?:saldo|dinheiro|valor)\b[^.!?\n]{0,30}\bconta (?:reserva|provisoria|temporaria|tecnica|espelho|nova)\b/],
+    ["documento_desfaz", "Pede foto do documento ou selfie para cancelar algo: com ela abrem conta no seu nome", 26, "high", ["credential_harvest"],
+      new RegExp("\\b(?:envie|mande|enviar|mandar|send)\\b[^.!?\\n]{0,20}\\b(?:foto|selfie|photo)\\b[^.!?\\n]{0,40}\\b(?:documento|rg|cnh|cartao|id|passport)\\b[^.!?\\n]{0,30}\\b" + DESFAZ + "\\b")]
+  ];
 
   /* ---- Aviso automático (v154): código, novo acesso, senha trocada, recibo, reserva, termos de uso, robô de programação.
      Reconhece o TIPO do aviso e exige que nada nele leve para fora: sem telefone, sem cobrança, sem ameaça, sem pedido de senha, cartão ou código.
@@ -1618,7 +1644,7 @@
     // senha, cartão, documento ou códigos de reserva entregues
     /\b(?:enter|confirm|update|provide|verify|send|submit|re-?enter|type|validate|informe|informar|informando|envie|enviar|digite|confirme|atualize|valide|preencha|mande|entre com|entrando com|ingresa|introduce|verifica|actualiza)\b[^.!?\n]{0,45}\b(?:passwords?|senhas?|cards?|cartao|tarjeta|cvv|bank|credentials|recovery codes?|codigos de backup|backup codes?|seed|billing|payment|cpf|rg|selfie|documento|identity|identidade|contrasena|dados|datos|token)\b/,
     // conversa com "atendente", programa, comando, aplicativo a autorizar
-    /\b(?:atendentes?|our (?:agents?|staff|technicians?|team)|an? (?:agent|technician|specialist)|nosso (?:tecnico|agente|suporte|time)|nossa (?:equipe|central)|supervisor\w*|gerente|consultor\w*|anydesk|teamviewer|remote access|acesso remoto|compartilh\w+ (?:a |sua )?tela|instal[ea]r?|install|baixe|download|apk|exe|powershell|curl|paste|cole|colar|terminal|windows ?\+|devicelogin|device code|codigo d[eo] dispositivo|skype|signal|line id|qr ?code (?:que|abaixo)|escane\w+|scan)\b/,
+    /\b(?:atendentes?|our (?:agents?|staff|technicians?|team|helper|colleague|specialist)|an? (?:agent|technician|specialist)|nosso (?:tecnico|agente|suporte|time|colaborador|ajudante|especialista)|nossa (?:equipe|central)|supervisor\w*|gerente|consultor\w*|anydesk|teamviewer|remote access|acesso remoto|compartilh\w+ (?:a |sua )?tela|instal[ea]r?|install|baixe|download|apk|exe|powershell|curl|paste|cole|colar|terminal|windows ?\+|devicelogin|device code|codigo d[eo] dispositivo|skype|signal|line id|qr ?code (?:que|abaixo)|escane\w+|scan)\b/,
     /\b(?:authoriz\w+|autoriz\w+|approve|aprove|re-?authorize|connect|conecte)\b[^.!?\n]{0,30}\b(?:app|application|aplicativo|tool|security|wallet|carteira|access|acesso)\b/,
     /\b(?:respond\w*|repl(?:y|ying)|contest\w*)\b[^.!?\n]{0,40}\b(?:com|with|con|informando)\b/,
     /\b(?:call|dial|phone us|ligue|ligar|telefone para|chame|llam[ae]|fale com (?!a gente))\b/,
@@ -1735,13 +1761,13 @@
   const GATILHOS = [
     { id: "urgencia", nome: "Urgência", sinais: ["urgency", "mailbox", "points", "bill_discount", "seasonal"],
       explica: "Cria pressa para você agir antes de pensar: com o relógio correndo, a gente pula as conferências que faria com calma." },
-    { id: "autoridade", nome: "Autoridade", sinais: ["audiencia_video", "tela_banco", "senha_ligacao", "authority", "recolhe_cartao", "advogado_novo_numero", "authority_name", "bec", "self_spoof", "sender_lookalike", "nome_marca", "tax_doc", "never_but"], prefixo: "brand_",
+    { id: "autoridade", nome: "Autoridade", sinais: ["codigo_repassa", "liga_pede_codigo", "tela_suporte", "ajuda_por_fora", "conta_reserva", "audiencia_video", "tela_banco", "senha_ligacao", "authority", "recolhe_cartao", "advogado_novo_numero", "authority_name", "bec", "self_spoof", "sender_lookalike", "nome_marca", "tax_doc", "never_but"], prefixo: "brand_",
       explica: "Fala como chefe, banco ou órgão público para que você obedeça sem questionar." },
     { id: "medo", nome: "Medo", sinais: ["registro_disputa", "uti_medico", "extorsao_ameaca", "anuidade_conselho", "ligue_celular", "threat", "account_alert", "scareware", "sextortion", "extortion_password", "toll", "callback", "familiar_emergencia"],
       explica: "Ameaça com bloqueio, multa ou exposição para que o susto fale mais alto que a prudência." },
     { id: "sigilo", nome: "Sigilo", sinais: ["segredo", "conta_alugada", "evita_ao_vivo", "reuniao_urgente"],
       explica: "Pede segredo ou diz que não dá para conversar, assim ninguém por perto avisa que é golpe." },
-    { id: "rotina", nome: "Rotina de trabalho", sinais: ["documento_senha", "retido_correio", "conta_recebe", "boleto_trocado", "salario_telefone", "codigo_microsoft", "collab", "maquininha", "sinal_pix", "pix_terceiro", "nfe_bait", "financial", "attachment", "voice_html", "oauth_consent", "bank_change", "zip_password", "thread_hijack", "ia_personalizado", "chatbot_pede"],
+    { id: "rotina", nome: "Rotina de trabalho", sinais: ["documento_senha", "retido_correio", "conta_recebe", "boleto_trocado", "salario_telefone", "codigo_microsoft", "collab", "maquininha", "sinal_pix", "pix_terceiro", "codigos_reserva", "nfe_bait", "financial", "attachment", "voice_html", "oauth_consent", "bank_change", "zip_password", "thread_hijack", "ia_personalizado", "chatbot_pede"],
       explica: "Se disfarça de tarefa comum do dia (nota, boleto, documento para abrir), quando clicar parece automático." },
     { id: "recompensa", nome: "Curiosidade ou recompensa", sinais: ["vaga_comprada", "bolsa_taxa", "imposto_intermediario", "aparelho_conectado", "dobra_dinheiro", "inss_devolve", "emprestimo_engano", "apk_mensagem", "prize", "too_good", "get_rich", "money_multiplier", "money_return", "money_gift", "money_salary", "crypto", "upgrade_bait", "job", "easy_job", "loan_fee", "debt_deal", "deepfake_famoso"],
       explica: "Acena com prêmio, dinheiro fácil ou vantagem rara, e a vontade de ganhar apaga a desconfiança." }
@@ -2248,6 +2274,8 @@
         if (rule.id === "financial") {
           if (umaVez("semCobrar", () => !/\b(?:pague|faca (?:o|um) pix|transfira|deposite)\b/.test(f)) && fraseDe(start, end).tem(CONSELHO_PAGAR)) continue;
         }
+        // "Me passa o código da turma / do pedido / do wi-fi": não é o código que abre a conta
+        if (rule.id === "mfa" && COD_COMUM.test(f.slice(start, end + 25)) && !/\b(?:sms|chegou|recebeu|verificacao|seguranca|login)\b/.test(fraseDe(start, end).t)) continue;
         if (rule.id === "login_terceiro" && umaVez("semIscaLogin", () => !/\b(?:site|link|pagina|gratis|de graca|evento|resgat\w*|ganh\w*|premio|skins?|diamantes|robux|v-?bucks|passe|gerador)\b/.test(f))) continue;
         if (DINHEIRO_RULES.has(rule.id)) {
           if (fraseDe(start, end).tem(AVISO_GOLPE) && umaVez("semNaoEGolpe", () => !/\b(?:nao (?:e|eh) golpe|sem golpe|nada de golpe|100% (?:seguro|garantido)|confia(?:vel)?)\b/.test(f))) continue;
@@ -2308,6 +2336,11 @@
       const rc = repassaCodigo(foraDoAviso);
       if (rc && !["mfa", "code_fwd", "le_codigo"].some(id => signals.some(s => s.id === id)))
         addSignal({ id: "codigo_repassa", label: "Quer que você passe para alguém um código que chegou no seu celular ou e-mail: com ele entram na sua conta", pts: 32, sev: "critical", types: ["mitm_mfa", "social_engineering"], ms: 2, matches: [rc.trim().slice(0, 90)], source: "conteúdo" });
+      for (const [id, label, pts, sev, types, re] of PORTAS_V154) {
+        const g = new RegExp(re.source, "g"); let m, achou = "";
+        while (!achou && (m = g.exec(foraDoAviso))) { if (!NAO_ANTES.test(foraDoAviso.slice(Math.max(0, m.index - 80), m.index).split(/[.!?\n]/).pop()) && !/\b(?:nunca|jamais|never|nao|not|won.?t)\b/.test(m[0])) achou = m[0]; }
+        if (achou && !(id === "liga_pede_codigo" && signals.some(s => s.id === "codigo_repassa")) && !(id === "conta_reserva" && signals.some(s => s.id === "falsa_central"))) addSignal({ id, label, pts, sev, types, ms: 2, matches: [achou.trim().slice(0, 90)], source: "conteúdo" });
+      }
       const cw = /\b(?:connect|link|conect\w+|vincul\w+)\b[^.!?\n]{0,20}\b(?:wallet|carteira|billetera)\b/.exec(foraDoAviso);
       if (cw && /\b(?:claim|receive|tokens?|airdrop|eth|usdc|usdt|nft|resgat\w+|receb\w+|reclama\w*)\b/.test(foraDoAviso))
         addSignal({ id: "carteira_conecta", label: "Pede para conectar sua carteira de criptomoedas para receber algo: quem conecta pode perder tudo", pts: 30, sev: "critical", types: ["social_engineering", "credential_harvest"], matches: [cw[0]], source: "conteúdo" });
@@ -3129,7 +3162,7 @@
     // O endereço escrito não ajuda nem basta: remetente de domínio desconhecido, número de pessoa ou link de fora tiram a proteção
     const linkDeAuto = u => u.official && !u.deTerceiros && semFlagGrave(u) || /^(?:www\.)?(?:github|gitlab)\.com$/.test(u.host || "") && /^https:\/\/[^/]+\/(?:settings|password_reset|notifications|sessions|-\/profile|[\w.-]+\/[\w.-]+\/(?:actions|security|-\/pipelines))(?:[/?#]|$)/i.test(u.url || "");
     const telAuto = () => { const re = new RegExp("(?<![\\w-])(?:" + phoneRe.source + ")(?![\\w-])", "g"); let m; const x = f.replace(/https?:\/\/\S+/g, " "); while ((m = re.exec(x))) if (!/\b(?:id|pedido|order|protocolo|confirmacao|confirmation|number|numero|transac\w+|meeting|localizador|recibo|receipt|codigo|code)\b[^\n]{0,25}$/.test(x.slice(Math.max(0, m.index - 40), m.index + 1))) return true; return false; };
-    const avisoAuto = !cortado && !faltou.size && input._avisoComum !== false && !pix.length && !(input.attachments || []).length && !(input.qrUrls || []).length && !anchors.some(a => !a.href)
+    const avisoAuto = !cortado && !faltou.size && !pix.length && !(input.attachments || []).length && !(input.qrUrls || []).length && !anchors.some(a => !a.href)
       && !(phone && telAuto()) && !(remSemEmail && !senderEmail && remSemEmail.replace(/\D/g, "").length >= 8) && !(senderEmail && !(officialSender && provado || reputableSender)) && !(headersRaw && !provado)
       && !signals.some(s => s.sev === "critical" || s.source !== "conteúdo" && !/^(?:url_Termos de login|short_link$|format$)/.test(s.id) && (s.sev === "high" || HIST_IDS.has(s.id)))
       && signals.every(s => ["credentials", "cta", "urgency", "collab", "financial", "account_alert", "format", "short_link", "threat", "seasonal", "generic_greeting", "personal_data", "sender_digits", "prize", "br_baits", "sender_invalid"].includes(s.id) || s.id.startsWith("url_Termos de login"))
@@ -3364,7 +3397,7 @@
   // O que o golpe quer, em poucas palavras (a primeira que combinar com os sinais)
   const QUER_CURTO = [
     [["sextortion", "extortion_password"], "faz chantagem para você pagar"],
-    [["codigo_dispositivo", "codigo_microsoft", "aparelho_conectado", "le_codigo", "copie_endereco", "code_fwd"], "quer entrar na sua conta pelo código que você recebeu"],
+    [["codigo_dispositivo", "codigo_microsoft", "aparelho_conectado", "le_codigo", "copie_endereco", "code_fwd", "codigo_repassa", "liga_pede_codigo", "codigos_reserva"], "quer entrar na sua conta pelo código que você recebeu"],
     [["credentials", "cred_reuse", "login_terceiro", "hosted_login", "oauth_consent", "form_email", "anexo_escondido", "seed", "palavras_carteira", "documento_senha", "retido_correio", "entrevista_login", "golpe_es_en", "senha_ligacao", "reserva_retida", "passkey_falsa"], "quer a sua senha ou a sua conta"],
     [["clickfix", "install", "macro", "risky_file", "double_ext", "voice_html", "anexo_programa", "anexo_invertido", "abre_no_pc", "apk_mensagem", "visualizador", "teste_script"], "quer que você abra um arquivo ou instale algo"],
     [["conta_alugada"], "quer usar a sua conta para passar dinheiro de crime"],
