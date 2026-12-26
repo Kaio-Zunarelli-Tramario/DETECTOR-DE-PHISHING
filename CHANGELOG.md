@@ -14,6 +14,14 @@
 - Em Mais opções, os dois campos têm a mesma altura.
 - O balão do Tico sai do lado dele.
 
+**Análise**
+
+- Mais **221 exemplos** (107 golpes e 114 mensagens verdadeiras) e 4 sinais novos para os golpes de janeiro a março: IPVA, matrícula, Prouni e Sisu, vagas, falso fornecedor, Carnaval, trocas e golpes com IA. A IA local agora aprende com 2.745 exemplos.
+- Menos alarme falso em “cancelamento grátis”, assinatura cancelada a pedido e desconto comum de loja.
+- **Medido em 112 casos guardados à parte:** golpes pegos, de 50 para **52** em 56. As mensagens verdadeiras ficaram iguais: 51 de 56 em risco baixo e 3 com alarme falso.
+- **Prova cega 8** (200 casos, só medida): golpes pegos, de 95 para **97** em 100; alarmes falsos, de 4 para 5 em 100.
+- Mais 8 fontes no Sobre.
+
 **Laudo PDF**
 
 - A lista de fontes continua na página seguinte, em vez de passar por baixo do rodapé.
