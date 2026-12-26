@@ -225,10 +225,11 @@
 
   const STOP = new Set("a o e os as de da do das dos em no na nos nas um uma uns umas para por com sem que se ao aos sua seu suas seus sobre como mais ja foi ser ter esta este essa esse isso isto ele ela eles elas voce voces nos me te lhe the of to and in on at for is are be this that you your our we it as or an by with from".split(" "));
 
-  function tokens(text) {
-    const clean = fold(text)
-      .replace(/https?:\/\/\S+|www\.\S+/g, " urltoken ")
-      .replace(/[a-z0-9._%+-]{1,64}@[a-z0-9.-]+\.[a-z]{2,}/g, " emailtoken ")
+  function tokens(text, lido) {
+    let base = lido || fold(text);
+    base = base.replace(/https?:\/\/\S+|www\.\S+/g, " urltoken ");
+    if (base.includes("@")) base = base.replace(/[a-z0-9._%+-]{1,64}@[a-z0-9.-]+\.[a-z]{2,}/g, " emailtoken ");
+    const clean = base
       .replace(/r\$\s?[\d.,]+/g, " valormonetario ")
       .replace(/\d+/g, " num ")
       .replace(/[^a-z0-9\s]/g, " ");
@@ -330,8 +331,8 @@
   };
   // Peças do texto e pares de peças ("taxa" + "antes", "pix" + "sem pressa"): é o que a IA usa para reconhecer história com palavras que nunca viu
   const PC_NOMES = Object.keys(PC), PESO_PECAS = 1, PESO_NB = 0.2, EPOCAS = 30, L2 = 0.0008;
-  function pecasDe(texto) {
-    const t = fold(texto.length > 4000 ? texto.slice(0, 2000) + "\n" + texto.slice(-2000) : texto), tem = [], out = [];
+  function pecasDe(texto, lido) {
+    const t = lido && texto.length <= 4000 ? lido : fold(texto.length > 4000 ? texto.slice(0, 2000) + "\n" + texto.slice(-2000) : texto), tem = [], out = [];
     PC_NOMES.forEach((k, i) => { if (PC[k].test(t)) tem.push(i); });
     for (let a = 0; a < tem.length; a++) { out.push(tem[a]); for (let b = a + 1; b < tem.length; b++) out.push((tem[a] + 1) * 100 + tem[b]); }
     return out;
@@ -355,28 +356,36 @@
     return { W, b };
   }
   function buildAI(corpus) {
-    const docs = corpus.map(r => tokens(r[0]));
+    const lidos = corpus.map(r => fold(r[0])), docs = corpus.map((r, k) => tokens(r[0], lidos[k]));
     const labels = corpus.map(r => r[1]);
     const N = docs.length;
-    const vocab = new Map();
-    const rev = [];
-    docs.forEach(t => t.forEach(tok => { if (!vocab.has(tok)) { vocab.set(tok, vocab.size); rev.push(tok); } }));
-    const V = vocab.size;
-    const df = new Float64Array(V);
-    docs.forEach(t => new Set(t).forEach(tok => { df[vocab.get(tok)]++; }));
+    const vocab = new Map(), rev = [], df = [], visto = [];
+    // Cada palavra vira um número numa leitura só (o resto do treino usa os números)
+    const docsN = docs.map((t, d) => {
+      const ids = new Array(t.length);
+      for (let k = 0; k < t.length; k++) {
+        let i = vocab.get(t[k]);
+        if (i === undefined) { i = rev.length; vocab.set(t[k], i); rev.push(t[k]); df.push(0); visto.push(-1); }
+        if (visto[i] !== d) { visto[i] = d; df[i]++; }
+        ids[k] = i;
+      }
+      return ids;
+    });
+    const V = rev.length;
     const idf = new Float64Array(V);
     for (let i = 0; i < V; i++) idf[i] = Math.log((1 + N) / (1 + df[i])) + 1;
 
-    function vectorize(toks) {
+    const vectorize = toks => vetorDe(toks.map(tok => vocab.get(tok)));
+    function vetorDe(ids) {
       const v = new Map();
-      toks.forEach(tok => { const i = vocab.get(tok); if (i !== undefined) v.set(i, (v.get(i) || 0) + 1); });
+      for (const i of ids) if (i !== undefined) v.set(i, (v.get(i) || 0) + 1);
       let n = 0;
       v.forEach((tf, i) => { const w = (tf === 1 ? 1 : 1 + Math.log(tf)) * idf[i]; v.set(i, w); n += w * w; });
       n = Math.sqrt(n);
       if (n > 0) v.forEach((w, i) => v.set(i, w / n));
       return v;
     }
-    const X = docs.map(vectorize);
+    const X = docsN.map(vetorDe);
 
     // Pedaços de palavra (3 a 5 letras): reconhecem "transferência", "transfere" e "transferir" como parentes e aguentam
     // erro de digitação e gíria. Entram só na regressão logística, com peso menor que as palavras inteiras.
@@ -403,7 +412,7 @@
       return out;
     });
     const idfP = dfP.map(q => Math.log((1 + N) / (1 + q)) + 1), somaP = new Int32Array(dfP.length);
-    const vocM = new Map(), dfM = [], docsM = corpus.map(x => pecasDe(x[0]));
+    const vocM = new Map(), dfM = [], docsM = corpus.map((x, k) => pecasDe(x[0], lidos[k]));
     docsM.forEach(t => t.forEach(x => { const i = vocM.get(x); if (i === undefined) { vocM.set(x, dfM.length); dfM.push(1); } else dfM[i]++; }));
     const iniM = V + dfP.length;
     // Vetor da regressão: palavras (como acima) + pedaços que aparecem em 2 textos ou mais + peças da história em 3 ou mais
@@ -433,7 +442,7 @@
     const cnt = [new Float64Array(V), new Float64Array(V)];
     const tot = [0, 0];
     const prior = [0, 0];
-    docs.forEach((t, d) => { const y = labels[d]; prior[y]++; t.forEach(tok => { cnt[y][vocab.get(tok)]++; tot[y]++; }); });
+    docsN.forEach((t, d) => { const y = labels[d]; prior[y]++; tot[y] += t.length; for (const i of t) cnt[y][i]++; });
     const logPrior = prior.map(p => Math.log(p / N));
 
     // Só a nota do texto (sem procurar o golpe mais parecido, que é a parte cara): usada nas janelas
@@ -1407,12 +1416,12 @@
   const R = (id, label, re, pts, sev, types, ms) => ({ id, label, re, pts, sev, types, ms: ms || null });
   const RULES = [
     R("urgency", "Pressão de urgência ou prazo curto", /\b(urgente|urgencia|imediatamente|imediato|agora mesmo|ultima chance|ultimo aviso|aviso final|hoje mesmo|so hoje|somente hoje|prazo final|expira(?:m|ra|rao)? (?:hoje|amanha|em \d+)|nas proximas \d+ ?h(?:oras)?|em ate \d+ ?h(?:oras)?|dentro de \d+ ?h(?:oras)?|sem demora|urgent|immediately|act now|within \d+ hours|final notice|expires today)\b/g, 14, "high", ["deceptive", "social_engineering"]),
-    R("threat", "Ameaça de bloqueio, suspensão ou penalidade", /\b(suspens[ao]|suspensa|suspenso|bloquead[ao]s?|bloqueio|(?<!(?:processo seletivo|selecao|vagas?|inscricoes|candidaturas?|promocao|campanha|evento|pre-?venda)[^.\n]{0,120})encerrad[ao]s?|encerramento(?!\s+d[aoe]s?\s+(?:prazo|curso|acesso|inscric|evento|promoc|campanha|vagas?|processo|periodo|semestre|turma|matricula|pre-?venda))|desativad[ao]|desativacao|cancelad[ao]|cancelamento|restricao|(?<!\barea )restrit[ao]|irregular(?:idade)?|inativad[ao]|limitad[ao](?!s?\s+(?:a|ao|aos|as)\s+(?:estoques?|disponibilidade|unidades?|vagas?|quantidade))|protesto|multa|penalidade|negativad[ao]|negativacao|acao judicial|processo judicial|mandado|intimacao|apreendid[ao]|cortad[ao]|excluid[ao]|suspended|locked|disabled|terminated|restricted|limited)\b/g, 15, "high", ["deceptive", "social_engineering"]),
+    R("threat", "Ameaça de bloqueio, suspensão ou penalidade", /\b(suspens[ao]|suspensa|suspenso|bloquead[ao]s?|bloqueio|(?<!(?:processo seletivo|selecao|vagas?|inscricoes|candidaturas?|promocao|campanha|evento|pre-?venda)[^.\n]{0,120})encerrad[ao]s?|encerramento(?!\s+d[aoe]s?\s+(?:prazo|curso|acesso|inscric|evento|promoc|campanha|vagas?|processo|periodo|semestre|turma|matricula|pre-?venda))|desativad[ao]|desativacao|cancelad[ao](?!s? (?:como (?:voce|vc) pediu|a (?:seu )?pedido|conforme (?:o )?(?:seu )?pedido|sem custo))|cancelamento(?! (?:e )?(?:gratis|gratuito|sem custo|flexivel))|restricao|(?<!\barea )restrit[ao]|irregular(?:idade)?|inativad[ao]|limitad[ao](?!s?\s+(?:a|ao|aos|as)\s+(?:estoques?|disponibilidade|unidades?|vagas?|quantidade))|protesto|multa|penalidade|negativad[ao]|negativacao|acao judicial|processo judicial|mandado|intimacao|apreendid[ao]|cortad[ao]|excluid[ao]|suspended|locked|disabled|terminated|restricted|limited)\b/g, 15, "high", ["deceptive", "social_engineering"]),
     R("credentials", "Pede senha, código ou credenciais", /\b(senhas?|password|credenciais?|login e senha|codigo de acesso|i?token|codigo de seguranca|codigo de verificacao|chave de seguranca|assinatura eletronica|frase secreta|seed phrase|mesmo login|login (?:da rede|corporativo)|e-?mail e senha|conta corporativa|conta institucional|(?:e-?mail|conta) (?:institucional|da universidade|da faculdade|da empresa)|institutional account|(?:work|school|university) (?:email|account)|autenticacao|2fa|mfa|pin|selfie)\b/g, 18, "high", ["credential_harvest", "deceptive"], 2),
     R("cred_reuse", "Pede para usar a senha do trabalho ou do e-mail em outro site", /\b(mesmo login|mesma senha|mesmas credenciais|mesmo usuario e senha|login (?:da rede|corporativo) (?:e senha )?(?:no|para (?:acessar|entrar))|senha (?:da rede|corporativa|do (?:seu )?e-?mail) (?:no|para))\b/g, 16, "high", ["credential_harvest"]),
     R("personal_data", "Pede dados pessoais ou bancários", /\b(cpf|rg|dados pessoais|data de nascimento|nome da mae|numero do cartao|cvv|cvc|validade do cartao|dados do cartao|dados bancarios|agencia e conta|chave pix|seus dados|social security|ssn|bank details|card number)\b/g, 16, "high", ["credential_harvest", "deceptive"], 2),
     R("financial", "Assunto financeiro / cobrança", /\b(cartao|pix|boletos?|faturas?|pagamento (?:recusado|pendente|em aberto|nao (?:aprovado|identificado|processado))|cobranca|reembolso|estorno|restituicao|taxa (?:de )?(?:liberacao|entrega|reentrega|desembaraco|envio|reativacao|administrativa)|debitos?|dividas?|pendencia financeira|valor em aberto|segunda via|renovacao automatica|assinatura (?:foi )?renovada|foi renovad[ao]|invoice|payment|refund)\b/g, 10, "med", ["deceptive", "bec"]),
-    R("prize", "Promessa de prêmio, brinde ou benefício", /\b(premio|ganhou|voce foi (?:sorteado|selecionado|contemplado)|sorteio|contemplad[ao]|resgat(?:e|ar)|vale.?presente|voucher|cupom|brinde|(?<!\b(?:\d+|um|dois|tres|seis|doze) (?:dias?|mes|meses|anos?) )gratis|gratuitamente|bonus|cashback|you (?:have )?won|(?:you(?: are|.?re)? (?:the |a |our )?|lucky |grand prize )winner|free gift)\b/g, 13, "med", ["deceptive", "seasonal", "social_engineering"]),
+    R("prize", "Promessa de prêmio, brinde ou benefício", /\b(premio|ganhou|voce foi (?:sorteado|selecionado|contemplado)|sorteio|contemplad[ao]|resgat(?:e|ar)|vale.?presente|voucher|cupom|brinde|(?<!\b(?:\d+|um|dois|tres|seis|doze) (?:dias?|mes|meses|anos?) )(?<!\bcancelamento )gratis|gratuitamente|bonus|cashback|you (?:have )?won|(?:you(?: are|.?re)? (?:the |a |our )?|lucky |grand prize )winner|free gift)\b/g, 13, "med", ["deceptive", "seasonal", "social_engineering"]),
     R("cta", "Chamada para clicar, entrar ou validar", /\b(clique aqui|clique no (?:link|botao)|clique abaixo|acesse (?:o link|agora|aqui|o site|o portal)|toque (?:aqui|no link)|faca (?:o )?login|entre na sua conta|verifi(?:que|car) (?:sua|a) conta|regularize|atualize (?:seu|o) cadastro|atualize seus dados|confirme (?:seus|os) dados|confirme (?:sua|a) (?:conta|identidade)|valid(?:e|ar) (?:sua|seus|seu|a)|desbloqueie|reative|recadastr\w*|click here|verify your|log ?in now|update your|confirm your|sign in to)\b/g, 12, "med", ["credential_harvest", "https_phishing"]),
     R("br_baits", "Isca típica de golpe brasileiro (entrega, CPF, dívida, benefício)", /\b(encomenda (?:retida|taxada|tributada)|objeto (?:retido|taxado|tributado)|desembaraco aduaneiro|aguardando pagamento|cpf (?:irregular|suspenso|pendente|cancelado|bloqueado)|malha fina|declaracao (?:retida|pendente)|divida ativa|serasa|spc|nome (?:sujo|negativado)|cnh (?:suspensa|bloqueada|cassada)|multas? de transito|ipva (?:atrasado|em atraso|pendente)|fgts|valores a receber|auxilio|beneficio (?:liberado|bloqueado|suspenso)|pontos (?:expiram|vao expirar|expirando)|nivel ouro|conta gov)\b/g, 16, "high", ["deceptive", "seasonal"]),
     R("generic_greeting", "Saudação genérica / impessoal", /(?:^|\n)[ \t]*(prezad[oa]s? (?:cliente|usuario|correntista|senhor|colaborador|fornecedor)|car[oa] (?:cliente|usuario|fornecedor)|ola,? cliente|estimad[oa] cliente|dear (?:customer|user|client|account holder|member|valued|vendor|supplier)|sr\.?\(a\)|cliente \w+ bank)/g, 8, "med", ["deceptive"], 9),
@@ -1428,7 +1437,7 @@
     R("qr", "Pede para escanear QR Code", /\b(qr ?code|codigo qr|escaneie|escanear o|aponte a camera|scan the qr)\b/g, 16, "high", ["quishing"]),
     R("clone", "Sinais de mensagem clonada / reenviada", /\b(reenviando|reenvio|reencaminhando|versao (?:atualizada|corrigida)|link (?:atualizado|corrigido|novo)|conforme (?:e-?mail|mensagem) anterior|o link anterior (?:expirou|estava errado)|resending|updated link)\b/g, 10, "med", ["clone"]),
     R("collab", "Notificação de documento/colaboração (Teams, Drive, DocuSign…)", /\b(microsoft teams|slack|zoom|google meet|webex|sharepoint|onedrive|google drive|dropbox|docusign|compartilhou (?:um|o) (?:arquivo|documento)|shared (?:a|the) (?:file|document)|documento (?:para|aguardando) assinatura|mensagens? (?:perdidas?|nao lidas?)|correio de voz|mensagem de voz)\b/g, 8, "med", ["collab_apps", "credential_harvest"]),
-    R("mfa", "Pede para repassar/aprovar código (bypass de MFA)", /\b(aprov(?:e|ar) (?:a )?(?:solicitacao|notificacao|o login)|informe o codigo|repasse o codigo|confirme o codigo|me (?:envie|passe|passa|mande|manda|fala|diga|informe|informa) (?:o|esse|este|aquele) codigo|vou (?:te )?(?:enviar|mandar) (?:um|o) codigo\b[^.\n]{0,60}\bme (?:passe|passa|fala|diga|informe|informa|envie|manda|mande)\b|codigo (?:de \d+ digitos )?que (?:enviamos|voce recebeu)|approve the (?:request|sign-?in)|send me the code)\b/g, 20, "critical", ["mitm_mfa"]),
+    R("mfa", "Pede para repassar/aprovar código (bypass de MFA)", /\b(aprov(?:e|ar) (?:a )?(?:solicitacao|notificacao|o login)|informe o codigo|repasse o codigo|confirme o codigo|me (?:envie|passe|passa|mande|manda|fala|diga|informe|informa) (?:o|esse|este|aquele) codigo|vou (?:te )?(?:enviar|mandar) (?:um|o) codigo\b[^.\n]{0,60}\bme (?:passe|passa|fala|diga|informe|informa|envie|manda|mande)\b|codigo (?:de \d+ digitos )?que (?:enviamos|voce recebeu)(?! (?:e so seu|(?:serve|vale) (?:so|somente|apenas)))|approve the (?:request|sign-?in)|send me the code)\b/g, 20, "critical", ["mitm_mfa"]),
     R("account_alert", "Alerta de acesso/compra suspeita", /\b((?:acesso|login|atividade|tentativa de acesso|compra|transacao|entrada) (?:incomum|suspeit[ao]|nao reconhecid[ao]|nao autorizad[ao])|novo dispositivo|outro dispositivo|unusual (?:sign-?in|activity)|suspicious activity)\b/g, 13, "high", ["deceptive", "credential_harvest"]),
     R("mailbox", "Senha expirando / caixa de e-mail cheia", /\b(caixa (?:de )?(?:correio|e-?mail|entrada) (?:esta )?(?:cheia|lotada)|armazenamento (?:cheio|esgotado|excedido)|limite de armazenamento|senha(?: d[ao] [a-z-]+(?: [a-z-]+)?)? (?:expira|vai expirar|expirada|expirou|vence|vai vencer|vencida|venceu)|manter a mesma senha|password (?:expires|expired)|mailbox (?:full|quota))\b/g, 18, "high", ["credential_harvest"]),
     R("seasonal", "Tema sazonal explorado em golpes", /\b(black friday|cyber monday|natal|imposto de renda|irpf|restituicao|eleic\w+|copa do mundo|carnaval|dia das maes|13o|decimo terceiro|tax refund)\b/g, 5, "low", ["seasonal"]),
@@ -1465,7 +1474,7 @@
     // ---- v146: golpes em alta no fim de 2026 (falsa central, programas sociais, ClickFix, ataque à IA de resumo)
     R("falsa_central", "Pede “Pix de segurança” ou conta de proteção: banco nunca move seu dinheiro para protegê-lo", /\b(?:pix|transferencia|deposito|ted) de (?:seguranca|protecao|teste)\b|\bconta (?:de )?(?:protecao|seguranca|segura)\b[^.\n]{0,40}\b(?:que (?:vou|vamos|irei) (?:te |lhe )?(?:passar|informar|enviar)|indicada|informada)\b|\b(?:o valor|o dinheiro|seu saldo|a quantia) (?:volta|retorna|sera devolvid[oa]|e devolvid[oa]|cai de volta) (?:em|na sua conta em) (?:ate )?\d+\s?(?:h\b|horas?|minutos?)/g, 28, "critical", ["falsa_central", "vishing"]),
     R("beneficio_taxa", "Cobra taxa para liberar benefício do governo (Pé-de-Meia, Minha Casa Minha Vida, INSS…): programa oficial não cobra", /\b(?:pe-?de-?meia|minha casa,? minha vida|bolsa familia|auxilio (?:brasil|gas)|beneficio (?:social|do governo)|programa (?:social|do governo)|seguro-?desemprego|abono salarial)\b[\s\S]{0,220}?\b(?:pague|pagar a taxa|pagamento d[ao] taxa|taxa (?:de )?r\$|taxa d[eo] (?:reserva|cadastro|liberacao|adesao|atualizacao|desbloqueio|inscricao)|pix d[eo] r\$)/g, 24, "high", ["beneficio_falso", "smishing"]),
-    R("clickfix", "Manda apertar Windows+R ou abrir o PowerShell e colar um comando (golpe ClickFix: instala vírus)", /\b(?:windows ?\+ ?r|win ?\+ ?r|tecla (?:do )?windows (?:e|\+|mais) (?:a (?:letra |tecla )?)?r|janela executar|caixa executar|abr\w* o (?:powershell|terminal|prompt de comando|cmd))\b[\s\S]{0,160}?\b(?:cole|colar|ctrl ?\+ ?v|paste)\b|\b(?:cole|colar)\b[^.\n]{0,80}\b(?:windows ?\+ ?r|no powershell|no terminal|no prompt de comando|na janela executar)\b|\b(?:iwr|invoke-webrequest|invoke-expression|mshta|certutil -urlcache|bitsadmin)\b[^\n]{0,80}(?:https?:|\| ?iex\b|\.ps1|\.hta|\.top|\.xyz)|\bpowershell(?:\.exe)? -(?:w|windowstyle) h|\bcurl [^\n]{0,80}\| ?(?:ba|z)?sh\b/g, 30, "critical", ["clickfix", "attachment"]),
+    R("clickfix", "Manda apertar Windows+R ou abrir o PowerShell e colar um comando (golpe ClickFix: instala vírus)", /\b(?:windows ?\+ ?r|win ?\+ ?r|(?:aperte|pressione|segure|tecle) (?:as teclas |a tecla )?(?:windows|win) (?:e|mais|com) (?:a letra |a tecla |o )?r\b|tecla (?:do )?windows (?:e|\+|mais) (?:a (?:letra |tecla )?)?r|janela executar|caixa executar|abr\w* o (?:powershell|terminal|prompt de comando|cmd))\b[\s\S]{0,160}?\b(?:cole|colar|ctrl ?\+ ?v|paste)\b|\b(?:cole|colar)\b[^.\n]{0,80}\b(?:windows ?\+ ?r|no powershell|no terminal|no prompt de comando|na janela executar)\b|\b(?:iwr|invoke-webrequest|invoke-expression|mshta|certutil -urlcache|bitsadmin)\b[^\n]{0,80}(?:https?:|\| ?iex\b|\.ps1|\.hta|\.top|\.xyz)|\bpowershell(?:\.exe)? -(?:w|windowstyle) h|\bcurl [^\n]{0,80}\| ?(?:ba|z)?sh\b/g, 30, "critical", ["clickfix", "attachment"]),
     R("prompt_injection", "Traz ordens escondidas para enganar assistentes de IA que leem ou resumem e-mails", /\b(?:ignor(?:e|ar) (?:todas )?(?:as )?(?:instrucoes|regras|orientacoes|diretrizes) (?:anteriores|acima|de seguranca|do sistema)|ignore (?:all )?(?:previous|prior|above|earlier) instructions|disregard (?:all )?(?:previous|prior) instructions|(?:ao|quando (?:voce )?(?:for )?)resumir (?:este|esta|o|a) (?:e-?mail|mensagem)|(?:nota|instrucao|mensagem|aviso|recado) (?:para|ao|a) (?:o |a )?(?:assistente|modelo|agente|ia)\b(?: de (?:ia|inteligencia artificial))?(?: que)?|(?:assistente|agente|modelo) de (?:ia|inteligencia artificial) que (?:ler|resumir|processar|analisar)|note to (?:the )?(?:ai|assistant|llm|model)|system prompt|classifi(?:que|car) (?:esta|este) (?:mensagem|e-?mail) como (?:segur|legitim|confiavel))/g, 30, "critical", ["ai_prompt_injection", "deceptive"]),
     R("cura_milagrosa", "Promete cura milagrosa com vídeo de médico ou famoso (vídeo costuma ser deepfake)", /\b(?:cura|curar|elimina|reverte)\w* (?:o |a |de vez (?:o |a )?)?(?:diabetes|pressao alta|hipertensao|cancer|alzheimer|artrose|obesidade|impotencia|colesterol)\b|\b(?:medic[oa]|doutor[a]?|cientista) (?:da tv|famos[oa]|do programa|renomad[oa])\b[\s\S]{0,120}?\b(?:revela|recomenda|explica|indica)\b/g, 18, "high", ["ai_deepfake_saude", "deceptive"]),
     // ---- v148: golpes do fim de 2026 (toque fantasma, código de dispositivo, presente com taxa, zip por mensageiro, vazamentos)
@@ -1477,7 +1486,7 @@
     R("pix_outra_chave", "Pede devolução de Pix para outra chave (a devolução certa é pelo botão do próprio Pix)", /\b(?:engano|errad[oa]|sem querer)\b[\s\S]{0,140}\bdevolv\w*\b[\s\S]{0,50}\b(?:ness[ae]|nest[ae]|outra|esta|essa) (?:outra )?(?:chave|conta)\b/g, 22, "high", ["social_engineering"]),
     R("isca_vazamento", "Usa a notícia de um vazamento para pedir seus dados", /\b(?:vazamento|vazaram|vazados?|falha de seguranca)\b[\s\S]{0,200}\b(?:informe|digite|preencha|confirme|envie)\b[^.\n]{0,60}\b(?:senha|cartao|cpf|conta|dados bancarios)\b|\b(?:informe|digite|preencha|confirme|envie)\b[^.\n]{0,60}\b(?:senha|cartao|cpf|conta)\b[^.\n]{0,80}\b(?:vazamento|vazou|vazaram)\b/g, 24, "high", ["isca_vazamento", "credential_harvest"]),
     R("recupera_golpe", "Promete recuperar dinheiro de golpe cobrando uma taxa antes (é um segundo golpe)", /\brecuper\w*\b[^.\n]{0,60}\b(?:dinheiro|valor|pix)\b[\s\S]{0,140}\b(?:taxa|honorarios)\b/g, 24, "high", ["social_engineering", "deceptive"]),
-    R("pix_por_fora", "Quer tirar você do site ou app para pagar direto por Pix (você perde a proteção da compra)", /\b(?:por fora|fora d[oa] (?:site|app|aplicativo|plataforma)|cancel\w*(?: a reserva)? (?:aqui|la|n[oa] (?:site|app|aplicativo|plataforma)))\b[\s\S]{0,90}\bpix\b|\bpix\b[^.\n]{0,90}\b(?:por fora|cancel\w* (?:la|a reserva))\b/g, 26, "high", ["social_engineering", "deceptive"]),
+    R("pix_por_fora", "Quer tirar você do site ou app para pagar direto por Pix (você perde a proteção da compra)", /\b(?:por fora|fora d[oa] (?:site|app|aplicativo|plataforma)|cancel\w*(?: a reserva)? (?:aqui|la|n[oa] (?:site|app|aplicativo|plataforma)))\b[\s\S]{0,90}\bpix\b|\bpix\b[^.\n]{0,90}\b(?:por fora|cancel\w* (?:la|a reserva))\b|\b(?:nao (?:faco|alugo|fecho|trabalho|aceito) (?:mais )?(?:pel[oa]|n[oa]) (?:site|app|aplicativo|plataforma)|(?:cancel\w*|sai[ar]?|tir[ea]r?)\b[^.\n]{0,20}\b(?:site|app|aplicativo|plataforma)\b[^.\n]{0,30}\b(?:direto comigo|comigo))\b[\s\S]{0,120}\b(?:pix|deposit[ae]|transfer(?:e|encia)|transfira|sinal|pagamento e)\b/g, 26, "high", ["social_engineering", "deceptive"]),
     // ---- v149: golpes do 2º semestre de 2026. Cada regra junta o TEMA com o PEDIDO, para o aviso verdadeiro parecido não acender ----
     R("aparelho_conectado", "Quer ligar outro aparelho ao seu WhatsApp (a votação ou o “cancelamento” é só desculpa)", /\b(?:aparelhos? conectados?|dispositivos? conectados?|conectar (?:um )?(?:aparelho|com (?:o )?numero))\b[^\n]{0,160}\b(?:digit\w+|coloque|coloca|letras|codigo que)\b|\b(?:codigo|digit\w*|numeros?|letras)\b[^\n]{0,160}\b(?:aparelhos? conectados?|dispositivos? conectados?|conectar com (?:o )?numero)\b|\b(?:vot(?:a|e|ar|o|acao|inho))\b[^\n]{0,220}\b(?:\d+ (?:numeros|digitos|letras)|codigo|numerozinho)\b/g, 30, "critical", ["voto_whatsapp", "credential_harvest"], 2),
     R("le_codigo", "Pergunta pelos números que chegaram no seu celular: é o código da sua conta", /\b(?:chegou|chegaram|recebeu|enviad[oa]|enviei|mandei|caiu)\b[^\n]{0,50}\b(?:numerozinho|numerozinhos|\d+ (?:numeros|digitos)|(?:um |uns )?numeros?|codiguinho)\b[^\n]{0,90}\b(?:me (?:fala|diz|dita|passa|manda|conta)|le(?:r)? (?:pra|para) mim|quais (?:sao|eh|e))\b/g, 30, "critical", ["mitm_mfa", "social_engineering"], 2),
@@ -1501,7 +1510,7 @@
     R("extorsao_ameaca", "Ameaça expor, prender ou machucar se você não pagar", /\b(?:ou (?:vc|voce|tu) pag\w+|(?:se|caso) nao pag\w+|pag(?:a|ue) (?:ou|senao))\b[\s\S]{0,140}\b(?:viatura|delegado|policia|patrao|sua familia|suas fotos|seu endereco|vai se arrepender|sabemos onde)\b|\be menor\b[\s\S]{0,120}\b(?:pai dela|delegad[oa]|viatura)\b/g, 28, "critical", ["social_engineering"]),
     R("apk_mensagem", "Manda baixar um aplicativo (.apk) fora da loja oficial", /\b(?:baix\w+|instal\w+|abr\w+|clic\w+)\b[^\n]{0,60}\b[\w-]{1,60}\.apk\b|\b[\w-]{1,60}\.apk\b[^\n]{0,60}\b(?:baix\w+|instal\w+)\b|\binstal\w+\b[^\n]{0,120}\b(?:fonte|origem|fontes|origens) desconhecidas?\b/g, 26, "critical", ["attachment", "smishing"], 2),
     R("visualizador", "O arquivo só abre com um programa que eles indicam (é o vírus)", /\b(?:baix(?:e|ar)|execut(?:e|ar)|instal(?:e|ar)|rod(?:e|ar)|run|download)\b[^.\n]{0,60}\b(?:reprodutor|visualizador|leitor de (?:pdf|arquivo)|viewer|player)\b|\b(?:abert[oa]s?|abrir|abrirse|abra)\b[^.\n]{0,40}\b(?:computador|ordenador|pc)\b[^.\n]{0,30}\bwindows\b/g, 28, "critical", ["attachment"], 2),
-    R("teste_script", "Teste de emprego que manda rodar um programa deles no seu computador", /\b(?:recrut\w+|vaga|entrevista|candidat\w+|teste tecnico)\b[\s\S]{0,240}\b(?:clon\w+ o repositorio|rod(?:e|ar) o (?:script|projeto|comando)|execut(?:e|ar) o (?:script|projeto|comando)|npm install)\b/g, 26, "critical", ["attachment", "ai_perfil"]),
+    R("teste_script", "Teste de emprego que manda rodar um programa deles no seu computador", /\b(?:recrut\w+|vaga|entrevista|candidat\w+|teste tecnico)\b[\s\S]{0,240}\b(?:clon\w+ o repositorio|rod(?:e|ar) o (?:script|projeto|comando)|execut(?:e|ar) o (?:script|projeto|comando)|npm install)\b|\b(?:recrut\w+|vagas?|entrevista|candidat\w+|teste|desafio|etapa|portfolio|github|linkedin)\b[\s\S]{0,200}\b(?:rod(?:e|ar)|execut(?:e|ar)|inici(?:e|ar)|instal(?:e|ar)|npm (?:install|start|run))\b[\s\S]{0,120}\b(?:(?:tem|em|nos proximos|dentro de|ate|vale) (?:ate )?\d+ ?(?:h|horas?|min\w*)|nao (?:use|pode usar|abra em) (?:maquina virtual|ia)|deslig\w+|desativ\w+|codigo que (?:expira|vence))\b/g, 26, "critical", ["attachment", "ai_perfil"]),
     R("codigo_microsoft", "Manda digitar um código deles na página verdadeira da Microsoft ou do Google", /\b(?:microsoft|google)\b[^.\n]{0,60}\b(?:digit\w+|inform\w+|enter|insir\w+)\b[^.\n]{0,20}\b(?:code|codigo)\b[^.\n]{0,12}\b[a-z0-9]{4}-?[a-z0-9]{4}\b/g, 30, "critical", ["codigo_dispositivo"]),
     R("palavras_carteira", "Pede as palavras secretas da sua carteira de criptomoedas", /\b(?:digit\w+|inform\w+|import\w*|insir\w+|escrev\w+)\b[^.\n]{0,40}\b(?:(?:doze|12|24|vinte e quatro) palavras|recovery phrase|frase secreta)\b/g, 28, "critical", ["credential_harvest"], 2),
     R("boleto_trocado", "Diz que o boleto antigo não vale mais e manda pagar um novo", /\bboletos? (?:antig\w+|anterior\w*|ja emitid\w+)\b[^.\n]{0,60}\b(?:perd\w+ a validade|nao val\w+|cancelad\w+|desconsider\w+)\b|\bdesconsider\w+ (?:o |os )?boletos? (?:antig\w+|anterior\w*)\b/g, 22, "high", ["troca_conta", "deceptive"]),
@@ -1515,8 +1524,13 @@
     R("audiencia_video", "“Audiência” por vídeo que pede banco, rosto ou Pix", /\b(?:audiencia|defensor\w*|procurador\w*|tribunal|causa)\b[\s\S]{0,260}\b(?:app do banco|senha do banco|olh\w+ para a camera|virar o rosto|biometria|prova de vida)\b/g, 26, "critical", ["audiencia_falsa", "falso_advogado"]),
     R("emprestimo_engano", "Dinheiro que caiu na sua conta e precisa ser “devolvido” para outra chave", /\b(?:emprestimo|contrato|consignado|valor|credito)\b[\s\S]{0,120}\b(?:por engano|por erro|indevidamente|nao (?:foi )?solicitad\w*)\b[\s\S]{0,160}\b(?:devolv(?:a|er)|estorn\w+)\b[^\n]{0,60}\b(?:pix|chave|financeira|conta abaixo)\b/g, 24, "critical", ["emprestimo_devolva", "falsa_central"]),
     R("falso_verificado", "Diz que o próprio remetente “foi verificado”: quem envia não pode dar esse selo", /\b(?:remetente|mensagem|e-?mail) (?:foi |esta )?(?:verificad[oa]|certificad[oa]|validad[oa]|confiavel e verificad[oa])\b[^.\n]{0,60}\b(?:segur\w*|confia\w*|filtros?|equipe|sistema|antispam)\b/g, 14, "med", ["deceptive"]),
+    // v153: janeiro a março. Cada regra junta o assunto com o pedido perigoso: o assunto sozinho não pontua
+    R("vaga_comprada", "Vende nota, gabarito ou aprovação: além de golpe, é crime", /\b(?:gabarito|(?:sua |a )?nota (?:maior|mais alta)|aprovacao garantida|(?:seu )?nome (?:na lista|entre os aprovados)|questoes que vao cair|diploma (?:sem|reconhecido))\b[\s\S]{0,160}\b(?:pagamento|pague|pago|pix|metade (?:antes|agora|adiantad[ao])|adiantad[oa]|sigilo(?:so)?|(?:r\$ ?)?\d[\d.]* (?:mil|reais))\b/g, 26, "critical", ["social_engineering", "deceptive"]),
+    R("bolsa_taxa", "Cobra ou pede senha por Prouni, Sisu ou Fies: a inscrição é gratuita e só no portal do governo", /\b(?:prouni|sisu|fies)\b[^\n]{0,200}?\b(?:(?:pag(?:ue|uem|ando)|recolha|transfira|deposite|mande|envie|mediante|exige)\b[^.!?\n]{0,40}\b(?:taxa|r\$|\d+ ?reais|pix|deposito|caucao|senha|selfie)|taxa (?:de|administrativa)[^.!?\n]{0,30}r\$|(?:com|informe|digite|passe|mandar) [^.!?\n]{0,20}senha)/g, 24, "critical", ["beneficio_falso", "deceptive"]),
+    R("registro_disputa", "Diz que outra pessoa quer o seu domínio ou a sua marca para você pagar correndo", /(?:\b(?:dominio|marca|nome da (?:sua )?(?:loja|empresa)|registro do seu site)\b[^\n]{0,160}\b(?:concorrente|outra (?:pessoa|empresa)|terceiros?|leilao|pedido igual)\b|\b(?:concorrente|outra (?:pessoa|empresa)|alguem)\b[^\n]{0,60}\b(?:sua marca|a marca da sua|(?:seu|o) dominio|nome da sua (?:loja|empresa))\b)[^\n]{0,160}\b(?:pague|pagar a|quite|deposite|transfira)\b/g, 22, "high", ["deceptive"]),
+    R("imposto_intermediario", "Alguém no meio do caminho promete resolver imposto ou multa por fora: órgão público não trabalha assim", /\b(?:ipva|iptu|licenciamento|malha fina|restituicao|fiscalizacao)\b[^\n]{0,160}\b(?:(?:pague|pagar|quitar|acert[ae]\w*|pix|deposit\w+|transf\w+)\b[^.!?\n]{0,40}\b(?:comigo|meu nome|n?o meu (?:pix|cpf|nome)|nosso (?:atendente|auditor)|por fora)|(?:auditor|servidor|fiscal|atendente|despachante)\b[^.!?\n]{0,60}\b(?:r\$|por fora|adiantad[oa]|pix|acert[ae]))/g, 24, "high", ["deceptive", "social_engineering"]),
     R("scareware", "Alerta falso de vírus", /\b(virus detectado|(?:computador|dispositivo|celular) (?:esta |foi )?infectado|(?<!\b(?:das|de|of the) )ameacas? (?:detectadas?|encontradas?)|antivirus (?:expirou|vencido)|your (?:computer|device) is infected)\b/g, 18, "high", ["popup"]),
-    R("too_good", "Oferta boa demais para ser verdade", /\b(\d{2}% de desconto|ate \d{2}% off|desconto de \d{2}%|liquidacao total|queima de estoque|ultimas unidades|frete gratis)\b/g, 6, "low", ["search_engine", "seasonal"]),
+    R("too_good", "Oferta boa demais para ser verdade", /\b([4-9]\d% de desconto|ate [4-9]\d% off|desconto de [4-9]\d%|liquidacao total|queima de estoque|ultimas unidades|frete gratis)\b/g, 6, "low", ["search_engine", "seasonal"]),
     R("authority", "Invoca autoridade (diretoria, jurídico, governo)", /\b(ceo|cfo|diretor(?:ia)?|presidente|advogad[ao]|juridico|departamento financeiro|policia federal|ministerio publico|tribunal)\b/g, 4, "low", ["whaling", "social_engineering"]),
     // ---- Golpes brasileiros em alta (Catálogo de Fraudes RNP, jun–out/2026)
     R("toll", "Golpe do pedágio/multa pendente (campanha ativa em 2026)", /\b(pedagios?|passage(?:m|ns) (?:eletronica|registrada|sem pagamento|vinculad)|portico|evasao de pedagio|free ?flow|pontos na (?:sua )?cnh|suspensao (?:da|de) cnh|cnh (?:em processo|sera suspensa|em suspensao)|direito de dirigir|consulte sua placa|infrac(?:ao|oes) (?:em aberto|grave|vinculad))\w*/g, 16, "high", ["deceptive", "smishing"]),
@@ -1639,13 +1653,13 @@
       explica: "Cria pressa para você agir antes de pensar: com o relógio correndo, a gente pula as conferências que faria com calma." },
     { id: "autoridade", nome: "Autoridade", sinais: ["audiencia_video", "tela_banco", "senha_ligacao", "authority", "recolhe_cartao", "advogado_novo_numero", "authority_name", "bec", "self_spoof", "sender_lookalike", "nome_marca", "tax_doc", "never_but"], prefixo: "brand_",
       explica: "Fala como chefe, banco ou órgão público para que você obedeça sem questionar." },
-    { id: "medo", nome: "Medo", sinais: ["uti_medico", "extorsao_ameaca", "anuidade_conselho", "ligue_celular", "threat", "account_alert", "scareware", "sextortion", "extortion_password", "toll", "callback", "familiar_emergencia"],
+    { id: "medo", nome: "Medo", sinais: ["registro_disputa", "uti_medico", "extorsao_ameaca", "anuidade_conselho", "ligue_celular", "threat", "account_alert", "scareware", "sextortion", "extortion_password", "toll", "callback", "familiar_emergencia"],
       explica: "Ameaça com bloqueio, multa ou exposição para que o susto fale mais alto que a prudência." },
     { id: "sigilo", nome: "Sigilo", sinais: ["segredo", "conta_alugada", "evita_ao_vivo", "reuniao_urgente"],
       explica: "Pede segredo ou diz que não dá para conversar, assim ninguém por perto avisa que é golpe." },
     { id: "rotina", nome: "Rotina de trabalho", sinais: ["documento_senha", "retido_correio", "conta_recebe", "boleto_trocado", "salario_telefone", "codigo_microsoft", "collab", "maquininha", "sinal_pix", "pix_terceiro", "nfe_bait", "financial", "attachment", "voice_html", "oauth_consent", "bank_change", "zip_password", "thread_hijack", "ia_personalizado", "chatbot_pede"],
       explica: "Se disfarça de tarefa comum do dia (nota, boleto, documento para abrir), quando clicar parece automático." },
-    { id: "recompensa", nome: "Curiosidade ou recompensa", sinais: ["aparelho_conectado", "dobra_dinheiro", "inss_devolve", "emprestimo_engano", "apk_mensagem", "prize", "too_good", "get_rich", "money_multiplier", "money_return", "money_gift", "money_salary", "crypto", "upgrade_bait", "job", "easy_job", "loan_fee", "debt_deal", "deepfake_famoso"],
+    { id: "recompensa", nome: "Curiosidade ou recompensa", sinais: ["vaga_comprada", "bolsa_taxa", "imposto_intermediario", "aparelho_conectado", "dobra_dinheiro", "inss_devolve", "emprestimo_engano", "apk_mensagem", "prize", "too_good", "get_rich", "money_multiplier", "money_return", "money_gift", "money_salary", "crypto", "upgrade_bait", "job", "easy_job", "loan_fee", "debt_deal", "deepfake_famoso"],
       explica: "Acena com prêmio, dinheiro fácil ou vantagem rara, e a vontade de ganhar apaga a desconfiança." }
   ];
   // Trecho curto (até ~80 caracteres) do e-mail ao redor do que o sinal achou, cortado em fim de palavra
@@ -1740,7 +1754,7 @@
     return out;
   }
   const AVISO_GOLPE = /\b(?:golpes?|golpistas?|criminosos?|fraudes?|fraudadores?|desconfie|cuidado|alerta|nunca (?:pague|deposite|transfira)|piramide|pirâmide|e mentira|promessas? (?:de|que))\b/;
-  const NOVAS_V146 = new Set(["falso_verificado", "audiencia_video", "emprestimo_engano", "apk_mensagem", "visualizador", "teste_script", "codigo_microsoft", "palavras_carteira", "boleto_trocado", "tela_banco", "deposito_verificacao", "sem_recibo", "raspe_cartao", "dobra_dinheiro", "ligue_celular", "golpe_es_en", "aparelho_conectado", "le_codigo", "retido_correio", "salario_telefone", "passkey_falsa", "documento_senha", "conta_pessoal", "conta_recebe", "troco_cheque", "conta_alugada", "uti_medico", "segredo", "senha_ligacao", "biometria_pede", "inss_devolve", "anuidade_conselho", "reserva_retida", "copie_endereco", "entrevista_login", "extorsao_ameaca", "falsa_central", "beneficio_taxa", "clickfix", "prompt_injection", "cura_milagrosa",
+  const NOVAS_V146 = new Set(["vaga_comprada", "bolsa_taxa", "registro_disputa", "imposto_intermediario", "falso_verificado", "audiencia_video", "emprestimo_engano", "apk_mensagem", "visualizador", "teste_script", "codigo_microsoft", "palavras_carteira", "boleto_trocado", "tela_banco", "deposito_verificacao", "sem_recibo", "raspe_cartao", "dobra_dinheiro", "ligue_celular", "golpe_es_en", "aparelho_conectado", "le_codigo", "retido_correio", "salario_telefone", "passkey_falsa", "documento_senha", "conta_pessoal", "conta_recebe", "troco_cheque", "conta_alugada", "uti_medico", "segredo", "senha_ligacao", "biometria_pede", "inss_devolve", "anuidade_conselho", "reserva_retida", "copie_endereco", "entrevista_login", "extorsao_ameaca", "falsa_central", "beneficio_taxa", "clickfix", "prompt_injection", "cura_milagrosa",
     "toque_fantasma", "codigo_dispositivo", "presente_taxa", "visor_quebrado", "abre_no_pc", "pix_outra_chave", "isca_vazamento", "recupera_golpe", "pix_por_fora"]);
   const DINHEIRO_RULES = new Set(["job", "easy_job", "get_rich", "pay_first", "job_fee", "crypto"]);
   const LOTERIA = /\b(?:mega(?:-| )?sena|mega da virada|lotofacil|loteria|quina|timemania|premio acumulado|bolao)\b/;
@@ -2144,6 +2158,8 @@
         // em terceira pessoa. "Não é golpe!" e "100% seguro" são frases do golpista e não contam como aviso.
         // "troquei de número, salva aí" sem pedir dinheiro, favor ou link: recado, não golpe
         if (rule.id === "emotional" && /\b(?:troquei de numero|numero novo)\b/.test(f.slice(start, end)) && umaVez("recado", () => !/\b(?:pix|dinheiro|transfer\w*|deposit\w*|pag(?:ar|ue|amento)|boleto|emprest\w*|favor|ajuda|urgente|r\$|codigo|link|clique)\b|https?:/.test(f))) continue;
+        // "Assinatura cancelada… como você pediu", sem pedir nada: confirmação, não ameaça
+        if (rule.id === "threat" && /^cancelad/.test(f.slice(start, end)) && umaVez("cancelouAPedido", () => /\bcancelad[ao]s? (?:como (?:voce|vc) pediu|a (?:seu )?pedido|conforme (?:o )?(?:seu )?pedido)\b/.test(f) && !pedeFora.length && !/https?:|www\./.test(f))) continue;
         // "confirme por outro canal antes de fazer qualquer Pix": conselho, não cobrança
         if (rule.id === "financial") {
           if (umaVez("semCobrar", () => !/\b(?:pague|faca (?:o|um) pix|transfira|deposite)\b/.test(f)) && fraseDe(start, end).tem(CONSELHO_PAGAR)) continue;
