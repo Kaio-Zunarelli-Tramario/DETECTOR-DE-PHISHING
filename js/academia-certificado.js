@@ -90,7 +90,7 @@
     const re = (s, f) => new RegExp("(^|[^\\p{L}\\p{N}])" + s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![\\p{L}\\p{N}])", f);
     const n = limpa(nome); let t = limpa(titulo);
     if (n) { t = t.replace(re(n, "giu"), "$1"); n.split(" ").filter(p => Array.from(p).length >= 3 && !/^(das|dos)$/i.test(p)).forEach(p => { t = t.replace(re(p, "gu"), "$1"); }); }
-    return t.replace(/\s+/g, " ").replace(/ ([,.!?:;])/g, "$1").replace(/^[\s,.:;-]+/, "").trim();
+    return t.replace(/\s+/g, " ").replace(/ ([,.!?:;])/g, "$1").replace(/^[\s,.:;-]+/, "").trim().replace(/^\p{Ll}/u, c => c.toUpperCase());
   };
   /* Post pronto: texto puro, sem nome, sem promessa de certificação oficial */
   C._textoLinkedIn = (d, titulo) => [

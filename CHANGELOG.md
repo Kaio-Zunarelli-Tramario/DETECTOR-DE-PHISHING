@@ -1,5 +1,28 @@
 # Mudanças do ISCA
 
+## 25/12/2026 (noite) — Avisos brasileiros, Ler da tela mais direto e LinkedIn
+
+<<MOTOR>>
+
+**Ler da tela**
+
+- Ao escolher a aba, o navegador já vai para ela, com a janelinha por cima. Antes o ISCA continuava na frente.
+- A janelinha virou uma barra pequena, com três botões e ícones.
+
+**Tela de entrada mais limpa**
+
+- “Cole ou arraste”, “Ler da tela” e “Escanear com a câmera” têm o mesmo tamanho.
+- “Onde você recebeu?” e “Cabeçalhos técnicos” foram para **Mais opções**. O arquivo `.eml` já traz os cabeçalhos sozinho.
+- “Já paguei ou cliquei” virou um link discreto embaixo do botão de escanear.
+- No resultado, todos os botões têm a mesma cor. O painel “100% Local” trocou o verde pelo azul do resto do site.
+
+**Academia**
+
+- **Compartilhar no LinkedIn:** escolha um dos três títulos ou escreva o seu. O LinkedIn abre com o texto e o link, e a imagem do certificado fica copiada para colar com Ctrl+V. No celular, usa o compartilhar do aparelho.
+- **Top da semana:** só com quem pediu para aparecer.
+
+**Sobre:** mais 11 fontes, quase todas dos próprios serviços, explicando como falam com o cliente.
+
 ## 25/12/2026 — Ler da tela: só a mensagem
 
 Lendo a tela inteira, o ISCA também lia marcadores e menus. Um marcador chamado “Boleto” podia deixar um e-mail comum com nota alta.

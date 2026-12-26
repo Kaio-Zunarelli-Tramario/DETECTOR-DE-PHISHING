@@ -7,7 +7,7 @@
   const $ = id => document.getElementById(id);
   const icons = () => { if (window.lucide) window.lucide.createIcons(); };
 
-  const VERSAO = "151"; // a mesma do sw.js (tests/seg-tela.js confere)
+  const VERSAO = "152"; // a mesma do sw.js (tests/seg-tela.js confere)
   const state = { ocrText: "", source: "texto", incompleto: [], analisado: "", partes: null, vez: 0, lendo: null, qrUrls: [], anchors: [], last: null, history: [], thumbUrl: null, chat: [], ollamaModel: "" };
 
   /* ------------------------------ Presets ------------------------------ */

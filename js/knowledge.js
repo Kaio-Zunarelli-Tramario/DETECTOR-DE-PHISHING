@@ -33,7 +33,19 @@ ISCA.SOURCES = {
   eset_palavra: { name: "ESET — Palavra de segurança: como se proteger de golpes com IA", url: "https://www.welivesecurity.com/pt/seguranca-digital/palavra-de-seguranca-como-se-proteger-de-golpes-com-ia/" },
   fbi_ia: { name: "FBI — Alerta sobre criminosos usando IA (texto, voz e vídeo falsos)", url: "https://www.fbi.gov/contact-us/field-offices/sanfrancisco/news/fbi-warns-of-increasing-threat-of-cyber-criminals-utilizing-artificial-intelligence" },
   welive_ia: { name: "ESET WeLiveSecurity — Palavra de segurança contra golpes com IA", url: "https://www.welivesecurity.com/pt/seguranca-digital/palavra-de-seguranca-como-se-proteger-de-golpes-com-ia/" },
-  itau_deepfake: { name: "Itaú — Alerta para golpes com deepfakes (2026)", url: "https://www.itau.com.br/relacoes-com-investidores/noticias/itau-unibanco-alerta-para-golpes-com-deepfakes-e-reforca-orientacoes-de-seguranca-digital/" }
+  itau_deepfake: { name: "Itaú — Alerta para golpes com deepfakes (2026)", url: "https://www.itau.com.br/relacoes-com-investidores/noticias/itau-unibanco-alerta-para-golpes-com-deepfakes-e-reforca-orientacoes-de-seguranca-digital/" },
+  // Avisos oficiais sobre como cada serviço fala com o cliente (v152)
+  jusbrasil: { name: "Jusbrasil — Como identificar sites ou contatos suspeitos", url: "https://suporte.jusbrasil.com.br/hc/pt-br/articles/33101790867988-Como-identificar-e-denunciar-sites-ou-contatos-suspeitos-recebidos-via-WhatsApp-e-e-mail" },
+  receita_golpe: { name: "Receita Federal — Golpes em nome da Receita", url: "https://www.gov.br/receitafederal/golpe" },
+  serpro_gov: { name: "Serpro — Como identificar golpes que simulam mensagens do governo", url: "https://www.serpro.gov.br/menu/noticias/noticias-2026/serpro-explica-como-identificar-golpes-que-simulam-mensagens-do-governo" },
+  correios_seg: { name: "Correios — Segurança e mensagens falsas", url: "https://www.correios.com.br/falecomoscorreios/seguranca" },
+  cnj_domicilio: { name: "CNJ — Padrão dos e-mails do Domicílio Judicial Eletrônico", url: "https://www.cnj.jus.br/domicilio-judicial-eletronico-adota-novo-padrao-para-envio-de-notificacoes-por-e-mail/" },
+  trt2_emails: { name: "TRT-2 — Como identificar e-mails falsos em nome do tribunal", url: "https://ww2.trt2.jus.br/noticias/noticias/noticia/saiba-como-identificar-golpe-que-envia-e-mails-falsos-em-nome-do-trt-da-2a-regiao" },
+  serasa_ident: { name: "Serasa — Como identificar golpes com o Limpa Nome", url: "https://www.serasa.com.br/limpa-nome-online/blog/golpe-serasa-limpa-nome-como-identificar/" },
+  mercadopago: { name: "Mercado Pago — Como reconhecer um e-mail falso", url: "https://www.mercadopago.com.br/blog/phishing-vendedores-reconhecer-email-falso" },
+  ifood_golpes: { name: "iFood — Como identificar golpes", url: "https://institucional.ifood.com.br/institucional/como-identificar-golpes/" },
+  netflix: { name: "Netflix — E-mails ou mensagens suspeitas", url: "https://help.netflix.com/en/node/65674" },
+  omie: { name: "Omie — Como identificar e-mails legítimos", url: "https://ajuda.omie.com.br/pt-BR/articles/9302571-guia-pratico-como-identificar-e-mails-legitimos-da-omie" }
 };
 
 /* ---------------------------------------------------------------------

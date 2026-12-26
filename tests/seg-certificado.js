@@ -77,7 +77,7 @@ async function tela({ celular = false, copia = "ok", share = "ok", canShare = tr
   t.escolhe("meu", "Meu título"); confere("título próprio sem o nome fica como foi escrito", t.no("#ac-linkedin").value.startsWith("Meu título\n") && t.no("#ac-semnome").textContent === "");
   t.escolhe("meu", "  "); confere("título próprio vazio usa o primeiro pronto", t.no("#ac-linkedin").value.startsWith(t.spans[0].textContent));
   confere("nome só sai como palavra inteira", t.C._semNome("Mariana treinou", "Ana") === "Mariana treinou" && t.C._semNome("Anabela e Ana", "Ana") === "Anabela e");
-  confere("nome com símbolos não quebra a busca", t.C._semNome("oi (x+ fim", "(x+") === "oi fim");
+  confere("nome com símbolos não quebra a busca", t.C._semNome("oi (x+ fim", "(x+") === "Oi fim");
   const p = new URL(t.no('[data-cert="perfil"]').href);
   confere("Adicionar ao perfil: campos certos e sem o nome", p.origin + p.pathname === "https://www.linkedin.com/profile/add" && p.searchParams.get("startTask") === "CERTIFICATION_NAME" && p.searchParams.get("issueYear") === "2026" && p.searchParams.get("issueMonth") === "12" && !/marina|souza/i.test(p.href));
 

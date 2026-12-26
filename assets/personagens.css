@@ -1125,3 +1125,9 @@ html:not([lang^="pt"]) .idioma-nota { display: block; }
 .btn-ja-cai:hover { color: var(--text-strong); }
 .btn-ja-cai:focus-visible { outline: 2px solid var(--accent-2); }
 .layout:has(#result:not(.hidden)) .btn-ja-cai { display: none; } /* o resultado já tem o botão dele */
+@media (max-width: 760px) {
+  .layout:not(.tem-resultado) .entrada-card > .dropzone { padding: 10px 16px; min-height: 60px; }
+  .layout:not(.tem-resultado) .entrada-card .dz-icon { width: 28px; height: 28px; }
+  .layout:not(.tem-resultado) .entrada-card .dz-title { font-size: 16px; }
+  .layout:not(.tem-resultado) .entrada-card .dz-sub { font-size: 13px; }
+}
