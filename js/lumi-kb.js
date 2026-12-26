@@ -109,7 +109,7 @@
   };
 
   // Pergunta de quando a Lumi não tem certeza. [texto do botão, o que ele pergunta]
-  K.LUMI_PERGUNTA = { texto: "Não tenho certeza se entendi. O que aconteceu?", so: "O que aconteceu?", botoes: [["Paguei", "Paguei para um golpista"], ["Cliquei", "Cliquei no link"], ["Passei senha ou código", "Passei minha senha ou um código"], ["Só quero conferir", "Só quero conferir uma mensagem"]] };
+  K.LUMI_PERGUNTA = { texto: "Não tenho certeza se entendi. O que aconteceu?", so: "O que aconteceu?", botoes: [["Paguei", "Paguei para um golpista"], ["Cliquei", "Cliquei no link"], ["Passei senha ou código", "Passei minha senha ou um código"], ["Só quero conferir", "Quero conferir uma mensagem"]] };
 
   // Texto pronto para o banco: os espaços são preenchidos pela pessoa, fora do chat
   K.LUMI_ROTEIRO = {

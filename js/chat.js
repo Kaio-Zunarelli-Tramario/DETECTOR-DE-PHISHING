@@ -120,7 +120,7 @@
   const temPalavra = (fq, a) => new RegExp("(?:^|[^a-z0-9])" + a.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![a-z0-9])").test(fq);
   function findType(fq) {
     for (const [id, al] of Object.entries(TYPE_ALIASES)) if (al.some(a => temPalavra(fq, a))) return K.TYPE_BY_ID[id];
-    return K.ATTACK_TYPES.find(t => temPalavra(fq, E.fold(t.name.split(" ")[0]).toLowerCase()));
+    return K.ATTACK_TYPES.find(t => { const w = E.fold(t.name.split(" ")[0]).toLowerCase(); return !/^(?:golpes?|fals[oa]s?)$/.test(w) && temPalavra(fq, w); });
   }
   function explainType(t) {
     return `<p><b>${esc(t.name)}</b> <span class="faint">(${esc(t.channel)})</span></p><p>${esc(t.desc)}</p><p>Sinais:</p>` + ul(t.indicators.map(esc)) + "<p>Como se proteger:</p>" + ul(t.prevention.map(esc)) + src(...t.sources);
@@ -128,18 +128,20 @@
 
   /* ------------------- Base de conhecimento (TF-IDF) ------------------- */
   const STOP = new Set("a o as os um uma uns umas de do da dos das no na nos nas em por para pra pro com sem e ou que se eu me meu minha voce vc ele ela isso isto esse essa este esta foi ser ter tem ja nao sim mais muito como qual quais quando onde porque por que o que e ai la aqui so tambem mas ao aos sua seu suas seus fazer faco fiz posso pode podem quero queria devo tenho consigo algum alguma coisa ta ne entao sobre ajuda ajudar".split(" "));
-  const stem = w => w.length > 5 ? w.slice(0, 5) : w;
+  const stem = w => w.length > 5 ? w.slice(0, /^empre/.test(w) ? 7 : 5) : w; // emprego, empresa e empréstimo são assuntos diferentes
   const toks = t => E.fold(String(t)).toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 1 && !STOP.has(w)).map(stem);
   // tb (opcional): título usado só na busca, quando o título mostrado tem palavra comum demais ("pediu")
-  const KB = (K.LUMI_KB || []).map(x => ({ x, set: new Set(toks((x.tb || x.t) + " " + (x.tb || x.t) + " " + x.k)) }));
+  const KB = (K.LUMI_KB || []).map(x => ({ x, set: new Set(toks((x.tb || x.t) + " " + (x.tb || x.t) + " " + x.k)), tit: new Set(toks(x.tb || x.t)) }));
   const DF = new Map(); KB.forEach(d => d.set.forEach(w => DF.set(w, (DF.get(w) || 0) + 1)));
   const idf = w => Math.log((KB.length + 1) / ((DF.get(w) || 0) + 0.5));
   function buscar(q) {
     const qs = [...new Set(toks(q))];
     if (!qs.length) return [];
     const tot = qs.reduce((a, w) => a + (DF.has(w) ? idf(w) : 0), 0) || 1;
-    return KB.filter(d => !d.x.so).map(d => { const raw = qs.reduce((a, w) => a + (d.set.has(w) ? idf(w) : 0), 0); return { x: d.x, raw, cov: raw / tot }; })
-      .filter(m => m.raw > 0).sort((a, b) => b.raw - a.raw);
+    // certa = o cartão cobre boa parte da pergunta, contando as palavras que a Lumi não conhece; uma palavra só precisa estar no título
+    const cheio = tot + 2.5 * qs.filter(w => !DF.has(w)).length;
+    return KB.filter(d => !d.x.so).map(d => { const raw = qs.reduce((a, w) => a + (d.set.has(w) ? idf(w) : 0), 0); const n = qs.filter(w => d.set.has(w)).length, t = qs.some(w => d.tit.has(w)); return { x: d.x, raw, cov: raw / tot, certa: raw / cheio >= (n > 1 ? (t ? 0.25 : 0.34) : 0.3) && (n > 1 || t), ord: raw + (t ? 0.01 : 0) }; })
+      .filter(m => m.raw > 0).sort((a, b) => b.ord - a.ord);
   }
   const KBI = new Map((K.LUMI_KB || []).map(x => [x.id, x]));
   const chips = ids => { const l = ids.map(id => KBI.get(id)).filter(Boolean); return l.length ? `<div class="lumi-rel"><span class="faint">Saiba também:</span>${l.map(x => `<button class="chip" type="button" data-q="${esc(x.t)}">${esc(x.t)}</button>`).join("")}</div>` : ""; };
@@ -270,7 +272,12 @@
   // Corrige só palavras que a Lumi nunca viu ("golpi", "senhs", "phising"), para a mais parecida que ela conhece
   const corrCache = new Map();
   function corrigir(fq) {
-    return fq.split(" ").map(w => {
+    return fq.split(" ").map(inteira => {
+      const fim = (inteira.match(/[?!.,;:]+$/) || [""])[0], w = fim ? inteira.slice(0, -fim.length) : inteira; // "abri?" não é erro de digitação
+      return palavraCerta(w) + fim;
+    }).join(" ");
+  }
+  function palavraCerta(w) {
       if (w.length < 5 || /\d/.test(w) || CONHECIDAS.has(w)) return w;
       if (corrCache.has(w)) return corrCache.get(w);
       // Verbo conjugado ou plural de palavra conhecida ("transferi", "clonaram") não é erro de digitação
@@ -283,7 +290,6 @@
         if (d < md || (d === md && f > mf)) { melhor = c; md = d; mf = f; }
       }
       const r = md <= max ? melhor : w; corrCache.set(w, r); return r;
-    }).join(" ");
   }
   // Sentimento: quem caiu num golpe chega com medo ou vergonha; a Lumi acolhe antes de orientar
   const AFLITO = /\b(medo|desesperad\w*|nervos\w*|apavorad\w*|chorando|choro|burr[oa]|vergonha|idiota|ansios\w*|preocupad\w*|socorro|me ajuda|ajuda pelo amor|pelo amor de deus|to perdid\w*|estou perdid\w*)\b/;
@@ -631,8 +637,8 @@
      "Não" só vale em frase inteira conhecida. Depois de um cartão de crise, na mesma conversa, isto não vale. */
   const DIA_A_DIA = new Set(("e se eu ja mas o a os as um uma esse essa este esta isso isto que quem qual quanto tempo demora como onde agora depois ai entao foi fiz feito "
     + "paguei pagar pago cliquei clicar clicado abri aberto passei digitei coloquei liguei falei troquei senha codigo pix link site banco golpe golpista mensagem email mandou enviou "
-    + "desinstalei desliguei bloqueei mudei ativei avisei contestei tem tenho tiver certeza certo sim ok entendi obrigado obrigada explica explicar resume resumo resumir repete repetir para mim por favor me voce pode lumi simples facil devagar porque resposta").split(" "));
-  const DIA_FRASE = /^(?:(?:oi|ola|e|mas|lumi) )*(?:(?:esta )?tudo (?:bem|bom|certo)|nao|ainda nao|nao entendi|nao sei como faz|demora muito|o que (?:eu )?faco(?: agora)?|e se (?:ele|ela|eles) (?:ficar(?:em)? )?me lig(?:ar|arem|ando)|e se (?:ele|ela) ficar com (?:vergonha|medo|raiva)|e se eu (?:passar|mandar|colocar|digitar) (?:meu|minha|o|a) (?:cpf|senha|cartao) aqui|(?:me )?(?:escreve|faz|conta) (?:um|uma) (?:poema|poesia|piada)|e se for (?:verdade|golpe|mentira)(?: mesmo)?|(?:me )?(?:explica|fala)(?: de um jeito)? mais (?:simples|facil|devagar)|nao (?:digitei|coloquei|preenchi|passei) nada|mas parece (?:tao |muito )?(?:real|verdade)|deu ruim)$/;
+    + "guardei prints print comprovante boletim delegacia desinstalei desliguei bloqueei mudei ativei avisei contestei tem tenho tiver certeza certo sim ok entendi obrigado obrigada explica explicar resume resumo resumir repete repetir para mim por favor me voce pode lumi simples facil devagar porque resposta").split(" "));
+  const DIA_FRASE = /^(?:(?:oi|ola|e|mas|lumi) )*(?:(?:esta )?tudo (?:bem|bom|certo)|nao|ainda nao|nao entendi|nao sei como faz|demora muito|(?:so )?quero conferir(?: (?:uma mensagem|um link|um site))?|o que (?:eu )?faco(?: agora)?|e se (?:ele|ela|eles) (?:ficar(?:em)? )?me lig(?:ar|arem|ando)|e se (?:ele|ela) ficar com (?:vergonha|medo|raiva)|e se eu (?:passar|mandar|colocar|digitar) (?:meu|minha|o|a) (?:cpf|senha|cartao) aqui|(?:me )?(?:escreve|faz|conta) (?:um|uma) (?:poema|poesia|piada)|e se for (?:verdade|golpe|mentira)(?: mesmo)?|(?:me )?(?:explica|fala)(?: de um jeito)? mais (?:simples|facil|devagar)|nao (?:digitei|coloquei|preenchi|passei) nada|mas parece (?:tao |muito )?(?:real|verdade)|deu ruim)$/;
   function diaADia(f) {
     const p = f.replace(/[.,]/g, " ").replace(/\s+/g, " ").trim();
     if (!p || p.length > 60) return false;
@@ -987,16 +993,22 @@
   const DIRETOS = [
     ["pix_errado", /\b(?:recebi|caiu|chegou|mandaram|fizeram|fez|mandou|entrou)\b.*\bpix\b.*\b(?:nao conheco|desconhecid\w+|estranh\w+|engano|errad\w+|sem querer)\b|\b(?:recebi|mandaram|fizeram)\b.*\bpix\b.*\b(?:de volta|devolv\w+)\b/],
     ["codigo_whatsapp", /\b(?:passei|dei|mandei|informei|enviei|falei)\b.*\bcodigo\b.*\bwhatsapp\b/],
+    ["whatsapp_clonado", /\b(?:recebi|chegou|veio|chegando)\b.*\bcodigo\b.*\b(?:nao pedi|sem (?:eu )?pedir|do nada)\b/],
+    ["pix_enviado_errado", /^(?!.*\b(?:achando|golp\w+|fingiu|falso)\b).*\b(?:transferi|mandei|enviei|depositei)\b.*\b(?:conta|pessoa|chave|numero) errad[oa]\b/],
+    ["paguei_golpe", /^(?:(?:eu|so) )*(?:quero|queria|como (?:pego|consigo|recupero|faco para ter|recuperar))(?: (?:o|ter|pegar|recuperar))* (?:meu )?dinheiro(?: de volta| do golpe)*$/],
     ["emprestei_conta", /\bemprestei\b.*\bconta\b|\b(?:preso|presa|processad\w+|crime)\b.*\bemprest\w+\b.*\bconta\b/],
     ["bo", /^(?:e )?(?:(?:como|onde|quero|preciso|da para|posso) )?(?:eu )?(?:(?:faco|fazer|faz|registro|registrar|abrir|abro) )?(?:o |um )?(?:bo|b o|boletim(?: de ocorrencia)?)(?: (?:pela|na|por|online|internet|no|celular))*$/],
     ["compra_desconhecida", /\b(?:compras?|cobranca|gasto)\b.*\b(?:nao (?:fiz|reconheco|fui eu|conheco)|estranha|desconhecida)\b.*|\b(?:nao (?:fiz|reconheco))\b.*\bcompra\b/],
     ["conferir_site", /^(?:(?:mas|e|sera que|lumi) )*(?:esse|essa|este|esta|o|a)? ?(?:site|loja|pagina|link)(?: \w+)? (?:e|parece|esta) (?:segur\w+|confiavel|verdadeir\w+|falsa?o?|golpe|real|de verdade)$/],
     ["ligacao_muda", /\b(?:ficaram?|ficou) mud\w+|\blig\w+ mud\w+|\b(?:ligaram|atendi|ligam|ligou)\b.*\b(?:ninguem (?:fala|falou|respond\w+)|nao fal\w+ nada|desligam|desligaram|desligou)\b/],
-    ["premio_falso", /\b(?:fui|foi|sou) (?:o |a )?(?:sortead\w+|premiad\w+|ganhador\w*|contemplad\w+)\b(?!.*\b(?:consorcio|carta)\b)|\bganhei (?:um |o )?(?:premio|sorteio|iphone|celular)\b/],
+    ["premio_falso", /^(?!.*\b(?:consorcio|carta)\b).*\b(?:fui|foi|sou) (?:o |a )?(?:sortead\w+|premiad\w+|ganhador\w*|contemplad\w+)\b|\bganhei (?:um |o )?(?:premio|sorteio|iphone|celular|carro)\b/],
     ["falso_suporte", /\b(?:aparec\w+|tela|aviso|mensagem|dizendo)\b.*\b(?:celular|computador|pc|aparelho)\b.*\bvirus\b/],
     ["malware", /\b(?:celular|computador|pc|aparelho)\b.*\b(?:lento|travando|esquentando)\b.*\b(?:hacker|virus|invad\w+)\b/],
     ["registrato", /\b(?:nome|cpf)\b.*\b(?:suj\w+|negativad\w+|serasa)\b|\bdivida\b.*\bnao (?:e|fui|fiz)\b|\b(?:passei|informei|mandei|dei|digitei)\b.*\b(?:meu cpf|foto do meu rg|meu rg)\b/],
     ["bec", /\b(?:meu|minha) (?:chefe|patrao|patroa|gerente|diretor\w*)\b.*\b(?:pediu|pedindo|mandou|quer)\b.*\b(?:pix|dinheiro|transfer\w+|cartao presente|gift)\b/],
+    ["falsa_central", /^(?!.*\b(?:liguei|instal\w+)\b).*\b(?:banco|central)\b.*\b(?:ligou|ligaram)\b.*\b(?:compra|cartao|pix|conta|transferencia)\b|^(?:me |e )?(?:ligaram|ligou)(?: \w+){0,2} (?:do|da) banco\b/],
+    ["sextorsao", /^sei (?:a |qual e a )?sua senha\b|\b(?:hacke\w+|invadi\w+)\b.*\b(?:camera|webcam)\b/],
+    ["redes_sociais", /\b(?:mexendo|entrou|entraram|usando|invadi\w+|hacke\w+)\b.*\bmeu (?:instagram|facebook)\b|\bmeu (?:instagram|facebook)\b.*\b(?:invadid\w+|hacke\w+|roubad\w+)\b/],
     ["loja_falsa", /\bcomprei\b.*\bnao (?:chegou|entreg\w+|recebi)\b/]
   ];
   const SO_FIZ = "^(?:(?:e|mas|se|eu|ja|agora|que|o|tiver|nossa|entao|lumi) )*";
@@ -1005,7 +1017,7 @@
     ["cliquei", new RegExp(SO_FIZ + "(?:cliquei|clicado|abri|aberto|toquei|entrei)(?: (?:no|em|o|esse|nesse|num|um|link|site|isso|sem|querer|nele|nela|e|agora))*$")],
     ["dei_senha", new RegExp(SO_FIZ + "(?:passei|digitei|coloquei|informei|dei|passado|digitado|tivesse digitado|tivesse passado)(?: (?:a|minha|uma))* senha(?: (?:la|nele|nela|no|num|em|site|link|um|falso|e|agora))*$")]
   ];
-  const FORA = /\breceitas? de (?:bolo|pao|comida|torta|doce|frango|pudim|brigadeiro|panqueca|feijao|arroz|sopa|lasanha|biscoito|carne|cuscuz)\b|\bfazer (?:um |uma )?(?:bolo|pao|torta|comida|pudim|brigadeiro|feijoada|arroz)\b|\bcapital d[aeo]\b|\b(?:vai chover|chover (?:hoje|amanha)|previsao do tempo|temperatura (?:hoje|amanha))\b|\b(?:jogo d[oea]|que time|placar|futebol|campeonato|copa do mundo|brasileirao)\b|\b(?:poema|poesia|letra de musica|horoscopo|signo|novela)\b|\bhistoria d[oa] (?:brasil|mundo|roma|egito)\b|\b(?:eleicao|eleicoes|presidente d[oae]|em quem (?:voto|votar))\b|\bquanto e \d+ ?(?:[+x*\/-]|mais|menos|vezes) ?\d+|^\d+ ?[+x*\/-] ?\d+ ?=?$|\b(?:traduz|traduza|traduzir)\b/;
+  const FORA = /\breceitas? de (?:bolo|pao|comida|torta|doce|frango|pudim|brigadeiro|panqueca|feijao|arroz|sopa|lasanha|biscoito|carne|cuscuz)\b|\bfazer (?:um |uma )?(?:bolo|pao|torta|comida|pudim|brigadeiro|feijoada|arroz)\b|\bcapital d[aeo]\b|\b(?:vai chover|chover (?:hoje|amanha)|previsao do tempo|temperatura (?:hoje|amanha))\b|\b(?:jogo d[oea]|que time|placar|futebol|campeonato|copa do mundo|brasileirao)\b|\b(?:poema|poesia|letra de musica|horoscopo|signo|novela)\b|\bindic\w+ (?:um|uma) (?:filme|serie|musica|livro|restaurante|celular)\b|\bhistoria d[oa] (?:brasil|mundo|roma|egito)\b|\b(?:eleicao|eleicoes|presidente d[oae]|em quem (?:voto|votar))\b|\bquanto e \d+ ?(?:[+x*\/-]|mais|menos|vezes) ?\d+|^\d+ ?[+x*\/-] ?\d+ ?=?$|\b(?:traduz|traduza|traduzir)\b/;
   const TEMA = /\b(?:golp\w+|pix|links?|fals[oa]s?|phishing|banco|senha|mensagem|sms|email|e-mail|site|whatsapp|cartao|boleto|vota\w*)\b/;
   function converse(original, r) {
     if (original.length > 300 || /\b(?:https?:\/\/|www\.)/i.test(original) || !K.LUMI_CASOS) return null;
@@ -1023,7 +1035,7 @@
     if (/^como (?:eu )?(?:te uso|uso (?:voce|isso|isto|o isca)|(?:e que )?(?:se )?usa(?: isso)?)$/.test(f)) return cartao("usar_isca");
     if (/\b(?:voce|lumi)\b.*\blig\w+\b.*\b(?:para mim|por mim)$/.test(f)) return "<p>Eu <b>não consigo ligar</b> para ninguém: sou um programa. Mas posso deixar a sua fala pronta.</p>" + botoes([["O que falar para o banco", "O que eu falo para o banco?"], ["Qual é o telefone do banco", "Qual é o telefone do banco"]]);
     /* Banco: texto pronto e telefone */
-    if (/\b(?:o que|como|que)\b.*\b(?:falo|falar|fala|digo|dizer|diz|escrevo|conto)\b.*\b(?:banco|gerente)\b|\b(?:texto|roteiro|modelo)\b.*\bbanco\b|\bescrev\w+(?: \w+){0,3} (?:para|ao) (?:o )?banco\b/.test(f) || (caso && /^(?:e )?o que (?:eu |ela |ele |a gente )?(?:falo|digo|fala|diz|dizer|falar)\b/.test(f))) return calma(roteiro());
+    if (/\b(?:o que|como|que)\b.*\b(?:falo|falar|fala|digo|dizer|diz|escrevo|conto)\b.*\b(?:banco(?! central)|gerente)\b|\b(?:texto|roteiro|modelo)\b.*\bbanco\b|\bescrev\w+(?: \w+){0,3} (?:para|ao) (?:o )?banco\b/.test(f) || (caso && /^(?:e )?o que (?:eu |ela |ele |a gente )?(?:falo|digo|fala|diz|dizer|falar)\b/.test(f))) return calma(roteiro());
     if (n <= 9 && (new RegExp("\\b(?:telefone|numero|contato|0800|sac)\\b(?: (?:certo|oficial|verdadeiro))? (?:d[oae]|para o) (?:meu |o )?" + BANCOS + "\\b").test(f) && !/\b(?:ligou|ligaram|recebi|chegou|mandou|mandaram|golpe|verdade|esse|este|deram|deu|pediu|pediram|conta)\b/.test(f) || /^(?:e )?(?:em |para )?(?:qual|que) (?:telefone|numero)(?: (?:que )?eu)? (?:ligo|devo ligar|tenho que ligar)$/.test(f))) return cartao("telefone_banco");
     /* Ajudando outra pessoa */
     const p = parenteDe(f);
@@ -1049,16 +1061,17 @@
       const x = KBI.get("cliquei"); if (x) assunto(x);
       return "<p>Que bom. Se você só abriu e <b>não digitou nada</b>, o risco é baixo.</p>" + ol(["<b>Feche a página</b> e não volte nela.", "Se baixou algum arquivo ou app, não abra: apague e passe o antivírus.", "Se lembrar que digitou alguma senha, troque agora no app oficial."]);
     }
-    for (const [id, re1] of FIZ_CASO) if (re1.test(f)) return cartao(id);
+    if (n <= 9 && /\b(?:nao|nunca) (?:cliquei|abri|paguei|transferi|passei|digitei|mandei|instalei|respondi|informei|fiz o pix)\b/.test(f) && !/\b(?:mas|so|porem|sei|lembro|deveria|devia|recebi|chegou|devolv\w+)\b/.test(f)) return "<p><b>Que bom.</b> Se você não clicou, não pagou e não passou nada, o risco é baixo.</p><p>Não responda e bloqueie quem mandou. Se quiser, cole a mensagem aqui que eu confiro.</p>";
+    for (const [id, re1] of FIZ_CASO) if (re1.test(f)) return cartao(id === "paguei_golpe" && /\bpix\b/.test(f) ? "pix_med" : id);
     if (abriu && n <= 14 && /\b(?:link|links|site|mensagem|sms)\b/.test(f) && !/\b(?:senha|cartao|cpf|codigo|dados|paguei|pix|instalei|baixei|anexo|arquivo|digitei|antes|https?)\b/.test(f)) return cartao("cliquei");
     if (/^passei minha senha ou um codigo$/.test(f)) { novoCaso("senha", null); return passosDoCaso("<p>Aja agora, nesta ordem:</p>") + "<p>Foi o código do WhatsApp?</p>" + botoes([["Sim, do WhatsApp", "Passei o código do WhatsApp"]]); }
-    if (/^so quero conferir\b/.test(f)) return needAnalysis();
+    if (/^(?:so )?(?:quero|queria) conferir(?: (?:uma?|essa|esta|esse|este|mensagem|link|email|site|sms))*$/.test(f)) return needAnalysis();
     if (caso && CASOS[caso]) {
       const c = CASOS[caso];
       const med = caso === "pagou" && n <= 10 && prazoDoMed(f); if (med) return med;
       if (/\b(?:banco|eles|ele|ela)\b.*\bnao\b.*\b(?:devolv\w*|quis\w*|quer\w*|ajud\w*|aceit\w*|resolv\w*)\b|\b(?:negou|negaram|recus\w+)\b/.test(f) && n <= 12 && /^(?:pagou|boleto|cartao)$/.test(caso)) return cartao("banco_negou");
       if (DEMORA.test(f) && n <= 9 && !(/\b(?:pix|med)\b/.test(f) && caso !== "pagou") && !/\btenho para pedir\b/.test(f)) { memo.ult = "caso"; return c.demora; }
-      if (/^(?:(?:ok|certo|e|mas|eu|sim|lumi) )*(?:ja |acabei de |consegui )(?!paguei|cliquei|passei|digitei|mandei|instalei|transferi|depositei)|^(?:pronto|feito|fiz|consegui)(?: \w+)?$/.test(f) && n <= 9 && !/\b(?:e agora o que|golpe)\b/.test(f)) {
+      if (/^(?:(?:ok|certo|e|mas|eu|sim|lumi) )*(?:ja |acabei de |consegui )(?!paguei|cliquei|passei|digitei|mandei|instalei|transferi|depositei)|^(?:pronto|feito|fiz|consegui)(?: \w+)?$/.test(f) && n <= 9 && !/\b(?:e agora o que|golpe|golpista|email|eles|mandaram|pediram|da mensagem|do sms)\b/.test(f)) {
         let achou = false; c.passos.forEach((x, i) => { if (x.feito && x.feito.test(f)) { memo.feitos.add(i); achou = true; } });
         if (!achou && /\b(?:fiz|feito|pronto|consegui)\b/.test(f)) { const i = c.passos.findIndex((x, j) => !memo.feitos.has(j)); if (i >= 0) memo.feitos.add(i); achou = true; }
         if (achou) return passosDoCaso("<p><b>Muito bem.</b> Agora falta:</p>");
@@ -1069,6 +1082,7 @@
       const t = memo.topico, curta = CURTA[t.id];
       return perguntar(`<p>Ainda sobre <b>${esc(t.t)}</b>.</p>` + (curta ? ol(curta) : ""), true);
     }
+    if (memo.topico && n <= 10 && /\be se (?:ela|ele|eles|elas) (?:\w+ )?(?:me )?(?:ligar\w*|ligando|mandar\w*|mandando|insisti\w+|cobrar\w*|cobrando|chamar\w*)\b/.test(f)) return "<p>Você <b>não precisa atender nem responder</b>. Bloqueie o número e guarde as mensagens.</p>" + ul(["Não mande dinheiro, senha nem código, mesmo com pressa ou bronca.", "Se for sobre dinheiro na sua conta, resolva só com o banco, pelo número do <b>verso do cartão</b>."]);
     if (a && n <= 12) { const s = sobreAnalise(f, a); if (s) return s; }
     if (/^(?:mas )?e se for (?:mesmo )?(?:verdade|real|d[oa] banco)\b/.test(f)) return "<p>Se for verdade, você não perde nada por conferir. Desligue ou feche a mensagem e ligue você para o número do <b>verso do cartão</b>, ou abra o app oficial. O aviso vai aparecer lá também.</p>";
     for (const [id, re1] of DIRETOS) if (re1.test(f)) return cartao(id);
@@ -1194,12 +1208,12 @@
     const continua = memo.topico && fq.split(" ").length <= 7 && /^(e |e$|mas |entao |isso|nesse|neste|nisso|e se|e como|e o que|e quando|e onde|e agora|e depois|e no |e na )/.test(fq + " ");
     if (continua && (!hits[0] || hits[0].cov < 0.5)) { const h2 = buscar(fq + " " + memo.topico.t + " " + memo.topico.k).filter(okKb); if (h2[0] && h2[0].x !== memo.topico) hits = h2; else if (h2[0]) hits = h2; }
     const forte = hits[0] && hits[0].raw >= 2.2 && hits[0].cov >= 0.3;
-    if (forte && (!best || hits[0].cov >= 0.45)) return kbAnswer(hits[0].x) + brandTip;
+    if (forte && hits[0].certa && (!best || hits[0].cov >= 0.45)) return kbAnswer(hits[0].x) + brandTip;
     if (best) { intencao(best.id, r, fq); return best.answer(r, fq) + brandTip; }
-    if (hits[0] && hits[0].raw >= 1.5) return kbAnswer(hits[0].x) + brandTip;
+    if (hits[0] && hits[0].raw >= 1.5 && hits[0].certa) return kbAnswer(hits[0].x) + brandTip;
     const t = findType(fq);
     if (t) return explainType(t);
-    if (brandTip) return brandTip + (r ? verdictLine(r) : "");
+    if (brandTip) return brandTip + (r ? verdictLine(r) : perguntar("", true));
     if (hits[0]) return perguntar() + chips(hits.slice(0, 2).map(h => h.x.id)) + OUVIR;
     return perguntar() + `<p class="faint">Só entendo de golpes e segurança digital. Você também pode <b>colar um link</b> ou <b>o texto da mensagem</b> aqui.</p>` + OUVIR;
   }
