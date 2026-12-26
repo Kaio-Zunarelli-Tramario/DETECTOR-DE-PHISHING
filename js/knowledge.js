@@ -55,6 +55,14 @@ ISCA.SOURCES = {
   br_unimed: { name: "Unimed: golpes e boletos falsos", url: "https://www.unimed.coop.br/site/golpes-e-fraudes" },
   br_spc: { name: "SPC Brasil: phishing", url: "https://preview.spcbrasil.org.br/blog/phishing" },
   br_inter: { name: "Banco Inter: segurança", url: "https://inter.co/seguranca/" },
+  br_ipva_rs: { name: "Governo do RS: sites e links falsos do IPVA 2026", url: "https://www.estado.rs.gov.br/governo-do-estado-alerta-para-risco-de-golpes-por-meio-de-sites-e-links-falsos-de-pagamento-do-ipva-2026" },
+  br_matricula: { name: "Correio da Manhã: Procon Campinas sobre matrícula e material escolar em 2027 (nov/2026)", url: "https://www.correiodamanha.com.br/nacional/sao-paulo/campinas/2026/11/334608-procon-campinas-alerta-pais-sobre-matriculas-e-material-escolar-em-2027.html" },
+  br_falso_emprego: { name: "Agência Brasil: Febraban alerta para o falso emprego (mai/2026)", url: "https://agenciabrasil.ebc.com.br/geral/noticia/2026-05/febraban-alerta-para-golpe-do-falso-emprego" },
+  br_temporada: { name: "Polícia Civil do PR: falso aluguel de temporada (jan/2026)", url: "https://www.parana.pr.gov.br/aen/Noticia/PCPR-alerta-para-golpe-do-aluguel-de-imoveis-na-temporada-de-verao" },
+  br_bolsa_falsa: { name: "Serasa: golpe da bolsa de estudo falsa", url: "https://www.serasa.com.br/premium/blog/golpe-da-bolsa-de-estudo-falsa/" },
+  br_dpu_audiencia: { name: "Jornal do Brasil: falsas audiências em nome da DPU (dez/2026)", url: "https://www.jb.com.br/brasil/policia/2026/12/1061820-golpe-usa-nome-da-dpu-em-falsas-audiencias-por-videochamada.html" },
+  br_ms_q3: { name: "Microsoft: golpes por e-mail no 3º trimestre de 2026 (em inglês)", url: "https://microsoft.com/en-us/security/blog/2026/11/05/email-threat-landscape-q3-2026-trends-and-insights" },
+  br_teste_falso: { name: "Cyber Security News: testes de programação falsos com vírus (em inglês)", url: "https://cybersecuritynews.com/fake-coding-tests/" },
   br_enel: { name: "Enel: golpes e fraudes", url: "https://www.enel.com.br/pt/golpes-e-fraudes.html" },
   br_claro: { name: "Claro: segurança", url: "https://www.claro.com.br/seguranca" }
 };
