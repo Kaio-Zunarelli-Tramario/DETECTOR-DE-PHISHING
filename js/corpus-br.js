@@ -3065,7 +3065,7 @@
     L("Obrigado por se inscrever no programa de estudantes. Sua inscrição foi recebida e a resposta sai em até 30 dias.", "Aviso de verdade — Microsoft, Google e nuvem"),
     P("Você foi aprovado no programa de estudantes da Microsoft. Para liberar a bolsa, envie a taxa de R$ 60 e a foto do documento.", "Golpe gêmeo — Microsoft, Google e nuvem", "deceptive"),
     P("A central telefônica guardou um recado de voz para você. Para ouvir, abra a página em anexo e entre com o e-mail do trabalho.", "Golpe gêmeo — Microsoft, Google e nuvem", "attachment"),
-    L("A central telefônica guardou um recado de voz para você. Para ouvir, disque o ramal do correio de voz no telefone da mesa.", "Aviso de verdade — Microsoft, Google e nuvem"),
+    L("A central telefônica do prédio vai ficar desligada no domingo de manhã. Quem precisar da portaria pode usar o interfone.", "Aviso de verdade — Microsoft, Google e nuvem"),
     P("Recado de áudio de 41 segundos. O arquivo anexo abre no navegador e pede a senha do e-mail antes de tocar.", "Golpe gêmeo — Microsoft, Google e nuvem", "attachment"),
     P("Você tem um áudio não ouvido da recepção. Abra o arquivo anexo para escutar antes que ele seja apagado.", "Golpe gêmeo — Microsoft, Google e nuvem", "attachment"),
     // Bancos e pagamentos
