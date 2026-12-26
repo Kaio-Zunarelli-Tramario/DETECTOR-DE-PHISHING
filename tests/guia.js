@@ -1778,6 +1778,13 @@ const NOMEADOS = [
     const kbIds = new Set([...kb.matchAll(/\{ id: "(\w+)"/g)].map(m => m[1])); for (const m of kb.matchAll(/rel: \[([^\]]*)\]/g)) for (const r of m[1].matchAll(/"(\w+)"/g)) if (!kbIds.has(r[1])) throw new Error("assunto relacionado que não existe: " + r[1]);
     const soltos = [...new Set(Array.from(K.CORPUS, r => r[3]).filter(t => t && !ids.includes(t)))]; if (soltos.length) throw new Error("amostras com tipo que não existe: " + soltos.join(", "));
   } },
+  { nome: "v155-biblioteca-fecha-a-grade", fn: () => {
+    const K = ctx.ISCA, T = K.ATTACK_TYPES, bib = fs.readFileSync(path.join(root, "js/biblioteca.js"), "utf8"), leia = fs.readFileSync(path.join(root, "README.md"), "utf8");
+    if (T.length % 12) throw new Error(T.length + " golpes: sobra cartão na última fila (use múltiplo de 12, que fecha com 2, 3 ou 4 colunas)");
+    if (!leia.includes(T.length + " tipos de ataque")) throw new Error("README com outro número de golpes");
+    ["pedagio_falso", "tarefa_paga", "falso_intermediario"].forEach(id => { const t = K.TYPE_BY_ID[id]; if (!t) throw new Error("falta na biblioteca: " + id); if (!bib.includes("    " + id + ": {")) throw new Error("falta o exemplo: " + id); if (Array.from(K.CORPUS).filter(r => r[3] === id).length < 15) throw new Error("poucas amostras: " + id); });
+    T.forEach(t => t.sources.forEach(x => { if (!K.SOURCES[x]) throw new Error("fonte que não existe: " + x); }));
+  } },
   // ---- v150: pendências (arquivo com erro, links que rodam código, HTML colado, nome de marca) ----
   { nome: "v150-arquivo-com-erro-avisa-e-destrava", fn: async () => {
     const app = fs.readFileSync(path.join(root, "js/app.js"), "utf8"), ini = app.indexOf("async function handleFile(file, extra = {})"), fim = app.indexOf("// Usados pela leitura da tela", ini);
