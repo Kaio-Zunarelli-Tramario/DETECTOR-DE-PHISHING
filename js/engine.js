@@ -338,6 +338,22 @@
   }
 
   /* --------------------------- IA local ------------------------------ */
+  // As voltas do treino ficam numa função só delas, com variáveis próprias: o navegador otimiza melhor. As contas são as mesmas
+  function treinar(ixs, vls, fim, labels, N, total) {
+    const W = new Float64Array(total), exp = Math.exp;
+    let b = 0;
+    for (let ep = 0; ep < EPOCAS; ep++) {
+      const lr = 0.6 / (1 + ep * 3 / EPOCAS), enc = 1 - lr * L2;
+      for (let k = 0; k < N; k++) {
+        const i = (k * 7919 + ep * 31) % N, de = fim[i], ate = fim[i + 1]; // ordem pseudo-aleatória determinística
+        let z = b; for (let q = de; q < ate; q++) z += vls[q] * W[ixs[q]];
+        const g = lr * (1 / (1 + exp(-(z > 30 ? 30 : z < -30 ? -30 : z))) - labels[i]);
+        b -= g;
+        for (let q = de; q < ate; q++) { const w = ixs[q]; W[w] = W[w] * enc - g * vls[q]; }
+      }
+    }
+    return { W, b };
+  }
   function buildAI(corpus) {
     const docs = corpus.map(r => tokens(r[0]));
     const labels = corpus.map(r => r[1]);
@@ -355,7 +371,7 @@
       const v = new Map();
       toks.forEach(tok => { const i = vocab.get(tok); if (i !== undefined) v.set(i, (v.get(i) || 0) + 1); });
       let n = 0;
-      v.forEach((tf, i) => { const w = (1 + Math.log(tf)) * idf[i]; v.set(i, w); n += w * w; });
+      v.forEach((tf, i) => { const w = (tf === 1 ? 1 : 1 + Math.log(tf)) * idf[i]; v.set(i, w); n += w * w; });
       n = Math.sqrt(n);
       if (n > 0) v.forEach((w, i) => v.set(i, w / n));
       return v;
@@ -364,23 +380,28 @@
 
     // Pedaços de palavra (3 a 5 letras): reconhecem "transferência", "transfere" e "transferir" como parentes e aguentam
     // erro de digitação e gíria. Entram só na regressão logística, com peso menor que as palavras inteiras.
-    const pedacos = toks => {
-      const out = [];
-      for (const w of toks) {
-        if (w.length < 4 || w.includes(" ") || /token$|^valormonetario$/.test(w)) continue;
-        const p = "_" + w + "_";
-        for (let n = 3; n <= 5; n++) for (let i = 0; i + n <= p.length; i++) out.push(p.slice(i, i + n));
-      }
+    const pedacosDe = (w, out) => {
+      if (w.length < 4 || w.includes(" ") || /token$|^valormonetario$/.test(w)) return out;
+      const p = "_" + w + "_";
+      for (let n = 3; n <= 5; n++) for (let i = 0; i + n <= p.length; i++) out.push(p.slice(i, i + n));
       return out;
     };
+    const pedacos = toks => { const out = []; for (const w of toks) pedacosDe(w, out); return out; };
     const vocP = new Map(), dfP = [], vistoP = [];
     // Cada pedaço vira um número já na primeira leitura: comparar números é bem mais rápido que comparar letras
-    const docsP = docs.map((toks, d) => pedacos(toks).map(x => {
-      let i = vocP.get(x);
-      if (i === undefined) { i = dfP.length; vocP.set(x, i); dfP.push(0); vistoP.push(-1); }
-      if (vistoP[i] !== d) { vistoP[i] = d; dfP[i]++; }
-      return i;
-    }));
+    // (e cada palavra é cortada uma vez só: as mesmas palavras voltam em muitos textos)
+    const daPalavra = new Map(), docsP = docs.map((toks, d) => {
+      const out = [];
+      for (const w of toks) {
+        let ids = daPalavra.get(w);
+        if (!ids) {
+          ids = pedacosDe(w, []).map(x => { let i = vocP.get(x); if (i === undefined) { i = dfP.length; vocP.set(x, i); dfP.push(0); vistoP.push(-1); } return i; });
+          daPalavra.set(w, ids);
+        }
+        for (let q = 0; q < ids.length; q++) { const i = ids[q]; if (vistoP[i] !== d) { vistoP[i] = d; dfP[i]++; } out.push(i); }
+      }
+      return out;
+    });
     const idfP = dfP.map(q => Math.log((1 + N) / (1 + q)) + 1), somaP = new Int32Array(dfP.length);
     const vocM = new Map(), dfM = [], docsM = corpus.map(x => pecasDe(x[0]));
     docsM.forEach(t => t.forEach(x => { const i = vocM.get(x); if (i === undefined) { vocM.set(x, dfM.length); dfM.push(1); } else dfM[i]++; }));
@@ -391,7 +412,7 @@
       palavras.forEach((x, j) => { ix.push(j); vl.push(x); });
       for (const i of peds) if (i !== undefined && dfP[i] >= 2 && somaP[i]++ === 0) usados.push(i);
       let n = 0; const ini = vl.length;
-      for (const i of usados) { const w = (1 + Math.log(somaP[i])) * idfP[i]; somaP[i] = 0; ix.push(V + i); vl.push(w); n += w * w; }
+      for (const i of usados) { const w = (somaP[i] === 1 ? 1 : 1 + Math.log(somaP[i])) * idfP[i]; somaP[i] = 0; ix.push(V + i); vl.push(w); n += w * w; }
       n = Math.sqrt(n) || 1; for (let k = ini; k < vl.length; k++) vl[k] = vl[k] / n * 0.7;
       const ms = pecas.map(x => vocM.get(x)).filter(i => i !== undefined && dfM[i] >= 3), pm = PESO_PECAS / Math.sqrt(ms.length || 1);
       ms.forEach(i => { ix.push(iniM + i); vl.push(pm); });
@@ -405,19 +426,8 @@
     XL.forEach((v, i) => { todosIx.set(v[0], fim[i]); todosVl.set(v[1], fim[i]); });
 
     // Regressão logística (SGD esparso + L2)
-    const W = new Float64Array(iniM + dfM.length);
-    let b = 0;
     const sig = z => 1 / (1 + Math.exp(-Math.max(-30, Math.min(30, z))));
-    for (let ep = 0; ep < EPOCAS; ep++) {
-      const lr = 0.6 / (1 + ep * 3 / EPOCAS);
-      for (let k = 0; k < N; k++) {
-        const i = (k * 7919 + ep * 31) % N, de = fim[i], ate = fim[i + 1]; // ordem pseudo-aleatória determinística
-        let z = b; for (let q = de; q < ate; q++) z += todosVl[q] * W[todosIx[q]];
-        const g = lr * (sig(z) - labels[i]), enc = 1 - lr * L2;
-        b -= g;
-        for (let q = de; q < ate; q++) { const w = todosIx[q]; W[w] = W[w] * enc - g * todosVl[q]; }
-      }
-    }
+    const { W, b } = treinar(todosIx, todosVl, fim, labels, N, iniM + dfM.length);
 
     // Naive Bayes multinomial
     const cnt = [new Float64Array(V), new Float64Array(V)];
