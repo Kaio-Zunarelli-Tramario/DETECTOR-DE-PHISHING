@@ -92,8 +92,7 @@ const NOMEADOS = [
     if (!/getTracks\(\)\.forEach\(t => t\.stop\(\)\)/.test(cap)) throw new Error("a tela/câmera tem que ser desligada logo depois da foto");
     if (!/voltar\(s\); pararTudo\(s\.stream\)/.test(cap)) throw new Error("ao cortar, gravar ou ler tudo, o compartilhamento desliga antes de analisar");
     const abre = cap.indexOf("documentPictureInPicture.requestWindow"), pede = cap.indexOf(".getDisplayMedia(OPCOES)");
-    if (abre < 0 || pede < abre) throw new Error("a janelinha tem que abrir antes do pedido de tela: juntos, o navegador recusa");
-    if (!/\(s\.win \|\| window\)\.navigator\.mediaDevices\.getDisplayMedia/.test(cap)) throw new Error("o pedido tem que sair da janelinha: pela página, o ISCA fica na frente da aba escolhida");
+    if (abre < 0 || pede < 0 || abre < pede) throw new Error("primeiro compartilhar, depois abrir a janelinha: com ela já aberta, o Chrome deixa o ISCA na frente da aba escolhida");
     if (!/class="captura-btn"/.test(idx)) throw new Error("os botões de tela e câmera devem ser largos, dividindo a linha");
     if (!/id="btn-tela"/.test(idx) || !/id="btn-camera"/.test(idx) || !/js\/capturar\.js/.test(idx)) throw new Error("faltam os botões Ler da tela / Escanear com a câmera");
   } },

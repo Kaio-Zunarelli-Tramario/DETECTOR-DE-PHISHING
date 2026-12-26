@@ -32,39 +32,26 @@
     tudo: ico('<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>'),
     x: ico('<path d="M6 6l12 12M18 6 6 18"/>'), volta: ico('<path d="M15 5l-7 7 7 7"/>'), ok: ico('<path d="M5 12.500l4.500 4.500L19 7"/>')
   };
+  /* A ordem importa (medida no Chrome e no Edge, com o seletor de verdade): primeiro compartilhar, depois abrir a
+     janelinha. Assim o navegador leva a pessoa direto para a aba escolhida. Com a janelinha já aberta, o Chrome
+     deixa o ISCA na frente. O clique em "Compartilhar" vale como gesto para abrir a janelinha, mesmo com demora. */
   async function tela() {
     if (!podeTela()) { avisar("Este navegador não deixa ler a tela. Use um print (Ctrl+V)."); return; }
+    if (sessao && !sessao.stream) return; // o navegador já está perguntando o que compartilhar
     fecharTela();
     const s = sessao = { stream: null, win: null, el: null, relogio: 0, fechada: false };
-    if (window.documentPictureInPicture) try { s.win = await window.documentPictureInPicture.requestWindow({ width: BARRA[0], height: BARRA[1], disallowReturnToOpener: true, preferInitialWindowPlacement: true }); } catch (e) { s.win = null; }
-    if (s.win) { preparar(s); s.el.innerHTML = `<p class="pt-dica pt-meio" role="status">${T("Escolha onde a mensagem está aberta.")}</p>`; }
-    compartilhar(s);
-  }
-  async function compartilhar(s) {
-    if (s.pedindo) return; s.pedindo = true;
-    try {
-      // O pedido sai da janelinha (win.navigator), não da página: assim o navegador leva a pessoa direto para a aba
-      // escolhida. Pedido pela página, o ISCA continuava na frente (medido no Edge e no Chrome).
-      const st = await (s.win || window).navigator.mediaDevices.getDisplayMedia(OPCOES);
-      if (s.fechada) { pararTudo(st); return; } // a janelinha foi fechada enquanto a pessoa escolhia
-      s.stream = st;
-    } catch (e) {
-      if (s.fechada) return;
-      if (s.win && e && e.name === "InvalidStateError") { inicio(s); return; } // o navegador quer outro clique
+    try { s.stream = await navigator.mediaDevices.getDisplayMedia(OPCOES); }
+    catch (e) {
       encerrar(s); if (!(e && e.name === "NotAllowedError")) avisar("Não consegui ler a tela. Tente de novo ou use um print."); // NotAllowedError: a pessoa cancelou
       return;
-    } finally { s.pedindo = false; }
-    if (!s.win) preparar(s);
+    }
     s.stream.getVideoTracks().forEach(t => t.addEventListener("ended", () => { if (s.modo !== "fim") encerrar(s); }));
+    if (window.documentPictureInPicture) try { s.win = await window.documentPictureInPicture.requestWindow({ width: BARRA[0], height: BARRA[1], disallowReturnToOpener: true, preferInitialWindowPlacement: true }); } catch (e) { s.win = null; } // recusou: os botões ficam na página
+    if (s.fechada) { if (s.win) s.win.close(); return; } // parou de compartilhar enquanto a janelinha abria
+    preparar(s);
     s.video = s.doc.createElement("video"); s.video.muted = true; s.video.playsInline = true; s.video.srcObject = s.stream;
-    botoes(s); // já: a janelinha volta ao tamanho de barra e não tampa a mensagem
+    botoes(s);
     s.video.play().catch(() => { /* o quadro chega em seguida */ });
-  }
-  function inicio(s) {
-    s.modo = "inicio";
-    s.el.innerHTML = `<div class="pt-barra"><button type="button" class="pt-b pt-forte" data-a="escolher"><b>${T("Escolher a aba ou janela")}</b></button><button type="button" class="pt-x" data-a="parar" aria-label="${T("Cancelar")}" title="${T("Cancelar")}">${ICO.x}</button></div>`;
-    s.el.onclick = e => { const b = e.target.closest("[data-a]"); if (!b) return; if (b.dataset.a === "parar") encerrar(s); else compartilhar(s); };
-    s.el.querySelector("[data-a=escolher]").focus();
   }
   // Onde os botões ficam: na janelinha por cima de tudo ou, sem ela, numa caixa na página
   function preparar(s) {

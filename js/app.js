@@ -432,8 +432,6 @@
     $("verdict").style.setProperty("--lv", lc);
     $("lv-badge").style.setProperty("--lv", lc);
     $("lv-text").textContent = "RISCO " + r.level.label;
-    $("btn-jacliquei").classList.toggle("primary", r.level.id !== "low"); // sempre à vista; sem destaque no risco baixo
-    $("btn-pdf").classList.toggle("primary", r.level.id === "low");
     $("needle").style.transform = `rotate(${-90 + r.percent * 1.8}deg)`;
     animateNumber($("pct"), r.percent);
     const titles = { low: "Parece seguro — nenhum sinal forte de golpe", med: "Suspeito — confirme antes de qualquer ação", high: "Tem muita cara de golpe", extreme: "Golpe quase certo — não interaja" };
