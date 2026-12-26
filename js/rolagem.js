@@ -62,31 +62,53 @@
       return n && tinta / n > 1 ? 2 * dif / tinta : 9; // tudo em branco não prova nada
     };
     // Primeiro uma conta rápida, com poucas linhas, em todos os deslocamentos; depois a conta inteira só nos melhores
-    const passo = max(1, alt / 150 | 0), top = [];
+    const passo = max(1, alt / 150 | 0), top = [], todas = [];
     for (let d = -(alt - folga); d <= alt - folga; d++) {
       const v = nota(d, min(passo, max(1, (alt - abs(d)) / 40 | 0))) + 0.05 * abs(d) / alt;
-      if (top.length < 12 || v < top[top.length - 1].v) { top.push({ d, v }); top.sort((m, n) => m.v - n.v); if (top.length > 12) top.pop(); }
+      todas.push(v); if (top.length < 12 || v < top[top.length - 1].v) { top.push({ d, v }); top.sort((m, n) => m.v - n.v); if (top.length > 12) top.pop(); }
     }
     let bom = null;
     for (const t of top) { const puro = nota(t.d, 1), v = puro + 0.05 * abs(t.d) / alt; if (!bom || v < bom.v) bom = { d: t.d, v, puro }; }
-    if (!bom || bom.puro > 0.45) return null;
+    // O encaixe certo fica muito abaixo dos errados. Quando rolou mais que uma tela, nenhum encaixa: o melhor é só o menos ruim
+    // (página escura no meio de fundo claro parece "igual" em qualquer altura), e aceitar isso escondia o pedaço pulado
+    if (bom) bom.med = todas.sort((m, n) => m - n)[todas.length >> 1];
+    if (!bom || bom.puro > 0.45 || bom.puro > 0.12 && bom.puro > bom.med * 0.15) return null;
     return bom.d;
+  }
+  // O assunto e o remetente ficam mais para a esquerda que o corpo e mexem pouca coisa: ficavam de fora, sem aviso. Coluna que anda
+  // junto com a mensagem também é mensagem; menu parado e marcador que muda de cor não andam.
+  function alarga(ar, pares) {
+    const anda = x => {
+      let parado = 0, junto = 0;
+      for (const [a, b, d] of pares) for (let y = max(ar.y0, ar.y0 - d); y <= min(ar.y1, ar.y1 - d); y++) { const v = b.s[y * COL + x]; parado += abs(a.s[y * COL + x] - v); junto += abs(a.s[(y + d) * COL + x] - v); }
+      return parado > 200 && junto < parado * 0.5;
+    };
+    const r = Object.assign({}, ar);
+    for (let x = 0; x < ar.x0; x++) if (anda(x)) { r.x0 = x; break; }
+    for (let x = COL - 1; x > ar.x1; x--) if (anda(x)) { r.x1 = x; break; }
+    return r;
   }
   /* Junta os quadros: cada faixa diz de que quadro sai, de que linha, quantas linhas e onde entra na imagem final.
      Rolar para cima também vale. "faltou": rolou depressa demais e pode ter ficado um pedaço sem ler. */
   async function costura(q, respirar) { // respirar: pausa entre as contas, para a página não travar
     const ar = areaQueMexe(q); if (!ar) return null;
     const alt = ar.y1 - ar.y0 + 1, faixas = [{ i: 0, de: ar.y0, n: alt, em: 0 }];
-    let pos = 0, topo = 0, base = alt, faltou = false;
+    let pos = 0, topo = 0, base = alt, faltou = false, ref = 0; const pares = []; // ref: último quadro que encaixou
     for (let i = 1; i < q.length; i++) {
       if (respirar) await respirar();
-      const d = andou(q[i - 1], q[i], ar);
-      if (d === null) { if (mudou(q[i - 1], q[i]) < 0.01) continue; faltou = true; pos = base + 24; } else pos += d;
+      let d = andou(q[ref], q[i], ar);
+      if (d === null) {
+        if (mudou(q[ref], q[i]) < 0.01) continue;
+        // Um quadro tremido no meio da rolagem não é pedaço pulado: se um dos próximos encaixa, usa ele
+        for (let j = i + 1; j <= i + 3 && j < q.length && d === null; j++) { d = andou(q[ref], q[j], ar); if (d !== null) i = j; }
+      }
+      if (d === null) { faltou = true; pos = base + 24; } else { pos += d; if (abs(d) >= 8) pares.push([q[ref], q[i], d]); }
+      ref = i;
       if (pos + alt > base) { const de = max(0, base - pos); faixas.push({ i, de: ar.y0 + de, n: alt - de, em: pos + de }); base = pos + alt; }
       if (pos < topo) { const n = min(alt, topo - pos); faixas.push({ i, de: ar.y0, n, em: pos }); topo = pos; }
     }
     faixas.forEach(f => { f.em -= topo; });
-    return { area: ar, faixas, altura: base - topo, faltou };
+    return { area: alarga(ar, pares), faixas, altura: base - topo, faltou };
   }
   // Onde cortar uma imagem comprida para ler em partes: sempre numa linha em branco, para não partir uma frase
   function cortes(a, maximo = 1400) {
@@ -164,32 +186,53 @@
     }
     return { cinza, fundos: fundo.filter(Boolean).length };
   }
-  /* Sobrou linha escrita que o leitor pulou (letra borrada, apagada)? Procura, fora das caixas já lidas, faixas
-     compridas e baixas em que claro e escuro se alternam como letras. Risco de tabela e desenho não contam.
-     caixas: [{ x0, y0, x1, y1 }] em pontos. Devolve quantas linhas sobraram. */
-  function linhasPuladas(cinza, w, h, caixas) {
+  /* Sobrou linha escrita que o leitor pulou (letra borrada, apagada)? Procura, fora das caixas lidas com segurança, faixas compridas
+     e baixas em que o tom sobe e desce como letras ou como palavras borradas. Risco de tabela, barra lisa e desenho não contam, nem o
+     que está dentro de uma foto: capa de disco e foto de produto viram riscos que não são texto da mensagem.
+     caixas: [{ x0, y0, x1, y1 }] em pontos. Devolve as faixas que sobraram, em pontos ("curta": pouca coisa, não é aviso). */
+  function faixasPuladas(cinza, w, h, caixas) {
     const Q = 8, cw = floor(w / Q), ch = floor(h / Q), cel = new Uint8Array(cw * ch);
-    for (let y = 0; y < ch * Q; y++) for (let x = 0, i = y * w; x < cw * Q; x++, i++) if (cinza[i] < 190) cel[(y >> 3) * cw + (x >> 3)] = 1;
+    for (let y = 0; y < ch * Q; y++) for (let x = 0, i = y * w; x < cw * Q; x++, i++) if (cinza[i] < 215) cel[(y >> 3) * cw + (x >> 3)] = 1;
+    const antes = cel.slice(); // antes de tirar o que foi lido
     for (const b of caixas) for (let y = max(0, floor(b.y0 / Q) - 1); y <= min(ch - 1, floor(b.y1 / Q) + 1); y++) for (let x = max(0, floor(b.x0 / Q) - 3); x <= min(cw - 1, floor(b.x1 / Q) + 3); x++) cel[y * cw + x] = 0;
     // Junta quadradinhos vizinhos (até 3 de distância na horizontal, que é o espaço entre palavras)
-    let sobra = 0; const fila = [];
+    const linhas = [], fotos = [], fila = [], soltas = [];
     for (let k = 0; k < cel.length; k++) {
       if (cel[k] !== 1) continue;
-      let x0 = cw, x1 = 0, y0 = ch, y1 = 0; cel[k] = 2; fila.push(k);
+      let x0 = cw, x1 = 0, y0 = ch, y1 = 0, n = 0; cel[k] = 2; fila.push(k);
       while (fila.length) {
-        const c = fila.pop(), x = c % cw, y = floor(c / cw); if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        const c = fila.pop(), x = c % cw, y = floor(c / cw); n++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
         for (let b = max(0, y - 1); b <= min(ch - 1, y + 1); b++) for (let a = max(0, x - 3); a <= min(cw - 1, x + 3); a++) if (cel[b * cw + a] === 1) { cel[b * cw + a] = 2; fila.push(b * cw + a); }
       }
-      const larg = x1 - x0 + 1, alt = y1 - y0 + 1; if (larg < 20 || alt < 2 || alt > 10 || larg < alt * 4) continue;
+      const larg = x1 - x0 + 1, alt = y1 - y0 + 1;
+      if (alt > 10 && larg > 10 && n > larg * alt * 0.35) { fotos.push({ x0, x1, y0, y1 }); continue; } // moldura vazia não é foto
+      // Encostada, quase inteira, em tinta que a caixa de uma linha lida cobriu: é a beirada de uma foto. O que o corte da imagem
+      // partiu ao meio também não conta: quase sempre é a ponta de uma foto
+      const encosta = y => { let t = 0; if (y >= 0 && y < ch) for (let x = x0; x <= x1; x++) t += antes[y * cw + x]; return t > larg * 0.7; };
+      if (alt >= 2 && alt <= 10 && y0 > 0 && y1 < ch - 1 && !(larg > 6 && (encosta(y0 - 1) || encosta(y1 + 1)))) soltas.push({ x0, x1, y0, y1 });
+    }
+    // Palavra borrada encolhe e fica longe da vizinha: pedaços na mesma altura, a até 6 quadradinhos, são a mesma linha
+    soltas.sort((a, b) => a.x0 - b.x0); const faixas = [];
+    for (const s of soltas) {
+      const f = faixas.find(f => s.x0 - f.x1 <= 6 && min(f.y1, s.y1) - max(f.y0, s.y0) + 1 >= 0.6 * min(f.y1 - f.y0 + 1, s.y1 - s.y0 + 1) && max(f.y1, s.y1) - min(f.y0, s.y0) < 10);
+      if (f) { f.x1 = max(f.x1, s.x1); f.y0 = min(f.y0, s.y0); f.y1 = max(f.y1, s.y1); } else faixas.push(s);
+    }
+    for (const { x0, x1, y0, y1 } of faixas) {
+      const larg = x1 - x0 + 1, alt = y1 - y0 + 1;
+      const curta = larg < 20 || larg < alt * 4; // texto de botão ("Ouvir agora"): vale tentar ler de novo, mas pode ser só um ícone
+      if (larg < 10 || alt < 2 || alt > 10 || larg < alt * 2.5) continue;
       // Letras: na linha do meio, o tom sobe e desce muitas vezes
       let vezes = 0; for (const p of [0.35, 0.5, 0.65]) {
         const lin = floor((y0 + alt * p) * Q) * w; let ref = cinza[lin + x0 * Q], sobe = 0, n = 0;
         for (let x = x0 * Q; x < (x1 + 1) * Q; x++) { const v = cinza[lin + x]; if (sobe >= 0 && v > ref || sobe <= 0 && v < ref) { if (!sobe && abs(v - ref) < 25) continue; if (!sobe) sobe = v > ref ? 1 : -1; ref = v; } else if (abs(v - ref) >= 25) { sobe = -sobe; ref = v; n++; } }
         vezes = max(vezes, n);
       }
-      if (vezes >= larg / 3) sobra++; // pelo menos uma subida ou descida a cada 24 pontos
+      // Letra nítida: uma subida ou descida a cada 24 pontos. Borrada: só dá para ver as palavras, e a linha precisa ser comprida
+      if (vezes >= larg / 3 || !curta && larg >= 40 && larg >= alt * 8 && vezes >= max(6, larg / 20)) linhas.push({ x0, x1, y0, y1, curta });
     }
-    return sobra;
+    return linhas.filter(l => !fotos.some(f => l.x0 >= f.x0 - 2 && l.x1 <= f.x1 + 2 && l.y0 >= f.y0 - 3 && l.y1 <= f.y1 + 3))
+      .map(l => ({ x0: l.x0 * Q, y0: l.y0 * Q, x1: (l.x1 + 1) * Q, y1: (l.y1 + 1) * Q, curta: l.curta }));
   }
-  K.rolagem = { COL, assinatura, mudou, areaQueMexe, andou, costura, cortes, fundoBranco, linhasPuladas };
+  const linhasPuladas = (...a) => faixasPuladas(...a).filter(f => !f.curta).length;
+  K.rolagem = { COL, assinatura, mudou, areaQueMexe, andou, costura, cortes, fundoBranco, linhasPuladas, faixasPuladas };
 })(window.ISCA = window.ISCA || {});

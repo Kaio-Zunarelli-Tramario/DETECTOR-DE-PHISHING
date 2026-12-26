@@ -1965,7 +1965,39 @@
   const RODAPE = /(?:voce (?:recebeu|esta recebendo|recebe) est[ea] (?:e-?mail|mensagem) (?:porque|pois|por)|(?:para |se |caso )?(?:nao (?:deseja|quer|quiser) (?:mais )?receber|prefere nao receber)|cancelar (?:a )?inscricao|descadastr\w*|politica de privacidade|termos de uso|todos os direitos reservados|app store|google play|gerenciar preferencias|ajuste os avisos)[^.!?\n]*/g;
   // Texto que fala de um botão ou link, e linha curta que é só um botão ("Ver publicação", "Acessar")
   const FALA_DE_LINK = /\b(?:cliqu?\w*|toque|aperte|pressione|acess[ea]r?|entre|abra|use|pel[oa]|n[oa])\b[^.!?\n]{0,30}\b(?:aqui|botao|botoes|link|links)\b|\b(?:botao|link) (?:abaixo|acima|a seguir|ao lado)\b|\bclick (?:here|below|the (?:link|button))\b/;
-  const BOTAO_SOZINHO = /^[^a-z0-9]{0,3}(?:acessar|acesse|acompanhar|acompanhe|avaliar|ir para|quero|track|ver|veja|abrir|entrar|confirmar|consultar|conferir|pagar|baixar|visualizar|rastrear|responder pesquisa|atualizar|ativar|verificar|assinar|resgatar|regularizar|liberar|saiba mais|continuar|negociar|emitir|view|open|sign in|verify)(?: [a-z0-9-]{1,18}){0,4}[^a-z0-9]{0,3}$/;
+  /* Linha sozinha que é o texto de um botão ("Ouvir agora", "Get Premium", "Ver más"). Frase comum não conta: tem de começar com
+     maiúscula, ser curta, não ter pontuação no meio nem falar de pessoa ou dia, e o verbo do dia a dia precisa vir com coisa de botão. */
+  const BOTAO_FORTE = "acessar|acesse|acompanhar|acompanhe|avaliar|consultar|consulte|visualizar|rastrear|rastreie|resgatar|resgate|regularizar|regularize|liberar|libere|emitir|negociar|negocie|ativar|ative|verificar|verifique|atualizar|atualize|track|verify|manage|activate|unlock|redeem|acceder|rastrear|activar|canjear";
+  const BOTAO_VERBO = BOTAO_FORTE + "|assinar|assine|ouvir|ouca|escutar|escute|ver|veja|abrir|abra|entrar|entre|confirmar|confirme|conferir|confira|pagar|pague|baixar|baixe|instalar|instale|comprar|compre|pedir|peca|reservar|reserve|garantir|garanta|aproveitar|aproveite|pegar|pegue|usar|use|renovar|renove|experimentar|experimente|testar|teste|comecar|comece|continuar|continue|finalizar|finalize|concluir|participar|participe|assistir|assista|conhecer|conheca|descobrir|descubra|explorar|explore|seguir|siga|falar|fale|responder|responda|redefinir|trocar|troque|alterar|solicitar|solicite|contratar|contrate|simular|simule|inscrever|cadastrar|fazer|faca|ler|leia"
+    + "|get|view|see|open|confirm|listen|play|watch|shop|buy|order|start|try|join|claim|save|download|install|update|reset|review|read|learn|discover|explore|book|renew|upgrade|subscribe|continue|pay|check|go|complete"
+    + "|escuchar|escucha|comprar|compra|descargar|descarga|empezar|empieza|obtener|obten|suscribirse|suscribete|iniciar|inicia|probar|prueba|descubrir|descubre|ver|mira|pedir|pide|reservar|conocer|conoce|leer|seguir|sigue|aprovecha|aprovechar";
+  const BOTAO_ALGO = "mais|tudo|todos|todas|detalhes?|ofertas?|promoc(?:ao|oes)|descontos?|cupo(?:m|ns)|beneficios?|premios?|brindes?|bonus|planos?|assinaturas?|contas?|cadastro|dados|perfil|senha|app|aplicativo|site|loja|lojas|carrinho|pedidos?|compras?|entregas?|encomendas?|pacotes?|faturas?|boletos?|(?:2a|segunda) via|pagamentos?|nota fiscal|recibo|comprovante|extrato|documentos?|contrato|arquivos?|anexos?|mensagens?|notificac(?:ao|oes)|convite|eventos?|ingressos?|vagas?|inscricao|reservas?|passage(?:m|ns)|catalogo|colecao|produtos?|novidades?|lancamentos?|playlists?|musicas?|albu(?:m|ns)|episodios?|temporada|podcasts?|videos?|filmes?|series?|aulas?|cursos?|artistas?|relatorio|resumo|resultados?|publicac(?:ao|oes)|processo|proposta|acordo|dividas?|limite|credito|cartao|saldo|pontos|milhas|emprestimo|e-?mail|identidade|acesso|login|atividade|pesquisa|avaliacao|atendente|atendimento|suporte|termos|politica|aviso|noticia|artigo|materia|guia|e-?book|cardapio|restaurantes?|gratis|teste gratis"
+    + "|premium|pro|started|more|all|deals?|offers?|details?|discounts?|coupons?|plans?|account|orders?|trial|free trial|tickets?|packages?|payment(?: method)?|passwords?|invoices?|bills?|receipts?|documents?|files?|messages?|invite|invitation|products?|catalog|songs?|albums?|episodes?|movies?|shows?|report|results?|terms|notice|article|guide|menu|subscription|membership|bag|cart|checkout|shopping|website|store|address|device|activity|settings|offline"
+    + "|mas|todo|oferta especial|descuentos?|cupon(?:es)?|cuenta|sesion|aplicacion|tienda|carrito|suscripcion|factura|detalles|planes|entradas|canciones|capitulos?|correo|contrasena|gratis";
+  const BOTAO_JA = "agora|ja|aqui|hoje|gratis|online|now|here|today|free|ahora|ya|aqui|hoy";
+  const BOTAO_ART = "(?:(?:todos|todas|all|o|a|os|as|meu|minha|meus|minhas|seu|sua|seus|suas|no|na|em|com|the|your|my|an|in|to|for|el|la|los|las|mi|mis|tu|tus|en) ){0,2}";
+  const BOTAO_RABO = "(?: (?:de|do|da|dos|das|no|na|em|com|para|por|of|for|on|in|with|to|del|en|con|ate)(?: [a-z0-9%$-]{1,18}){1,3}| [a-z0-9%$-]{1,18})?";
+  const BOTAO_FIXO = "saiba mais|saber mais|ir para(?: [a-z0-9-]{1,18}){1,4}|ir ao (?:site|app|carrinho)|sign (?:in|up)|log ?in|entrar|register|inscreva-se|cadastre-se|suscribirse|registrarse|registrate|unirse|comece por aqui|mais (?:detalhes|informacoes)|more (?:info|details)|more information|go to [a-z0-9 -]{2,24}|open in [a-z0-9 -]{2,20}";
+  const RE_BOTAO = new RegExp(`^(?:(?:quero |i want to )?(?:(?:${BOTAO_VERBO})(?: ?(?:${BOTAO_JA}))?|(?:${BOTAO_VERBO})(?:-se)? ${BOTAO_ART}(?:${BOTAO_ALGO})${BOTAO_RABO}|(?:${BOTAO_VERBO}) (?:comprando|assistindo|ouvindo|navegando|shopping|reading|watching|listening)|(?:${BOTAO_FORTE})(?: [a-z0-9-]{1,18}){1,4}|(?:${BOTAO_FIXO})(?: (?:${BOTAO_JA}))?)|(?:eu )?quero (?:(?:o |a )?(?:meu|minha) (?:${BOTAO_ALGO})|(?:ser|virar) (?:assinante|cliente|membro|socio|parceiro|premium|aluno)|(?:${BOTAO_JA})))$`);
+  const NAO_BOTAO = /\b(?:ela|ele|eles|elas|voce|vc|eu|mim|comigo|contigo|gente|mae|pai|amanha|ontem|depois|antes|ainda|segunda(?! via)|terca|quarta|quinta|sexta|sabado|domingo|que|se|nao|foi|era|esta|estava|vai|vou|tomorrow|yesterday|monday|tuesday|wednesday|thursday|friday|saturday|sunday|me|him|her|them|was|were|is|manana|ayer|lunes|martes|miercoles|jueves|viernes)\b/;
+  function linhaDeBotao(l) {
+    const t = l.trim().replace(/^[^\p{L}\d]{1,4}\s*/u, "").replace(/\s*[^\p{L}\d.,:;?]{1,4}$/u, "").replace(/\s+/g, " ");
+    if (!/^\p{Lu}/u.test(t) || t.length > 48 || /[.,:;?!|]/.test(t)) return false;
+    const x = fold(t); return RE_BOTAO.test(x) && !NAO_BOTAO.test(x.replace(/^(inscreva|cadastre)-se\b/, "$1"));
+  }
+  /* A imagem mostra o texto do botão, nunca o endereço dele. "certo": há um botão (ou "clique aqui") sem conferir, mesmo que outro
+     endereço apareça no rodapé. "talvez": não vi botão, mas pode haver, e nenhum endereço foi lido. "": não falta nada. */
+  function botaoSemConferir(body, input, urls, senderEmail) {
+    if ((input.anchors || []).some(a => /^(?:https?:\/\/|www\.)/i.test(String((a && a.href) || "").trim()))) return ""; // a pessoa já trouxe o link
+    if (/c[âa]mera \(/i.test(String(input.source || ""))) return ""; // código de barras ou QR lido direto
+    const l = body.split("\n").map(x => x.trim()).filter(Boolean), temEndereco = x => /https?:|www\.|[a-z0-9]\.(?:com|net|org|br|io|me|app|example)\b/i.test(x) && !/@/.test(x);
+    // Endereço escrito logo abaixo ou acima do botão já é o caminho à vista
+    if (l.some((x, i) => linhaDeBotao(x) && !(urls.length && [i - 1, i + 1, i + 2].some(k => l[k] && temEndereco(l[k]))))) return "certo";
+    if (urls.length) return "";
+    if (FALA_DE_LINK.test(fold(body))) return "certo";
+    const papel = !senderEmail && (/\b\d{5}[.\s]?\d{5}\s+\d{5}[.\s]?\d{6}\s+\d{5}[.\s]?\d{6}\s+\d\s+\d{14}\b|\b\d{47,48}\b/.test(body) || /(?:^|\s)000201\d{4}/.test(body)); // boleto ou Pix
+    return papel ? "" : "talvez";
+  }
   const DE_IMAGEM = /\bOCR\b|c[âa]mera|\bprint\b|grava[çc][ãa]o|rolagem/i;
   const AVISO_COMUM_IDS = new Set(["financial", "threat", "br_baits", "personal_data", "credentials", "account_alert", "authority", "generic_greeting", "format", "seasonal", "attachment", "sender_invalid", "loan_fee", "too_good", "bank_update", "prize", "urgency", "cta", "qr", "short_link", "debt_deal", "sender_digits", "collab", "taxa_antes", "tax_doc", "job", "conta_luz", "cred_reuse"]);
   const PEDE_ALGO = /https?:|www\.|(?<![a-z0-9-])-*[a-z0-9][a-z0-9-]*\.(?:com|net|org|online|site|xyz|top|info|br)\b|\blink\b|\b0800\b|\b(?:4\d{3}|3003|3004)[ -]\d{4}\b|\btelefone para\b|\(?\d{2}\)? ?9?\d{4}-?\d{4}\b|\bpix\b|\bchave\b|\b(?:clique|acesse o|responda|informe|digite|envie|mande|ligue|confirme seus|atualize seus|regularize)\b/;
@@ -3350,7 +3382,7 @@
     signals.sort((a, b) => (SEV_ORDER[b.sev] - SEV_ORDER[a.sev]) || (b.pts - a.pts));
 
     // Na imagem só dá para ver o texto do botão, nunca o endereço que ele abre: o app avisa e pede o link
-    const linkEscondido = deImagem && !urls.length && (FALA_DE_LINK.test(fold(body)) || body.split("\n").some(l => BOTAO_SOZINHO.test(fold(l.trim()))));
+    const falta = deImagem ? botaoSemConferir(body, input, urls, senderEmail) : "", linkEscondido = falta === "certo", linkTalvez = falta === "talvez";
     const res = {
       percent, level, confidence, useML, feat, pix, disfarce, temConsolo,
       parts: { heuristic: pH, heuristicPoints: H, ml: ai.ml, lr: ai.lr, nb: ai.nb, similarity: simScore, topSim },
@@ -3360,7 +3392,7 @@
       attackTypes, campaigns: ai.phish, legit: { similarity: ai.legitSim, sample: ai.legitSample }, aiTerms: ai.terms,
       msChecklist, ranges, content, subject, body, trust, treino,
       facts: factsHit.map(fx => ({ brand: fx.brand, facts: fx.facts, source: K.SOURCES[fx.source] || null })),
-      meta: { words: nWords, cortado, incompleto, linkEscondido, remetenteSoNome: deImagem && !!input.sender && !senderEmail, source: input.source || "texto", model: { docs: AI.size, vocab: AI.vocabSize, phishing: AI.phishingCount } }
+      meta: { words: nWords, cortado, incompleto, linkEscondido, linkTalvez, remetenteSoNome: deImagem && !!input.sender && !senderEmail, source: input.source || "texto", model: { docs: AI.size, vocab: AI.vocabSize, phishing: AI.phishingCount } }
     };
     if (senderLook && !res.impersonated.some(x => x.name === senderLook.brand.name)) res.impersonated.unshift({ name: senderLook.brand.name, site: senderLook.brand.site });
     urls.forEach(u => { if (u.lookalike && !res.impersonated.some(x => x.name === u.lookalike.brand.name)) res.impersonated.push({ name: u.lookalike.brand.name, site: u.lookalike.brand.site }); });

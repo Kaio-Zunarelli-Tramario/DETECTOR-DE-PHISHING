@@ -61,6 +61,18 @@ const botao = "Nova movimentação\nJusbrasil\npara mim\nO processo que você ac
 ver("botão na imagem avisa que o link está escondido", print(botao).meta.linkEscondido === true, "linkEscondido falso");
 ver("com o endereço à vista não avisa", print(botao + "\nhttps://www.jusbrasil.com.br/x").meta.linkEscondido === false, "linkEscondido verdadeiro");
 ver("sem botão nem link não avisa", print("Recado\nAna\npara mim\nAmanhã a reunião começa às 9h na sala 2.").meta.linkEscondido === false, "linkEscondido verdadeiro");
+const talvez = t => print(t).meta;
+ver("imagem sem botão nem endereço: aviso leve", talvez("Recado\nAna\npara mim\nAmanhã a reunião começa às 9h na sala 2.").linkTalvez === true, "linkTalvez falso");
+ver("aviso leve e aviso certo não saem juntos", !talvez(botao).linkTalvez, "os dois");
+ver("endereço à vista não pede mais nada", !talvez("Oi, seu pacote está em https://entrega.example/x").linkTalvez && !talvez("Oi, seu pacote está em https://entrega.example/x").linkEscondido, "avisou");
+ver("endereço no rodapé não esconde o botão", talvez(botao + "\nVocê recebe este aviso porque tem cadastro.\nEquipe Jusbrasil\nPara sair da lista: www.jusbrasil.com.br/sair").linkEscondido === true, "linkEscondido falso");
+ver("link colado pela pessoa: não falta nada", (m => !m.linkEscondido && !m.linkTalvez)(E.analyze({ body: "Novidade\nVer publicação", source: "print (OCR)", anchors: [{ text: "", href: "https://loja.example/x" }] }).meta), "continua pedindo");
+ver("boleto de papel não pede link", (m => !m.linkEscondido && !m.linkTalvez)(E.analyze({ body: "Recibo do pagador\n00190.00009 01234.567891 01234.567891 1 99990000012345\nVencimento 10/02/2027", source: "print (OCR)" }).meta), "pediu link");
+ver("código lido direto pela câmera não pede link", (m => !m.linkEscondido && !m.linkTalvez)(E.analyze({ body: "Boleto lido pela câmera.", source: "câmera (código de barras)" }).meta), "pediu link");
+ver("texto colado não tem aviso leve", !email("", "", "Amanhã tem reunião.").meta.linkTalvez, "linkTalvez verdadeiro");
+const temBotao = l => print("Recado\nAna\npara mim\nUma novidade da semana para os vizinhos.\n" + l + "\nAté logo.").meta.linkEscondido;
+for (const l of ["Ouvir agora", "ASSINAR O PLANO", "Ver ofertas", "Baixar o app", "Get Premium", "Listennow", "( Comprar agora )", "Quero aproveitar", "Escuchar ahora", "Ver más", "Start free trial", "Saiba mais"]) ver("botão reconhecido: " + l, temBotao(l), "não viu");
+for (const l of ["Ver com a mãe se ela vai no sábado", "Comprar pão e leite", "Quero falar com você amanhã", "ouvir música enquanto trabalha é bom.", "Pagar o aluguel do João", "Get well soon", "continuar a obra na segunda", "Quero sim", "Assinar o contrato na terça com o Pedro"]) ver("frase comum não é botão: " + l, !temBotao(l), "contou como botão");
 ver("texto colado não avisa", email("", "", "Clique no botão abaixo para ver.").meta.linkEscondido === false, "linkEscondido verdadeiro");
 ver("nome sem endereço na imagem fica marcado", print(botao).meta.remetenteSoNome === true, "remetenteSoNome falso");
 

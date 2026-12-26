@@ -91,7 +91,7 @@
         ${b("corte", T("Cortar tela"), T("arraste só em volta da mensagem"))}${b("gravar", T("Gravar rolagem"), T("mensagem comprida: role até o fim"))}${b("tudo", T("Ler toda a tela"), T("lê menus e marcadores também"))}
         <button type="button" class="pt-x" data-a="parar" aria-label="${T("Parar de compartilhar")}" title="${T("Parar de compartilhar")}">${ICO.x}</button>
       </div>
-      <p class="pt-dica" role="status">${recado ? T(recado) : s.padrao || T(s.win ? "Tem botão ou link? Arraste até aqui antes: eu leio sem abrir." : "Abra a mensagem e escolha como ler.")}</p>`;
+      <p class="pt-dica" role="status">${recado ? T(recado) : s.padrao || T(s.win ? "Tem botão? Depois eu mostro como conferir. Ou arraste ele até aqui antes." : "Abra a mensagem e escolha como ler.")}</p>`;
     s.dica = s.el.querySelector(".pt-dica"); const padrao = () => s.padrao || inicial, inicial = s.dica.textContent;
     s.el.querySelectorAll(".pt-b").forEach(x => { for (const ev of ["pointerenter", "focus"]) x.addEventListener(ev, () => { s.dica.textContent = x.title; }); x.addEventListener("pointerleave", () => { s.dica.textContent = padrao(); }); });
     s.el.onclick = e => {
@@ -174,8 +174,8 @@
     if (!p) return { erro: "Não vi a mensagem rolar. Tente de novo ou use Cortar tela." };
     // As contas são feitas numa miniatura; "k" volta para os pontos de verdade
     const { W, H } = q[0], k = H / q[0].a.h, x0 = Math.max(0, Math.floor((p.area.x0 - 1) * W / L.COL)), x1 = Math.min(W, Math.ceil((p.area.x1 + 2) * W / L.COL)), larg = x1 - x0;
-    const px = v => Math.round(v * k); let teto = px(p.altura), incompleto = p.faltou || cheio;
-    if (teto > TETO_PARTES * 1400) { teto = TETO_PARTES * 1400; incompleto = true; }
+    const px = v => Math.round(v * k); let teto = px(p.altura), porque = p.faltou ? ["rolagem"] : cheio ? ["limite"] : [];
+    if (teto > TETO_PARTES * 1400) { teto = TETO_PARTES * 1400; porque.push("limite"); }
     const c = document.createElement("canvas"); c.width = larg; c.height = teto; const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, larg, teto);
     for (const f of p.faixas) {
       if (f.n < 1 || px(f.em) >= teto) continue;
@@ -183,9 +183,9 @@
       g.drawImage(b, x0, de, larg, n, 0, em, larg, n); b.close();
     }
     const m = document.createElement("canvas"); m.width = L.COL; m.height = teto; const mg = m.getContext("2d", { willReadFrequently: true }); mg.drawImage(c, 0, 0, L.COL, teto);
-    const y = L.cortes(L.assinatura(mg.getImageData(0, 0, L.COL, teto).data, teto)), fotos = [];
+    const y = L.cortes(L.assinatura(mg.getImageData(0, 0, L.COL, teto).data, teto), 1000), fotos = []; // pedaços curtos: cada um tem o seu tempo de leitura
     for (let i = 1; i < y.length; i++) fotos.push(await foto(recorte(c, 0, y[i - 1], larg, y[i] - y[i - 1])));
-    return { fotos, incompleto };
+    return { fotos, porque };
   }
 
   // Fim de todos os botões: desliga o compartilhamento, volta para o ISCA e analisa
@@ -203,7 +203,7 @@
       const r = await preparo(), fotos = (r.fotos || []).filter(Boolean);
       if (!fotos.length) { avisar(r.erro || "Não consegui ler a tela. Tente de novo ou use um print."); return; }
       const arq = fotos.map((b, i) => new File([b], fotos.length > 1 ? "tela-" + (i + 1) + ".png" : "tela.png", { type: "image/png" }));
-      K.analisarArquivo(arq[0], { partes: arq, incompleto: r.incompleto ? ["corpo"] : [], anchors: s.links || [] });
+      K.analisarArquivo(arq[0], { partes: arq, incompleto: r.porque && r.porque.length ? ["corpo"] : [], porque: r.porque || [], anchors: s.links || [] });
     } catch (e) { console.error(e); avisar("Não consegui ler a tela. Tente de novo ou use um print."); }
   }
   function encerrar(s) {
