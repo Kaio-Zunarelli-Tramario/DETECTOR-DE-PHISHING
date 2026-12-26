@@ -19,7 +19,7 @@
 - O ISCA avisa quando alguém pede para você repassar um código, mostrar a tela ou mandar os códigos de reserva.
 - SMS de compra do banco com telefone vira dúvida, com o conselho de ligar para o número do verso do cartão.
 - Mais **283 exemplos** (129 golpes e 154 mensagens verdadeiras), em português, inglês e espanhol. A IA local agora aprende com 3.028 exemplos, com o mesmo tempo de abertura.
-- **Medido em 120 casos guardados à parte:** golpes pegos, de 51 para **56** em 60; mensagens verdadeiras em risco baixo, de 50 para **60** em 60. Em duas provas cegas antigas houve 1 caso pior em cada.
+- **Medido em 120 casos guardados à parte:** golpes pegos, de 51 para **56** em 60; mensagens verdadeiras em risco baixo, de 50 para **60** em 60. **Piorou na prova cega 8:** golpes pegos, de 97 para 94 em 100; alarmes falsos iguais (5 em 100).
 - Mais 6 fontes no Sobre.
 
 **Lumi**
