@@ -607,6 +607,10 @@
   ["senac.br", "sp.senac.br", "senai.br", "sc.senai.br", "sp.senai.br", "sesc.com.br", "sescsp.org.br", "sesi.org.br", "samsung.com", "samsung-mail.com", "xpi.com.br", "xpinc.com"].forEach(d => OFFICIAL.add(d));
   // Sites oficiais das marcas de NOMES_EM_LINK que não são monitoradas em K.BRANDS
   ["itauunibanco.com.br", "itau-unibanco.com.br", "americanas.com.br", "americanas.com", "casasbahia.com.br", "pontofrio.com.br", "havan.com.br", "lojasrenner.com.br", "renner.com.br", "realizesolucoesfinanceiras.com.br", "riachuelo.com.br", "cea.com.br", "pernambucanas.com.br", "marisa.com.br", "carrefour.com.br", "assai.com.br", "leroymerlin.com.br", "centauro.com.br", "netshoes.com.br", "boticario.com.br", "natura.com.br", "natura.net", "cacaushow.com.br", "kabum.com.br", "aliexpress.com", "temu.com", "olx.com.br", "enjoei.com.br", "willbank.com.br", "digio.com.br", "originalbank.com.br", "original.com.br", "banrisul.com.br", "bmg.com.br", "bancobmg.com.br", "daycoval.com.br", "stone.com.br", "ton.com.br", "recargapay.com", "recargapay.com.br", "99app.com", "99pay.com.br", "cnnbrasil.com.br", "disneyplus.com", "hbomax.com", "max.com", "primevideo.com", "globoplay.globo.com", "globoplay.com", "paramountplus.com", "crunchyroll.com", "chatgpt.com", "openai.com", "roblox.com", "epicgames.com", "playstation.com", "unimed.coop.br", "hapvida.com.br", "latamairlines.com", "voegol.com.br", "decolar.com", "123milhas.com", "hurb.com", "quintoandar.com.br", "oi.com.br", "tim.com.br", "caixatem.caixa.gov.br", "ticket.com.br", "sodexo.com.br", "pluxee.com.br", "alelo.com.br", "vr.com.br", "rappi.com.br"].forEach(d => OFFICIAL.add(d));
+  // Serviços brasileiros conferidos (js/knowledge.js)
+  (K.SERVICOS_BR || []).forEach(x => x.dominios.forEach(d => OFFICIAL.add(d)));
+  // Nem oficial nem de fora: assinatura eletrônica, cobrança e nota fiscal em nome de clientes
+  const NEUTRAS = new Set(K.PLATAFORMAS_NEUTRAS || []);
   // Túneis de desenvolvedor que expõem o computador do golpista na internet (vídeos: Zphisher/PyPhisher)
   const TUNEIS = ["trycloudflare.com", "ngrok.io", "ngrok.app", "ngrok-free.app", "ngrok-free.dev", "loclx.io", "loca.lt", "localtunnel.me", "lhr.life", "localhost.run", "serveo.net", "serveousercontent.com", "pinggy.link", "pinggy.online", "pinggy.io", "devtunnels.ms", "tunnelmole.net", "bore.pub", "telebit.io", "localto.net", "playit.gg"];
   // Serviços de "deep link" que as empresas usam para abrir o próprio app (Singular, Branch, AppsFlyer, Adjust, Firebase)
@@ -1211,6 +1215,7 @@
     ["Enem / Inep", "enem.inep.gov.br", ["enem", "inep"]], ["Banco Central", "bcb.gov.br", ["bacen", "bancocentral"]],
     ["órgão público (gov.br)", "gov.br", ["govbr", "receita", "receitafederal", "inss", "detran", "senatran", "denatran", "cnh", "cnhsocial", "irpf", "bolsafamilia", "cadunico", "conectesus", "dpvat", "pfiscal", "iptu", "ipva", "valoresareceber", "pedemeia", "desenrola", "precatorio", "precatorios", "malhafina"]]
   ];
+  (K.SERVICOS_BR || []).forEach(x => { if (x.nomes.length) NOMES_EM_LINK.push([x.nome, x.dominios[0], x.nomes]); });
   const AFIXO_INI = /^(meu|minha|app|portal|site|novo|nova|area|acesso|online|oficial|cliente|clientes|atendimento|central|seguro|segura|digital|login|pix|cadastro|atualiza|atualizacao|beneficio|beneficios|web|my|get|go|suporte|servicos|conta|contas|consulta|saque|libera|liberacao)/;
   const AFIXO_FIM = /(meu|minha|app|portal|site|online|oficial|br|brasil|cliente|clientes|atendimento|central|seguro|segura|digital|login|pix|cadastro|atualiza|atualizacao|beneficio|beneficios|tem|web|net|suporte|servicos|conta|contas|social|consulta|saque|(?<!\d)\d+)$/;
   function limpaAfixos(t) {
@@ -2205,6 +2210,9 @@
       addSignal({ id: "sender_lookalike", label: `Remetente com domínio imitando ${senderLook.brand.name}`, pts: 30, sev: "critical", types: ["domain_spoofing", "deceptive"], ms: 3, matches: [senderDomain, senderLook.reason] });
       senderInfo.notes.push("Domínio imitando " + senderLook.brand.name);
     }
+    // jusbrasil-processos.example, sanepar.example: o nome do serviço está no endereço, mas o domínio é de outro dono
+    const nomeRem = senderDomain && !senderLook && !provider.free ? nomeNoLink(senderDomain, "") : null;
+    if (nomeRem) addSignal({ id: "sender_nome", label: `O endereço do remetente usa o nome “${nomeRem.chave}” (${nomeRem.nome}), mas o oficial é ${nomeRem.oficial}`, pts: 20, sev: "high", types: ["domain_spoofing", "deceptive"], ms: 3, matches: [senderDomain + " ≠ " + nomeRem.oficial] });
     if (senderEmail) {
       const local = senderEmail.split("@")[0];
       if (/\d{4,}/.test(local) || /[a-z]\d{3,}[a-z]?$/.test(local)) {
@@ -2811,9 +2819,9 @@
     }
     // Site citado no texto que não é oficial nem o site conhecido do próprio remetente (golpista cita o próprio domínio). Só roda quando as contas baratas passam
     const dominioDeFora = () => umaVez("dominioDeFora", () => (f.replace(/https?:\/\/\S+/g, " ").match(/\b(?:[a-z0-9-]{1,63}\.){1,8}(?:com|net|org|br|io|example|info|xyz|top|site|online|app|me|co|shop|store|live|click|link|ru|cn|tk|biz|cc)\b/g) || [])
-      .some(d => { const r = registeredDomain(d); return !(r && (isKnownOfficial(d) || K.BRANDS.some(x => isOfficialFor(d, x)) || (r === senderReg && !provider.free && !senderLook && topRank(senderReg)))); }));
+      .some(d => { const r = registeredDomain(d); return !(r && (isKnownOfficial(d) || NEUTRAS.has(r) || K.BRANDS.some(x => isOfficialFor(d, x)) || (r === senderReg && !provider.free && !senderLook && topRank(senderReg)))); }));
     // "Baixe o app da loja" no rodapé: só é pedido de instalação se vier com motivo, link de fora ou telefone
-    const semSiteDeFora = () => !dominioDeFora() && urls.concat(destinosLinks).every(u => u.official && !u.deTerceiros || (senderDomain && mesmaOrg(u.host) || ehDe(u, REDES_E_LOJAS)) && semFlagGrave(u));
+    const semSiteDeFora = () => !dominioDeFora() && urls.concat(destinosLinks).every(u => u.official && !u.deTerceiros || (NEUTRAS.has(registeredDomain(u.host)) || senderDomain && mesmaOrg(u.host) || ehDe(u, REDES_E_LOJAS)) && semFlagGrave(u));
     const appRodape = !phone && !/\bapk\b/.test(f) && (f.match(APP_RODAPE) || []).every(x => !APP_COM_MOTIVO.test(x)) && semSiteDeFora();
     {
       const i = signals.findIndex(s => s.id === "install");
@@ -2998,7 +3006,7 @@
       if (useML && ai.ml >= 0.85) return false;
       if (f.length > 6000 || phone || pix.length || cortado || (input.attachments || []).length || (input.qrUrls || []).length || anchors.some(a => !a.href)) return false;
       if (!signals.every(s => s.sev !== "critical" && (AVISO_COMUM_IDS.has(s.id) || s.id === "roteiro_golpe"))) return false;
-      if (!semSiteDeFora() || urls.some(u => !u.official && !mesmaOrg(u.host) && !ehDe(u, REDES_E_LOJAS)) || pedeSegredo(foraDoAviso) || pedeEntregar || disfarce.invisiveis + disfarce.misturadas >= 3) return false;
+      if (!semSiteDeFora() || urls.some(u => !u.official && !NEUTRAS.has(registeredDomain(u.host)) && !mesmaOrg(u.host) && !ehDe(u, REDES_E_LOJAS)) || pedeSegredo(foraDoAviso) || pedeEntregar || disfarce.invisiveis + disfarce.misturadas >= 3) return false;
       const fr = semRodape(foraDoAviso).replace(/https?:\/\/\S+/g, " ").split(/[.!?\n]+/), casa = CASA.test(foraDoAviso) || urls.length > 0 && urls.every(u => u.official);
       if (PORTA_CEGA.test(semRodape(foraDoAviso).replace(/\b(?:nao|nunca|sem|nem)\b(?: [a-z]+){0,4} links?\b/g, " ")) || lerPecas(f)("foraDoCanal")) return false;
       if (fr.some(x => MANDA_DINHEIRO.test(x) && !CASA.test(x))) return false;
