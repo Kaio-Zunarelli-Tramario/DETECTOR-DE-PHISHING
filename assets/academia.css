@@ -211,7 +211,19 @@
 .ac-cert-rot { display: block; margin: 14px 0 6px; font-weight: 700; color: var(--text-strong); }
 .ac-linkedin { width: 100%; min-height: 0; font-size: 14px; }
 .ac-cert button:disabled { opacity: .6; cursor: progress; }
-.ac-cert button:focus-visible, .ac-linkedin:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 3px; }
+.ac-post { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+.ac-post-tit { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 6px; }
+.ac-post-tit legend { padding: 0; margin-bottom: 6px; color: var(--text); font-size: 14px; }
+.ac-post-tit label { display: flex; align-items: flex-start; gap: 9px; padding: 9px 12px; border: 1px solid var(--border); border-radius: 10px; color: var(--text); line-height: 1.45; cursor: pointer; overflow-wrap: anywhere; }
+.ac-post-tit label:has(input:checked) { border-color: var(--accent-2); color: var(--text-strong); }
+.ac-post-tit label:has(input:focus-visible) { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+.ac-post-tit input[type="radio"] { flex: none; width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--accent-2); }
+.ac-post-tit .input { width: 100%; }
+#ac-semnome { margin: 6px 0 0; }
+#ac-semnome:empty { margin: 0; }
+.ac-post a.btn { text-decoration: none; }
+.ac-post-dica { margin: 10px 0 0; }
+.ac-cert button:focus-visible, .ac-cert a:focus-visible, .ac-linkedin:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 3px; }
 
 /* Celular */
 @media (max-width: 680px) {
@@ -383,3 +395,17 @@
 .olho-res { margin-top: 12px; color: var(--text); }
 .olho-res p { margin: 0 0 8px; line-height: 1.5; }
 .olho-res b { color: var(--text-strong); }
+
+/* Top da semana: some durante as atividades da trilha */
+.top-semana { margin-top: 14px; }
+.academia:has(.ac-ativ) .top-semana { display: none; }
+.top-vazio { margin: 0; color: var(--text); }
+.top-periodo { margin: 0 0 8px; font-size: 13.5px; color: var(--muted); }
+.top-lista { list-style: none; margin: 0; padding: 0; }
+.top-lista li { display: grid; grid-template-columns: 2.4em minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--border); color: var(--text); }
+.top-lugar { color: var(--muted); font-weight: 700; }
+.top-nome { overflow-wrap: anywhere; }
+.top-nota { color: var(--text-strong); font-variant-numeric: tabular-nums; }
+.top-rodape { margin: 12px 0 0; font-size: 12.5px; color: var(--muted); }
+.top-rodape a { color: var(--accent-2); }
+.top-rodape a:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 3px; }
