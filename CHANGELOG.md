@@ -1,5 +1,53 @@
 # Mudanças do ISCA
 
+## 26/12/2026 — Entrada mais leve, Lumi que conversa e certificado em cores
+
+**Entrada**
+
+- Os três cartões ficam no topo. Remetente, assunto e texto ficam num retângulo só, com os exemplos embaixo e o “Escanear mensagem” maior.
+
+**Leitura de prints**
+
+- O ISCA lê letra clara em faixa preta, botão colorido e tema escuro na mesma imagem.
+- Avisos comuns, em português ou inglês (atualização de termos, falha de sistema, código de acesso), deixaram de ser recusados como “não é mensagem”.
+- Se uma parte do print não puder ser lida, o ISCA analisa o que leu e avisa que falta o resto.
+- **Botão na imagem:** o resultado ensina a copiar o link do botão e tem um campo para colar e conferir junto, sem abrir a página.
+
+**Análise**
+
+- Avisos de verdade de marcas (código de acesso, novo login, recibo, reserva, termos, GitHub) não aparecem mais como risco alto, mesmo lidos de um print.
+- O ISCA avisa quando alguém pede para você repassar um código, mostrar a tela ou mandar os códigos de reserva.
+- SMS de compra do banco com telefone vira dúvida, com o conselho de ligar para o número do verso do cartão.
+- Mais **283 exemplos** (129 golpes e 154 mensagens verdadeiras), em português, inglês e espanhol. A IA local agora aprende com 3.028 exemplos, com o mesmo tempo de abertura.
+- **Medido em 120 casos guardados à parte:** golpes pegos, de 51 para **56** em 60; mensagens verdadeiras em risco baixo, de 50 para **60** em 60. Em duas provas cegas antigas houve 1 caso pior em cada.
+- Mais 6 fontes no Sobre.
+
+**Lumi**
+
+- Lembra o assunto enquanto o chat está aberto: “e agora?”, “quanto tempo demora?” e “já fiz” continuam no mesmo caso. “Limpar” apaga.
+- Quando não tem certeza, pergunta o que aconteceu, com botões, em vez de adivinhar.
+- Conversa sobre a mensagem analisada e nunca promete que é segura.
+- “Explica mais simples” resume em três frases, e há um texto pronto para falar com o banco (MED e protocolo).
+- Ajuda para quem cuida de pais, avós e amigos que caíram em golpe.
+- O cartão de apoio (CVV) aparece menos em perguntas do dia a dia e reconhece mais frases de quem está em risco.
+- **Medido em 61 perguntas guardadas à parte:** respostas certas, de 22 para **48**.
+
+**Certificado e Top da semana**
+
+- Seis cores para escolher. A prévia, o download e o LinkedIn usam a cor escolhida.
+- Em Conferir um certificado, se o código bater, dá para baixar a imagem de novo (2ª via, sem as notas por módulo).
+- Título e selo mais fáceis de ler.
+- O Top da semana leva ao LinkedIn do autor, e o texto do post cita o autor.
+
+**Detector de links**
+
+- Os dois quadros têm a mesma altura, os exemplos ficam alinhados e o texto explica melhor o que é conferido.
+- Quando a foto de uma rede social não sai, a tela explica o motivo.
+
+**Sobre**
+
+- Quem fez o ISCA, com o botão Seguir no LinkedIn.
+
 ## 26/12/2026 — Links escondidos, Entrada nova e Top da semana
 
 **Link atrás do botão**
