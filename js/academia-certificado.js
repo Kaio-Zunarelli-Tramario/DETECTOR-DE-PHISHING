@@ -43,7 +43,7 @@
       .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40).replace(/-+$/, "");
     return s || "participante";
   };
-  C._nomeArquivo = (nome, d) => `certificado-academia-isca-${C._slug(nome)}-${C._dataISO(d)}.png`;
+  C._nomeArquivo = (nome, d, via) => `certificado-academia-isca-${C._slug(nome)}-${C._dataISO(d)}${via ? "-2a-via" : ""}.png`;
   /* "ABCD1234" -> "ABCD-1234" */
   C._codigoFmt = c => { const s = String(c == null ? "" : c).toUpperCase().replace(/[^0-9A-Z]/g, ""); return s.length === 8 ? s.slice(0, 4) + "-" + s.slice(4) : s; };
 
@@ -104,12 +104,132 @@
   /* O LinkedIn avisa que esses campos podem não vir mais preenchidos: a tela diz o que escrever */
   C._urlPerfil = d => "https://www.linkedin.com/profile/add?" + new URLSearchParams({ startTask: "CERTIFICATION_NAME", name: "Academia ISCA", organizationName: "ISCA", issueYear: d.concluidoEm.getFullYear(), issueMonth: d.concluidoEm.getMonth() + 1, certUrl: C.SITE });
   /* Texto completo do certificado, para o alt da prévia */
-  C._textoAlt = d => `Certificado de conclusão, Academia ISCA. Certificamos que ${d.nome} ${C.TRILHA}, com nota final de ${fmt(d.percent)}%. Módulos: ${listaMods(d)}. Concluída em ${C._dataBR(d.concluidoEm)}. Código de conferência: ${C._codigoFmt(d.codigo)}${d.ajudaIA ? ", com dica da Lumi" : ""}. ${C.AVISO} ${C.SITE} · 100% local · nada é salvo.`;
+  C._textoAlt = d => `Certificado de conclusão, Academia ISCA. Certificamos que ${d.nome} ${C.TRILHA}, com nota final de ${fmt(d.percent)}%.${(d.modulos || []).length ? ` Módulos: ${listaMods(d)}.` : " 2ª via, sem as notas por módulo."} Concluída em ${C._dataBR(d.concluidoEm)}. Código de conferência: ${C._codigoFmt(d.codigo)}${d.ajudaIA ? ", com dica da Lumi" : ""}. ${C.AVISO} ${C.SITE} · 100% local · nada é salvo.`;
+
+  /* ----------------------------- Cores ----------------------------- */
+  /* Cada tema é uma escada de tons, do escuro ao claro. A arte é uma só (azul): os pixels azuis trocam de
+     matiz e guardam a MESMA luminância, então o contraste dos textos é igual em todos os temas. */
+  C.TEMAS = [
+    { id: "oceano", nome: "Azul oceano", tons: ["#052a73", "#0a46a0", "#1f8fd0", "#6fdcff", "#ecf8ff"] },
+    { id: "verde", nome: "Verde-mar", tons: ["#022b2a", "#0a6158", "#1fa38c", "#8fe0c8", "#e9fbf4"] },
+    { id: "coral", nome: "Roxo coral", tons: ["#24104a", "#5b2c98", "#c45a9a", "#ffb3a0", "#fff1ec"] },
+    { id: "sol", nome: "Pôr do sol", tons: ["#3d1030", "#9c2f2a", "#e8702e", "#ffc27a", "#fff4e6"] },
+    { id: "grafite", nome: "Grafite", tons: ["#10171f", "#3a4653", "#7d8b99", "#c9d3dc", "#f5f7f9"] },
+    { id: "dourado", nome: "Dourado claro", tons: ["#33230a", "#7d5a14", "#c99a2e", "#f0d68c", "#fdf8e8"] }
+  ];
+  C._tema = id => C.TEMAS.find(t => t.id === id) || C.TEMAS[0];
+  const LIN = Array.from({ length: 256 }, (_, v) => (v <= 10 ? v / 3294.6 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+  const semGama = v => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
+  const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const lum = (r, g, b) => 0.2126 * LIN[r] + 0.7152 * LIN[g] + 0.0722 * LIN[b];
+  C._lum = h => lum(...hex(h));
+  C._contraste = (a, b) => { const x = C._lum(a), y = C._lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  /* 1024 degraus: posição = luminância com gama; valor = cor do tema com essa mesma luminância */
+  const tabelas = {}, N = 1023, GAMA = Float32Array.from({ length: 4097 }, (_, i) => semGama((i / 4096) ** 2)); // índice em raiz: preciso no escuro
+  const gama = y => GAMA[Math.round(Math.sqrt(y < 0 ? 0 : y > 1 ? 1 : y) * 4096)];
+  C._tabela = id => {
+    const tema = C._tema(id); if (tabelas[tema.id]) return tabelas[tema.id];
+    const pts = [[0, [0, 0, 0]], ...tema.tons.map(h => [semGama(C._lum(h)), hex(h)]), [1, [255, 255, 255]]], tab = new Uint8ClampedArray((N + 1) * 3);
+    for (let i = 0; i <= N; i++) {
+      const p = i / N; let k = 1; while (k < pts.length - 1 && pts[k][0] < p) k++;
+      const [a, ca] = pts[k - 1], [b, cb] = pts[k], f = (p - a) / (b - a), alvo = p <= 0.04045 ? p / 12.92 : ((p + 0.055) / 1.055) ** 2.4;
+      let c = ca.map((v, j) => { const x = (v + (cb[j] - v) * f) / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; });
+      const y = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; if (y > 0) c = c.map(v => v * alvo / y);
+      const mx = Math.max(...c); // passou do máximo: mistura com branco até caber, sem mudar a luminância
+      if (mx > 1) { const q = (1 - alvo) / (mx - alvo); c = c.map(v => alvo + (v - alvo) * q); }
+      c.forEach((v, j) => { tab[i * 3 + j] = Math.round(semGama(Math.max(0, v)) * 255); });
+    }
+    return (tabelas[tema.id] = tab);
+  };
+  const suave = v => { v = v < 0 ? 0 : v > 1 ? 1 : v; return v * v * (3 - 2 * v); };
+  /* Cinza continua quase cinza: um texto de apoio não pode virar um texto colorido */
+  const sai = [0, 0, 0]; // reaproveitado: são 3 milhões de pixels
+  const daTabela = (tab, r, g, b, y, cheia) => {
+    const L = y == null ? lum(r, g, b) : y, e = gama(L), k = Math.round(e * N) * 3, mx = Math.max(r, g, b), sat = mx ? (mx - Math.min(r, g, b)) / mx : 0;
+    const m = !cheia && sat < 0.45 && L < 0.35 ? 0.7 * suave((0.45 - sat) / 0.2) * suave((0.35 - L) / 0.1) : 0, c = e * 255 * m, f = 1 - m;
+    for (let j = 0; j < 3; j++) sai[j] = Math.round(tab[k + j] * f + c);
+    return sai;
+  };
+  /* Tinta de um tema: recebe "#rrggbb" ou "rgba(r, g, b, a)" da paleta azul e devolve a cor equivalente */
+  C._tinta = id => {
+    if (C._tema(id).id === "oceano") return c => c;
+    const tab = C._tabela(id);
+    return c => {
+      if (c[0] === "#") return "#" + daTabela(tab, ...hex(c)).map(v => v.toString(16).padStart(2, "0")).join("");
+      const m = /^rgba\((\d+), ?(\d+), ?(\d+), ?([\d.]+)\)$/.exec(c);
+      return m ? `rgba(${daTabela(tab, +m[1], +m[2], +m[3]).join(", ")}, ${m[4]})` : c;
+    };
+  };
+  /* Onde a arte tem texto claro sobre raios de luz (título e selo): 0 = não mexe, 1 = escurece o fundo */
+  C._zona = (x, y) => {
+    if (y > 470) return 0;
+    const pe = Math.min(430 + x * 0.09, 462 - (x - 700) * 0.16); // acompanha a onda branca
+    const t = suave((x + 60) / 150) * suave((1480 - x) / 230) * suave((y + 30) / 120) * suave((pe - y) / 34);
+    const d = Math.hypot(x - 1684, y - 285), s = suave((172 - d) / 22) * suave((342 - y) / 10);
+    return t > s ? t : s;
+  };
+  /* Escurece o fundo sem apagar os raios; nas caixas de texto as letras claras voltam a ser claras */
+  C._tom = (y, texto) => { const f = y / (1 + 5 * y); return !texto || y <= 0.36 ? f : f + (Math.min(1, y * 1.15) - f) * suave((y - 0.36) / 0.26); };
+  const CAIXAS = [[228, 88, 390, 152], [228, 156, 692, 192], [104, 240, 1246, 346], [104, 346, 414, 416], [1586, 168, 1784, 208]];
+  /* Só o que é azul troca de cor: corais, algas e personagens ficam como são */
+  const matiz = (r, g, b) => { const mx = Math.max(r, g, b), c = mx - Math.min(r, g, b); return c ? 60 * (mx === r ? ((g - b) / c + 6) % 6 : mx === g ? (b - r) / c + 2 : (r - g) / c + 4) : 0; };
+  C._azul = (r, g, b) => {
+    const mx = Math.max(r, g, b), c = mx - Math.min(r, g, b); if (c < 12) return 1;
+    const h = matiz(r, g, b);
+    return Math.max(suave((h - 158) / 14) * suave((256 - h) / 16), suave((24 - c) / 12));
+  };
+  /* Contorno do escudo e dos personagens na arte (2000 × 1500): lá dentro nada muda */
+  const GUARDA = [
+    [113, 94, 135, 87, 159, 76, 180, 86, 207, 97, 210, 120, 208, 142, 199, 162, 184, 178, 170, 188, 156, 193, 142, 189, 128, 179, 116, 163, 110, 142, 109, 118],
+    [168, 1118, 190, 1121, 212, 1129, 230, 1144, 243, 1163, 250, 1183, 254, 1200, 264, 1211, 290, 1218, 294, 1240, 325, 1250, 330, 1270, 318, 1284, 300, 1288, 284, 1295, 265, 1294, 246, 1286, 232, 1277, 206, 1277, 200, 1288, 182, 1295, 160, 1298, 138, 1295, 118, 1286, 100, 1270, 88, 1250, 81, 1226, 80, 1203, 84, 1180, 95, 1158, 111, 1139, 131, 1126, 150, 1120],
+    [249, 1147, 252, 1137, 261, 1128, 280, 1124, 296, 1128, 312, 1138, 311, 1155, 306, 1164, 297, 1169, 287, 1166, 280, 1155, 276, 1163, 268, 1168, 258, 1165, 251, 1156],
+    [493, 1181, 500, 1182, 499, 1200, 503, 1221, 518, 1220, 527, 1221, 534, 1203, 548, 1184, 554, 1188, 543, 1202, 536, 1225, 546, 1238, 553, 1254, 556, 1272, 555, 1290, 552, 1302, 556, 1316, 550, 1332, 538, 1343, 512, 1347, 490, 1352, 450, 1353, 425, 1345, 404, 1336, 372, 1335, 352, 1324, 347, 1312, 352, 1304, 363, 1297, 376, 1281, 388, 1268, 407, 1257, 420, 1248, 440, 1245, 467, 1250, 478, 1235, 491, 1225, 490, 1204],
+    [491, 1165, 509, 1165, 509, 1183, 491, 1183],
+    [1492, 1212, 1498, 1197, 1509, 1184, 1522, 1181, 1536, 1186, 1550, 1200, 1564, 1223, 1582, 1240, 1602, 1263, 1614, 1261, 1630, 1249, 1648, 1241, 1655, 1246, 1646, 1262, 1642, 1282, 1644, 1300, 1653, 1313, 1643, 1317, 1628, 1313, 1604, 1296, 1594, 1303, 1595, 1315, 1588, 1332, 1572, 1342, 1556, 1341, 1545, 1335, 1525, 1340, 1536, 1350, 1537, 1361, 1530, 1368, 1520, 1366, 1506, 1355, 1498, 1361, 1491, 1358, 1485, 1337, 1460, 1325, 1440, 1310, 1431, 1290, 1434, 1258, 1446, 1234, 1465, 1221],
+    [1704, 1183, 1706, 1168, 1716, 1158, 1724, 1155, 1727, 1147, 1738, 1141, 1764, 1145, 1782, 1140, 1802, 1140, 1828, 1147, 1850, 1159, 1872, 1177, 1888, 1197, 1900, 1220, 1907, 1237, 1920, 1237, 1926, 1252, 1923, 1269, 1932, 1277, 1924, 1291, 1914, 1297, 1906, 1287, 1905, 1281, 1890, 1291, 1880, 1297, 1860, 1301, 1838, 1303, 1815, 1300, 1800, 1295, 1791, 1304, 1803, 1312, 1799, 1324, 1786, 1325, 1772, 1308, 1766, 1303, 1767, 1318, 1773, 1328, 1765, 1331, 1752, 1322, 1749, 1312, 1738, 1325, 1723, 1324, 1722, 1316, 1731, 1310, 1722, 1300, 1722, 1272, 1705, 1274, 1690, 1271, 1678, 1255, 1676, 1235, 1678, 1222, 1690, 1240, 1700, 1254, 1710, 1250, 1720, 1238, 1714, 1222, 1713, 1205, 1706, 1196]
+  ];
+  const bolha = (x, y, r) => [0, 1, 2, 3, 4, 5, 6, 7].flatMap(k => [x + r * Math.cos(k * Math.PI / 4), y + r * Math.sin(k * Math.PI / 4)]);
+  GUARDA.push(bolha(105, 148, 5), bolha(113, 161, 6), bolha(197, 175, 7), bolha(192, 82, 5));
+  let guardado = null; // 1 byte por pixel, calculado uma vez
+  function mascara(W, H) {
+    if (guardado) return guardado;
+    const m = document.createElement("canvas"); m.width = W; m.height = H;
+    const q = m.getContext("2d", { willReadFrequently: true }); q.fillStyle = "#fff";
+    GUARDA.forEach(p => { q.beginPath(); for (let i = 0; i < p.length; i += 2) q.lineTo(p[i], p[i + 1]); q.closePath(); q.fill(); });
+    const a = q.getImageData(0, 0, W, H).data, r = new Uint8Array(W * H);
+    for (let i = 0; i < r.length; i++) r[i] = a[i * 4 + 3];
+    return (guardado = r);
+  }
+  /* Repinta a arte base já desenhada em g (2000 × 1500). Lança erro se o navegador não deixar ler os pixels. */
+  function repintarArte(g, id) {
+    const W = C.W, H = C.H, guarda = mascara(W, H), im = g.getImageData(0, 0, W, H), a = im.data, azul = C._tema(id).id === "oceano", tab = C._tabela(id);
+    for (let y = 0, i = 0; y < H; y++) {
+      const caixas = CAIXAS.filter(q => y >= q[1] && y < q[3]), topo2 = y < 470, rot = y > 955 && y < 988; // rot: "MÓDULO 1, 2, 3", um pouco mais escuro
+      if (azul && !topo2 && !rot) { i += W * 4; continue; }
+      for (let x = 0; x < W; x++, i += 4) {
+        const livre = 1 - guarda[i >> 2] / 255; if (!livre) continue;
+        let r = a[i], v = a[i + 1], b = a[i + 2], L = lum(r, v, b);
+        const z = topo2 ? C._zona(x, y) : 0;
+        if (azul && !z && !rot) continue;
+        let alvo = z ? L + (C._tom(L, caixas.some(q => x >= q[0] && x < q[2])) - L) * z : L;
+        if (rot && x > 300 && x < 1440 && L < 0.5) alvo = L * 0.75;
+        if (alvo !== L && L > 0) {
+          const k = (alvo / L) ** (1 / 2.3);
+          r = Math.min(255, r * k); v = Math.min(255, v * k); b = Math.min(255, b * k);
+        }
+        let w = (azul ? z : Math.max(z, C._azul(a[i], a[i + 1], a[i + 2]))) * livre;
+        if (w && !azul && x > 1760 && y > 540 && y < 1160 && L < 0.2) w *= 1 - suave((1160 - y) / 50) * suave((206 - matiz(a[i], a[i + 1], a[i + 2])) / 14) * suave((0.2 - L) / 0.06); // sombra das algas
+        if (w) { const c = daTabela(tab, a[i], a[i + 1], a[i + 2], alvo, z > 0); r += (c[0] - r) * w; v += (c[1] - v) * w; b += (c[2] - b) * w; }
+        a[i] = r; a[i + 1] = v; a[i + 2] = b;
+      }
+    }
+    g.putImageData(im, 0, 0);
+  }
 
   /* ----------------------------- Desenho ----------------------------- */
   const FONTE = 'Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
   const MONO = '"JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, monospace';
-  const COR = { ink: "#052a73", panel: "#0a46a0", neon: "#6fdcff", cyan: "#0a86da", text: "#082846", muted: "#466482", line: "#c8e4f5", soft: "#ecf8ff", ok: "#0a9a68", veu: "3, 27, 67" };
+  const AZUIS = { ink: "#052a73", panel: "#0a46a0", neon: "#6fdcff", cyan: "#0a86da", rotulo: "#0b6cb4", text: "#082846", muted: "#466482", line: "#c8e4f5" };
 
   function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
   function fonte(g, peso, px, fam) { g.font = `${peso} ${px}px ${fam || FONTE}`; }
@@ -128,7 +248,7 @@
   /* Marca desenhada (se a imagem do logo não carregar): escudo ciano com o anzol */
   function marcaVetor(g, x, y, h) {
     const w = h * 0.86;
-    const gr = g.createLinearGradient(x, y, x + w, y + h); gr.addColorStop(0, COR.neon); gr.addColorStop(1, COR.cyan);
+    const gr = g.createLinearGradient(x, y, x + w, y + h); gr.addColorStop(0, AZUIS.neon); gr.addColorStop(1, AZUIS.cyan);
     g.fillStyle = gr; g.beginPath();
     g.moveTo(x + w / 2, y); g.lineTo(x + w, y + h * 0.16); g.lineTo(x + w, y + h * 0.5);
     g.quadraticCurveTo(x + w, y + h * 0.85, x + w / 2, y + h); g.quadraticCurveTo(x, y + h * 0.85, x, y + h * 0.5);
@@ -147,7 +267,7 @@
   }
 
   /* Desenha o certificado inteiro em canvas (2000 × 1500, 4:3).
-     img = { logo, fundo, tico, concha, lumi, siba, coralE, coralD } (cada um opcional) */
+     img = { base, logo, tico, concha, lumi, siba, coralE, coralD } (cada um opcional) */
   const proporcional = (im, h) => h * (im.naturalWidth || im.width) / (im.naturalHeight || im.height);
   function cobrir(g, im, x, y, w, h, fy) {
     const iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, r = w / h;
@@ -161,20 +281,46 @@
     for (let i = 0; i <= 720; i++) { const a = i / 720 * Math.PI * 2, rr2 = r + Math.cos(a * 30) * r * 0.035; const px = x + Math.cos(a) * rr2, py = y + Math.sin(a) * rr2; if (i) g.lineTo(px, py); else g.moveTo(px, py); }
     g.closePath();
   }
+  /* Data e código em duas linhas centradas (coordenadas de 2000 × 1500) */
+  function dataCodigo(g, d, T, y1, px1, y2, px2) {
+    g.fillStyle = T("#0b2237"); fonte(g, 700, px1); centro(g, "Concluída em " + C._dataBR(d.concluidoEm), y1);
+    const partes = [["Código de conferência: ", 500, "#56656d"], [C._codigoFmt(d.codigo), 700, "#0a1c2e"]];
+    if (d.ajudaIA) partes.push(["  ·  com dica da Lumi", 600, "#1a639f"]);
+    const larg = partes.map(([t, p]) => { fonte(g, p, px2); return g.measureText(t).width; });
+    let x = (C.W - larg.reduce((a, b) => a + b, 0)) / 2; g.textAlign = "left";
+    partes.forEach(([t, p, cor], i) => { fonte(g, p, px2); g.fillStyle = T(cor); g.fillText(t, x, y2); x += larg[i]; });
+  }
+  /* 2ª via: as notas dos módulos não são conhecidas. Um cartão largo cobre os três da arte e leva data e código. */
+  function painelSegundaVia(g, d, T) {
+    const x = 270, y = 928, w = 1460, h = 164, meio = 1036;
+    g.save(); g.shadowColor = T("rgba(0, 40, 90, 0.22)"); g.shadowBlur = 24; g.shadowOffsetY = 6;
+    g.fillStyle = T("#f6fbfe"); rr(g, x, y, w, h, 26); g.fill(); g.restore();
+    g.strokeStyle = "#fff"; g.lineWidth = 4; rr(g, x, y, w, h, 26); g.stroke();
+    g.strokeStyle = T("#c8e4f5"); g.lineWidth = 2; g.beginPath(); g.moveTo(meio, y + 32); g.lineTo(meio, y + h - 32); g.stroke();
+    const col = (rot, val, cx, px) => {
+      g.fillStyle = T(AZUIS.rotulo); fonte(g, 500, 25); centro(g, rot, y + 60, cx);
+      g.fillStyle = T("#0b2237"); fonte(g, 700, px); centro(g, val, y + 114, cx);
+    };
+    col("CONCLUÍDA EM", C._dataBR(d.concluidoEm), (x + meio) / 2, 36);
+    col("CÓDIGO DE CONFERÊNCIA" + (d.ajudaIA ? " · COM DICA DA LUMI" : ""), C._codigoFmt(d.codigo), (meio + x + w) / 2, 42);
+    g.fillStyle = T("#0b2237"); fonte(g, 700, 28); centro(g, "2ª via", 1152);
+    g.fillStyle = T("#44545e"); fonte(g, 500, 24); centro(g, "Feita com os dados conferidos. Não traz as notas por módulo.", 1188);
+  }
   /* Reserva: se a arte base não carregar, desenha tudo em vetor (2000 × 1500) */
-  const desenharVetor = (canvas, d, img) => {
+  const desenharVetor = (canvas, d, img, tema) => {
     img = img || {};
     const W = 2000, H = 1500, g = canvas.getContext("2d");
     canvas.width = W; canvas.height = H;
     g.textBaseline = "alphabetic"; espaco(g, 0);
+    const T = C._tinta(tema), COR = {}; Object.keys(AZUIS).forEach(k => { COR[k] = T(AZUIS[k]); });
+    const veuCor = a => T(`rgba(3, 27, 67, ${a})`);
 
-    // Fundo do mar em toda a página (o mesmo do site), com véu azul no topo para o título
-    if (img.fundo) cobrir(g, img.fundo, 0, 0, W, H, 0.35);
-    else { const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, "#1f9be8"); gr.addColorStop(0.55, "#0a46a0"); gr.addColorStop(1, COR.ink); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
-    const veu = g.createLinearGradient(0, 0, 0, 560); veu.addColorStop(0, `rgba(${COR.veu}, .55)`); veu.addColorStop(1, `rgba(${COR.veu}, .05)`);
+    // Fundo do mar, com véu escuro no topo para o título
+    const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, T("#0f6fc0")); gr.addColorStop(0.55, COR.panel); gr.addColorStop(1, COR.ink); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    const veu = g.createLinearGradient(0, 0, 0, 560); veu.addColorStop(0, veuCor(0.55)); veu.addColorStop(1, veuCor(0.05));
     g.fillStyle = veu; g.fillRect(0, 0, W, 560);
-    const veuL = g.createLinearGradient(0, 0, W * 0.6, 0); veuL.addColorStop(0, `rgba(${COR.veu}, .45)`); veuL.addColorStop(1, `rgba(${COR.veu}, 0)`);
-    g.fillStyle = veuL; g.fillRect(0, 0, W, 520);
+    const veuL = g.createLinearGradient(0, 0, W * 0.6, 0); veuL.addColorStop(0, veuCor(0.45)); veuL.addColorStop(1, veuCor(0));
+    g.fillStyle = veuL; g.fillRect(0, 0, W, H);
     bolhas(g, [[1420, 150, 18], [1450, 210, 10], [1900, 110, 16], [1915, 360, 10], [110, 640, 16], [140, 690, 9], [1880, 900, 12]]);
 
     // Marca e nome do ISCA
@@ -184,25 +330,25 @@
     g.fillStyle = COR.neon; fonte(g, 700, 21); espaco(g, 4); g.fillText("DETECTOR LOCAL DE PHISHING", LX + 114, 162); espaco(g, 0);
 
     // Título e subtítulo
-    g.save(); g.shadowColor = "rgba(0,20,60,.45)"; g.shadowBlur = 18; g.shadowOffsetY = 4;
+    g.save(); g.shadowColor = T("rgba(0,20,60,0.45)"); g.shadowBlur = 18; g.shadowOffsetY = 4;
     g.fillStyle = "#fff"; fonte(g, 800, 98); g.fillText("Certificado de conclusão", LX, 330);
     g.restore();
     g.fillStyle = COR.neon; fonte(g, 600, 42); g.fillText("Academia ISCA", LX, 404);
 
     // Selo da nota final
     const sx = 1672, sy = 238, sr = 196;
-    g.save(); g.shadowColor = "rgba(111,220,255,.55)"; g.shadowBlur = 40;
-    const sg = g.createRadialGradient(sx - 50, sy - 60, 20, sx, sy, sr); sg.addColorStop(0, "#3fb4f2"); sg.addColorStop(0.65, "#0d5fc0"); sg.addColorStop(1, "#073e93");
+    g.save(); g.shadowColor = T("rgba(111,220,255,0.55)"); g.shadowBlur = 40;
+    const sg = g.createRadialGradient(sx - 50, sy - 60, 20, sx, sy, sr); sg.addColorStop(0, T("#1668bd")); sg.addColorStop(0.65, T("#0d5fc0")); sg.addColorStop(1, T("#073e93"));
     g.fillStyle = sg; selo(g, sx, sy, sr); g.fill(); g.restore();
     g.strokeStyle = COR.neon; g.lineWidth = 5; selo(g, sx, sy, sr); g.stroke();
     g.strokeStyle = "rgba(255,255,255,.45)"; g.lineWidth = 2.5; g.beginPath(); g.arc(sx, sy, sr - 30, 0, Math.PI * 2); g.stroke();
-    g.fillStyle = "#d8f4ff"; fonte(g, 700, 30); espaco(g, 4); centro(g, "NOTA FINAL", sy - 62, sx); espaco(g, 0);
+    g.fillStyle = T("#d8f4ff"); fonte(g, 700, 30); espaco(g, 4); centro(g, "NOTA FINAL", sy - 62, sx); espaco(g, 0);
     g.fillStyle = "#fff"; const pc = fmt(d.percent) + "%";
     let ps = 118; fonte(g, 800, ps); while (g.measureText(pc).width > sr * 1.62 && ps > 60) { ps -= 4; fonte(g, 800, ps); }
     centro(g, pc, sy + 46, sx);
     const fw = 340, fh = 62, fy = sy + 92;
-    const fg = g.createLinearGradient(0, fy, 0, fy + fh); fg.addColorStop(0, "#9ae9ff"); fg.addColorStop(1, "#3cbcf0");
-    g.save(); g.shadowColor = "rgba(0,20,60,.35)"; g.shadowBlur = 14; g.shadowOffsetY = 4;
+    const fg = g.createLinearGradient(0, fy, 0, fy + fh); fg.addColorStop(0, T("#9ae9ff")); fg.addColorStop(1, T("#3cbcf0"));
+    g.save(); g.shadowColor = T("rgba(0,20,60,0.35)"); g.shadowBlur = 14; g.shadowOffsetY = 4;
     g.fillStyle = fg; rr(g, sx - fw / 2, fy, fw, fh, fh / 2); g.fill(); g.restore();
     g.strokeStyle = "rgba(255,255,255,.8)"; g.lineWidth = 2; rr(g, sx - fw / 2, fy, fw, fh, fh / 2); g.stroke();
     g.fillStyle = COR.ink; fonte(g, 800, 25); espaco(g, 2); centro(g, "TRILHA CONCLUÍDA", fy + 41, sx); espaco(g, 0);
@@ -212,9 +358,9 @@
     const cartao = () => { g.beginPath(); g.moveTo(KX, KB - 24); g.lineTo(KX, KT + 30);
       for (let x = KX; x <= KX + KW; x += 8) g.lineTo(x, KT + Math.sin((x - KX) / KW * Math.PI * 2.2) * 22);
       g.lineTo(KX + KW, KB - 24); g.arcTo(KX + KW, KB, KX + KW - 24, KB, 24); g.lineTo(KX + 24, KB); g.arcTo(KX, KB, KX, KB - 24, 24); g.closePath(); };
-    g.save(); g.shadowColor = "rgba(0,20,60,.35)"; g.shadowBlur = 40; g.shadowOffsetY = 10;
-    g.fillStyle = "rgba(244,251,255,.93)"; cartao(); g.fill(); g.restore();
-    g.strokeStyle = "rgba(111,220,255,.9)"; g.lineWidth = 4; cartao(); g.stroke();
+    g.save(); g.shadowColor = T("rgba(0,20,60,0.35)"); g.shadowBlur = 40; g.shadowOffsetY = 10;
+    g.fillStyle = T("rgba(244,251,255,0.93)"); cartao(); g.fill(); g.restore();
+    g.strokeStyle = T("rgba(111,220,255,0.9)"); g.lineWidth = 4; cartao(); g.stroke();
 
     // Corais nos cantos de baixo (atrás dos personagens)
     if (img.coralE) g.drawImage(img.coralE, -20, H - 80 - 250, proporcional(img.coralE, 250), 250);
@@ -227,7 +373,7 @@
     if (q.linhas.length === 1) centro(g, q.linhas[0], 712 + (q.tamanho - 104) * 0.2);
     else { const lh = q.tamanho * 1.1; centro(g, q.linhas[0], 712 - lh / 2 + q.tamanho * 0.16); centro(g, q.linhas[1], 712 + lh / 2 + q.tamanho * 0.16); }
     // Ornamento de ondas sob o nome
-    [[COR.cyan, 0, 4], ["rgba(111,220,255,.9)", 16, 3]].forEach(([cor, dy, lw]) => {
+    [[COR.cyan, 0, 4], [T("rgba(111,220,255,0.9)"), 16, 3]].forEach(([cor, dy, lw]) => {
       g.strokeStyle = cor; g.lineWidth = lw; g.lineCap = "round"; g.beginPath();
       for (let x = -170; x <= 170; x += 4) { const y = 796 + dy + Math.sin(x / 34) * 7 * (1 - Math.abs(x) / 200); if (x === -170) g.moveTo(W / 2 + x, y); else g.lineTo(W / 2 + x, y); }
       g.stroke();
@@ -238,26 +384,21 @@
     const mods = d.modulos || [], gap = 26, mw = 468, mh = 150, my = 936, mx0 = (W - (mods.length * mw + (mods.length - 1) * gap)) / 2;
     mods.forEach((m, i) => {
       const x = mx0 + i * (mw + gap);
-      g.save(); g.shadowColor = "rgba(0,40,90,.18)"; g.shadowBlur = 18; g.shadowOffsetY = 5;
+      g.save(); g.shadowColor = T("rgba(0,40,90,0.18)"); g.shadowBlur = 18; g.shadowOffsetY = 5;
       g.fillStyle = "#fff"; rr(g, x, my, mw, mh, 20); g.fill(); g.restore();
       g.strokeStyle = COR.line; g.lineWidth = 2; rr(g, x, my, mw, mh, 20); g.stroke();
-      g.textAlign = "left"; g.fillStyle = COR.cyan; fonte(g, 700, 22); espaco(g, 3); g.fillText("MÓDULO " + (i + 1), x + 30, my + 46); espaco(g, 0);
+      g.textAlign = "left"; g.fillStyle = COR.rotulo; fonte(g, 700, 22); espaco(g, 3); g.fillText("MÓDULO " + (i + 1), x + 30, my + 46); espaco(g, 0);
       const pt = fmt(m.percent) + "%"; fonte(g, 800, 42); const pw = g.measureText(pt).width;
       g.textAlign = "right"; g.fillStyle = COR.ink; g.fillText(pt, x + mw - 30, my + 98);
       let ns = 30; fonte(g, 600, ns); while (g.measureText(m.nome).width > mw - 84 - pw && ns > 18) { ns -= 2; fonte(g, 600, ns); }
       g.textAlign = "left"; g.fillStyle = COR.text; g.fillText(m.nome, x + 30, my + 96);
-      g.fillStyle = "#dcebf5"; rr(g, x + 30, my + 116, mw - 60, 12, 6); g.fill();
+      g.fillStyle = T("#dcebf5"); rr(g, x + 30, my + 116, mw - 60, 12, 6); g.fill();
       const f = Math.max(0, Math.min(100, m.percent)) / 100;
       if (f > 0) { const bg = g.createLinearGradient(x + 30, 0, x + mw - 30, 0); bg.addColorStop(0, COR.cyan); bg.addColorStop(1, COR.neon); g.fillStyle = bg; rr(g, x + 30, my + 116, Math.max(12, (mw - 60) * f), 12, 6); g.fill(); }
     });
 
     // Data, código e aviso
-    g.fillStyle = COR.ink; fonte(g, 700, 34); centro(g, "Concluída em " + C._dataBR(d.concluidoEm), 1166);
-    const r1 = "Código de conferência: ", r2 = C._codigoFmt(d.codigo);
-    fonte(g, 500, 28); const w1 = g.measureText(r1).width; fonte(g, 700, 30, MONO); const w2 = g.measureText(r2).width;
-    const x1 = (W - w1 - w2) / 2; g.textAlign = "left";
-    g.fillStyle = COR.muted; fonte(g, 500, 28); g.fillText(r1, x1, 1214);
-    g.fillStyle = COR.ink; fonte(g, 700, 30, MONO); g.fillText(r2, x1 + w1, 1214);
+    if (mods.length) dataCodigo(g, d, T, 1166, 34, 1214, 29); else painelSegundaVia(g, d, T);
     g.fillStyle = COR.muted; fonte(g, 400, 23);
     quebra(g, C.AVISO, 820).forEach((l, i) => centro(g, l, 1262 + i * 31));
 
@@ -269,11 +410,11 @@
 
     // Rodapé: faixa azul-marinho com a pílula ISCA e o endereço
     const RY = 1424;
-    g.fillStyle = `rgba(${COR.veu}, .92)`; g.fillRect(0, RY, W, H - RY);
-    g.fillStyle = "rgba(111,220,255,.6)"; g.fillRect(0, RY, W, 3);
+    g.fillStyle = veuCor(0.92); g.fillRect(0, RY, W, H - RY);
+    g.fillStyle = T("rgba(111,220,255,0.6)"); g.fillRect(0, RY, W, 3);
     g.fillStyle = COR.neon; rr(g, 74, RY + 18, 124, 40, 20); g.fill();
     g.fillStyle = COR.ink; fonte(g, 800, 22); centro(g, "ISCA", RY + 46, 136);
-    g.textAlign = "left"; g.fillStyle = "#d7eeff"; fonte(g, 500, 25); g.fillText(C.SITE, 226, RY + 47);
+    g.textAlign = "left"; g.fillStyle = T("#d7eeff"); fonte(g, 500, 25); g.fillText(C.SITE, 226, RY + 47);
     g.textAlign = "right"; g.fillStyle = COR.neon; fonte(g, 700, 24); g.fillText("100% local · nada é salvo", W - 74, RY + 47);
     return canvas;
   };
@@ -287,19 +428,19 @@
     selo: { cx: 968, base: 173, max: 52, larg: 162 },
     mods: [{ x0: 176, x1: 409 }, { x0: 459, x1: 692 }, { x0: 743, x1: 976 }],
     pct: { base: 590, px: 22, cor: "#173a63" },
-    barra: { y: 601, h: 9, trilho: "#cfe1ea", de: "#3c97d1", ate: "#5ad5e3" },
-    data: { base: 671, px: 18, cor: "#0b2237" },
-    codigo: { base: 697, px: 15.5, cor1: "#56656d", cor2: "#0a1c2e" }
+    barra: { y: 601, h: 9, trilho: "#cfe1ea", de: "#3c97d1", ate: "#5ad5e3" }
   };
   /* A arte usa um peso mais forte que o Inter 700 local: um contorno fino da mesma cor engrossa a letra */
   function cheio(g, t, x, y, cor, lw) { g.textAlign = "center"; g.fillStyle = cor; g.fillText(t, x, y); g.save(); g.strokeStyle = cor; g.lineWidth = lw; g.lineJoin = "round"; g.strokeText(t, x, y); g.restore(); }
-  C.desenhar = (canvas, d, img) => {
+  /* tema: id de C.TEMAS (padrão: azul oceano). Sem d.modulos sai a 2ª via. */
+  C.desenhar = (canvas, d, img, tema) => {
     img = img || {};
-    if (!img.base) return desenharVetor(canvas, d, img);
-    const g = canvas.getContext("2d"), A2 = ARTE;
+    if (!img.base) return desenharVetor(canvas, d, img, tema);
+    const g = canvas.getContext("2d", { willReadFrequently: true }), A2 = ARTE, T = C._tinta(tema);
     canvas.width = C.W; canvas.height = C.H;
     g.imageSmoothingEnabled = true; if ("imageSmoothingQuality" in g) g.imageSmoothingQuality = "high";
     g.drawImage(img.base, 0, 0, C.W, C.H);
+    repintarArte(g, tema);
     g.save(); g.scale(C.W / 1152, C.H / 864); g.textBaseline = "alphabetic"; espaco(g, 0);
 
     // Nota final no selo
@@ -310,28 +451,21 @@
     // Nome (encolhe e, se precisar, quebra em 2 linhas)
     const N = A2.nome;
     const q = C._quebrarNome(d.nome, N.larg, (t, s2) => { fonte(g, 700, s2); return g.measureText(t).width; }, { max: N.max, min1: 46, max2: 46, min2: 26, passo: 1 });
-    g.fillStyle = N.cor; fonte(g, 700, q.tamanho);
-    const lin = q.linhas.length === 1 ? [[q.linhas[0], N.base]] : (() => { const c = N.base - 19, lh = q.tamanho * 1.12; return [[q.linhas[0], c - lh / 2 + q.tamanho * 0.36], [q.linhas[1], c + lh / 2 + q.tamanho * 0.36]]; })();
-    lin.forEach(([t, y]) => cheio(g, t, N.cx, y, N.cor, q.tamanho / 55));
+    fonte(g, 700, q.tamanho);
+    const lin = q.linhas.length === 1 ? [[q.linhas[0], N.base]] : (() => { const c = N.base - 23, lh = q.tamanho * 1.12; return [[q.linhas[0], c - lh / 2 + q.tamanho * 0.36], [q.linhas[1], c + lh / 2 + q.tamanho * 0.36]]; })();
+    lin.forEach(([t, y]) => cheio(g, t, N.cx, y, T(N.cor), q.tamanho / 55));
 
     // Notas e barras dos módulos
     (d.modulos || []).slice(0, 3).forEach((m, i) => {
       const M = A2.mods[i], B = A2.barra;
-      g.textAlign = "right"; g.fillStyle = A2.pct.cor; fonte(g, 700, A2.pct.px); g.fillText(fmt(m.percent) + "%", M.x1 - 1, A2.pct.base);
-      g.fillStyle = B.trilho; rr(g, M.x0, B.y, M.x1 - M.x0, B.h, B.h / 2); g.fill();
+      g.textAlign = "right"; g.fillStyle = T(A2.pct.cor); fonte(g, 700, A2.pct.px); g.fillText(fmt(m.percent) + "%", M.x1 - 1, A2.pct.base);
+      g.fillStyle = T(B.trilho); rr(g, M.x0, B.y, M.x1 - M.x0, B.h, B.h / 2); g.fill();
       const f = Math.max(0, Math.min(100, m.percent)) / 100;
-      if (f > 0) { const gr = g.createLinearGradient(M.x0, 0, M.x0 + (M.x1 - M.x0) * 0.78, 0); gr.addColorStop(0, B.de); gr.addColorStop(1, B.ate); g.fillStyle = gr; rr(g, M.x0, B.y, Math.max(B.h, (M.x1 - M.x0) * f), B.h, B.h / 2); g.fill(); }
+      if (f > 0) { const gr = g.createLinearGradient(M.x0, 0, M.x0 + (M.x1 - M.x0) * 0.78, 0); gr.addColorStop(0, T(B.de)); gr.addColorStop(1, T(B.ate)); g.fillStyle = gr; rr(g, M.x0, B.y, Math.max(B.h, (M.x1 - M.x0) * f), B.h, B.h / 2); g.fill(); }
     });
 
-    // Data e código de conferência
-    g.fillStyle = A2.data.cor; fonte(g, 700, A2.data.px); centro(g, "Concluída em " + C._dataBR(d.concluidoEm), A2.data.base, 576);
-    const K2 = A2.codigo, r1 = "Código de conferência: ", r2 = C._codigoFmt(d.codigo), r3 = d.ajudaIA ? "  ·  com dica da Lumi" : "";
-    fonte(g, 500, K2.px); const w1 = g.measureText(r1).width, w3 = r3 ? g.measureText(r3).width : 0; fonte(g, 700, K2.px); const w2 = g.measureText(r2).width;
-    const x1 = 576 - (w1 + w2 + w3) / 2; g.textAlign = "left";
-    g.fillStyle = K2.cor1; fonte(g, 500, K2.px); g.fillText(r1, x1, K2.base);
-    g.fillStyle = K2.cor2; fonte(g, 700, K2.px); g.fillText(r2, x1 + w1, K2.base);
-    if (r3) { g.fillStyle = "#1f6fb2"; fonte(g, 600, K2.px); g.fillText(r3, x1 + w1 + w2, K2.base); }
     g.restore();
+    if ((d.modulos || []).length) dataCodigo(g, d, T, 1165, 31.25, 1210, 27); else painelSegundaVia(g, d, T);
     return canvas;
   };
 
@@ -339,7 +473,7 @@
   if (typeof document === "undefined") return;
   const carregar = src => new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
   let imgs = null;
-  const ARQ = { base: "academia/certificado-base", logo: "personagens/logo", fundo: "oceano/fundo", tico: "personagens/tico-feliz", concha: "personagens/concha-feliz", lumi: "personagens/lumi-feliz", siba: "personagens/siba-feliz", coralE: "oceano/coral-esq", coralD: "oceano/coral-dir" };
+  const ARQ = { base: "academia/certificado-base", logo: "personagens/logo", tico: "personagens/tico-feliz", concha: "personagens/concha-feliz", lumi: "personagens/lumi-feliz", siba: "personagens/siba-feliz", coralE: "oceano/coral-esq", coralD: "oceano/coral-dir" };
   const imagens = () => imgs || (imgs = Promise.all(Object.keys(ARQ).map(k => carregar("assets/" + ARQ[k] + ".webp").then(im => [k, im]))).then(par => { const o = {}; par.forEach(([k, im]) => { if (im) o[k] = im; }); return o; }));
   const fontes = () => (document.fonts && document.fonts.load
     ? Promise.all(["800 92px Inter", "700 22px Inter", "600 32px Inter", "500 28px Inter", "400 23px Inter", '700 30px "JetBrains Mono"'].map(f => document.fonts.load(f).catch(() => null)))
@@ -351,22 +485,22 @@
       else ok({ blob: null, url: cv.toDataURL("image/png") });
     } catch (e) { falha(e); }
   });
-  let atual = null; // { url, blob } da última imagem (só na memória desta página)
+  let atual = null, vez = 0; // { url, blob } da última imagem (só na memória desta página); vez: descarta desenho atrasado
   /* Solta a imagem anterior (recomeçar, nova tentativa) */
-  A.limparCertificado = () => { if (atual && atual.blob) URL.revokeObjectURL(atual.url); atual = null; };
+  A.limparCertificado = () => { vez++; if (atual && atual.blob) URL.revokeObjectURL(atual.url); atual = null; };
 
-  async function gerar(d) {
+  async function gerar(d, tema, valeAinda) {
     await fontes();
     const im = await imagens(), cv = document.createElement("canvas");
-    C.desenhar(cv, d, im);
-    try { return await exportar(cv); }
-    catch (e) { C.desenhar(cv, d, {}); return exportar(cv); } // página aberta como arquivo: sem imagens, com a marca desenhada
+    if (!valeAinda()) return null;
+    try { C.desenhar(cv, d, im, tema); return await exportar(cv); }
+    catch (e) { const c2 = document.createElement("canvas"); C.desenhar(c2, d, {}, tema); return exportar(c2); } // página aberta como arquivo: sem imagens, com a marca desenhada
   }
   function aviso(el, t) { const m = el.querySelector("#ac-cert-msg"); if (m) { m.textContent = ""; setTimeout(() => { m.textContent = t; }, 30); } }
   function baixar(el, d) {
     if (!atual) return;
     const a = document.createElement("a");
-    a.href = atual.url; a.download = C._nomeArquivo(d.nome, d.concluidoEm); a.rel = "noopener";
+    a.href = atual.url; a.download = C._nomeArquivo(d.nome, d.concluidoEm, d.segundaVia); a.rel = "noopener";
     document.body.appendChild(a); a.click(); a.remove();
     aviso(el, "Pronto: o certificado foi baixado como imagem PNG.");
   }
@@ -430,24 +564,37 @@
   }
   if (typeof MutationObserver !== "undefined") new MutationObserver(() => { if (repintar) repintar(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
 
-  /* Chamado pelo motor na tela de resultado, quando a trilha libera o certificado */
-  A.onCertificado = (d, el) => {
-    if (!el || !d || typeof A._libera !== "function" || !A._libera(d)) return;
+  /* Prévia, cores e botões: o mesmo caminho para o certificado novo e para a 2ª via */
+  function mostrar(d, el) {
     const prev = el.querySelector("#ac-cert-prev"), bt = el.querySelector('[data-cert="baixar"]'), bs = el.querySelector('[data-cert="compartilhar"]');
+    const cores = el.querySelectorAll('[name="ac-cor"]');
     ligarPost(el, d);
-    if (bs) bs.disabled = true; // só até a imagem ficar pronta
-    if (bt) { bt.disabled = true; bt.onclick = () => baixar(el, d); }
-    A.limparCertificado();
-    gerar(d).then(r => {
-      if (!el.isConnected) { if (r.blob) URL.revokeObjectURL(r.url); return; }
-      atual = r;
-      if (prev) {
-        const im = new Image();
-        im.className = "ac-cert-img"; im.width = C.W; im.height = C.H; im.alt = C._textoAlt(d); im.src = r.url;
-        prev.textContent = ""; prev.appendChild(im);
-      }
-      if (bt) bt.disabled = false;
-      if (bs) bs.disabled = false;
-    }).catch(() => { if (bs) bs.disabled = false; if (prev) prev.textContent = "Não foi possível desenhar o certificado neste navegador."; });
-  };
+    if (bt) bt.onclick = () => baixar(el, d);
+    const pintar = tema => {
+      A.limparCertificado();
+      const minha = vez, vale = () => minha === vez && el.isConnected;
+      if (bs) bs.disabled = true; // só até a imagem ficar pronta
+      if (bt) bt.disabled = true;
+      const msg = el.querySelector("#ac-cert-msg"); if (msg) msg.textContent = "";
+      gerar(d, tema, vale).then(r => {
+        if (!r) return;
+        if (!vale()) { if (r.blob) URL.revokeObjectURL(r.url); return; }
+        atual = r;
+        if (prev) {
+          const im = new Image();
+          im.className = "ac-cert-img"; im.width = C.W; im.height = C.H; im.alt = C._textoAlt(d); im.src = r.url;
+          prev.textContent = ""; prev.appendChild(im);
+        }
+        if (bt) bt.disabled = false;
+        if (bs) bs.disabled = false;
+      }).catch(() => { if (!vale()) return; if (bs) bs.disabled = false; if (prev) prev.textContent = "Não foi possível desenhar o certificado neste navegador."; });
+    };
+    cores.forEach(r => { r.onchange = () => { if (r.checked) pintar(r.value); }; });
+    const c = Array.from(cores).find(r => r.checked);
+    pintar(c ? c.value : C.TEMAS[0].id);
+  }
+  /* Chamado pelo motor na tela de resultado, quando a trilha libera o certificado */
+  A.onCertificado = (d, el) => { if (el && d && typeof A._libera === "function" && A._libera(d)) mostrar(d, el); };
+  /* Chamado por "Conferir um certificado" quando o código bate: d = _conferir(...).dados */
+  A.onSegundaVia = (d, el) => { if (el && d && d.segundaVia) mostrar(d, el); };
 })();
