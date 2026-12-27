@@ -5,7 +5,7 @@
    (no começo, o ISCA usa o idioma do navegador).
    Continuam em português: o trecho citado de cada mensagem e os nomes de campanhas conhecidas.
    Os textos grandes (Academia, quiz, laudo em PDF, resumo e certificado) ficam em arquivos à parte,
-   js/academia-idiomas.js e js/laudo-idiomas.js, baixados só quando alguém escolhe inglês ou espanhol. */
+   js/idiomas-academia.js e js/idiomas-laudo.js, baixados só quando alguém escolhe inglês ou espanhol. */
 (function (K) {
   "use strict";
   // [português, inglês, espanhol]
@@ -282,6 +282,7 @@
     ["Se o texto não aparecer no post, volte aqui e use Copiar texto.", "If the text does not show up in the post, come back here and use Copy text.", "Si el texto no aparece en la publicación, vuelve aquí y usa Copiar texto."],
     ["A imagem foi baixada. Siga os passos abaixo.", "The image was downloaded. Follow the steps below.", "La imagen se descargó. Sigue los pasos de abajo."],
     ["A imagem não ficou pronta neste navegador: o post vai só com o texto.", "The image was not ready in this browser: the post goes with the text only.", "La imagen no quedó lista en este navegador: la publicación va solo con el texto."],
+    ["A imagem mudou. Clique em Compartilhar no LinkedIn de novo para levar a nova.", "The image changed. Click Share on LinkedIn again to use the new one.", "La imagen cambió. Haz clic en Compartir en LinkedIn de nuevo para llevar la nueva."],
     ["Você trocou a cor. Clique em Compartilhar no LinkedIn de novo para levar a imagem nova.", "You changed the color. Click Share on LinkedIn again to take the new image.", "Cambiaste el color. Haz clic otra vez en Compartir en LinkedIn para llevar la imagen nueva."],
     ["Nota igual: vem antes quem não usou dica da Lumi e, depois, quem terminou primeiro.", "Same score: whoever did not use a hint from Lumi comes first, then whoever finished earlier.", "Misma nota: va antes quien no usó una pista de Lumi y, después, quien terminó primero."],
     ["O ISCA baixa a imagem na cor escolhida e mostra os passos do post. Nada é publicado sem você confirmar lá.", "ISCA downloads the image in the color you chose and shows the steps for the post. Nothing is published until you confirm there.", "ISCA descarga la imagen en el color elegido y muestra los pasos de la publicación. Nada se publica sin que lo confirmes allí."],
@@ -2951,7 +2952,7 @@
   let trocou = false; // em português desde o começo não há nada para trocar
   /* Arquivos de texto que só o inglês e o espanhol usam. Vêm do próprio site, com a mesma versão deste arquivo;
      o service worker guarda na primeira vez, então depois funcionam sem internet. */
-  const AQUI = document.currentScript && document.currentScript.src || "", EXTRAS = ["academia-idiomas.js", "laudo-idiomas.js"];
+  const AQUI = document.currentScript && document.currentScript.src || "", EXTRAS = ["idiomas-academia.js", "idiomas-laudo.js"];
   const CONTEUDO = new Map(), ouvintes = [];
   let carga = null, completo = false;
   function pronto() {

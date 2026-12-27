@@ -125,8 +125,7 @@
     ["Concluída em", "Completed on", "Completada el"], ["Código de conferência:", "Verification code:", "Código de verificación:"], ["com dica da Lumi", "with Lumi's tip", "con consejo de Lumi"],
     ["2ª via", "Second copy", "Duplicado"], ["2ª via, sem as notas por módulo.", "Second copy, without module scores.", "Duplicado, sin las notas por módulo."],
     ["Feita com os dados conferidos. Não traz as notas por módulo.", "Made from the verified data. It doesn't include module scores.", "Hecho con los datos verificados. No trae las notas por módulo."],
-    ["100% local · nada é salvo", "100% local · nothing is saved", "100% local · no se guarda nada"],
-    ["A imagem mudou. Clique em Compartilhar no LinkedIn de novo para levar a nova.", "The image changed. Click Share on LinkedIn again to use the new one.", "La imagen cambió. Haz clic en Compartir en LinkedIn de nuevo para llevar la nueva."]
+    ["100% local · nada é salvo", "100% local · nothing is saved", "100% local · no se guarda nada"]
   ], [
     ["Heurística + IA local (#1 amostras)", "Heuristics + local AI (#1 samples)", "Heurística + IA local (#1 muestras)"],
     ["O nome que aparece no \"De:\" pode ser qualquer um. Quem manda de verdade é o domínio real: $1. Compare com o site oficial da empresa.", "The name shown in \"From:\" can be anything. What really counts is the real domain: $1. Compare it with the company's official site.", "El nombre que aparece en \"De:\" puede ser cualquiera. Lo que cuenta es el dominio real: $1. Compáralo con el sitio oficial de la empresa."],

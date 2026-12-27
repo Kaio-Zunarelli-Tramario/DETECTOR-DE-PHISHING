@@ -32,7 +32,7 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const texto = (t, mostra) => esc(t).replace(/\[\[(.+?)\]\]/g, mostra ? "<mark>$1</mark>" : "$1");
 
-  /* Mensagem no idioma escolhido (js/academia-idiomas.js); o caso sorteado e a resposta certa não mudam */
+  /* Mensagem no idioma escolhido (js/idiomas-academia.js); o caso sorteado e a resposta certa não mudam */
   const naLingua = c => { const L = K.i18n; return L && L.copia && L.completo() ? L.copia(c) : c; };
 
   /* HTML de cada fase (puro, testável em Node). st = { fase, rodada, i, pontos, resp } */

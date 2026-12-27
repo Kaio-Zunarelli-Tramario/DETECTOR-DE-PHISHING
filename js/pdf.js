@@ -56,7 +56,7 @@
   function lerp(a, b, t) { return a.map((v, i) => Math.round(v + (b[i] - v) * t)); }
   const SEV = { critical: ["CRÍTICO", "#ff3d6e"], high: ["ALTO", "#fb7a3c"], med: ["MÉDIO", "#d99a06"], low: ["BAIXO", "#0c9a6c"] };
 
-  // Inglês e espanhol: só o texto do ISCA é traduzido (js/laudo-idiomas.js). Assunto, remetente, corpo e evidências saem como vieram
+  // Inglês e espanhol: só o texto do ISCA é traduzido (js/idiomas-laudo.js). Assunto, remetente, corpo e evidências saem como vieram
   const T = s => (K.i18n && K.i18n.frase ? K.i18n.frase(s) : s);
   const lingua = () => (K.i18n && K.i18n.completo && K.i18n.completo() ? K.i18n.idioma() : "pt");
 
@@ -228,6 +228,7 @@
     y = HH + 6;
     // Veredito
     doc.setFillColor(...C.soft); doc.setDrawColor(...lv); doc.setLineWidth(0.6);
+    if (lingua() !== "pt") font(10.5, "bold", C.text); // mede com a letra em que vai escrever
     const vLines = lines(r.level.id === "low" && r.meta && r.meta.numeroNovo ? T(r.headline) : T(r.level.summary), CW - 12);
     const vh = 12 + vLines.length * 4.4;
     doc.rect(M, y, CW, vh, "F"); doc.setFillColor(...lv); doc.rect(M, y, 2, vh, "F");

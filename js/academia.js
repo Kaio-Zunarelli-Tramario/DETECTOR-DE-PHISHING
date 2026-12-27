@@ -393,7 +393,7 @@
     return "";
   };
 
-  /* Inglês e espanhol: a tela desenha uma cópia traduzida (js/academia-idiomas.js). O sorteio, as respostas,
+  /* Inglês e espanhol: a tela desenha uma cópia traduzida (js/idiomas-academia.js). O sorteio, as respostas,
      a nota e o andamento guardado na aba continuam no original em português. comModulo: traduz o nome do módulo também */
   A._naLingua = (s, comModulo) => {
     const L = K.i18n; if (!s || !L || !L.copia || !L.completo()) return s;
