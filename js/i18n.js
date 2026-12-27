@@ -80,6 +80,8 @@
     ["Lendo o print…", "Reading the screenshot…", "Leyendo la captura…"],
     ["OCR no seu navegador — a imagem não sai do computador", "OCR in your browser — the image never leaves your computer", "OCR en tu navegador — la imagen no sale de tu computadora"],
     ["Ler da tela", "Read from screen", "Leer de la pantalla"],
+    ["Baixar", "Download", "Descargar"],
+    ["Compartilhar", "Share", "Compartir"],
     ["Faça uma imagem sobre phishing", "Make an image about phishing", "Haz una imagen sobre phishing"],
     ["Copiar imagem", "Copy image", "Copiar imagen"],
     ["Outro modelo", "Another layout", "Otro modelo"],

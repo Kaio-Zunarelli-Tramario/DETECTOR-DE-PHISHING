@@ -769,7 +769,7 @@
     const cfg = configurar(aj || { tema: d.tema, publico: d.publico, genero: d.genero, formato: d.formato, cor: d.cor, nome: d.nome });
     const f = await cartaz(cfg); ultimo = f.d; depois = 0; FEITOS.push(f);
     const m = aj && aj.mudou, p = f.d.publico === "vo" ? VO[f.d.genero][1] : PARA[f.d.publico].txt;
-    const intro = m && MUDOU_TXT[m] ? MUDOU_TXT[m] : `Pronto! Fiz a imagem <b>${escH(TEMA.get(f.d.tema).titulo.replace(/[“”]/g, ""))}</b>${p ? " " + p : ""}.`;
+    const intro = m && MUDOU_TXT[m] ? MUDOU_TXT[m] : `Pronto! Fiz a imagem <b>${escH(TEMA.get(f.d.tema).titulo.replace(/[“”]/g, ""))}</b>${p ? " " + p + "." : /[?!]$/.test(TEMA.get(f.d.tema).titulo) ? "" : "."}`;
     return `<p>${intro}</p>${html(FEITOS.length - 1)}<p class="faint">Montei no seu aparelho; nada foi enviado. Pode pedir: “faz maior a letra”, “outra cor” ou “agora para o trabalho”.</p>`;
   }
   // Cartão da Lumi → assunto do cartaz
