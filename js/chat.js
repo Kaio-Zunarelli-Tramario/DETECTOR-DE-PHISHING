@@ -770,7 +770,10 @@
     // "Preferia", "ideia de", "queria" servem para mim e para ela: com outra pessoa na frase e nenhum verbo meu, é sobre ela
     const falaDeSi = /\b(?:quero|vou|penso|pensei|estou|tenho|sou|tomei|engoli|bebi|aguento|consigo|tentei|minha vida|cansei|eu (?:preferia|queria|so|nao))\b/.test(f);
     const achouEu = solto || tem(CRISE_EU, f.replace(SUMIR_DADOS, " "));
-    const nota = !memo.crise && diaADia(f) ? [-9, -9, 0] : notas(f), euForte = lingua || mm.eu || (achouEu && (falaDeSi || !(outroForte || sobreOutro(f) || nota[2] > 0.5))), fraco = naoAguento(f) || (tem(CRISE_FRACA, f.replace(SUMIR_DADOS, " ")) && !(/\b(?:formatar|instalar|aplicativo|site|pc|computador|estoque)\b/.test(f) && !/\b(?:vida|morr\w+|mim)\b/.test(f)));
+    // "Gere uma imagem sobre phishing para minha avó": a nota estatística confunde esse pedido com sofrimento. Ela só é pulada quando
+    // todas as palavras são de pedido de imagem; as regras de crise e a soma de sinais continuam olhando a frase
+    const pedeImagem = !memo.crise && !!K.lumiImg && !!K.lumiImg.pedidoPuro && K.lumiImg.pedidoPuro(orig);
+    const nota = pedeImagem || (!memo.crise && diaADia(f)) ? [-9, -9, 0] : notas(f), euForte = lingua || mm.eu || (achouEu && (falaDeSi || !(outroForte || sobreOutro(f) || nota[2] > 0.5))), fraco = naoAguento(f) || (tem(CRISE_FRACA, f.replace(SUMIR_DADOS, " ")) && !(/\b(?:formatar|instalar|aplicativo|site|pc|computador|estoque)\b/.test(f) && !/\b(?:vida|morr\w+|mim)\b/.test(f)));
     const curto = orig.length > 4000 ? "" : orig;
     // Mensagem que alguém recebeu e colou (ou notícia, link): cuidado em uma linha e a resposta que ela pediu
     const recebeu = /\b(?:recebi|recebemos|chegou|chegaram|me mandaram|mandaram|vi|apareceu|mensagem|e ?mail|sms|link|noticia|video|post)\b[^.]{0,60}\b(?:dizendo|falando|sobre|de que|que diz|escrito|com|assim|link|clique)\b/.test(f);
@@ -851,7 +854,12 @@
     // A pessoa vem primeiro: olha o texto inteiro, mesmo longo ou com link
     return urgente(original, r) || localResposta(original, r);
   }
+  // A resposta é só a linha discreta do 188 com a resposta de sempre? Devolve a linha (a tela a mantém em cima do desenho); com cartão, devolve ""
+  const soLinha = h => typeof h === "string" && h.startsWith(OUVIR) && !/data-cartao=/.test(h) ? OUVIR : "";
   function localResposta(original, r) {
+    // Pedido de imagem sem assunto, que não sei desenhar ou que imita banco (com assunto, quem desenha é a tela)
+    const img = K.lumiImg && K.lumiImg.respTexto && original.length <= 320 && K.lumiImg.respTexto(original);
+    if (img) return img;
     if (original.length > TETO_CHAT) return respLongo(original);
     // Mensagem de WhatsApp/SMS colada ("recebi isso: ...", "isso é golpe? mãe troquei de número...")
     const colada = original.length <= 1500 && !/\b(?:https?:\/\/|www\.)\S+$/i.test(original) ? mensagemColada(original) : null;
@@ -1332,5 +1340,5 @@
   const ligarLimpar = () => { const b = document.getElementById("chat-clear"); if (b && b.addEventListener) b.addEventListener("click", limpar); };
   if (typeof document !== "undefined" && document.getElementById) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ligarLimpar); else ligarLimpar(); }
 
-  K.chat = { localAnswer, limpar, urgente, respImagem, probeOllama, avisoOllama, ollamaAnswer, mdLite, _agora: null, _limparCuidado: limparCuidado, _tracos: tracos, _notas: notas, _normalizar: q => corrigir(normalizar(q)) };
+  K.chat = { localAnswer, limpar, urgente, soLinha, topico: () => memo.topico && memo.topico.id || "", respImagem, probeOllama, avisoOllama, ollamaAnswer, mdLite, _agora: null, _limparCuidado: limparCuidado, _tracos: tracos, _notas: notas, _normalizar: q => corrigir(normalizar(q)) };
 })();
