@@ -667,27 +667,31 @@
   $("btn-clear-history").addEventListener("click", () => { state.history = []; renderHistory(); toast("Histórico da sessão apagado"); });
 
   /* ------------------------------ Exportar ------------------------------ */
-  $("btn-pdf").addEventListener("click", () => {
+  const T = t => (K.i18n && K.i18n.frase ? K.i18n.frase(t) : t); // textos do ISCA; o que veio da mensagem nunca passa por aqui
+  const idiomaPronto = () => (K.i18n && K.i18n.pronto ? K.i18n.pronto() : Promise.resolve());
+  $("btn-pdf").addEventListener("click", async () => {
     if (!state.last) return;
+    if (K.i18n && K.i18n.idioma() !== "pt") await idiomaPronto();
     if (!window.jspdf) { toast("A biblioteca de PDF não carregou. Recarregue a página."); return; }
     try { const id = K.pdf.generate(state.last, { date: new Date() }); toast("Laudo " + id + " baixado"); }
     catch (err) { console.error(err); toast("Erro ao gerar o PDF — tente copiar o resumo."); }
   });
   $("btn-vovo").addEventListener("click", () => { if (state.last && K.vovo) K.vovo.abrir(state.last); });
-  const agora = () => new Date().toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  const agora = () => new Date().toLocaleString(K.i18n && K.i18n.completo && K.i18n.completo() ? { en: "en-US", es: "es-419" }[K.i18n.idioma()] : "pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
   $("btn-copy").addEventListener("click", async () => {
     const r = state.last; if (!r) return;
+    if (K.i18n && K.i18n.idioma() !== "pt") await idiomaPronto();
     const d = K.lumiImg.desarmaTexto; // nada do que veio da mensagem sai clicável
     const txt = [
-      `ISCA — Análise de phishing: ${r.percent}% (${r.level.label})`,
-      `Gerado em ${agora()} | ISCA versão ${VERSAO} | Confiança da análise: ${r.confidence}`,
-      ...linhasNaoLi(r).map(k => "Atenção: " + NAO_LI[k]),
-      `Remetente: ${d(r.sender.raw) || "-"} | Assunto: ${d(r.subject) || "-"}`,
-      `Plataforma: ${r.platform.name} | Tipo provável: ${r.attackTypes.map(t => t.name).join(", ") || "-"}`,
-      "", "Sinais:", ...r.signals.map(s => `- [${(SEVC[s.sev] || SEVC.low)[0]}] ${d(s.label)}`),
-      "", "Links (desarmados):", ...(r.urls.length ? r.urls.map(u => `- ${u.defanged}${u.flags.length ? " — " + u.flags.map(f => d(f.label)).join("; ") : ""}`) : semConferir(r) ? [] : [deImagem(r) ? "- nenhum endereço escrito na imagem" : "- nenhum"]), ...(semConferir(r) ? ["- a imagem não mostra para onde um botão leva: " + (semConferir(r) === "certo" ? "falta conferir o botão" : "se houver botão ou link, falta conferir")] : []),
-      "", "O que fazer:", ...r.recommendations.now.map(s => "- " + d(s)),
-      "", "Resultado indicativo, gerado localmente."
+      `${T("ISCA — Análise de phishing")}: ${r.percent}% (${T(r.level.label)})`,
+      `${T("Gerado em")} ${agora()} | ${T("ISCA versão")} ${VERSAO} | ${T("Confiança da análise")}: ${T(r.confidence)}`,
+      ...linhasNaoLi(r).map(k => T("Atenção:") + " " + T(NAO_LI[k])),
+      `${T("Remetente")}: ${d(r.sender.raw) || "-"} | ${T("Assunto")}: ${d(r.subject) || "-"}`,
+      `${T("Plataforma")}: ${T(r.platform.name)} | ${T("Tipo provável")}: ${r.attackTypes.map(t => T(t.name)).join(", ") || "-"}`,
+      "", T("Sinais:"), ...r.signals.map(s => `- [${T((SEVC[s.sev] || SEVC.low)[0])}] ${d(T(s.label))}`),
+      "", T("Links (desarmados):"), ...(r.urls.length ? r.urls.map(u => `- ${u.defanged}${u.flags.length ? " — " + u.flags.map(f => d(T(f.label))).join("; ") : ""}`) : semConferir(r) ? [] : ["- " + T(deImagem(r) ? "nenhum endereço escrito na imagem" : "nenhum")]), ...(semConferir(r) ? ["- " + T("a imagem não mostra para onde um botão leva: " + (semConferir(r) === "certo" ? "falta conferir o botão" : "se houver botão ou link, falta conferir"))] : []),
+      "", T("O que fazer:"), ...r.recommendations.now.map(s => "- " + d(T(s))),
+      "", T("Resultado indicativo, gerado localmente.")
     ].join("\n");
     try { await navigator.clipboard.writeText(txt); toast("Resumo copiado"); }
     catch { const ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); toast("Resumo copiado"); }
@@ -696,18 +700,19 @@
   K.indicadores = r => {
     const h = r.headers || {}, d = s => String(s || "").replace(/\./g, "[.]").replace(/^http/i, "hxxp");
     const cel = v => { const t = String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]+/g, " ").trim(); return /^["']?[=+\-@]/.test(t) ? "'" + t : t; };
-    return [["tipo", "valor", "contexto"], ["gerado em", agora(), "ISCA versão " + VERSAO], ["risco", r.percent + "%", r.level.label], ["remetente", d(r.sender.email), K.lumiImg.desarmaTexto(r.sender.display)], ["dominio", d(r.sender.reg), "remetente"],
+    return [["tipo", "valor", "contexto"].map(T), [T("gerado em"), agora(), T("ISCA versão") + " " + VERSAO], [T("risco"), r.percent + "%", T(r.level.label)], [T("remetente"), d(r.sender.email), K.lumiImg.desarmaTexto(r.sender.display)], [T("dominio"), d(r.sender.reg), T("remetente")],
       ["reply-to", d(h.replyTo), ""], ["return-path", d(h.returnPath), ""], ["message-id", d(h.messageId), ""],
-      ...["spf", "dkim", "dmarc"].map(k => [k, (h.auth || {})[k] || "", "cabeçalho"]),
+      ...["spf", "dkim", "dmarc"].map(k => [k, (h.auth || {})[k] || "", T("cabeçalho")]),
       ...(h.received || []).filter(x => x && x.ip).map(x => ["ip", d(x.ip), "Received"]),
-      ...r.urls.map(u => ["url", u.defanged, K.lumiImg.desarmaTexto(u.flags.map(f => f.label).join("; "))]),
-      ...r.signals.map(s => ["sinal", s.id, K.lumiImg.desarmaTexto(s.label)])].filter(l => l[1]).map(l => l.map(cel).join("\t")).join("\n");
+      ...r.urls.map(u => ["url", u.defanged, K.lumiImg.desarmaTexto(u.flags.map(f => T(f.label)).join("; "))]),
+      ...r.signals.map(s => [T("sinal"), s.id, K.lumiImg.desarmaTexto(T(s.label))])].filter(l => l[1]).map(l => l.map(cel).join("\t")).join("\n");
   };
   $("btn-ioc").addEventListener("click", async () => {
     if (!state.last) return;
+    if (K.i18n && K.i18n.idioma() !== "pt") await idiomaPronto();
     try { await navigator.clipboard.writeText(K.indicadores(state.last)); toast("Indicadores copiados: cole na planilha ou no chamado"); } catch { toast("Não deu para copiar neste navegador."); }
   });
-  $("btn-ask").addEventListener("click", () => { openChat(); ask("Por que deu esse resultado?"); });
+  $("btn-ask").addEventListener("click", () => { openChat(); ask("Por que deu esse resultado?", true); });
 
   /* ------------------------------ Print / arquivo ------------------------------ */
   const dz = $("dropzone");
@@ -1084,11 +1089,13 @@
     { id: "geral", nome: "Qualquer canal", ok: c => /^todos$/.test(c) }
   ];
   let canal = "todos";
-  const porCanal = id => K.ATTACK_TYPES.filter(t => CANAIS.find(x => x.id === id).ok(E.fold(t.channel)));
+  // "Simulação" é treino de empresa, não golpe: só aparece se a pessoa procurar por ela
+  const NA_GRADE = K.ATTACK_TYPES.filter(t => !t.oculto);
+  const porCanal = id => NA_GRADE.filter(t => CANAIS.find(x => x.id === id).ok(E.fold(t.channel)));
   $("lib-filtros").innerHTML = CANAIS.map(c => `<button type="button" class="chip lib-filtro" data-canal="${c.id}" aria-pressed="${c.id === canal}">${esc(c.nome)} <span class="n">${porCanal(c.id).length}</span></button>`).join("");
   // Busca como a pessoa fala: palavras em qualquer ordem, sem "golpe do/da", "falso" acha "falsa", e nomes que a ficha escreve de outro jeito
   const LIB_VAZIAS = new Set("golpe golpes de do da dos das no na nos nas em o a os as um uma e ou por pelo pela com para que meu minha".split(" "));
-  const LIB_IGUAL = { correio: ["entrega"], correios: ["entrega"], encomenda: ["entrega"], pacote: ["entrega"], emprego: ["vaga", "tarefa"], clonado: ["clonad", "sequestr", "rouba"], clonaram: ["sequestr", "rouba"], mae: ["parente", "filho"], pai: ["parente", "filho"], filha: ["parente", "filho"], namoro: ["romance"], namorado: ["romance"], leilao: ["lojas falsas"], chip: ["codigo"], pedagio: ["pedagio"], presidente: ["famoso"] };
+  const LIB_IGUAL = { correio: ["entrega"], correios: ["entrega"], encomenda: ["entrega"], pacote: ["entrega"], emprego: ["vaga", "tarefa"], clonado: ["clonad", "sequestr", "rouba"], clonaram: ["sequestr", "rouba"], mae: ["parente"], pai: ["parente"], filha: ["parente"], neto: ["parente"], troquei: ["numero novo"], namoro: ["romance"], namorado: ["romance"], leilao: ["lojas falsas"], chip: ["codigo"], pedagio: ["pedagio"], presidente: ["famoso"] };
   function buscarGolpes(lista, texto) {
     const f = E.fold(texto).trim(); if (!f) return { list: lista, perto: false };
     const fichas = lista.map(t => [t, E.fold([t.name, t.desc, t.channel, ...t.indicators].join(" "))]);
@@ -1101,9 +1108,9 @@
   }
   function renderLibrary() {
     const f = E.fold($("lib-search").value.trim());
-    const { list, perto } = buscarGolpes(porCanal(canal), $("lib-search").value);
+    const { list, perto } = buscarGolpes(f && canal === "todos" ? K.ATTACK_TYPES : porCanal(canal), $("lib-search").value);
     const nomeCanal = CANAIS.find(x => x.id === canal).nome;
-    $("lib-count").textContent = list.length === K.ATTACK_TYPES.length ? `${list.length} golpes` : `${list.length} de ${K.ATTACK_TYPES.length} golpes` + (canal !== "todos" ? ` · ${nomeCanal}` : "") + (f ? ` · busca “${$("lib-search").value.trim()}”` : "");
+    $("lib-count").textContent = list.length === NA_GRADE.length ? `${list.length} golpes` : `${list.length} de ${NA_GRADE.length} golpes` + (canal !== "todos" ? ` · ${nomeCanal}` : "") + (f ? ` · busca “${$("lib-search").value.trim()}”` : "");
     $("lib-grid").innerHTML = (perto ? `<p class="lib-perto">Não achei com todas as palavras. Estes são os mais próximos:</p>` : "") + (list.map(t => `
       <article class="panel lib-card" data-id="${esc(t.id)}" tabindex="0" role="button" aria-label="${esc(t.name)}: ver exemplo explicado">
         <div class="ch">${esc(t.channel)}</div><h3>${esc(t.name)}</h3><p>${esc(t.desc)}</p>
@@ -1177,8 +1184,8 @@
   /* ------------------------------ Chat ------------------------------ */
   const SUGS = ["Já cliquei, e agora?", "Caí num golpe do Pix", "Por que deu esse resultado?", "Posso clicar no link?", "Clonaram meu WhatsApp", "Como sei se um e-mail é golpe?", "Faça uma imagem sobre phishing", "O que é passkey?", "Como denuncio?"];
   $("chat-sugs").innerHTML = SUGS.map(s => `<button class="chip" type="button" data-q="${esc(s)}">${esc(s)}</button>`).join("");
-  $("chat-sugs").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) ask(b.dataset.q); });
-  $("chat-body").addEventListener("click", e => { const b = e.target.closest("[data-q]"); if (b) ask(b.dataset.q); });
+  $("chat-sugs").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) ask(b.dataset.q, true); });
+  $("chat-body").addEventListener("click", e => { const b = e.target.closest("[data-q]"); if (b) ask(b.dataset.q, true); });
   // Telinhas da Lumi: um passo por vez, com Voltar e Avançar (o recado final aparece no último passo)
   $("chat-body").addEventListener("click", e => {
     const b = e.target.closest("[data-lp]"); if (!b) return;
@@ -1216,7 +1223,7 @@
   const ajudaCaiu = escolha => `<p>Calma, vamos por partes.</p>` + E.interacaoHtml(E.analyze({ body: "ajuda" }).recommendations, escolha, esc);
   $("btn-ja-cai").addEventListener("click", () => {
     openChat();
-    try { botMsg(ajudaCaiu(null)).classList.add("ajuda-caiu"); icons(); } catch (err) { console.error(err); ask("Caí num golpe do Pix"); }
+    try { botMsg(ajudaCaiu(null)).classList.add("ajuda-caiu"); icons(); } catch (err) { console.error(err); ask("Caí num golpe do Pix", true); }
   });
   $("chat-body").addEventListener("click", e => {
     const b = e.target.closest("[data-interacao]"), m = b && b.closest(".ajuda-caiu"); if (!m) return;
@@ -1365,25 +1372,28 @@
     } catch (err) { if (err && err.name === "AbortError") return; }
     const a = document.createElement("a"); a.href = it.url; a.download = it.nome; a.click(); toast("Este navegador não compartilha direto: baixei a imagem");
   });
-  K.lumiPedir = q => { openChat(); ask(q); };
+  K.lumiPedir = q => { openChat(); ask(q, true); };
   $("btn-mapa").addEventListener("click", () => K.lumiPedir("Lumi, faz o mapa do ataque"));
   $("btn-aviso").addEventListener("click", () => { if (K.lumiImg && state.last) K.lumiImg.usar({ tipo: "msg", r: state.last }); K.lumiPedir("Lumi, faz um aviso para mandar no grupo"); });
 
   const SEM_RESPOSTA = "<p>Não consegui responder agora. Se você pagou ou passou dados, ligue para o banco pelo número do verso do cartão.</p>";
-  async function ask(q) {
+  // doBotao: a pergunta é nossa (sugestão, "Saiba também"): aparece no idioma do site. O que a pessoa digita nunca muda.
+  async function ask(q, doBotao) {
     // Crise primeiro: a resposta sai daqui mesmo. Nem esta pergunta nem o histórico dela vão para o Ollama.
-    let urgente = null, conferido = true;
-    try { urgente = K.chat.urgente?.(q, state.last); } catch (err) { console.error(err); conferido = false; }
-    addMsg("user", esc(q));
+    let urgente = null, conferido = true, p = q; // p: a pergunta em português, quando a pessoa escreve em inglês ou espanhol
+    const fora = !doBotao && !!K.i18n && K.i18n.idioma() !== "pt";
+    if (fora && K.lumiIdiomas) try { p = K.lumiIdiomas.entender(q) || q; } catch (err) { console.error(err); }
+    try { urgente = fora && K.chat.urgenteLingua ? K.chat.urgenteLingua(q, p, state.last) : K.chat.urgente?.(q, state.last); } catch (err) { console.error(err); conferido = false; }
+    addMsg(doBotao ? "user botao" : "user", esc(q));
     $("chat-sugs").classList.toggle("hidden", !!urgente); // numa crise, só o apoio na tela
     const linha = urgente && K.chat.soLinha ? K.chat.soLinha(urgente) : ""; // só a linha do 188: ela fica em cima do desenho pedido
-    const tipoImg = (!urgente || linha) && K.lumiImg ? K.lumiImg.intencao(q) : null;
+    const tipoImg = (!urgente || linha) && K.lumiImg ? K.lumiImg.intencao(p) : null;
     if (urgente && tipoImg) $("chat-sugs").classList.remove("hidden");
     if (urgente && !tipoImg) { const m = botMsg(urgente), c = $("chat-body"); icons(); c.scrollTop += (m.closest(".msg") || m).getBoundingClientRect().top - c.getBoundingClientRect().top - 8; return; }
     state.chat.push({ role: "user", content: q });
     const typing = botMsg(`<span class="typing"><span></span><span></span><span></span></span>`);
     if (tipoImg) {
-      respImagemLumi(tipoImg, q).then(html => { typing.innerHTML = linha + html; state.chat.push({ role: "assistant", content: typing.textContent }); icons(); const im = typing.querySelector("img"), cz = typing.querySelector("figure.lumi-img"), c = $("chat-body");
+      respImagemLumi(tipoImg, p).then(html => { typing.innerHTML = linha + html; state.chat.push({ role: "assistant", content: typing.textContent }); icons(); const im = typing.querySelector("img"), cz = typing.querySelector("figure.lumi-img"), c = $("chat-body");
         if (cz) $("chat-sugs").classList.add("hidden"); // com a imagem na conversa, o espaço é dela (as sugestões voltam na próxima pergunta)
         const desce = () => { if (cz) c.scrollTop += typing.getBoundingClientRect().top - c.getBoundingClientRect().top - 8; else c.scrollTop = 1e9; }; desce(); if (im) im.addEventListener("load", desce, { once: true }); }).catch(err => { console.error(err); typing.innerHTML = SEM_RESPOSTA; });
       return;
@@ -1400,7 +1410,7 @@
     }
     setTimeout(() => {
       let html;
-      try { html = K.chat.localAnswer(q, state.last); } catch (err) { console.error(err); html = SEM_RESPOSTA; }
+      try { html = K.chat.localAnswer(p, state.last); } catch (err) { console.error(err); html = SEM_RESPOSTA; }
       if (typing.querySelector(".typing")) typing.innerHTML = html; else botMsg(html);
       state.chat.push({ role: "assistant", content: typing.textContent });
       $("chat-body").scrollTop = 1e9;

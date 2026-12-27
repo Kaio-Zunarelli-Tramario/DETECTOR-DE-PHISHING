@@ -5,7 +5,7 @@
    para onde e quando, está no começo do background.js e no LEIA-ME.md.
    ===================================================================== */
 (function () {
-  if (window.__iscaLoaded) return;
+  if (window.__iscaLoaded === true) return; // "=== true": um elemento da página com esse id não desliga a extensão
   window.__iscaLoaded = true;
   const K = window.ISCA, E = K.engine;
   const host = location.hostname;
@@ -906,7 +906,7 @@
   $("fab").addEventListener("click", () => {
     const p = $("panel");
     if (!p.classList.contains("hidden")) { fecharPainel(false); return; }
-    showPanel(atual() || analyze(true));
+    showPanel(atual() || analyze(true)); $("panel").focus(); // o foco entra no painel: Esc fecha logo de cara
   });
   // Esc fecha o painel (só quando a pessoa está nele: na página, o Esc continua sendo do Gmail ou do Outlook)
   $("panel").addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); fecharPainel(true); } });
@@ -966,5 +966,8 @@
     schedule();
   };
   new MutationObserver(aoMudar).observe(document.body, { childList: true, subtree: true });
+  // Abrir uma parte recolhida ("…") pode só mudar o estilo, sem criar nada: confere depois de cada clique ou tecla na página
+  const conferirDepois = e => { if (e.type === "click" || e.key === "Enter" || e.key === " ") setTimeout(schedule, 250); };
+  document.addEventListener("click", conferirDepois, true); document.addEventListener("keyup", conferirDepois, true);
   schedule();
 })();

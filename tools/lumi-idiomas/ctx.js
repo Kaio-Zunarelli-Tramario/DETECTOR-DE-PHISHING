@@ -1,0 +1,3 @@
+const fs=require("fs"),path=require("path"),vm=require("vm");
+module.exports=(raiz,extra=[])=>{const c={console,URL,atob,btoa,TextDecoder,TextEncoder,setTimeout,clearTimeout};c.window=c;c.document={readyState:"loading",addEventListener(){},getElementById:()=>null,querySelector:()=>null,querySelectorAll:()=>[]};vm.createContext(c);
+["knowledge","datasets","corpus-br","engine","parsers","cabecalho","feedback","lumi-kb","lumi-passos","lumi-imagem","vovo","boleto","links","chat","top-semana",...extra].forEach(f=>{const p=path.join(raiz,"js",f+".js");if(fs.existsSync(p))vm.runInContext(fs.readFileSync(p,"utf8"),c,{filename:f})});return c.ISCA};

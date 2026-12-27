@@ -1,0 +1,86 @@
+@wpp_2etapas|Activar la verificación en dos pasos en WhatsApp
+Abre WhatsApp y toca <b>Configuración</b> (en Android está en el menú <b>⋮</b>, en iPhone es la pestaña de abajo).
+Toca <b>Cuenta</b>.
+Toca <b>Verificación en dos pasos</b>.
+Toca <b>Activar</b>, crea un <b>PIN de 6 números</b> que solo tú sepas y confirma.
+Registra un <b>correo</b>: es lo que te salva si olvidas el PIN.
+=Listo: aunque alguien consiga el código del SMS, no entra sin tu PIN. <b>Nunca</b> des ese PIN ni el código de 6 dígitos a nadie.
+@wpp_denunciar|Reportar y bloquear a un estafador en WhatsApp
+Abre el chat y toca el <b>nombre o número</b> de arriba.
+Baja hasta el final y toca <b>Reportar</b>.
+Deja marcado <b>bloquear</b> y confirma en <b>Reportar</b>. WhatsApp recibe los últimos mensajes para investigar.
+=Si el estafador usó el nombre o la foto de alguien, avísale a esa persona por otro medio (una llamada, en persona). Si perdiste dinero, haz también la denuncia policial.
+@wpp_recuperar|Recuperar un WhatsApp clonado
+En <b>tu</b> celular, abre WhatsApp (o reinstálalo) y entra otra vez con <b>tu número</b>.
+Escribe el <b>código de 6 números</b> que llega por SMS. Al entrar, el estafador queda desconectado.
+Si pide un <b>PIN que tú no creaste</b>, el estafador activó los dos pasos: toca <b>¿Olvidaste el PIN?</b>. Sin el correo, WhatsApp lo libera después de <b>7 días</b>.
+Ya adentro: revisa <b>Dispositivos vinculados</b> y cierra los que no conoces. Después activa <b>tus</b> dos pasos.
+=Avisa a tus contactos por otro medio (Instagram, una llamada) que el número fue clonado y que <b>nadie</b> debe hacer un Pix pedido desde él.
+@pix_med|Pedir la devolución de un Pix de estafa (MED)
+Abre la app de <b>tu</b> banco cuanto antes (las primeras horas cuentan) y entra en el área <b>Pix</b>.
+Busca <b>Contestar Pix</b> (reclamar), <b>Fui vítima de golpe</b> (fui víctima de estafa) o <b>Minhas transações</b> (mis transacciones): el nombre cambia de un banco a otro.
+Abre el Pix de la estafa y pide el <b>reclamo</b> (es el MED, el proceso de devolución del Pix).
+Explica en pocas líneas y <b>anota el número de reclamo</b>. ¿No lo encontraste en la app? Llama al número del <b>reverso de la tarjeta</b>.
+=Después, haz la <b>denuncia policial</b> (la comisaría en línea de tu estado la acepta) y guarda capturas de la conversación. El banco lo analiza y, si todavía hay dinero en la cuenta del estafador, lo devuelve.
+@google_2etapas|Activar la verificación en dos pasos de la cuenta de Google (Gmail)
+Entra en <b>myaccount.google.com</b> (escribe la dirección) y toca <b>Seguridad</b>.
+Toca <b>Verificación en dos pasos</b>.
+Toca <b>Activar</b> y sigue: Google confirma con tu celular.
+Genera los <b>códigos de respaldo</b> y guárdalos fuera del celular (papel, gestor de contraseñas).
+=Si alguien pide un código de Google por mensaje o llamada, es estafa: el código es solo para que tú lo escribas en el sitio oficial.
+@insta_2fa|Activar la autenticación en dos pasos en Instagram
+En tu perfil, toca el menú <b>☰</b>.
+Toca <b>Centro de cuentas</b>.
+Toca <b>Contraseña y seguridad</b>.
+Toca <b>Autenticación en dos pasos</b>, elige la cuenta y prefiere una <b>app de autenticación</b>.
+=Aprovecha y abre <b>Dónde iniciaste sesión</b>: cierra la sesión de cualquier aparato que no reconoces.
+@conferir_link|Revisar un enlace en el celular antes de abrirlo
+<b>No toques</b> el enlace: <b>mantén el dedo</b> encima de él.
+Elige <b>Copiar</b> (o <b>Copiar dirección del enlace</b>).
+Abre ISCA, ve a <b>Detector de enlaces</b>, pega y toca <b>Analizar</b>. No se abre nada.
+=Aunque el resultado sea bajo, mejor entra por la <b>app oficial</b> o escribiendo el sitio, sobre todo si el asunto es un pago o una contraseña.
+@celular_roubado|Celular robado o perdido: qué hacer, en orden
+Desde otro teléfono, llama a la <b>operadora</b> y bloquea el <b>chip</b> (así no llegan tus códigos por SMS).
+Llama a <b>cada banco</b> (número del reverso de la tarjeta) y pide que bloqueen el acceso desde el celular.
+En <b>android.com/find</b> (Android) o <b>icloud.com/find</b> (iPhone), <b>bloquea</b> el aparato; si no hay forma de recuperarlo, <b>bórralo</b>.
+Usa <b>Celular Seguro</b> de gov.br (Brasil) para avisar a bancos y operadoras de una vez, y haz la <b>denuncia policial</b> con el IMEI.
+=Después, cambia las contraseñas del correo y de las redes en un aparato seguro, y avisa a tus contactos que los estafadores pueden pedir dinero en tu nombre.
+@bloquear_cartao|Bloquear la tarjeta en la app del banco
+Abre la <b>app oficial de tu banco</b> (nunca por un enlace) y toca <b>Tarjetas</b>.
+Elige la tarjeta que quieres proteger.
+Si le diste los datos a un estafador o perdiste la tarjeta, usa <b>Bloquear por pérdida o robo</b> (el nombre cambia de un banco a otro). El bloqueo temporal sirve solo si crees que está en casa.
+Confirma y pide una <b>tarjeta nueva</b>. Puede que también haya que borrar las tarjetas virtuales.
+=Después, mira el resumen y reclama toda compra que no hiciste, en la app o en el teléfono del reverso de la tarjeta. <b>Ningún banco manda un mensajero a buscar la tarjeta.</b>
+@registrato|Ver si abrieron una cuenta o un préstamo a tu nombre (Registrato)
+Escribe tú mismo <b>registrato.bcb.gov.br</b> (es del Banco Central de Brasil) y toca <b>Acessar com gov.br</b> (entrar con gov.br).
+Entra con <b>tu</b> CPF y tu contraseña de gov.br. Se necesita una cuenta de nivel plata u oro.
+Abre <b>Contas e relacionamentos</b> (cuentas), después <b>Empréstimos e financiamentos</b> (préstamos) y <b>Chaves Pix</b> (claves Pix). Es gratis.
+Busca algún banco que <b>no reconozcas</b>. Si lo encuentras, descarga el PDF.
+=¿Encontraste una cuenta o un préstamo que no es tuyo? Llama a ese banco y pide el cierre, haz la denuncia policial y reclama en el Banco Central (bcb.gov.br, Fale Conosco) si no lo resuelven.
+@gmail_original|Ver en Gmail quién lo mandó de verdad (Mostrar original)
+Abre el correo en <b>Gmail en la computadora</b> y haz clic en los <b>tres puntos ⋮</b> al lado de Responder.
+Haz clic en <b>Mostrar original</b>.
+Mira <b>SPF, DKIM y DMARC</b>: FAIL es mala señal. Haz clic en <b>Copiar al portapapeles</b>.
+Pega todo en la pantalla <b>Análisis</b> de ISCA: lee los encabezados y dice si el remitente es quien dice ser.
+=PASS no garantiza que sea seguro (el estafador también tiene su propio dominio), pero DMARC FAIL con el nombre de una empresa grande es casi siempre estafa. En el celular, Gmail no muestra el original: usa la computadora.
+@telegram_2etapas|Activar la contraseña de dos pasos en Telegram
+Abre Telegram y toca <b>Configuración</b>.
+Toca <b>Privacidad y seguridad</b>.
+Toca <b>Verificación en dos pasos</b>.
+Crea una <b>contraseña</b> diferente de las otras y registra un <b>correo de recuperación</b>.
+=Aprovecha y abre <b>Dispositivos</b>: cierra toda sesión que no reconoces. El código de inicio de sesión de Telegram nunca se le da a nadie, ni a “soporte”.
+@sms_denunciar|Bloquear y denunciar un SMS de estafa
+Abre el SMS sin tocar el enlace y toca los <b>tres puntos ⋮</b> (en iPhone, toca el número de arriba).
+Toca <b>Bloquear y denunciar spam</b>. En iPhone: <b>Bloquear contacto</b> y después <b>Reportar no deseado</b> en la conversación.
+Deja marcado <b>denunciar como spam</b> y confirma.
+=El estafador cambia de número a cada rato, así que bloquear uno no basta: <b>nunca abras un enlace de SMS</b> de un banco, del correo o del gobierno. Ante la duda, pega el texto aquí y lo analizo.
+@insta_denunciar|Denunciar un perfil falso en Instagram
+Abre el perfil y toca los <b>tres puntos ⋯</b> de arriba.
+Toca <b>Reportar</b>. Antes, mira en <b>Información sobre esta cuenta</b> desde cuándo existe y de qué país es.
+Elige <b>Se hace pasar por otra persona</b> (o <b>Estafa o fraude</b> para una tienda falsa) y sigue hasta el final.
+=Después, <b>bloquea</b> el perfil. Si usa tu nombre o tus fotos, pide a tus amigos que también lo denuncien. Una tienda que solo está en Instagram, que solo acepta Pix y con precios demasiado bajos, es señal fuerte de estafa.
+@govbr_2etapas|Activar la verificación en dos pasos en gov.br
+Abre la <b>app gov.br</b> (descargada de la tienda oficial) y toca <b>Segurança da conta</b> (seguridad de la cuenta).
+Toca <b>Verificação em duas etapas</b> (verificación en dos pasos).
+Toca <b>Habilitar</b> y sigue las instrucciones. Desde ahí, el código sale de la propia app.
+=Con esto, quien descubra tu contraseña no entra sin tu celular. gov.br nunca manda un enlace por SMS o WhatsApp pidiendo la contraseña o la “prueba de vida”.

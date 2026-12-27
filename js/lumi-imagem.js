@@ -353,7 +353,7 @@
     ["falso_sequestro", "Falso sequestro", "PhoneCall", "concha", "coral", "Ligam chorando ou gritando e dizem que levaram alguém da sua família.", ["Gritos e muita pressão no telefone", "Não deixam você desligar", "Exigem Pix na hora"], ["Desligue e ligue para a pessoa", "Não diga nomes. Chame o 190"], /\bsequestr\w+/, []],
     ["medico_uti", "Falso médico do hospital", "Hospital", "concha", "coral", "Alguém finge ser médico de um parente internado e pede Pix para exame ou remédio.", ["Sabe o nome do paciente", "Diz que o plano não liberou", "Pede Pix na hora"], ["Fale com a recepção do hospital", "Não pague nada por mensagem"], /\b(?:fals\w+ )?medicos?\b|\buti\b|\bhospital\b|\binternad\w+/, ["medico_uti"]],
     ["golpe_saude", "Ligação falsa de saúde", "Syringe", "concha", "alga", "Ligam em nome do posto ou do plano e pedem um código ou um Pix.", ["Falam em atualizar cadastro de vacina", "Pedem o código que chegou no celular", "Cobram por exame ou consulta"], ["Não passe código nem faça Pix", "Confirme direto no posto ou no plano"], /\bvacinas?\b|\bposto de saude\b|\bplano de saude\b|\bsaude\b/, []],
-    ["falso_parente", "Falso parente", "Users", "tico", "coral", "Alguém finge ser filho, neto ou amigo com número novo e pede dinheiro.", ["Diz que trocou de número", "Pede um Pix com urgência", "Dá desculpa para não atender"], ["Ligue para o número antigo da pessoa", "Não faça Pix antes de ouvir a voz dela"], /\bfals[oa]s? (?:parentes?|filh[oa]s?|net[oa]s?|sobrinh[oa]s?|familiar(?:es)?|amig[oa]s?|irma|irmao)\b|\b(?:parentes?|filh[oa]s?|net[oa]s?|sobrinh[oa]s?) (?:fals[oa]s?|pedindo)\b|\bgolpes? d[oa]s? (?:filh[oa]|net[oa]|sobrinh[oa]|parente|familiar|mae)\b|\b(?:numero|celular|telefone) novo\b|\btroc\w+ de (?:numero|celular|telefone)\b|\boi (?:mae|pai|vo)\b/, []],
+    ["falso_parente", "Falso parente", "Users", "tico", "coral", "Alguém finge ser filho, neto ou amigo com número novo e pede dinheiro.", ["Diz que trocou de número", "Pede um Pix com urgência", "Dá desculpa para não atender"], ["Ligue para o número antigo da pessoa", "Não faça Pix antes de ouvir a voz dela"], /\bfals[oa]s? (?:parentes?|filh[oa]s?|net[oa]s?|sobrinh[oa]s?|familiar(?:es)?|amig[oa]s?|irma|irmao)\b|\b(?:parentes?|filh[oa]s?|net[oa]s?|sobrinh[oa]s?) (?:fals[oa]s?|pedindo)\b|\bgolpes? d[oa]s? (?:filh[oa]|net[oa]|sobrinh[oa]|parente|familiar|mae)\b|\b(?:numero|celular|telefone) novo\b|\btroc\w+ de (?:numero|celular|telefone)\b|\boi (?:mae|pai|vo)\b/, ["falso_parente"]],
     ["mao_fantasma", "Mão fantasma", "MousePointer2", "concha", "violeta", "Pedem para instalar um aplicativo. Com ele, o golpista mexe no seu celular de longe.", ["Dizem que são do banco ou do suporte", "Mandam instalar um aplicativo", "Pedem para você não mexer na tela"], ["Não instale nada que mandarem", "Desligue e ligue você para o banco"], /\bmao fantasma\b|\bacesso remoto\b|\banydesk\b|\bteamviewer\b/, []],
     ["toque_fantasma", "Cartão encostado no celular", "Nfc", "concha", "violeta", "Fingem ser do banco e pedem para encostar o cartão no celular. É assim que o copiam.", ["Mandam instalar um aplicativo", "Pedem para encostar o cartão no celular", "Dizem que é para sua segurança"], ["Desligue: banco não pede isso", "Já fez? Bloqueie o cartão agora"], /\btoque fantasma\b|\b(?:encost\w+|aproxim\w+)\b.{0,20}\bcartao\b|\bcartao\b.{0,15}\b(?:encost\w+|aproxim\w+)|\bnfc\b/, ["toque_fantasma"]],
     ["presente_maquininha", "Presente com taxa", "Gift", "estrela", "coral", "Chega um presente surpresa e o entregador cobra uma taxinha no cartão.", ["Presente que ninguém avisou", "Pedem só uma taxa de entrega", "A maquininha não mostra o valor"], ["Não passe o cartão", "Pergunte quem mandou e recuse"], /\bpresentes?\b/, ["presente_maquininha"]],
@@ -686,7 +686,7 @@ geral: estelionato; ~seguranca digital; ~seguranca internet; ~golpe internet; ~g
   }
   function pedido(q) {
     const orig = String(q || ""); if (!orig.trim() || orig.length > 320) return null;
-    const t = norma(orig).replace(/^(?:oi+|ola|bom dia|boa tarde|boa noite|lumi) (?=.)/, "");
+    const t0 = norma(orig).replace(/^(?:oi+|ola|bom dia|boa tarde|boa noite|lumi) (?=.)/, ""), lingua = linguaDe(t0), t = lingua ? t0.replace(RE_LINGUA, " ").replace(/ +/g, " ").trim() : t0;
     if (GUIA_PASSO.test(t) && !((RE_FAZ.test(t) || semPalavraImagem(t) || RE_COISA.test(t) || RE_QUERO.test(t)) && /\b(?:sobre|de|explicando|ensinando|mostrando) (?:como|onde)\b/.test(t))) return null;
     if (RE_VIDEO.test(t) && !RE_FAZ.test(t) && !semPalavraImagem(t) && !(RE_FAZ_SO.test(t) && achaNome(t)) && !NAO_PEDE.test(t)) return { tipo: "nao_sei", tema: "", publico: "", genero: "n", formato: "", cor: "", nome: "", falta: ["video"] };
     const faz = RE_FAZ.test(t) || RE_FAZ_SO.test(t) || semPalavraImagem(t), explica = RE_EXPLICA.test(t);
@@ -698,7 +698,7 @@ geral: estelionato; ~seguranca digital; ~seguranca internet; ~golpe internet; ~g
     const { quem, genero, resto } = paraQuem(t, orig);
     if (fraco && (NAO_PEDE.test(t.replace(/\bcodigo de verificacao\b|\bverificacao em (?:duas|2) etapas\b|\bvoce nao pediu\b/g, " ")) || PARA_LUMI.test(t))) return null;
     if (faz && /\b(?:recebi|chegou|mandaram|me mandou)\b/.test(t) && /\b(?:golpe|verdade|fals[oa]|segur[oa])$/.test(t)) return null;
-    const base = { publico: quem, genero, formato: formatoDe(t), cor: corDe(t), nome: nomeDe(orig), tema: "" };
+    const base = { publico: quem, genero, formato: formatoDe(t), cor: corDe(t), nome: nomeDe(orig), tema: "" }; if (lingua) base.lingua = lingua;
     if (recusar(t)) { const x = temaDe(resto, resto); return Object.assign(base, { tipo: "recusa", tema: x && x !== "geral" ? x : "" }); }
     const limpoT = resto.replace(/\b(?:status|stories|story|formato|quadrad[oa]|vertical)(?: d[oe] whatsapp)?\b/g, " ").replace(/\b(?:n[oa]|para o|pelo|em) (?:grupo (?:d[aoe] )?)?(?:whatsapp|instagram|facebook)\b/g, " ");
     let tema = temaDe(limpoT, resto);
@@ -728,6 +728,7 @@ geral: estelionato; ~seguranca digital; ~seguranca internet; ~golpe internet; ~g
     const u = base || ultimo; if (!u || (!base && depois > 3)) return null;
     const orig = String(q || ""), t = norma(orig); if (!t || t.length > 90 || orig.includes("?") && !/\b(?:pode|consegue|da para|tem como)\b/.test(t)) return null;
     const n = Object.assign({}, u), pal = t.split(" ").length;
+    const lingua = linguaDe(t); if (lingua && pal <= 9 && !/\bsobre\b/.test(t)) return Object.assign(n, { lingua, mudou: "lingua" });
     const nome = nomeDe(orig); if (nome) return Object.assign(n, { nome, mudou: "nome" });
     if (/\b(?:tira|tire|apaga|remove|sem)\b.{0,6}\bnome\b/.test(t)) return Object.assign(n, { nome: "", mudou: "nome" });
     if (/\bletras?\b|\bfonte\b|\btexto\b|\bescrita\b/.test(t) || /^(?:faz |deixa |pode )?(?:bem |mais |um pouco )*(?:maior|grande)$/.test(t)) {
@@ -769,9 +770,16 @@ geral: estelionato; ~seguranca digital; ~seguranca internet; ~golpe internet; ~g
     const tema = TEMA.get(d.tema) || TEMA.get("geral"), p = PARA[d.publico] ? d.publico : "";
     // Sem escolha da pessoa, cada assunto começa num modelo diferente (o de letra grande começa sempre no mais limpo)
     const grande = PARA[p].grande;
-    return { tema: tema.id, publico: p, genero: d.genero || "n", formato: d.formato === "status" ? "status" : "quadrado", cor: PALETA[d.cor] ? d.cor : tema.cor, letra: d.letra === undefined ? (grande ? 1 : 0) : d.letra, nome: d.nome || "", modelo: d.modelo === undefined ? (grande ? 0 : TEMAS.indexOf(tema) % MODELOS.length) : d.modelo };
+    return { tema: tema.id, publico: p, genero: d.genero || "n", formato: d.formato === "status" ? "status" : "quadrado", cor: PALETA[d.cor] ? d.cor : tema.cor, letra: d.letra === undefined ? (grande ? 1 : 0) : d.letra, nome: d.nome || "", lingua: d.lingua || "", modelo: d.modelo === undefined ? (grande ? 0 : TEMAS.indexOf(tema) % MODELOS.length) : d.modelo };
   }
+  // O texto do cartaz sai no idioma pedido ("em inglês") ou no idioma do site
+  const LINGUAS = { ingl: "en", engl: "en", espa: "es", spani: "es", port: "pt" };
+  const RE_LINGUA = /\b(?:n[ao] |na versao |versao |traduzid[oa] |escrit[oa] )*(?:em|para o|in|en) (ingl|engl|espa|spani|port)(?:es|ish|nhol|nol|sh|ugues|uguese)\b/;
+  const linguaDe = t => { const m = RE_LINGUA.exec(t); return m ? LINGUAS[m[1]] : ""; };
+  const doSite = () => K.i18n ? K.i18n.idioma() : "pt";
   function textosCartaz(d) {
+    const l = d.lingua || doSite(), fora = l !== "pt" && K.lumiIdiomas ? K.lumiIdiomas.cartaz(TEMA.get(d.tema), d, l, DICA.has(d.tema)) : null;
+    if (fora) { const { icone, bicho } = TEMA.get(d.tema); return Object.assign({ icone, bicho }, fora); }
     const t = TEMA.get(d.tema), p = PARA[d.publico], vo = d.publico === "vo" ? VO[d.genero] : null;
     return { titulo: t.titulo, chama: d.nome ? "Para " + d.nome : vo ? vo[0] : !d.publico && DICA.has(t.id) ? "Dica de segurança" : p.chama, oq: t.oq, sinais: t.sinais, fazer: t.fazer, fim: p.fim, icone: t.icone, bicho: t.bicho,
       alt: `Cartaz “${t.titulo}”. ${t.oq} Sinais: ${t.sinais.join("; ")}. O que fazer: ${t.fazer.join("; ")}. ${p.fim}` };
@@ -843,9 +851,9 @@ geral: estelionato; ~seguranca digital; ~seguranca internet; ~golpe internet; ~g
       texto(c, f, x + 100, yy + 2, L, passo - 4, op);
     });
   }
-  function rodapeCartaz(c, W, H, logo, fim, claro, mn) {
+  function rodapeCartaz(c, W, H, logo, fim, claro, mn, feito) {
     texto(c, fim, 48, H - 142, W - 96, 58, { min: 34, max: Math.min(46, mn + 2), peso: 700, cor: "#fff", meio: true, linhas: 1 });
-    fnt(c, 24, 500); const s = "Feito com o ISCA · " + SITE, w = c.measureText(s).width, lw = logo ? 40 : 0, x = (W - w - lw) / 2;
+    fnt(c, 24, 500); const s = (feito || "Feito com o ISCA · ") + SITE, w = c.measureText(s).width, lw = logo ? 40 : 0, x = (W - w - lw) / 2;
     if (logo) c.drawImage(logo, x - 4, H - 71, 34, 34 * logo.naturalHeight / logo.naturalWidth);
     c.fillStyle = "rgba(255, 255, 255, .92)"; c.fillText(s, x + lw, H - 43);
   }
@@ -904,7 +912,7 @@ geral: estelionato; ~seguranca digital; ~seguranca internet; ~golpe internet; ~g
       const { W, T, B, tx, pal, mn, mx, im, em } = a, alto = B - T, cab = alto * (a.letra >= 2 && !em ? 0.2 : 0.235), r = Math.min(cab / 2, em ? 150 : 112), cx = 52 + r, cy = T + cab / 2;
       const oct = R => { c.beginPath(); for (let i = 0; i < 8; i++) c.lineTo(cx + R * Math.cos(Math.PI / 8 + i * Math.PI / 4), cy + R * Math.sin(Math.PI / 8 + i * Math.PI / 4)); c.closePath(); };
       c.save(); sombra(c, 26, 12); oct(r); c.fillStyle = "#fff"; c.fill(); c.restore(); oct(r * 0.92); c.fillStyle = "#cf1836"; c.fill();
-      fnt(c, Math.round(r * 0.56), 900); c.fillStyle = "#fff"; c.textAlign = "center"; c.fillText("PARE", cx, cy + r * 0.2); c.textAlign = "left";
+      fnt(c, Math.round(r * 0.56), 900); c.fillStyle = "#fff"; c.textAlign = "center"; c.fillText(tx.pare || "PARE", cx, cy + r * 0.2); c.textAlign = "left";
       const xt = 52 + r * 2 + 32; texto(c, tx.chama, xt, T + 2, W - xt - 44, 44, { min: 32, max: 36, peso: 700, cor: "#fff", linhas: 1 });
       texto(c, tx.titulo, xt, T + 48, W - xt - 44, cab - 58, { min: 52, max: em ? 104 : 88, peso: 800, cor: "#fff", entre: 1.06, linhas: 3 });
       const y1 = T + cab + 16, verde = a.letra >= 2 ? 4 * mn * 1.14 + 46 : Math.max((em ? 4 : 2) * mn * 1.14 + 44, alto * 0.19), h = B - verde - 24 - y1; caixa(c, 40, y1, W - 80, h, 36); c.fillStyle = "rgba(2, 16, 44, .80)"; c.fill(); c.strokeStyle = pal.claro; c.lineWidth = 3; c.stroke();
@@ -921,15 +929,17 @@ geral: estelionato; ~seguranca digital; ~seguranca internet; ~golpe internet; ~g
     c.fillStyle = "#083c8c"; c.fillRect(0, 0, W, H); fundoMar(c, W, H, mar, pal);
     // No status, o aplicativo cobre o alto e o pé da tela: ali não vai texto importante
     DESENHA[modeloDe(d)](c, { W, H, T: em ? 170 : 34, B: H - (em ? 330 : 156), tx, pal, mn, mx: mx0 + (em ? 10 : 0), im: fig, em, letra: d.letra, vira: tx.bicho !== "estrela" });
-    c.save(); if (em) c.translate(0, -160); rodapeCartaz(c, W, H, logo, tx.fim, pal.claro, mn); c.restore();
+    c.save(); if (em) c.translate(0, -160); rodapeCartaz(c, W, H, logo, tx.fim, pal.claro, mn, tx.feito); c.restore();
     return c;
   }
   async function cartaz(d0) {
     const d = configurar(d0), t = TEMA.get(d.tema);
+    d.lingua = d.lingua || doSite(); if (d.lingua !== "pt" && K.i18n && K.i18n.trazerLumi) await K.i18n.trazerLumi(d.lingua);
+    const queria = d.lingua; if (queria !== "pt" && !(K.lumiIdiomas && K.lumiIdiomas.cartaz(t, d, queria))) d.lingua = "pt";
     const im = await Promise.all([carrega("assets/oceano/fundo.webp"), carrega("assets/personagens/logo.webp"), carrega("assets/personagens/" + (t.bicho === "estrela" ? "estrela" : t.bicho + (t.fazer.length && /^(?:O que|Senha|Palavra|Como)/.test(t.titulo) ? "-feliz" : "-alerta")) + ".webp")]);
     const [W, H] = MAX[d.formato], [cv, c] = tela(W, H); pintarCartaz(c, d, im);
     const blob = cv.toBlob ? await new Promise(ok => cv.toBlob(ok, "image/png")) : null;
-    return { d, url: blob ? URL.createObjectURL(blob) : cv.toDataURL("image/png"), blob, alt: textosCartaz(d).alt, W, H, nome: `isca-${t.id.replace(/_/g, "-")}${d.formato === "status" ? "-status" : ""}.png` };
+    return { d, faltou: d0.lingua === queria && d.lingua !== queria, url: blob ? URL.createObjectURL(blob) : cv.toDataURL("image/png"), blob, alt: textosCartaz(d).alt, W, H, nome: `isca-${t.id.replace(/_/g, "-")}${d.formato === "status" ? "-status" : ""}.png` };
   }
 
   // ---------- Conversa: o que a Lumi responde a um pedido de imagem ----------
@@ -963,9 +973,9 @@ geral: estelionato; ~seguranca digital; ~seguranca internet; ~golpe internet; ~g
     if (!espera || /\?/.test(String(q))) return null;
     const t = norma(q); if (t.split(" ").length > 9 || NAO_PEDE.test(t) || /\b(?:cai|paguei|perdi|passei|clonaram|roubaram|fiz|como|por ?que|o que (?:eu )?(?:faco|fazer))\b/.test(t)) return null;
     const a = paraQuem(t, q), tema = temaDe(a.resto) || temaTorto(a.resto); if (!tema) return null;
-    return { tipo: "cartaz", tema, publico: a.quem || espera.publico, genero: a.quem ? a.genero : espera.genero, formato: formatoDe(t) || espera.formato, cor: corDe(t) || espera.cor, nome: nomeDe(q) || espera.nome, falta: [] };
+    return { tipo: "cartaz", tema, publico: a.quem || espera.publico, genero: a.quem ? a.genero : espera.genero, formato: formatoDe(t) || espera.formato, cor: corDe(t) || espera.cor, nome: nomeDe(q) || espera.nome, lingua: linguaDe(t) || espera.lingua, falta: [] };
   }
-  const MUDOU_TXT = { letra: "Pronto, mudei o tamanho da letra.", teto: "Essa já é a <b>maior letra</b> que cabe. Se quiser mais espaço, peça “em pé, para o status”.", cor: "Pronto, mudei a cor.", formato: "Pronto, mudei o formato.", modelo: "Aqui vai outro modelo.", nome: "Pronto, mudei o nome. Ele só aparece porque você pediu." };
+  const MUDOU_TXT = { letra: "Pronto, mudei o tamanho da letra.", teto: "Essa já é a <b>maior letra</b> que cabe. Se quiser mais espaço, peça “em pé, para o status”.", cor: "Pronto, mudei a cor.", formato: "Pronto, mudei o formato.", lingua: "Pronto, mudei o idioma da imagem.", modelo: "Aqui vai outro modelo.", nome: "Pronto, mudei o nome. Ele só aparece porque você pediu." };
   /* Devolve o HTML da resposta. topicoAtual: assunto da conversa, para "faz uma imagem disso" */
   async function responder(q, topicoAtual) {
     let d = pedido(q) || escolha(q), aj = null;
@@ -974,11 +984,11 @@ geral: estelionato; ~seguranca digital; ~seguranca internet; ~golpe internet; ~g
     if (d && !d.tema && d.tipo === "perguntar" && !aj && d.isso && topicoAtual) { const x = TEMA.get(temaDoCartao(topicoAtual)); if (x) d = Object.assign(d, { tipo: "cartaz", tema: x.id }); }
     if (!aj && d && d.tipo !== "cartaz") { if (d.tipo !== "recusa") espera = d; return respTexto(q, d); }
     if (!aj && !d) return null;
-    const cfg = configurar(aj || { tema: d.tema, publico: d.publico, genero: d.genero, formato: d.formato, cor: d.cor, nome: d.nome });
+    const cfg = configurar(aj || { tema: d.tema, publico: d.publico, genero: d.genero, formato: d.formato, cor: d.cor, nome: d.nome, lingua: d.lingua });
     const f = await cartaz(cfg); ultimo = f.d; depois = 0; FEITOS.push(f);
     const m = aj && aj.mudou, p = f.d.publico === "vo" ? VO[f.d.genero][1] : PARA[f.d.publico].txt;
     const intro = m && MUDOU_TXT[m] ? MUDOU_TXT[m] : `Pronto! Fiz a imagem <b>${escH(TEMA.get(f.d.tema).titulo.replace(/[“”]/g, ""))}</b>${p ? " " + p + "." : /[?!]$/.test(TEMA.get(f.d.tema).titulo) ? "" : "."}`;
-    return `<p>${intro}</p>${html(FEITOS.length - 1)}<p class="faint">Montei no seu aparelho; nada foi enviado. Pode pedir: “faz maior a letra”, “outra cor” ou “agora para o trabalho”.</p>`;
+    return `<p>${intro}</p>${f.faltou ? "<p>Não consegui carregar os textos nesse idioma agora. A imagem saiu em português.</p>" : ""}${html(FEITOS.length - 1)}<p class="faint">Montei no seu aparelho; nada foi enviado. Pode pedir: “faz maior a letra”, “outra cor” ou “agora para o trabalho”.</p>`;
   }
   // Cartão da Lumi → assunto do cartaz
   const DO_CARTAO = { codigo_whatsapp: "whatsapp_clonado", liguei_instalei: "mao_fantasma", pix_med: "pix_golpe", paguei_golpe: "pix_golpe", pix_enviado_errado: "pix_errado", boleto_pago: "boleto_falso", ipva_multa_desconto: "ipva_multa", gov_br: "receita_cpf", inss_consignado: "inss_devolucao", inss_casa: "inss_devolucao", compra_desconhecida: "falsa_central", dinheiro_facil: "investimento", fornecedor_conta: "troca_conta", boas_praticas: "senha_forte", dei_senha: "senha_forte", cliquei: "link_seguro", conferir_site: "site_falso", subdominio: "typosquatting", dominio_novo: "site_falso", abri_anexo: "anexos", golpes_ia: "ai_generated", sinais: "phishing", dei_cartao: "falsa_central", telefone_banco: "falsa_central", emprestei_conta: "conta_laranja", aitm: "mitm", pix_caiu: "comprovante_falso", perfil_clonado: "ai_perfil", remetente: "remetente_falso", spf_dkim: "remetente_falso", bo: "denunciar", dados_pessoais: "vazamento", empresa: "phishing", simulacao_phishing: "simulacao", gatilhos: "social_engineering", proteger_familia: "geral", ia_resumo: "prompt_injection", conta_invadida: "redes_sociais" };

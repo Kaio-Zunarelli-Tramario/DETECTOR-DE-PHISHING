@@ -1780,7 +1780,7 @@ const NOMEADOS = [
     const soltos = [...new Set(Array.from(K.CORPUS, r => r[3]).filter(t => t && !ids.includes(t)))]; if (soltos.length) throw new Error("amostras com tipo que não existe: " + soltos.join(", "));
   } },
   { nome: "v155-biblioteca-fecha-a-grade", fn: () => {
-    const K = ctx.ISCA, T = K.ATTACK_TYPES, bib = fs.readFileSync(path.join(root, "js/biblioteca.js"), "utf8"), leia = fs.readFileSync(path.join(root, "README.md"), "utf8");
+    const K = ctx.ISCA, T = K.ATTACK_TYPES.filter(t => !t.oculto), bib = fs.readFileSync(path.join(root, "js/biblioteca.js"), "utf8"), leia = fs.readFileSync(path.join(root, "README.md"), "utf8");
     if (T.length % 12) throw new Error(T.length + " golpes: sobra cartão na última fila (use múltiplo de 12, que fecha com 2, 3 ou 4 colunas)");
     if (!leia.includes(T.length + " tipos de ataque")) throw new Error("README com outro número de golpes");
     ["pedagio_falso", "tarefa_paga", "falso_intermediario"].forEach(id => { const t = K.TYPE_BY_ID[id]; if (!t) throw new Error("falta na biblioteca: " + id); if (!bib.includes("    " + id + ": {")) throw new Error("falta o exemplo: " + id); if (Array.from(K.CORPUS).filter(r => r[3] === id).length < 15) throw new Error("poucas amostras: " + id); });

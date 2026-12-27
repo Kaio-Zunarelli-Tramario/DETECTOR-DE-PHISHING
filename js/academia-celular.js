@@ -64,7 +64,7 @@
       </div>
       <div class="ac-lig-roteiro">
         <p class="ac-lig-tit">O que foi dito na ligação</p>
-        <ol class="ac-turnos" role="list">${(c.falas || []).map(f => `<li class="ac-turno ${f.quem === "Você" ? "eu" : "ele"}"><b>${e(f.quem)}:</b> ${ctx.texto(f.texto)}</li>`).join("")}</ol>
+        <ol class="ac-turnos" role="list">${(c.falas || []).map(f => `<li class="ac-turno ${/^(Você|You|Tú)$/.test(f.quem) ? "eu" : "ele"}"><b>${e(f.quem)}:</b> ${ctx.texto(f.texto)}</li>`).join("")}</ol>
       </div>
       ${ctx.status(c.rotulo || "Detalhe", "toque ou use Tab no nome de quem liga")}
     </div>`;

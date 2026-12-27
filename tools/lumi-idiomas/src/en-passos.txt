@@ -1,0 +1,86 @@
+@wpp_2etapas|Turn on two-step verification on WhatsApp
+Open WhatsApp and tap <b>Settings</b> (on Android it's in the <b>⋮</b> menu, on iPhone it's the tab at the bottom).
+Tap <b>Account</b>.
+Tap <b>Two-step verification</b>.
+Tap <b>Turn on</b>, create a <b>6-digit PIN</b> that only you know and confirm it.
+Add an <b>email</b>: it's what saves you if you forget the PIN.
+=Done: even if someone gets the SMS code, they can't get in without your PIN. <b>Never</b> share this PIN or the 6-digit code with anyone.
+@wpp_denunciar|Report and block a scammer on WhatsApp
+Open the chat and tap the <b>name or number</b> at the top.
+Scroll to the end and tap <b>Report</b>.
+Leave <b>block</b> checked and confirm with <b>Report</b>. WhatsApp receives the latest messages to investigate.
+=If the scammer used someone's name or photo, warn that person another way (a call, in person). If you lost money, file a police report too.
+@wpp_recuperar|Recover a cloned WhatsApp
+On <b>your</b> phone, open WhatsApp (or reinstall it) and sign in again with <b>your number</b>.
+Type the <b>6-digit code</b> that arrives by SMS. When you get in, the scammer is signed out.
+If it asks for a <b>PIN you didn't create</b>, the scammer turned on two-step verification: tap <b>Forgot PIN?</b>. Without the email, WhatsApp lets you in after <b>7 days</b>.
+Once you're in: check <b>Linked devices</b> and sign out of the ones you don't know. Then turn on <b>your own</b> two-step verification.
+=Tell your contacts another way (Instagram, a call) that the number was cloned and that <b>nobody</b> should send a Pix it asks for.
+@pix_med|Ask for the money back after a Pix scam (MED)
+Open <b>your</b> bank's app as soon as you can (the first hours count) and go to the <b>Pix</b> area.
+Look for <b>Contestar Pix</b> (dispute Pix), <b>Fui vítima de golpe</b> (I was scammed) or <b>Minhas transações</b> (my transactions): the name changes from bank to bank.
+Open the scam Pix and ask for a <b>dispute</b> (it's MED, the Pix refund process).
+Explain in a few lines and <b>write down the case number</b>. Didn't find it in the app? Call the number on the <b>back of your card</b>.
+=Then file a <b>police report</b> (your state's online police station takes it) and keep screenshots of the chat. The bank looks into it and, if there is still money in the scammer's account, returns it.
+@google_2etapas|Turn on 2-Step Verification for your Google Account (Gmail)
+Go to <b>myaccount.google.com</b> (type the address) and tap <b>Security</b>.
+Tap <b>2-Step Verification</b>.
+Tap <b>Turn on</b> and follow the steps: Google confirms on your phone.
+Create the <b>backup codes</b> and keep them off your phone (on paper, in a password vault).
+=If someone asks for a Google code by message or call, it's a scam: the code is only for you to type on the official site.
+@insta_2fa|Turn on two-factor authentication on Instagram
+On your profile, tap the <b>☰</b> menu.
+Tap <b>Accounts Center</b>.
+Tap <b>Password and security</b>.
+Tap <b>Two-factor authentication</b>, choose the account and prefer an <b>authenticator app</b>.
+=While you're there, open <b>Where you're logged in</b>: sign out of any device you don't recognize.
+@conferir_link|Check a link on your phone before opening it
+<b>Don't tap</b> the link: <b>press and hold</b> it.
+Choose <b>Copy</b> (or <b>Copy link address</b>).
+Open ISCA, go to <b>Link checker</b>, paste it and tap <b>Analyze</b>. Nothing is opened.
+=Even with a low result, prefer to use the <b>official app</b> or type the site, especially if it's about payments or passwords.
+@celular_roubado|Lost or stolen phone: what to do, in order
+From another phone, call your <b>carrier</b> and block the <b>SIM</b> (so your SMS codes stop arriving there).
+Call <b>each bank</b> (number on the back of the card) and ask them to block access from the phone.
+At <b>android.com/find</b> (Android) or <b>icloud.com/find</b> (iPhone), <b>lock</b> the device; if there's no way to get it back, <b>erase it</b>.
+Use <b>Celular Seguro</b> (gov.br, Brazil) to alert banks and carriers at once, and file a <b>police report</b> with the IMEI.
+=Then change your email and social media passwords on a safe device, and warn your contacts that scammers may ask for money in your name.
+@bloquear_cartao|Block your card in the bank app
+Open <b>your bank's official app</b> (never through a link) and tap <b>Cards</b>.
+Choose the card you want to protect.
+If you gave your details to a scammer or lost the card, use <b>Block for loss or theft</b> (the name changes from bank to bank). The temporary block is only for when you think the card is at home.
+Confirm and ask for a <b>new card</b>. Your virtual cards may need to be deleted too.
+=Then look at your card bill and dispute every purchase you didn't make, in the app or by the phone number on the back of the card. <b>No bank sends a courier to pick up a card.</b>
+@registrato|See if someone opened an account or loan in your name (Registrato)
+Type <b>registrato.bcb.gov.br</b> yourself (it belongs to Brazil's Central Bank) and tap <b>Acessar com gov.br</b> (sign in with gov.br).
+Sign in with <b>your</b> CPF and gov.br password. You need a silver or gold level account.
+Open <b>Contas e relacionamentos</b> (accounts), then <b>Empréstimos e financiamentos</b> (loans) and <b>Chaves Pix</b> (Pix keys). It's free.
+Look for any bank you <b>don't recognize</b>. If you find one, download the PDF.
+=Found an account or loan that isn't yours? Call that bank and ask to close it, file a police report and complain to the Central Bank (bcb.gov.br, Fale Conosco) if they don't fix it.
+@gmail_original|See in Gmail who really sent it (Show original)
+Open the email in <b>Gmail on a computer</b> and click the <b>three dots ⋮</b> next to Reply.
+Click <b>Show original</b>.
+Look at <b>SPF, DKIM and DMARC</b>: FAIL is a bad sign. Click <b>Copy to clipboard</b>.
+Paste it all in ISCA's <b>Analysis</b> screen: it reads the headers and says if the sender is who they claim to be.
+=PASS doesn't guarantee it's safe (scammers have their own domains too), but DMARC FAIL with a big company's name is almost always a scam. On a phone, Gmail doesn't show the original: use a computer.
+@telegram_2etapas|Turn on the two-step password on Telegram
+Open Telegram and tap <b>Settings</b>.
+Tap <b>Privacy and Security</b>.
+Tap <b>Two-Step Verification</b>.
+Create a <b>password</b> different from your others and add a <b>recovery email</b>.
+=While you're there, open <b>Devices</b>: end every session you don't recognize. Never share a Telegram login code with anyone, not even with “support”.
+@sms_denunciar|Block and report a scam SMS
+Open the SMS without tapping the link and tap the <b>three dots ⋮</b> (on iPhone, tap the number at the top).
+Tap <b>Block & report spam</b>. On iPhone: <b>Block this Caller</b> and then <b>Report Junk</b> in the chat.
+Leave <b>report as spam</b> checked and confirm.
+=Scammers change numbers all the time, so blocking one isn't enough: <b>never open an SMS link</b> from a bank, the post office or the government. If in doubt, paste the text here and I'll analyze it.
+@insta_denunciar|Report a fake profile on Instagram
+Open the profile and tap the <b>three dots ⋯</b> at the top.
+Tap <b>Report</b>. First, look at <b>About this account</b> to see how old it is and which country it's from.
+Choose <b>It's pretending to be someone else</b> (or <b>Scam or fraud</b> for a fake store) and follow the steps to the end.
+=Then <b>block</b> the profile. If it uses your name or photos, ask friends to report it too. A store that is only on Instagram, takes only Pix and has very low prices is a strong sign of a scam.
+@govbr_2etapas|Turn on two-step verification on gov.br
+Open the <b>gov.br app</b> (downloaded from the official store) and tap <b>Segurança da conta</b> (account security).
+Tap <b>Verificação em duas etapas</b> (two-step verification).
+Tap <b>Habilitar</b> (enable) and follow the instructions. From then on, the code comes from the app itself.
+=With this, whoever finds out your password can't get in without your phone. gov.br never sends a link by SMS or WhatsApp asking for your password or a “proof of life”.
