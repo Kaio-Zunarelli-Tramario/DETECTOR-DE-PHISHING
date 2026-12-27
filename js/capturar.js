@@ -58,7 +58,7 @@
     s.doc = s.win ? s.win.document : document;
     s.el = s.doc.createElement("div"); s.el.id = "tela"; s.el.className = "pt"; s.el.setAttribute("role", "dialog"); s.el.setAttribute("aria-label", T("Ler da tela"));
     if (s.win) {
-      const css = s.doc.createElement("link"); css.rel = "stylesheet"; css.href = new URL("assets/painel-tela.css?v=155", location.href).href; s.doc.head.appendChild(css);
+      const css = s.doc.createElement("link"); css.rel = "stylesheet"; css.href = new URL("assets/painel-tela.css?v=156", location.href).href; s.doc.head.appendChild(css);
       s.doc.title = "ISCA"; s.doc.documentElement.lang = document.documentElement.lang; s.doc.body.className = "pt-janela";
       s.win.addEventListener("pagehide", () => encerrar(s));
       soltarLink(s);

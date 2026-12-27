@@ -13,6 +13,13 @@
 
 - O painel fica no meio da altura, “Escanear mensagem” ficou mais longo, e Tico e Doutor Siba ficaram mais baixos.
 
+**Lumi**
+
+- Peça uma imagem com as suas palavras: “gere uma imagem pra minha avó sobre phishing”. São 75 assuntos, 4 modelos, letra grande para os mais velhos e formato para o status. Tudo é montado no aparelho.
+- Dá para mudar a imagem conversando: letra maior, outra cor, outro público.
+- Recusa imitar banco, comprovante ou aviso oficial e oferece uma imagem de alerta.
+- Corrigido: pedir uma imagem mostrava a linha do CVV e a resposta errada sobre phishing de imagem.
+
 **Resultado**
 
 - Conferir o botão de uma imagem agora é uma faixa baixa, logo abaixo do veredito. “Como copiar?” abre os três passos lado a lado.
