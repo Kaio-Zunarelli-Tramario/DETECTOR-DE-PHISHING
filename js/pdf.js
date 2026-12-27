@@ -228,7 +228,7 @@
     y = HH + 6;
     // Veredito
     doc.setFillColor(...C.soft); doc.setDrawColor(...lv); doc.setLineWidth(0.6);
-    if (lingua() !== "pt") font(10.5, "bold", C.text); // mede com a letra em que vai escrever
+    font(10.5, "bold", C.text); // mede com a letra em que vai escrever
     const vLines = lines(r.level.id === "low" && r.meta && r.meta.numeroNovo ? T(r.headline) : T(r.level.summary), CW - 12);
     const vh = 12 + vLines.length * 4.4;
     doc.rect(M, y, CW, vh, "F"); doc.setFillColor(...lv); doc.rect(M, y, 2, vh, "F");
@@ -349,7 +349,7 @@
       if (cab.alinhado) cl.push(["Alinhamento", cab.alinhado === "autenticação falhou" ? T(cab.alinhado) : T(cab.alinhado) + " " + T("com o remetente"), false]);
       if (cab.nota) cl.push(["Nota", desarma(T(cab.nota)), false]);
       cl.forEach(([k, v, aviso], i) => {
-        font(9, aviso && lingua() !== "pt" ? "bold" : "normal", C.text); const vl = lines(v, CW - 48), h = vl.length * 4.2 + 4.4;
+        font(9, aviso ? "bold" : "normal", C.text); const vl = lines(v, CW - 48), h = vl.length * 4.2 + 4.4;
         ensure(h);
         doc.setFillColor(...(i % 2 ? C.white : C.soft)); doc.rect(M, y, CW, h, "F");
         font(7.3, "bold", C.muted); text(T(k).toUpperCase(), M + 4, y + 5.2);

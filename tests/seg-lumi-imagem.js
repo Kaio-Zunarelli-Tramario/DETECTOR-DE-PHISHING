@@ -157,6 +157,7 @@ search_engine|busca_falsa|phishing em buscadores; anúncio falso no google; seo 
 evil_twin|wifi|evil twin; evil tuin; ivil twin; wi-fi falso; wifi falso; wi fi público; gêmeo malvado; rede falsa; wifi público
 ai_generated|ai_generated|phishing gerado por IA; golpe com inteligência artificial; phishing com ia; golpe feito por ia; phishing de ia
 ai_spear|ai_spear|spear phishing escrito por IA; spear phishing com ia; spir fishing com inteligência artificial
+falso_parente|falso_parente|falso parente com número novo; falso parente; falso filho; golpe do falso filho; golpe do número novo; parente falso; filho falso
 ai_voice|deepfake|voz clonada por IA; voz clonada; áudio falso; clonagem de voz; clone de voz; voz falsa
 deepfake|deepfake|deepfake; deep fake; dip fake; dipfake; deep feik; dip feique; deepfak; defake; deepfake de voz
 ai_video_famoso|famoso_falso|vídeo falso de famoso; deepfake de investimento; deepfake de famoso; famoso falso; propaganda falsa com famoso
