@@ -80,6 +80,7 @@
     ["Lendo o print…", "Reading the screenshot…", "Leyendo la captura…"],
     ["OCR no seu navegador — a imagem não sai do computador", "OCR in your browser — the image never leaves your computer", "OCR en tu navegador — la imagen no sale de tu computadora"],
     ["Ler da tela", "Read from screen", "Leer de la pantalla"],
+    ["Primeiro lugar da semana", "First place of the week", "Primer lugar de la semana"],
     ["A mensagem tem botão ou link?", "Does the message have a button or link?", "¿El mensaje tiene un botón o enlace?"],
     ["A imagem não mostra para onde ele leva. Se tiver, eu confiro com você:", "The picture doesn't show where it leads. If it has one, I'll check it with you:", "La imagen no muestra adónde lleva. Si lo tiene, lo reviso contigo:"],
     ["Na mensagem, clique no botão ou link com o", "In the message, click the button or link with the", "En el mensaje, haz clic en el botón o enlace con el"],
