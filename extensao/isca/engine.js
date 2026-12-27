@@ -24,7 +24,7 @@
   /* Desfaz disfarces que enganam só o programa, não quem lê: caracteres invisíveis no meio da palavra, letras de outro
      alfabeto que parecem as nossas, letras "matemáticas", texto invertido, letras separadas e números no lugar de letras.
      Endereços (links e e-mails) não têm as letras trocadas: ali o disfarce É a prova e outra regra cuida dele. */
-  const INVISIVEL = "\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0";
+  const INVISIVEL = "\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0"; // o braile vazio (2800) fica para juntarPartidas: muita gente o usa como espaço
   const RE_INVIS = new RegExp(`[${INVISIVEL}]|\\udb40[\\udc00-\\udfff]`, "g");
   // letra + invisível + letra (o hífen opcional \u00ad é comum em newsletter: só limpa, não conta)
   const RE_INVIS_DENTRO = /[a-zà-ÿ](?:[\u034f\u200b\u200c\u200e\u200f\u2060-\u2064\ufeff\u180e]|\udb40[\udc00-\udfff])+[a-zà-ÿ]/i;
@@ -33,7 +33,7 @@
   const LEET_ALVO = /^(?:senhas?|contas?|bancos?|bancari[oa]s?|cartao|cartoes|clique|clica|acess[eo]|acessar|bloquead[oa]|bloqueio|urgente|premios?|codigos?|token|atualize|atualizar|confirme|confirmar|verifique|verificar|suspens[oa]|pagamento|boleto|fatura|transferencia|deposito|seguranca|cliente|gratis|resgat[ea]r?|dados|password|account|verify|login|bitcoin|dinheiro|celular|imediatamente|hoje|cadastro|liberad[oa]|liberar)$/;
   function limparTexto(entrada) {
     let t = String(entrada || ""); const info = { invisiveis: 0, misturadas: 0, etiquetas: 0, rtl: false };
-    if (!/[^\x00-\x7f]/.test(t)) return { texto: semSeparador(semLeet(t, info), info), info };
+    if (!/[^\x00-\x7f]/.test(t)) return { texto: semSeparador(semLeet(juntarPartidas(t, info), info), info), info };
     t = t.replace(BANDEIRA_REGIAO, "\u{1F3F4}"); // Inglaterra, Escócia e Gales: o próprio emoji é feito com essas etiquetas
     info.etiquetas = (t.match(/\udb40[\udc00-\udfff]/g) || []).length;
     if (/\u202e/.test(t)) { info.rtl = true; t = t.replace(/\u202e([^\u202c\n]*)\u202c?/g, (_, x) => Array.from(x).reverse().join("")); }
@@ -58,7 +58,40 @@
         return n;
       });
     }
-    return { texto: semSeparador(semLeet(t, info), info), info };
+    return { texto: semSeparador(semLeet(juntarPartidas(t, info), info), info), info };
+  }
+  // Palavras que o motor conhece: as das mensagens de treino. Montada só quando aparece uma palavra suspeita
+  let palavrasConhecidas = null;
+  function conhece(w) {
+    if (LEET_ALVO.test(w)) return true;
+    if (!palavrasConhecidas) { palavrasConhecidas = new Set(); for (const c of K.CORPUS || []) for (const p of fold(String(c[0])).match(/(?<![\w@.\/-])[a-z]{2,20}(?![\w@\/]|\.\w)/g) || []) palavrasConhecidas.add(p); }
+    return palavrasConhecidas.has(w);
+  }
+  /* "tran|sfer", "sen💰ha", "con\nfirme": palavra partida por um sinal. Só junta quando o resultado é palavra conhecida; menu ("Início|Loja"), tabela e
+     telefone ficam como estão. Quebra de linha é mais comum em texto honesto: não junta se as duas metades já são palavras e não conta como disfarce. */
+  const EMOJI = "(?:[\\u2190-\\u21ff\\u2300-\\u23ff\\u25a0-\\u27bf\\u2900-\\u297f\\u2b00-\\u2bff]|[\\ud83c-\\ud83e][\\udc00-\\udfff])", SEP_PARTE = `(?:[|\\u00a6\\u2800]|${EMOJI}){1,3}`;
+  const RE_PARTE = new RegExp(`(?<![\\w@./:à-ÿ-])[a-zà-ÿ]{1,20}(?:${SEP_PARTE}[a-zà-ÿ]{1,20}){1,8}`, "gi"), RE_CORTE = new RegExp(`(${SEP_PARTE})`);
+  const RE_COLADO = new RegExp(`([a-zà-ÿ,.!?])${EMOJI}{1,3}(?=[a-zà-ÿ])`, "gi"), RE_NO_VAO = new RegExp(`([a-zà-ÿ0-9,.!?:]) ${EMOJI}{1,3} (?=[a-zà-ÿ0-9])`, "gi");
+  function juntarPartidas(t, info) {
+    if (/[|\u00a6\u2190-\u2bff\ud83c-\ud83e]/.test(t)) {
+      t = t.replace(RE_PARTE, (tudo, i) => {
+        if (/^(?:[@\/]|\.\w)/.test(t.slice(i + tudo.length, i + tudo.length + 2))) return tudo;
+        const p = tudo.split(RE_CORTE); let o = ""; // pedaço, sinal, pedaço, sinal…
+        for (let a = 0; a < p.length; a += 2) {
+          let b = Math.min(p.length - 1, a + 8), n = ""; for (; b > a; b -= 2) { n = p.slice(a, b + 1).filter((_, k) => k % 2 === 0).join(""); if (n.length >= 3 && conhece(fold(n))) break; }
+          if (b > a) { info.misturadas++; o += n; a = b; } else o += p[a];
+          if (a + 1 < p.length) o += p[a + 1];
+        }
+        return o;
+      }).replace(/\u2800+/g, " ");
+      // Emoji no lugar de cada espaço ("faça✨um✨pix"): um ou outro é enfeite, a frase toda é para o programa não ler
+      for (const re of [RE_COLADO, RE_NO_VAO]) { const n = (t.match(re) || []).length; if (n >= 5 && n * 2 > (t.match(/[a-zà-ÿ] (?=[a-zà-ÿ])/gi) || []).length) t = t.replace(re, "$1 "); }
+    }
+    if (/[a-zà-ÿ]-?\n[a-zà-ÿ]/i.test(t)) t = t.replace(/(?<![\w@.\/:à-ÿ-])([a-zà-ÿ]{2,20})(-?\n)([a-zà-ÿ]{2,20})(?![\w@\/à-ÿ]|\.\w)/gi, (tudo, a, q, b) => {
+      if (/^[A-ZÀ-Þ]/.test(b) && !/^[A-ZÀ-Þ]+$/.test(a)) return tudo; // maiúscula: começou outra frase
+      const x = fold(a), y = fold(b); return x.length + y.length >= 4 && !(conhece(x) && conhece(y)) && conhece(x + y) ? a + b : tudo;
+    });
+    return t;
   }
   const BANDEIRA_REGIAO = /\u{1F3F4}(?:\u{E0067}\u{E0062}(?:\u{E0065}\u{E006E}\u{E0067}|\u{E0073}\u{E0063}\u{E0074}|\u{E0077}\u{E006C}\u{E0073}))\u{E007F}/gu;
   /* Letras de "fonte bonita": versalete (ᴀʙᴄ), quadradinhos (🅰🅱) e símbolos de fonética (ɑ ɘ ɡ) não existem em nenhuma língua escrita, então
@@ -85,6 +118,12 @@
   // "s3nh4", "c0nta": só vira letra quando o resultado é uma palavra típica de golpe
   function semLeet(t, info) {
     if (!/[a-z][013457@$]|[013457@$][a-z]/i.test(t)) return t;
+    // Três ou mais palavras conhecidas escritas assim: não é código nem placa, é disfarce, e valem todas ("tr4nsf1r4", "d1nh31r0")
+    const achadas = [], troca = w => { if (!/[013457@$]/.test(w) || (w.match(/[a-zà-ÿ]/gi) || []).length < 2 && w.length < 5 || !/[a-z]/i.test(w)) return ""; for (const l of ["i", "l"]) { const n = w.replace(/[013457@$]/g, c => c === "1" ? l : LEET[c]); if (conhece(fold(n))) return n; } return ""; };
+    const RE = /(?<![\w@$.\/:à-ÿ-])[a-zà-ÿ013457@$]{3,20}(?![\w@$\/à-ÿ-]|[.:]\w)/gi;
+    for (let m; achadas.length < 40 && (m = RE.exec(t));) { const n = troca(m[0]); if (n) achadas.push(fold(n)); }
+    if (new Set(achadas).size >= 3) return t.replace(RE, w => { const n = troca(w); if (!n) return w; info.misturadas++; return n; });
+    t = t.replace(/(?<![\w@$.\/:à-ÿ-])p1x(?![\w@$\/à-ÿ-]|[.:]\w)/gi, () => { info.misturadas++; return "pix"; });
     return t.replace(/(^|[\s"'“(>*_,.!?:;])([a-zà-ÿ013457@$]{4,16})(?=$|[\s"'”)<*_,.!?:;])/gi, (tudo, a, w) => {
       if (!/[013457@$]/.test(w) || !/[a-z]/i.test(w)) return tudo;
       const n = w.replace(/[013457@$]/g, c => LEET[c]);
@@ -133,6 +172,7 @@
   }
   // Tira espaços e controles que o navegador ignora dentro do endereço ("java\tscript:")
   const limparHref = h => { h = String(h || "").replace(/[\u0000-\u001f\u007f]/g, "").trim(); return /^[\\/]{2}[^\\/]/.test(h) ? "https:" + h : h; };
+  const corCss = (css, p) => { const v = ((new RegExp("(?:^|;)\\s*" + p + "\\s*:\\s*#?([a-z0-9]{3,6})\\s*(?:;|!|$)", "i").exec(css) || [])[1] || "").toLowerCase(); return v === "white" ? "ffffff" : /^[0-9a-f]{3}$/.test(v) ? v.replace(/./g, "$&$&") : v; };
   function lerHtml(t) {
     if (!/[<&]/.test(t)) return { texto: t, anchors: [], formSenha: false, html: false };
     if (!pareceHtml(t)) {
@@ -179,6 +219,12 @@
       if (fecha) { if (nome === "a") fecharLink(); if (nome === "form") form = ""; if (BLOCO.test(nome)) saida.push("\n"); else if (/^t[dh]$/.test(nome)) saida.push(" "); continue; }
       const at = bruto ? atributos(bruto) : {};
       if (BLOCO.test(nome)) { saida.push("\n"); if (link) link.t.push(" "); }
+      // Pedaço sem etiqueta dentro, com letra 0 ou da cor do fundo ("sen<span style=font-size:0>zq</span>ha"): a pessoa não vê
+      if (at.style && /^(?:span|font|b|i|em|u|small|strong)$/.test(nome)) {
+        const f = t.indexOf("<", i), miudo = f > i && baixo.startsWith("</" + nome, f) ? t.slice(i, f) : "", dentro = miudo.length < 12 && /[a-zà-ÿ]$/i.test(saida[saida.length - 1] || "") && /^[a-zà-ÿ]/i.test(t.slice(t.indexOf(">", f) + 1, t.indexOf(">", f) + 2));
+        const cor = corCss(at.style, "color"), fundo = corCss(at.style, "background(?:-color)?");
+        if (miudo && (/(?:^|;)\s*font-size\s*:\s*0(?:\.0+)?(?![.\d])/i.test(at.style) || cor && (fundo ? cor === fundo : dentro && cor === "ffffff"))) { guarda(miudo); i = f; continue; }
+      }
       if (!VAZIA.test(nome) && ("hidden" in at || ESCONDE.test(at.style || ""))) { oculto = { nome, n: 1 }; continue; }
       if (nome === "a") { fecharLink(); if (at.href) link = { h: limparHref(at.href), t: [] }; }
       else if (nome === "area") guardar(at.alt || "", limparHref(at.href));
