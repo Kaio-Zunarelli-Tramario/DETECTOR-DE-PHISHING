@@ -44,6 +44,10 @@
       tom = "duvida"; um = "Não consegui ler tudo. Vamos com cuidado.";
       dois = "Uma parte da mensagem ficou de fora, então não sei dizer se ela é segura.";
       tres = CONFIRME;
+    } else if (r.meta && (r.meta.linkEscondido || r.meta.linkTalvez)) {
+      tom = "duvida"; um = "O texto parece normal.";
+      dois = r.meta.linkEscondido ? "Mas a mensagem tem um botão, e eu ainda não sei para onde ele leva." : "Mas, se ela tiver um botão ou link, eu ainda não sei para onde ele leva.";
+      tres = "Não toque nele. Abra o app ou o site oficial você mesmo, ou peça ajuda a alguém da família.";
     } else {
       tom = "ok"; um = "Parece uma mensagem normal.";
       dois = ids.size ? "Não achei sinal forte de golpe nela." : "Não achei sinais de golpe nela.";

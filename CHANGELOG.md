@@ -13,6 +13,12 @@
 
 - O painel fica no meio da altura, “Escanear mensagem” ficou mais longo, e Tico e Doutor Siba ficaram mais baixos.
 
+**Resultado**
+
+- Conferir o botão de uma imagem agora é uma faixa baixa, logo abaixo do veredito. “Como copiar?” abre os três passos lado a lado.
+- Numa tela comum, o veredito, a faixa e os botões aparecem sem rolar.
+- “Explica pra minha avó” avisa quando ainda falta conferir o botão. No celular, a escolha de voz não passa mais da borda.
+
 ## 26/12/2026 — Atualização sem tela quebrada, link da imagem sempre explicado e 60 golpes
 
 **Atualização do site**

@@ -109,6 +109,7 @@ teste("C2 parte não lida aparece em uma linha e tira o verde", () => {
   certo(!/seguro/i.test(t.get("verdict-title").textContent), "título diz seguro: " + t.get("verdict-title").textContent);
   certo(!/--low/.test(t.get("verdict").style["--lv"]), "continua verde"); certo(!/aprovou/.test(t.get("tico-react-title").textContent), "Tico aprovou");
   certo(!/normal/.test(t.K.vovo.frases({ percent: 3, signals: [], meta: { incompleto: ["links"] } }).frases[0]), "a vovó ouve que é normal");
+  for (const k of ["linkEscondido", "linkTalvez"]) { const f = t.K.vovo.frases({ percent: 3, signals: [], meta: { [k]: true } }); certo(f.tom === "duvida" && /ainda não sei para onde/.test(f.frases[1]), "a vovó não ouve que falta conferir o botão"); }
   analisarBoa(t); certo(!t.visivel("nao-li"), "a linha ficou depois de uma leitura completa");
 });
 teste("C2 o que o leitor de arquivo não leu chega ao motor e zera na próxima", async () => {
