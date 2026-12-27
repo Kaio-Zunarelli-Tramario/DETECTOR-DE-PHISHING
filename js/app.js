@@ -482,7 +482,7 @@
     const chips = [
       ["mail", "Plataforma", r.platform.name + (r.platform.confidence && r.platform.confidence < 1 ? ` · ${Math.round(r.platform.confidence * 100)}%` : "")],
       ["user", "Remetente", r.sender.provider.name + (r.signals.some(x => x.id === "auth_fail") ? " — mas a autenticação FALHOU" : "")]
-    ].filter(c => c[2] && c[2] !== "Não identificada");
+    ].filter(c => c[2] && c[2] !== "—" && c[2] !== "Não identificada");
     $("meta-chips").innerHTML = chips.map(([ic, k, v]) => `<span class="mchip"><i data-lucide="${ic}" class="i" style="width:13px;height:13px"></i>${k}: <b>${esc(v)}</b></span>`).join("");
 
     // Gatilhos de engenharia social (só explica; não muda a %)
