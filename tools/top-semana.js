@@ -47,6 +47,7 @@ function apurar(lista, { semana = new Date(), agora = new Date() } = {}) {
     if (!T._dia(String(o.data).trim()) || data !== String(o.data).trim()) return recusa(o, i, "data ou hora que não existe");
     if (q > agora) return recusa(o, i, "data no futuro");
     if (!T._naSemana(data, semana)) return recusa(o, i, "é de outra semana");
+    if (/[\p{Cf}\p{Cc}\u2800\u3164\u115f\u1160]/u.test(d.nome) || (/\p{Script=Latin}/u.test(d.nome) && /[\p{Script=Cyrillic}\p{Script=Greek}]/u.test(d.nome))) return recusa(o, i, "nome com letra disfarçada ou invisível");
     aceitos.push({ item: i, original: o, nome: d.nome, percentual: d.percent, data, hora, dica: d.ajudaIA, codigo: d.codigo, foto: T._foto(o.foto) });
   });
   // Do melhor para o pior: assim, de cada pessoa (ou código) fica só o melhor certificado

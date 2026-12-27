@@ -19,6 +19,7 @@ for (let semente = 1; semente <= 40; semente++) {
   if (semente > 3) continue;
   ok("retrato não leva nome", !/nome/i.test(lista(Object.keys(g))) && !lista(res).includes("moduloNome"));
   const ruim = f => { const x = vai(g); f(x); return A._retratoOk(x, mods); };
+  ok("resposta de fora", ruim(x => { x.resps[0] = x.itens[0].t ? 7 : ["nada"]; }) === null);
   ok("versão errada", ruim(x => { x.v = 2; }) === null); ok("índice fora", ruim(x => { x.i = 999; }) === null); ok("índice quebrado", ruim(x => { x.i = 1.5; }) === null);
   ok("caso inexistente", ruim(x => { x.itens[0].id = "nada"; }) === null); ok("faltam casos", ruim(x => { x.itens.pop(); }) === null);
   ok("opção trocada", ruim(x => { x.itens.find(y => y.o).o[0] = "<img src=x onerror=alert(1)>"; }) === null);

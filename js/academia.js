@@ -273,8 +273,10 @@
     if (!(Date.now() - g.em < 6 * 36e5 && g.em - Date.now() < 6e4)) return null; // aba reaberta muito depois: começa do zero
     const s = A._remontar(modulos, g.itens); if (!s || !Number.isInteger(g.i) || g.i >= s.itens.length) return null;
     const feitas = g.fim ? s.itens.length : g.i + (g.rev ? 1 : 0); if (g.resps.length < feitas) return null;
-    const resps = g.resps.slice(0, feitas), fim = g.fim ? +g.fim : 0; if (g.fim && !(fim > 0 && fim <= Date.now() + 6e4)) return null;
-    return { v: 1, em: g.em, fim, i: g.i, rev: !!g.rev, resp: g.rev ? resps[g.i] : g.resp, resps, notas: resps.map((x, k) => A._pontuar(s.itens[k].at, x)), ajudas: g.ajudas.slice(0, s.itens.length).map(Boolean), itens: g.itens };
+    const resps = g.resps.slice(0, feitas), serve = (at, x) => at.tipo === "ordenar" ? Array.isArray(x) && x.length === at.passos.length && at.passos.every(p => x.includes(p.id)) : at.tipo === "grifar" ? Array.isArray(x) && x.every(id => at.trechos.some(t => t.id === id)) : at.opcoes.some(o => o.id === x);
+    if (!resps.every((x, k) => serve(s.itens[k].at, x))) return null;
+    const fim = g.fim ? +g.fim : 0; if (g.fim && !(fim > 0 && fim <= Date.now() + 6e4)) return null;
+    return { v: 1, em: g.em, fim, i: g.i, rev: !!g.rev, resp: g.rev ? resps[g.i] : null, resps, notas: resps.map((x, k) => A._pontuar(s.itens[k].at, x)), ajudas: g.ajudas.slice(0, s.itens.length).map(Boolean), itens: g.itens };
   };
 
   /* Ids já usados nesta página. Quando os casos de uma posição acabam, ela recomeça só com o da última vez marcado. */
