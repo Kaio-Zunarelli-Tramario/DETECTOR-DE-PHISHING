@@ -1835,6 +1835,7 @@
     if (F.relato && crit === 0 && high === 0 || F.respostaHonesta) raw = Math.min(raw, 0.24);
     // Quem conta o caso ("ganhei um prêmio, é verdade?"): prêmio sem prova nunca é Baixo; se já pediram taxa, dado ou código, é Alto
     if (F.contaPedido) raw = Math.max(raw, 0.56); else if (F.contaPremio) raw = Math.max(raw, 0.32);
+    if (F.trecho) raw = Math.max(raw, Math.min(F.trecho, 0.65)); // o trecho sozinho é golpe: pelo menos Alto, sem chegar a Muito alto só por isso
     // Remetente que você marcou como confiável, sem nenhum sinal crítico (link imitando marca, IP, lista de golpes…): fica em Baixo
     if (F.perfilOk && crit === 0) raw = Math.min(raw, P.tetoZero);
     // Remetente verificado pelo Gmail: sempre uma % menor (menos da metade sem sinal crítico; 25% a menos com sinal crítico)
@@ -2311,7 +2312,48 @@
     while ((m = re.exec(f))) if (soConsola(m[0])) { out += t.slice(k, m.index) + " ".repeat(m[0].length); k = m.index + m[0].length; }
     return k ? out + t.slice(k) : t;
   }
+  /* Golpe curto no meio de texto comum: a conta da mensagem inteira se dilui. Aqui os trechos que pedem algo e que a IA estranha são analisados
+     sozinhos, como se a mensagem fosse só aquilo. Se um deles é golpe, a mensagem é. Não vale para quem já tem prova a favor (site oficial,
+     boletim, texto de alerta), onde uma frase fora do lugar engana. */
+  const MEXE = /\bpix\b|r\$|\$ ?\d|\d ?(?:reais|d[oó]lares|dollars)|c[oó]digo|\bcode\b|senha|password|contrase|token|taxa|\bconta\b|account|cuenta|boleto|https?:|www\.|\.(?:com|net|top|site|online|xyz|example)\b|\d{4}[-\s]?\d{4}|whats|telegram|urgente|bloquead|suspens|pr[eê]mio|gift ?card/i;
+  function trechoGolpista(input, r) {
+    const F = r.feat, t = r.body;
+    if (!F.useML || r.percent >= 50 || t.length < 200 || F.trustKind || F.verificado || F.perfilOk || F.boletim || F.loja || F.conscientizacao || F.conselho || F.relato || F.respostaHonesta) return null;
+    const IA = input._ai || AI; if (!IA.nota) return null;
+    const frs = t.split(/(?<=[.!?])\s+|\n+/).map(x => x.trim()).filter(x => /[a-zà-ÿ]\S* \S/i.test(x) && x.length < 900);
+    if (frs.length < 3) return null;
+    const notas = new Map(), nota = (i, j) => { const k = i * 1e5 + j; let v = notas.get(k); if (v === undefined) { v = IA.nota(frs.slice(i, j + 1).join(" ")); notas.set(k, v); } return v; };
+    const palavras = (i, j) => { let n = 0; for (; i <= j; i++) n += frs[i].split(/\s+/).length; return n; };
+    // Começa nas frases mais estranhas e cresce para os lados enquanto a IA estranha mais (até 70 palavras)
+    // Texto enorme: só olha as frases que falam de dinheiro, segredo, prazo ou endereço (até 300)
+    let olhar = frs.map((_, i) => i); if (olhar.length > 300) { olhar = olhar.filter(i => MEXE.test(frs[i])); if (olhar.length > 300) olhar = olhar.slice(0, 150).concat(olhar.slice(-150)); }
+    const semente = olhar.map(i => [nota(i, i), i]).filter(x => x[0] >= 0.5).sort((x, y) => y[0] - x[0]).slice(0, 8), vistos = new Set(), cand = [];
+    for (const [, i0] of semente) {
+      let i = i0, j = i0, n = nota(i, j);
+      for (let passo = 0; passo < 8; passo++) {
+        const curto = palavras(i, j) < 14, a = i > 0 && palavras(i - 1, j) <= 70 ? nota(i - 1, j) : -1, b = j < frs.length - 1 && palavras(i, j + 1) <= 70 ? nota(i, j + 1) : -1, m = Math.max(a, b);
+        if (m < 0 || !curto && m < n - 0.01) break;
+        if (a >= b) i--; else j++; n = m;
+      }
+      const k = i + ":" + j; if (vistos.has(k) || n < 0.8 || palavras(i, j) < 12) continue; vistos.add(k); cand.push([n, frs.slice(i, j + 1).join("\n"), i, j]);
+    }
+    let pior = null;
+    cand.sort((x, y) => y[0] - x[0]).slice(0, 3).forEach(([, w, i, j]) => {
+      if (pior || w.length > t.length * 0.7) return;
+      const so = body => analisar(Object.assign({}, input, { body, anchors: [], _trecho: 0 })), p = so(w); if (p.percent < 50) return;
+      // Com a frase de antes e a de depois precisa continuar suspeito: recibo e recado de hospital viram "golpe" se cortados da frase que explica
+      const vizinho = so(frs.slice(Math.max(0, i - 1), j + 2).join("\n")).percent, outraProva = p.signals.some(s => s.id !== "roteiro_golpe" && (s.sev === "high" || s.sev === "critical"));
+      if (vizinho >= (outraProva ? 30 : 35)) pior = { percent: p.percent, texto: w };
+    });
+    return pior;
+  }
   function analyze(input) {
+    const r = analisarCom(input), tr = trechoGolpista(input, r);
+    if (!tr) return r;
+    const n = analisar(Object.assign({}, input, { _trecho: tr })); delete n.temConsolo;
+    return n.percent > r.percent ? n : r;
+  }
+  function analisarCom(input) {
     let r = analisar(input);
     if (!r.temConsolo) { delete r.temConsolo; return r; }
     const p = analisar(Object.assign({}, input, { _semConsolo: true }));
@@ -3392,6 +3434,7 @@
     const calmo = ["calma", "semCusto", "jaPago", "naoPrecisa", "noApp"].some(pc) || avisos.length > 0 || AVISO_GOLPE.test(f);
     if (useML && !avisoAuto && ai.ml >= 0.9 && !liquidacao && !calmo && !naCasa && !oferece && !avisoComum && !baseConfiavel && pc.texto.split(/\s+/).length >= 10 && !has("roteiro_golpe") && !SO_CANAL_OFICIAL(f) && signals.reduce((s, x) => s + x.pts, 0) < 26)
       addSignal({ id: "roteiro_golpe", label: "A história é muito parecida com golpes conhecidos", pts: 13, sev: "high", types: [], matches: [] });
+    if (input._trecho) addSignal({ id: "trecho_golpe", label: "Um trecho da mensagem, lido sozinho, parece golpe: o resto do texto pode estar ali para disfarçar", pts: 16, sev: "high", types: ["deceptive", "social_engineering"], matches: [input._trecho.texto.replace(/\s+/g, " ").trim().slice(0, 120)] });
     const crit = signals.filter(s => s.sev === "critical").length;
     const trustKind = trusted ? "official" : (reputableSender && linksClean && !has("auth_fail") && !has("reply_to")) ? "reputable" : null;
     // Marketing comum: o único pedido é "clique no botão" e todos os links são do próprio remetente
@@ -3437,7 +3480,7 @@
       && /\b(?:loja|colecao|compras?|carrinho|ofertas?|desconto|frete|produtos?|livros?|novidades)\b/.test(f)
       && !/\b(?:so hoje|somente hoje|ultimas? (?:unidades|horas|chance)|acaba (?:hoje|em \d)|(?:so|somente|apenas|exclusiv\w+) (?:no|por|pelo|via|com|em) pix|(?:somente|so|apenas) pix|pagamento (?:unico|antecipado|pendente|recusado|em aberto|nao)|pendent\w+|pendencias?|em aberto|em atraso|vagas?|emprego|trabalh\w+|renda|receba|ganh(?:e|ar)|lucr\w+|invest\w+|invist\w+|emprestimo|credito (?:pre|liberado|aprovado)|divida|nome limpo|liber\w+|retid\w+|cobranca|debitos?|seu (?:pedido|envio|pacote)|sua (?:compra|entrega|encomenda)|pague (?:o|a|agora|hoje|ja)|taxa|tarifa|chave|fatura|2a via|segunda via|vencid\w+|venc\w+ (?:hoje|em)|bloque\w+|suspens\w+|cpf|rg|senha|codigo de (?:seguranca|verificacao)|premio|ganhou|ganhador\w*|sorte\w*|contemplad\w*|resgat\w*|cashback|leilao|apreendid\w*|receita federal|estoque da|iphone|ipad|macbook|galaxy|playstation|ps5|xbox|notebook|geladeira|smart ?tv|tv \d\d|air ?fryer|whats\w*|zap|telegram|deposit\w*|transf\w*|instal\w*|baix(?:e|ar))\b/.test(f.replace(/https?:\/\/\S+/g, " "))
       && !/\b(?:[4-9]\d|100) ?%/.test(f);
-    const feat = { avisoComum, loja, smsBanco: has("callback_banco") && signals.every(s => ["callback_banco", "financial", "format"].includes(s.id)), avisoAuto: avisoAuto && !(trechoGolpe && pedidos(foraDoAviso).includes("dinheiro")) ? (autoSemEndereco ? "porta" : avisoAuto) : "", temDestino, guiaOficial: trustKind === "official" && semPorta && urls.length > 0 && !destinosLinks.length && signals.every(x => ["tax_doc", "financial", "format"].includes(x.id)) && !pedeSegredo(f) && !/\b(?:pix|chave|conta|transf\w+|deposit\w+|codigo|senha|whatsapp|zap|instal\w+|baix(?:e|ar))\b/.test(f.replace(/https?:\/\/\S+/g, " ")),
+    const feat = { trecho: input._trecho ? input._trecho.percent / 100 : 0, avisoComum, loja, smsBanco: has("callback_banco") && signals.every(s => ["callback_banco", "financial", "format"].includes(s.id)), avisoAuto: avisoAuto && !(trechoGolpe && pedidos(foraDoAviso).includes("dinheiro")) ? (autoSemEndereco ? "porta" : avisoAuto) : "", temDestino, guiaOficial: trustKind === "official" && semPorta && urls.length > 0 && !destinosLinks.length && signals.every(x => ["tax_doc", "financial", "format"].includes(x.id)) && !pedeSegredo(f) && !/\b(?:pix|chave|conta|transf\w+|deposit\w+|codigo|senha|whatsapp|zap|instal\w+|baix(?:e|ar))\b/.test(f.replace(/https?:\/\/\S+/g, " ")),
       soConvite: useML && signals.length === 1 && signals[0].id === "cta" && !urls.length && semPorta && !pedeForte && !pedeAmplo,
       soCanalProprio: (pc("noApp") || new RegExp(LIGUE_VERSO.source).test(foraDoAviso)) && semPorta && !urls.length && !pedeForte && !pedeAmplo && !temHistoria && signals.every(x => ["threat", "financial", "account_alert", "urgency", "cta", "format", "generic_greeting", "emotional", "authority"].includes(x.id)),
       historia: signals.some(s => HIST_IDS.has(s.id) && s.pts >= 26) && !baseConfiavel && !naCasa && !oferece, oficialSemPorta: trustKind === "official" && semPorta && !urls.length && !pedeForte && !pedidos(foraDoAviso).includes("dados") && !has("reply_bait") && !["valor", "foraDoCanal", "telaDividida"].some(pc),
