@@ -1528,4 +1528,29 @@
     ["Fotos do aniversário", "Birthday photos", "Fotos del cumpleaños"],
     ["Agenda", "Calendar", "Agenda"]
   ]);
+  /* Cópia de um caso com os textos no idioma escolhido. Ids e tipo não mudam; do cabeçalho, só o que é frase */
+  const L = K.i18n, FIXO = { id: 1, tipo: 1 };
+  const deCabecalho = t => t.split("\n").map(l => l.replace(/^(From: |Subject: )(.+)$/, (m, a, s) => a + L.texto(s))).join("\n");
+  L.copia = (v, k) => (typeof v === "string" ? (FIXO[k] ? v : k === "cabecalho" ? deCabecalho(v) : L.texto(v))
+    : Array.isArray(v) ? v.map(x => L.copia(x, k)) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([c, x]) => [c, L.copia(x, c)])) : v);
+  /* Rótulos da tela que só aparecem dentro da Academia (traduzidos como o resto da interface) */
+  const LINK = ["Passe o mouse (ou toque) no link e leia o endereço que aparece na barra de destino. Compare com o nome da empresa: o que vale é o que vem logo antes do .com ou do .com.br.", "Hover over (or tap) the link and read the address shown in the destination bar. Compare it with the company name: what counts is what comes right before .com or .com.br.", "Pasa el mouse (o toca) sobre el enlace y lee la dirección que aparece en la barra de destino. Compárala con el nombre de la empresa: lo que vale es lo que viene justo antes de .com o de .com.br."];
+  const CANAL = ["Pense em quem está pedindo o quê e por qual canal. O caminho seguro quase sempre é confirmar por um canal que você já conhece, sem usar o link ou o telefone da mensagem.", "Think about who is asking for what, and through which channel. The safe way is almost always to confirm through a channel you already know, without using the link or phone number in the message.", "Piensa en quién pide qué y por qué canal. El camino seguro casi siempre es confirmar por un canal que ya conoces, sin usar el enlace ni el teléfono del mensaje."];
+  const RISCA = [" Uma opção você já pode descartar:", " One option you can already rule out:", " Una opción que ya puedes descartar:"];
+  L.somar([
+    LINK, CANAL, LINK.map((t, i) => t + RISCA[i]), CANAL.map((t, i) => t + RISCA[i]),
+    ["Leia com calma: nem toda mensagem é golpe. Confira quem enviou, o endereço dos links e se o pedido combina com o que você esperava antes de marcar qualquer coisa.", "Read it calmly: not every message is a scam. Check who sent it, the link addresses and whether the request matches what you expected before marking anything.", "Lee con calma: no todo mensaje es una estafa. Revisa quién lo envió, la dirección de los enlaces y si el pedido coincide con lo que esperabas antes de marcar algo."],
+    ["Aqui há", "This one has", "Aquí hay"],
+    ["1 trecho suspeito", "1 suspicious part", "1 parte sospechosa"],
+    ["Comece pelo que", "Start with what", "Empieza por lo que"], ["corta o prejuízo", "stops the damage", "corta el daño"], ["agora. O primeiro passo é:", "right now. The first step is:", "ahora. El primer paso es:"],
+    ["Ofertas da semana", "Deals of the week", "Ofertas de la semana"], ["Agenda", "Calendar", "Agenda"], ["Lembrete: dentista amanhã", "Reminder: dentist tomorrow", "Recordatorio: dentista mañana"], ["Fotos do aniversário", "Birthday photos", "Fotos del cumpleaños"],
+    ["Anexo:", "Attachment:", "Adjunto:"], ["quer acessar sua conta Nuvem Clara", "wants to access your Nuvem Clara account", "quiere acceder a tu cuenta Nuvem Clara"],
+    ["Mensagens (SMS)", "Messages (SMS)", "Mensajes (SMS)"], ["Chamada recebida", "Incoming call", "Llamada recibida"], ["Recebida:", "Received:", "Recibido:"], ["Você enviou:", "You sent:", "Enviaste:"],
+    ["✓ verificado", "✓ verified", "✓ verificado"]
+  ], [
+    [". Para começar, procure algo assim: $1", ". To start, look for something like this: $1", ". Para empezar, busca algo así: $1"],
+    ["#1 trechos suspeitos", "#1 suspicious parts", "#1 partes sospechosas"],
+    ["Recebida, $1:", "Received, $1:", "Recibido, $1:"], ["Você enviou, $1:", "You sent, $1:", "Enviaste, $1:"], ["Você · $1", "You · $1", "Tú · $1"],
+    ["Chamada recebida · $1", "Incoming call · $1", "Llamada recibida · $1"], ["Entrar com a conta $1", "Sign in with your $1 account", "Entrar con la cuenta $1"]
+  ]);
 })(window.ISCA = window.ISCA || {});

@@ -76,7 +76,7 @@
     return { linhas: [t], tamanho: 12 };
   };
 
-  const listaMods = d => (d.modulos || []).map(m => `${m.nome} (${fmt(m.percent)}%)`).join(" · ");
+  const listaMods = d => (d.modulos || []).map(m => `${F(d, m.nome)} (${num(d, m.percent)}%)`).join(" · ");
   /* Texto do post no idioma da interface; {n} é a nota */
   const tr = t => (K.i18n && K.i18n.traduz ? K.i18n.traduz(t) : t);
   const nota = p => (K.i18n && K.i18n.idioma && K.i18n.idioma() === "en" ? fmt(p).replace(",", ".") : fmt(p));
@@ -107,8 +107,18 @@
   C._urlPost = texto => "https://www.linkedin.com/feed/?shareActive=true&text=" + encodeURIComponent(texto);
   /* O LinkedIn avisa que esses campos podem não vir mais preenchidos: a tela diz o que escrever */
   C._urlPerfil = d => "https://www.linkedin.com/profile/add?" + new URLSearchParams({ startTask: "CERTIFICATION_NAME", name: "Academia ISCA", organizationName: "ISCA", issueYear: d.concluidoEm.getFullYear(), issueMonth: d.concluidoEm.getMonth() + 1, certUrl: C.SITE });
+  /* Certificado em inglês e espanhol: só muda o texto. Nome, nota, data, hora e código são os mesmos, e o código
+     confere em qualquer idioma. O certificado do Top da semana (ferramenta do dono) sai sempre em português */
+  const lingua = d => (!(d && d.topSemana) && K.i18n && K.i18n.completo && K.i18n.completo() ? K.i18n.idioma() : "pt");
+  const F = (d, t) => (lingua(d) === "pt" ? t : K.i18n.frase(t));
+  const num = (d, p) => (lingua(d) === "en" ? fmt(p).replace(",", ".") : fmt(p));
+  /* Data por extenso no idioma; a hora fica em 24 h, como no formulário de conferir */
+  C._quando = (d, q) => {
+    const l = lingua(d); if (l === "pt") return C._dataBR(q);
+    return q.toLocaleDateString(l === "en" ? "en-US" : "es-419", { day: "numeric", month: "long", year: "numeric" }) + (l === "en" ? " at " : ", a las ") + pad(q.getHours()) + ":" + pad(q.getMinutes());
+  };
   /* Texto completo do certificado, para o alt da prévia */
-  C._textoAlt = d => `Certificado de conclusão, Academia ISCA. Certificamos que ${d.nome} ${C.TRILHA}, com nota final de ${fmt(d.percent)}%.${(d.modulos || []).length ? ` Módulos: ${listaMods(d)}.` : " 2ª via, sem as notas por módulo."} Concluída em ${C._dataBR(d.concluidoEm)}. Código de conferência: ${C._codigoFmt(d.codigo)}${d.ajudaIA ? ", com dica da Lumi" : ""}. ${C.AVISO} ${C.SITE} · 100% local · nada é salvo.`;
+  C._textoAlt = d => `${F(d, "Certificado de conclusão")}, ${F(d, "Academia ISCA")}. ${F(d, "Certificamos que")} ${d.nome} ${F(d, C.TRILHA)}, ${F(d, "com nota final de")} ${num(d, d.percent)}%.${(d.modulos || []).length ? ` ${F(d, "Módulos:")} ${listaMods(d)}.` : " " + F(d, "2ª via, sem as notas por módulo.")} ${F(d, "Concluída em")} ${C._quando(d, d.concluidoEm)}. ${F(d, "Código de conferência:")} ${C._codigoFmt(d.codigo)}${d.ajudaIA ? ", " + F(d, "com dica da Lumi") : ""}. ${F(d, C.AVISO)} ${C.SITE} · ${F(d, "100% local · nada é salvo")}.`;
 
   /* ----------------------------- Cores ----------------------------- */
   /* Cada tema é uma escada de tons, do escuro ao claro. A arte é uma só (azul): os pixels azuis trocam de
@@ -288,9 +298,9 @@
   }
   /* Data e código em duas linhas centradas (coordenadas de 2000 × 1500) */
   function dataCodigo(g, d, T, y1, px1, y2, px2) {
-    g.fillStyle = T("#0b2237"); fonte(g, 700, px1); centro(g, "Concluída em " + C._dataBR(d.concluidoEm), y1);
-    const partes = [["Código de conferência: ", 500, "#56656d"], [C._codigoFmt(d.codigo), 700, "#0a1c2e"]];
-    if (d.ajudaIA) partes.push(["  ·  com dica da Lumi", 600, "#1a639f"]);
+    g.fillStyle = T("#0b2237"); fonte(g, 700, px1); centro(g, F(d, "Concluída em") + " " + C._quando(d, d.concluidoEm), y1);
+    const partes = [[F(d, "Código de conferência:") + " ", 500, "#56656d"], [C._codigoFmt(d.codigo), 700, "#0a1c2e"]];
+    if (d.ajudaIA) partes.push(["  ·  " + F(d, "com dica da Lumi"), 600, "#1a639f"]);
     const larg = partes.map(([t, p]) => { fonte(g, p, px2); return g.measureText(t).width; });
     let x = (C.W - larg.reduce((a, b) => a + b, 0)) / 2; g.textAlign = "left";
     partes.forEach(([t, p, cor], i) => { fonte(g, p, px2); g.fillStyle = T(cor); g.fillText(t, x, y2); x += larg[i]; });
@@ -324,15 +334,15 @@
       g.fillStyle = T(AZUIS.rotulo); fonte(g, 500, 25); centro(g, rot, y + 60, cx);
       g.fillStyle = T("#0b2237"); fonte(g, 700, px); centro(g, val, y + 114, cx);
     };
-    col("CONCLUÍDA EM", C._dataBR(d.concluidoEm), (x + meio) / 2, 36);
-    col("CÓDIGO DE CONFERÊNCIA" + (d.ajudaIA ? " · COM DICA DA LUMI" : ""), C._codigoFmt(d.codigo), (meio + x + w) / 2, 42);
+    col(F(d, "Concluída em").toUpperCase(), C._quando(d, d.concluidoEm), (x + meio) / 2, 36);
+    col((F(d, "Código de conferência:").replace(":", "") + (d.ajudaIA ? " · " + F(d, "com dica da Lumi") : "")).toUpperCase(), C._codigoFmt(d.codigo), (meio + x + w) / 2, 42);
     if (d.topSemana) { // só pela ferramenta do dono: d.topSemana = "21 a 27 de dezembro de 2026"
       g.fillStyle = T("#0b2237"); fonte(g, 700, 40); centro(g, "Parabéns pelo seu esforço!", 1158);
       g.fillStyle = T("#44545e"); fonte(g, 600, 28); centro(g, "Agradecemos por você fazer parte do ISCA.", 1203);
       return;
     }
-    g.fillStyle = T("#0b2237"); fonte(g, 700, 28); centro(g, "2ª via", 1152);
-    g.fillStyle = T("#44545e"); fonte(g, 500, 24); centro(g, "Feita com os dados conferidos. Não traz as notas por módulo.", 1188);
+    g.fillStyle = T("#0b2237"); fonte(g, 700, 28); centro(g, F(d, "2ª via"), 1152);
+    g.fillStyle = T("#44545e"); fonte(g, 500, 24); centro(g, F(d, "Feita com os dados conferidos. Não traz as notas por módulo."), 1188);
   }
   /* Reserva: se a arte base não carregar, desenha tudo em vetor (2000 × 1500) */
   const desenharVetor = (canvas, d, img, tema) => {
@@ -355,13 +365,13 @@
     const LX = 108;
     if (img.logo) g.drawImage(img.logo, LX - 4, 62, proporcional(img.logo, 100), 100); else marcaVetor(g, LX, 66, 92);
     g.textAlign = "left"; g.fillStyle = "#fff"; fonte(g, 800, 56); g.fillText("ISCA", LX + 112, 128);
-    g.fillStyle = COR.neon; fonte(g, 700, 21); espaco(g, 4); g.fillText("DETECTOR LOCAL DE PHISHING", LX + 114, 162); espaco(g, 0);
+    g.fillStyle = COR.neon; fonte(g, 700, 21); espaco(g, 4); g.fillText(F(d, "DETECTOR LOCAL DE PHISHING"), LX + 114, 162); espaco(g, 0);
 
     // Título e subtítulo
     g.save(); g.shadowColor = T("rgba(0,20,60,0.45)"); g.shadowBlur = 18; g.shadowOffsetY = 4;
-    g.fillStyle = "#fff"; fonte(g, 800, 98); g.fillText("Certificado de conclusão", LX, 330);
+    g.fillStyle = "#fff"; fonte(g, 800, 98); g.fillText(F(d, "Certificado de conclusão"), LX, 330);
     g.restore();
-    g.fillStyle = COR.neon; fonte(g, 600, 42); g.fillText("Academia ISCA", LX, 404);
+    g.fillStyle = COR.neon; fonte(g, 600, 42); g.fillText(F(d, "Academia ISCA"), LX, 404);
 
     // Selo da nota final
     const sx = 1672, sy = 238, sr = 196;
@@ -370,8 +380,8 @@
     g.fillStyle = sg; selo(g, sx, sy, sr); g.fill(); g.restore();
     g.strokeStyle = COR.neon; g.lineWidth = 5; selo(g, sx, sy, sr); g.stroke();
     g.strokeStyle = "rgba(255,255,255,.45)"; g.lineWidth = 2.5; g.beginPath(); g.arc(sx, sy, sr - 30, 0, Math.PI * 2); g.stroke();
-    g.fillStyle = T("#d8f4ff"); fonte(g, 700, 30); espaco(g, 4); centro(g, "NOTA FINAL", sy - 62, sx); espaco(g, 0);
-    g.fillStyle = "#fff"; const pc = fmt(d.percent) + "%";
+    g.fillStyle = T("#d8f4ff"); fonte(g, 700, 30); espaco(g, 4); centro(g, F(d, "Nota final").toUpperCase(), sy - 62, sx); espaco(g, 0);
+    g.fillStyle = "#fff"; const pc = num(d, d.percent) + "%";
     let ps = 118; fonte(g, 800, ps); while (g.measureText(pc).width > sr * 1.62 && ps > 60) { ps -= 4; fonte(g, 800, ps); }
     centro(g, pc, sy + 46, sx);
     const fw = 340, fh = 62, fy = sy + 92;
@@ -379,7 +389,7 @@
     g.save(); g.shadowColor = T("rgba(0,20,60,0.35)"); g.shadowBlur = 14; g.shadowOffsetY = 4;
     g.fillStyle = fg; rr(g, sx - fw / 2, fy, fw, fh, fh / 2); g.fill(); g.restore();
     g.strokeStyle = "rgba(255,255,255,.8)"; g.lineWidth = 2; rr(g, sx - fw / 2, fy, fw, fh, fh / 2); g.stroke();
-    g.fillStyle = COR.ink; fonte(g, 800, 25); espaco(g, 2); centro(g, "TRILHA CONCLUÍDA", fy + 41, sx); espaco(g, 0);
+    g.fillStyle = COR.ink; fonte(g, 800, 25); espaco(g, 2); centro(g, F(d, "TRILHA CONCLUÍDA"), fy + 41, sx); espaco(g, 0);
 
     // Cartão claro do documento, com a borda de cima em onda
     const KX = 160, KW = W - 2 * KX, KT = 478, KB = 1372;
@@ -395,7 +405,7 @@
     if (img.coralD) { const w = proporcional(img.coralD, 250); g.drawImage(img.coralD, W - w + 20, H - 80 - 250, w, 250); }
 
     // "Certificamos que" + NOME
-    g.fillStyle = COR.text; fonte(g, 500, 38); centro(g, "Certificamos que", 590);
+    g.fillStyle = COR.text; fonte(g, 500, 38); centro(g, F(d, "Certificamos que"), 590);
     const q = C._quebrarNome(d.nome, 1480, (t, s) => { fonte(g, 800, s); return g.measureText(t).width; }, { max: 104, min1: 80, max2: 84, min2: 52 });
     g.fillStyle = COR.ink; fonte(g, 800, q.tamanho);
     if (q.linhas.length === 1) centro(g, q.linhas[0], 712 + (q.tamanho - 104) * 0.2);
@@ -406,7 +416,7 @@
       for (let x = -170; x <= 170; x += 4) { const y = 796 + dy + Math.sin(x / 34) * 7 * (1 - Math.abs(x) / 200); if (x === -170) g.moveTo(W / 2 + x, y); else g.lineTo(W / 2 + x, y); }
       g.stroke();
     });
-    g.fillStyle = COR.text; fonte(g, 500, 36); centro(g, C.TRILHA, 884);
+    g.fillStyle = COR.text; fonte(g, 500, 36); centro(g, F(d, C.TRILHA), 884);
 
     // Os 3 módulos (cartões brancos com barra de progresso)
     const mods = d.modulos || [], gap = 26, mw = 468, mh = 150, my = 936, mx0 = (W - (mods.length * mw + (mods.length - 1) * gap)) / 2;
@@ -415,11 +425,11 @@
       g.save(); g.shadowColor = T("rgba(0,40,90,0.18)"); g.shadowBlur = 18; g.shadowOffsetY = 5;
       g.fillStyle = "#fff"; rr(g, x, my, mw, mh, 20); g.fill(); g.restore();
       g.strokeStyle = COR.line; g.lineWidth = 2; rr(g, x, my, mw, mh, 20); g.stroke();
-      g.textAlign = "left"; g.fillStyle = COR.rotulo; fonte(g, 700, 22); espaco(g, 3); g.fillText("MÓDULO " + (i + 1), x + 30, my + 46); espaco(g, 0);
-      const pt = fmt(m.percent) + "%"; fonte(g, 800, 42); const pw = g.measureText(pt).width;
+      g.textAlign = "left"; g.fillStyle = COR.rotulo; fonte(g, 700, 22); espaco(g, 3); g.fillText(F(d, "MÓDULO") + " " + (i + 1), x + 30, my + 46); espaco(g, 0);
+      const pt = num(d, m.percent) + "%", nm = F(d, m.nome); fonte(g, 800, 42); const pw = g.measureText(pt).width;
       g.textAlign = "right"; g.fillStyle = COR.ink; g.fillText(pt, x + mw - 30, my + 98);
-      let ns = 30; fonte(g, 600, ns); while (g.measureText(m.nome).width > mw - 84 - pw && ns > 18) { ns -= 2; fonte(g, 600, ns); }
-      g.textAlign = "left"; g.fillStyle = COR.text; g.fillText(m.nome, x + 30, my + 96);
+      let ns = 30; fonte(g, 600, ns); while (g.measureText(nm).width > mw - 84 - pw && ns > 18) { ns -= 2; fonte(g, 600, ns); }
+      g.textAlign = "left"; g.fillStyle = COR.text; g.fillText(nm, x + 30, my + 96);
       g.fillStyle = T("#dcebf5"); rr(g, x + 30, my + 116, mw - 60, 12, 6); g.fill();
       const f = Math.max(0, Math.min(100, m.percent)) / 100;
       if (f > 0) { const bg = g.createLinearGradient(x + 30, 0, x + mw - 30, 0); bg.addColorStop(0, COR.cyan); bg.addColorStop(1, COR.neon); g.fillStyle = bg; rr(g, x + 30, my + 116, Math.max(12, (mw - 60) * f), 12, 6); g.fill(); }
@@ -428,7 +438,7 @@
     // Data, código e aviso
     if (mods.length) dataCodigo(g, d, T, 1166, 34, 1214, 29); else painelSegundaVia(g, d, T);
     g.fillStyle = COR.muted; fonte(g, 400, 23);
-    quebra(g, C.AVISO, 820).forEach((l, i) => centro(g, l, 1262 + i * 31));
+    quebra(g, F(d, C.AVISO), 820).forEach((l, i) => centro(g, l, 1262 + i * 31));
 
     // A turma do ISCA embaixo: Concha e Lumi à esquerda, Tico e Siba à direita
     personagem(g, img.concha, 36, 1394, 222);
@@ -443,7 +453,7 @@
     g.fillStyle = COR.neon; rr(g, 74, RY + 18, 124, 40, 20); g.fill();
     g.fillStyle = COR.ink; fonte(g, 800, 22); centro(g, "ISCA", RY + 46, 136);
     g.textAlign = "left"; g.fillStyle = T("#d7eeff"); fonte(g, 500, 25); g.fillText(C.SITE, 226, RY + 47);
-    g.textAlign = "right"; g.fillStyle = COR.neon; fonte(g, 700, 24); g.fillText("100% local · nada é salvo", W - 74, RY + 47);
+    g.textAlign = "right"; g.fillStyle = COR.neon; fonte(g, 700, 24); g.fillText(F(d, "100% local · nada é salvo"), W - 74, RY + 47);
     return canvas;
   };
 
@@ -460,6 +470,28 @@
   };
   /* A arte usa um peso mais forte que o Inter 700 local: um contorno fino da mesma cor engrossa a letra */
   function cheio(g, t, x, y, cor, lw) { g.textAlign = "center"; g.fillStyle = cor; g.fillText(t, x, y); g.save(); g.strokeStyle = cor; g.lineWidth = lw; g.lineJoin = "round"; g.strokeText(t, x, y); g.restore(); }
+  /* A arte traz os textos fixos em português: em inglês e espanhol eles são apagados e escritos de novo no mesmo lugar */
+  function traduzirArte(g, d, T) {
+    const cabe = (t, peso, px, larg) => { fonte(g, peso, px); while (g.measureText(t).width > larg && px > 12) fonte(g, peso, --px); };
+    // [texto, caixa a apagar, alinhamento, x, linha de base, peso, tamanho, largura, cor, espaço entre letras]
+    [["DETECTOR LOCAL DE PHISHING", [220, 156, 478, 36], "left", 235, 183, 700, 25, 460, T("#83e8fa"), 2.6],
+     ["Certificado de conclusão", [96, 236, 1160, 112], "left", 108, 319, 700, 92, 1130, "#fff", 0],
+     ["Academia ISCA", [94, 364, 334, 54], "left", 108, 404, 600, 38, 420, T("#7addff"), 0],
+     ["NOTA FINAL", [1574, 168, 222, 42], "center", 1684, 200, 700, 30, 190, T("#d8f4ff"), 0],
+     ["TRILHA CONCLUÍDA", [1524, 354, 322, 44], "center", 1684, 387, 700, 27, 290, T("#054a7c"), 0],
+     ["Certificamos que", [826, 526, 348, 62], "center", 1000, 570, 500, 37, 420, T("#0b2237"), 0],
+     [C.TRILHA, [440, 842, 1120, 62], "center", 1000, 883, 500, 37, 1090, T("#0b2237"), 0]
+    ].concat((d.modulos || []).length ? [305, 797, 1290].flatMap((x, i) => [
+      ["MÓDULO " + (i + 1), [x - 16, 954, 180, 32], "left", x, 980, 500, 26, 300, T("#0d5f9c"), 0],
+      [["E-mail", "SMS e ligação", "Redes, apps e Wi-Fi"][i], [x - 16, 990, 306, 44], "left", x, 1023, 700, 29, 385, T("#0b2237"), 0]]) : [])
+      .forEach(([pt, q, lado, x, y, peso, px, larg, cor, esp]) => {
+        const t = F(d, pt); if (t === pt) return;
+        apagarTexto(g, ...q); cabe(t, peso, px, larg - esp * t.length); espaco(g, esp);
+        g.textAlign = lado; g.fillStyle = cor; g.fillText(t, x, y); espaco(g, 0);
+      });
+    apagarTexto(g, 634, 1232, 732, 106);
+    g.fillStyle = T("#44545e"); fonte(g, 400, 23); quebra(g, F(d, C.AVISO), 700).forEach((l, i) => centro(g, l, 1261 + i * 31));
+  }
   /* tema: id de C.TEMAS (padrão: azul oceano). Sem d.modulos sai a 2ª via. */
   C.desenhar = (canvas, d, img, tema) => {
     img = img || {};
@@ -469,10 +501,11 @@
     g.imageSmoothingEnabled = true; if ("imageSmoothingQuality" in g) g.imageSmoothingQuality = "high";
     g.drawImage(img.base, 0, 0, C.W, C.H);
     repintarArte(g, tema);
+    if (lingua(d) !== "pt") { g.textBaseline = "alphabetic"; traduzirArte(g, d, T); }
     g.save(); g.scale(C.W / 1152, C.H / 864); g.textBaseline = "alphabetic"; espaco(g, 0);
 
     // Nota final no selo
-    const pc = fmt(d.percent) + "%";
+    const pc = num(d, d.percent) + "%";
     let ps = A2.selo.max; fonte(g, 700, ps); while (g.measureText(pc).width > A2.selo.larg && ps > 30) { ps -= 1; fonte(g, 700, ps); }
     cheio(g, pc, A2.selo.cx, A2.selo.base, "#fff", 1.1);
 
@@ -486,7 +519,7 @@
     // Notas e barras dos módulos
     (d.modulos || []).slice(0, 3).forEach((m, i) => {
       const M = A2.mods[i], B = A2.barra;
-      g.textAlign = "right"; g.fillStyle = T(A2.pct.cor); fonte(g, 700, A2.pct.px); g.fillText(fmt(m.percent) + "%", M.x1 - 1, A2.pct.base);
+      g.textAlign = "right"; g.fillStyle = T(A2.pct.cor); fonte(g, 700, A2.pct.px); g.fillText(num(d, m.percent) + "%", M.x1 - 1, A2.pct.base);
       g.fillStyle = T(B.trilho); rr(g, M.x0, B.y, M.x1 - M.x0, B.h, B.h / 2); g.fill();
       const f = Math.max(0, Math.min(100, m.percent)) / 100;
       if (f > 0) { const gr = g.createLinearGradient(M.x0, 0, M.x0 + (M.x1 - M.x0) * 0.78, 0); gr.addColorStop(0, T(B.de)); gr.addColorStop(1, T(B.ate)); g.fillStyle = gr; rr(g, M.x0, B.y, Math.max(B.h, (M.x1 - M.x0) * f), B.h, B.h / 2); g.fill(); }
@@ -590,6 +623,8 @@
       caixa.scrollIntoView({ block: "nearest" });
     });
   }
+  let refazer = null; // desenha a imagem de novo no idioma escolhido
+  if (K.i18n && K.i18n.aoMudar) K.i18n.aoMudar(() => { if (refazer) refazer(); });
   let repintar = null; // refaz títulos e texto quando o idioma muda
   function ligarPost(el, d) {
     const q = s => el.querySelector(s), meu = q("#ac-titulo-meu"), ta = q("#ac-linkedin"), sem = q("#ac-semnome");
@@ -625,7 +660,7 @@
     const cores = el.querySelectorAll('[name="ac-cor"]');
     ligarPost(el, d);
     if (bt) bt.onclick = () => baixar(el, d);
-    const pintar = tema => {
+    const pintar = (tema, idioma) => {
       if (C._tema(tema).reservado) tema = C.TEMAS[0].id;
       const passos = el.querySelector("#ac-passos"), refaz = !!passos && !passos.hidden; // os passos falam da imagem da cor antiga
       if (refaz) passos.hidden = true;
@@ -638,7 +673,7 @@
         if (!r) return;
         if (!vale()) { if (r.blob) URL.revokeObjectURL(r.url); return; }
         atual = r; r.cor = C._tema(tema).id;
-        if (refaz) aviso(el, "Você trocou a cor. Clique em Compartilhar no LinkedIn de novo para levar a imagem nova.");
+        if (refaz) aviso(el, idioma ? "A imagem mudou. Clique em Compartilhar no LinkedIn de novo para levar a nova." : "Você trocou a cor. Clique em Compartilhar no LinkedIn de novo para levar a imagem nova.");
         if (prev) {
           const im = new Image();
           im.className = "ac-cert-img"; im.width = C.W; im.height = C.H; im.alt = C._textoAlt(d); im.src = r.url;
@@ -649,8 +684,9 @@
       }).catch(() => { if (!vale()) return; if (bs) bs.disabled = false; if (prev) prev.textContent = "Não foi possível desenhar o certificado neste navegador."; });
     };
     cores.forEach(r => { r.onchange = () => { if (r.checked) pintar(r.value); }; });
-    const c = Array.from(cores).find(r => r.checked);
-    pintar(c ? c.value : C.TEMAS[0].id);
+    const daVez = idioma => { const c = Array.from(cores).find(r => r.checked); pintar(c ? c.value : C.TEMAS[0].id, idioma); };
+    refazer = () => { if (el.isConnected) daVez(true); else refazer = null; };
+    daVez();
   }
   /* Chamado pelo motor na tela de resultado, quando a trilha libera o certificado */
   A.onCertificado = (d, el) => { if (el && d && typeof A._libera === "function" && A._libera(d)) mostrar(d, el); };

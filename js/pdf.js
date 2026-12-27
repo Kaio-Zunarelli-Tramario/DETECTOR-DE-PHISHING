@@ -192,7 +192,7 @@
     const meta = [
       ["ID", id],
       ["DATA", date.toLocaleString({ pt: "pt-BR", en: "en-US", es: "es-419" }[lingua()]).replace(/\u202f/g, " ")],
-      ["ORIGEM", campo(T(r.meta.source)).slice(0, 60) + "   |   " + T("confiança") + " " + T(r.confidence)],
+      ["ORIGEM", campo(T(r.meta.source).replace(/^arquivo /, () => T("arquivo") + " ")).slice(0, 60) + "   |   " + T("confiança") + " " + T(r.confidence)],
       ["MOTOR", T("Heurística + IA local (" + K.engine.AI_INFO.docs + " amostras)")]
     ];
     meta.forEach(([k, v], i) => {
@@ -273,7 +273,7 @@
     {
       const bad = r.signals.slice(0, 7).map(sg => campo(T(sg.label)));
       const good = (r.trust || []).map(t => campo(T(t)));
-      r.msChecklist.filter(c => c.status === "clear").forEach(c => good.push(T("Sem sinal de: " + c.text.charAt(0).toLowerCase() + c.text.slice(1))));
+      r.msChecklist.filter(c => c.status === "clear").forEach(c => { const t = T(c.text); good.push(T("Sem sinal de:") + " " + t.charAt(0).toLowerCase() + t.slice(1)); });
       if (r.headers.present) ["spf", "dkim", "dmarc"].forEach(k => { if (/pass/.test(r.headers.auth[k] || "")) good.push(k.toUpperCase() + " " + T("confere (remetente autenticado)")); });
       if (!r.urls.some(u => u.flags.length) && r.urls.length) good.push(T("Links sem alertas extras"));
       if (!bad.length) bad.push(T("Nenhum sinal suspeito encontrado pelas regras"));
