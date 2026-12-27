@@ -2836,7 +2836,7 @@
   let lang = /^en/.test(nav) ? "en" : /^es/.test(nav) ? "es" : "pt";
   const ATTRS = ["placeholder", "title", "aria-label", "alt"];
   // Texto da pessoa, mensagens analisadas e exemplos de golpe: nunca são traduzidos
-  const PESSOA = "#chat-body .msg.user,.mono.raw,#ld-txt,.sig .m,.terms,.camp .sm,q,#sender-info dt:first-child + dd,.lm-ex .lm-mail b,.lm-ex .lm-text,.lm-ex .lm-web,.lm-ex .lm-phone,.olho-msg p,.olho-de b,.ac-corpo,[data-trecho]";
+  const PESSOA = "#chat-body .msg.user:not(.botao),.mono.raw,#ld-txt,.sig .m,.terms,.camp .sm,q,#sender-info dt:first-child + dd,.lm-ex .lm-mail b,.lm-ex .lm-text,.lm-ex .lm-web,.lm-ex .lm-phone,.olho-msg p,.olho-de b,.ac-corpo,[data-trecho]";
   const PULAR = "script,style,textarea,svg,#text-hl,#text-raw," + PESSOA;
   const PULAR_ATTR = "#text-hl,#text-raw," + PESSOA; // o placeholder do campo é traduzido; o texto digitado, nunca
 
@@ -2913,7 +2913,8 @@
   function versao(pt) {
     if (lang === "pt") return pt;
     const n = norm(pt); if (!n || !LETRA.test(n)) return pt;
-    const t = acha(n, 0); return t === null ? null : pt.match(/^\s*/)[0] + t + pt.match(/\s*$/)[0];
+    let t = acha(n, 0); if (t === null && K.lumiIdiomas) t = K.lumiIdiomas.peca(n, lang);
+    return t === null ? null : pt.match(/^\s*/)[0] + t + pt.match(/\s*$/)[0];
   }
   function grava(no, pt, novo) {
     if (novo === null) novo = pt;
@@ -2925,8 +2926,9 @@
   function trocaBloco(b) {
     const w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT), nos = []; let n;
     while ((n = w.nextNode())) if (n.parentElement.closest(BLOCO) === b && !n.parentElement.closest(PULAR)) { const pt = original(n.nodeValue, ORIG.get(n)); nos.push([n, pt, versao(pt)]); }
+    const outro = lang !== "pt" && K.lumiIdiomas && nos.length ? K.lumiIdiomas.bloco(nos.map(x => x[1]), nos.map(x => !!x[0].parentElement.closest("code")), lang) : null;
     const todos = nos.every(x => x[2] !== null);
-    nos.forEach(x => grava(x[0], x[1], todos ? x[2] : x[1]));
+    nos.forEach((x, i) => grava(x[0], x[1], outro ? outro[i] : todos ? x[2] : x[1]));
   }
   function trocaTexto(no) {
     const pai = no.parentElement; if (!pai) return;
@@ -2969,10 +2971,22 @@
     });
     mo.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
   }
+  // As falas da Lumi em inglês e espanhol são grandes: só vêm quando o site está num desses idiomas
+  const AQUI = document.currentScript && document.currentScript.src || "", trazidos = new Map();
+  function trazer(nome) {
+    if (trazidos.has(nome)) return trazidos.get(nome); if (!/\bi18n\.js/.test(AQUI)) return Promise.resolve();
+    const s = document.createElement("script"); s.src = AQUI.replace(/\bi18n\.js/, nome); s.async = false;
+    const espera = new Promise(ok => {
+      s.onload = () => { ok(); if (lang !== "pt") aplicar(document.getElementById("chat-body")); };
+      s.onerror = () => { trazidos.delete(nome); ok(); }; // sem internet: a Lumi segue em português e tenta de novo na próxima troca
+    });
+    trazidos.set(nome, espera); document.head.appendChild(s); return espera;
+  }
+  const trazerLumi = l => Promise.all([trazer("lumi-idiomas.js"), trazer("lumi-" + l + ".js")]);
   let trocou = false; // em português desde o começo não há nada para trocar
   /* Arquivos de texto que só o inglês e o espanhol usam. Vêm do próprio site, com a mesma versão deste arquivo;
      o service worker guarda na primeira vez, então depois funcionam sem internet. */
-  const AQUI = document.currentScript && document.currentScript.src || "", EXTRAS = ["idiomas-academia.js", "idiomas-laudo.js"];
+  const EXTRAS = ["idiomas-academia.js", "idiomas-laudo.js"];
   const CONTEUDO = new Map(), ouvintes = [];
   let carga = null, completo = false;
   function pronto() {
@@ -2992,7 +3006,7 @@
     (m || []).forEach(l => PADROES.push(modelo(l))); POR_INI.clear();
   }
   function definir(l) {
-    lang = IDX[l] || l === "pt" ? l : "pt"; if (lang !== "pt") preparar();
+    lang = IDX[l] || l === "pt" ? l : "pt"; if (lang !== "pt") { preparar(); trazerLumi(lang); }
     document.documentElement.lang = lang === "pt" ? "pt-BR" : lang;
     if (lang !== "pt" || trocou) { trocou = true; aplicar(document.body); }
     document.querySelectorAll("#lang-seg [data-l]").forEach(b => b.classList.toggle("on", b.dataset.l === lang));
@@ -3005,7 +3019,7 @@
     vigiar();
     definir(lang);
   }
-  K.i18n = { definir, idioma: () => lang, traduz: t => (lang === "pt" ? t : (preparar(), MAPA[lang].get(norm(t)) || t)), total: D.length,
+  K.i18n = { definir, idioma: () => lang, versao, trazerLumi, traduz: t => (lang === "pt" ? t : (preparar(), MAPA[lang].get(norm(t)) || t)), total: D.length,
     pronto, completo: () => completo && lang !== "pt", somar,
     aoMudar: f => { ouvintes.push(f); }, // chamada quando o idioma muda e os textos já chegaram
     conteudo: linhas => linhas.forEach(l => CONTEUDO.set(l[0], l)), // texto dos casos de treino: só traduz o que é pedido por texto()

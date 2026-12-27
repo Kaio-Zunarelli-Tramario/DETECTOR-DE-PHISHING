@@ -110,7 +110,7 @@ const resumo = async r => { c.state.last = r; await H2["btn-copy"](); return c.c
     ok(l + ": o código confere", A._conferir({ nome: "Ana Júlia", data: "2026-12-27", hora: "14:05", nota: "95,8", codigo: C._codigoFmt(DADOS.codigo), ajudaIA: false }).ok === true);
     ok(l + ": certificado do Top da semana fica em português", C._quando(Object.assign({ topSemana: "x" }, DADOS), DADOS.concluidoEm) === A._dataBR(DADOS.concluidoEm));
   }
-  ok("dois arquivos, do próprio site e com a versão, baixados uma vez só", J(baixados) === J(["https://site.example/js/idiomas-academia.js?v=9", "https://site.example/js/idiomas-laudo.js?v=9"]), baixados);
+  ok("dois arquivos, do próprio site e com a versão, baixados uma vez só (os da Lumi têm teste próprio)", J(baixados.filter(u => !/\/lumi-/.test(u))) === J(["https://site.example/js/idiomas-academia.js?v=9", "https://site.example/js/idiomas-laudo.js?v=9"]), baixados);
   L.definir("pt"); ok("voltar ao português devolve tudo igual", J(telas()) === J(ptTelas) && J(analises().map(r => laudo(r).join("\n"))) === J(ptPdf) && C._textoAlt(DADOS) === ptAlt);
   console.log(falhas ? "\n" + falhas + " falha(s)." : "\nTudo certo."); process.exit(falhas ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
