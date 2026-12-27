@@ -780,6 +780,13 @@ details.tecnico[open] > summary { margin-bottom: 16px; }
 .lumi-img { margin: 8px 0 6px; }
 .lumi-img img { display: block; width: 100%; border-radius: 12px; border: 1px solid var(--border); cursor: zoom-in; box-shadow: 0 6px 18px rgba(0, 12, 40, .35); }
 .lumi-img-acoes { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+/* Cartaz que a Lumi monta: ocupa a largura da conversa, na proporção certa, com os botões em duas colunas */
+.lumi-cartaz .lumi-img img { height: auto; }
+.lumi-cartaz .lumi-img.em-pe img { max-width: 250px; margin-inline: auto; }
+.lumi-cartaz .lumi-img-acoes { display: grid; grid-template-columns: 1fr 1fr; }
+.lumi-cartaz .lumi-img-acoes .btn { justify-content: center; padding-inline: 6px; min-width: 0; min-height: 40px; }
+.msg.bot:has(.lumi-cartaz) { max-width: 100%; }
+@media (max-width: 420px) { .lumi-cartaz .lumi-img-acoes .btn { font-size: 12.5px; white-space: nowrap; } .lumi-cartaz .lumi-img-acoes .btn .i { display: none; } }
 .lumi-img-acoes .btn { text-decoration: none; }
 .lumi-img-form { display: grid; gap: 8px; margin: 4px 0 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); }
 .lumi-img-form.hidden { display: none; }

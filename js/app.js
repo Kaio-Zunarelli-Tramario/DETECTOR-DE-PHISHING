@@ -1151,7 +1151,7 @@
     </details>`;
 
   /* ------------------------------ Chat ------------------------------ */
-  const SUGS = ["Por que deu esse resultado?", "Posso clicar no link?", "Caí num golpe do Pix", "Clonaram meu WhatsApp", "Como sei se um e-mail é golpe?", "Já cliquei, e agora?", "O que é passkey?", "Como denuncio?"];
+  const SUGS = ["Por que deu esse resultado?", "Posso clicar no link?", "Caí num golpe do Pix", "Clonaram meu WhatsApp", "Como sei se um e-mail é golpe?", "Já cliquei, e agora?", "Faça uma imagem sobre phishing", "O que é passkey?", "Como denuncio?"];
   $("chat-sugs").innerHTML = SUGS.map(s => `<button class="chip" type="button">${esc(s)}</button>`).join("");
   $("chat-sugs").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) ask(b.textContent); });
   $("chat-body").addEventListener("click", e => { const b = e.target.closest("[data-q]"); if (b) ask(b.dataset.q); });
@@ -1262,8 +1262,13 @@
   // Imagens que a Lumi desenha (mapa do ataque e aviso para o grupo), sem internet
   const IMGS = [];
   const MUDOU = "<p>Você trocou de mensagem enquanto eu desenhava. Peça de novo para eu fazer com a nova.</p>";
-  async function respImagemLumi(tipo) {
+  async function respImagemLumi(tipo, q) {
     const I = K.lumiImg; if (!I) return null;
+    // Cartaz sobre um golpe, pedido com as palavras da pessoa. Sem assunto, vale a mensagem que ela está analisando
+    if (tipo === "cartaz") {
+      const d = I.pedido(q), semTema = d && d.tipo === "perguntar" && !(d.isso && K.chat.topico()) && !I.ajuste(q);
+      if (!semTema || !I.fonteAtual()) return I.responder(q, K.chat.topico());
+    } else if (tipo === "aviso" && !I.fonteAtual() && I.pedido(q)) return I.respTexto(q) || I.responder(q, K.chat.topico());
     if (tipo === "mapa") {
       if (!state.last) return "<p>Para desenhar o <b>mapa do ataque</b>, analise uma mensagem primeiro (aba Análise). Aí eu mostro, em 6 passos, do golpista até você.</p>";
       const r = state.last, url = await I.mapaAtaque(r);
@@ -1324,12 +1329,16 @@
     try { urgente = K.chat.urgente?.(q, state.last); } catch (err) { console.error(err); conferido = false; }
     addMsg("user", esc(q));
     $("chat-sugs").classList.toggle("hidden", !!urgente); // numa crise, só o apoio na tela
-    if (urgente) { const m = botMsg(urgente), c = $("chat-body"); icons(); c.scrollTop += (m.closest(".msg") || m).getBoundingClientRect().top - c.getBoundingClientRect().top - 8; return; }
+    const linha = urgente && K.chat.soLinha ? K.chat.soLinha(urgente) : ""; // só a linha do 188: ela fica em cima do desenho pedido
+    const tipoImg = (!urgente || linha) && K.lumiImg ? K.lumiImg.intencao(q) : null;
+    if (urgente && tipoImg) $("chat-sugs").classList.remove("hidden");
+    if (urgente && !tipoImg) { const m = botMsg(urgente), c = $("chat-body"); icons(); c.scrollTop += (m.closest(".msg") || m).getBoundingClientRect().top - c.getBoundingClientRect().top - 8; return; }
     state.chat.push({ role: "user", content: q });
     const typing = botMsg(`<span class="typing"><span></span><span></span><span></span></span>`);
-    const tipoImg = K.lumiImg && K.lumiImg.intencao(q);
     if (tipoImg) {
-      respImagemLumi(tipoImg).then(html => { typing.innerHTML = html; state.chat.push({ role: "assistant", content: typing.textContent }); icons(); const im = typing.querySelector("img"); const desce = () => { $("chat-body").scrollTop = 1e9; }; desce(); if (im) im.addEventListener("load", desce, { once: true }); }).catch(err => { console.error(err); typing.innerHTML = SEM_RESPOSTA; });
+      respImagemLumi(tipoImg, q).then(html => { typing.innerHTML = linha + html; state.chat.push({ role: "assistant", content: typing.textContent }); icons(); const im = typing.querySelector("img"), cz = typing.querySelector(".lumi-cartaz"), c = $("chat-body");
+        if (cz) $("chat-sugs").classList.add("hidden"); // com o cartaz na conversa, o espaço é dele (as sugestões voltam na próxima pergunta)
+        const desce = () => { if (cz) c.scrollTop += typing.getBoundingClientRect().top - c.getBoundingClientRect().top - 8; else c.scrollTop = 1e9; }; desce(); if (im) im.addEventListener("load", desce, { once: true }); }).catch(err => { console.error(err); typing.innerHTML = SEM_RESPOSTA; });
       return;
     }
     if (state.ollamaModel && conferido) {
