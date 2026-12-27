@@ -1,0 +1,176 @@
+Conversas|Chats|Chats
+Atualizações|Updates|Novedades
+Comunidades|Communities|Comunidades
+Configurações|Settings|Configuración
+Conta|Account|Cuenta
+Privacidade|Privacy|Privacidad
+Notificações|Notifications|Notificaciones
+Notificações de segurança|Security notifications|Notificaciones de seguridad
+Chaves de acesso|Passkeys|Llaves de acceso
+Confirmação em duas etapas|Two-step verification|Verificación en dos pasos
+Mudar número|Change number|Cambiar número
+Duas etapas|Two steps|Dos pasos
+Ativar|Turn on|Activar
+E-mail|Email|Correo
+Adicionar e-mail|Add email|Agregar correo
+Pular|Skip|Omitir
+Conversa|Chat|Chat
+(nome ou número no topo)|(name or number at the top)|(nombre o número arriba)
+Oi mãe, troquei de número…|Hi mom, I changed my number…|Hola mamá, cambié de número…
+Me faz um Pix?|Can you send me a Pix?|¿Me haces un Pix?
+Dados do contato|Contact info|Info. del contacto
+Mídia, links e docs|Media, links and docs|Archivos, enlaces y docs
+Mensagens temporárias|Disappearing messages|Mensajes temporales
+Bloquear|Block|Bloquear
+Denunciar|Report|Reportar
+☑ Bloquear e apagar a conversa|☑ Block and delete chat|☑ Bloquear y eliminar el chat
+Boas-vindas|Welcome|Bienvenida
+Concordar e continuar|Agree and continue|Aceptar y continuar
+Código por SMS|SMS code|Código por SMS
+Reenviar SMS|Resend SMS|Reenviar SMS
+Me ligue|Call me|Llámame
+Digite o PIN de duas etapas|Enter your two-step PIN|Escribe el PIN de dos pasos
+Esqueceu o PIN?|Forgot PIN?|¿Olvidaste el PIN?
+Aparelhos conectados|Linked devices|Dispositivos vinculados
+App do banco|Bank app|App del banco
+Início|Home|Inicio
+Pix|Pix|Pix
+PIN|PIN|PIN
+Extrato|Statement|Movimientos
+Cartões|Cards|Tarjetas
+Ajuda|Help|Ayuda
+Pagar|Pay|Pagar
+Receber|Receive|Recibir
+Minhas transações|My transactions|Mis transacciones
+Fui vítima de golpe|I was scammed|Fui víctima de estafa
+Pix enviado|Pix sent|Pix enviado
+R$ 450,00 para Fulano|R$ 450.00 to John Doe|R$ 450,00 a Fulano
+Comprovante|Receipt|Comprobante
+Contestar este Pix|Dispute this Pix|Reclamar este Pix
+Contestação|Dispute|Reclamo
+Conte o que aconteceu|Tell us what happened|Cuenta lo que pasó
+Enviar|Send|Enviar
+Navegador|Browser|Navegador
+Página inicial|Home page|Página principal
+Informações pessoais|Personal info|Información personal
+Segurança|Security|Seguridad
+Conta Google|Google Account|Cuenta de Google
+Atividade recente|Recent activity|Actividad reciente
+Verificação em duas etapas|2-Step Verification|Verificación en dos pasos
+Senha|Password|Contraseña
+Seus dispositivos|Your devices|Tus dispositivos
+Ativar a verificação em duas etapas|Turn on 2-Step Verification|Activar la verificación en dos pasos
+Mais opções|More options|Más opciones
+App autenticador|Authenticator app|App de autenticación
+Códigos de backup|Backup codes|Códigos de respaldo
+Seu perfil|Your profile|Tu perfil
+Editar perfil|Edit profile|Editar perfil
+☰ Menu|☰ Menu|☰ Menú
+Menu|Menu|Menú
+Central de Contas|Accounts Center|Centro de cuentas
+Salvos|Saved|Guardado
+Atividade|Activity|Actividad
+Dados pessoais|Personal details|Datos personales
+Senha e segurança|Password and security|Contraseña y seguridad
+Preferências de anúncios|Ad preferences|Preferencias de anuncios
+Alterar senha|Change password|Cambiar contraseña
+Autenticação de dois fatores|Two-factor authentication|Autenticación en dos pasos
+Onde você entrou|Where you're logged in|Dónde iniciaste sesión
+Mensagem|Message|Mensaje
+SMS / WhatsApp|SMS / WhatsApp|SMS / WhatsApp
+Sua entrega está retida|Your package is on hold|Tu entrega está retenida
+(segure o dedo no link)|(press and hold the link)|(mantén el dedo en el enlace)
+Opções do link|Link options|Opciones del enlace
+Abrir|Open|Abrir
+Copiar endereço do link|Copy link address|Copiar dirección del enlace
+Compartilhar|Share|Compartir
+Detector de links|Link checker|Detector de enlaces
+Cole o link aqui|Paste the link here|Pega el enlace aquí
+Analisar|Analyze|Analizar
+Outro telefone|Another phone|Otro teléfono
+Operadora|Carrier|Operadora
+Bloquear chip|Block SIM|Bloquear chip
+Segunda via de chip|Replacement SIM|Reposición del chip
+Bancos|Banks|Bancos
+Bloquear acesso pelo app|Block app access|Bloquear el acceso por la app
+Bloquear cartões|Block cards|Bloquear tarjetas
+Computador|Computer|Computadora
+Encontrar aparelho|Find device|Encontrar dispositivo
+Tocar som|Play sound|Reproducir sonido
+Apagar dados|Erase data|Borrar datos
+Celular Seguro|Celular Seguro|Celular Seguro
+Registrar ocorrência|Report incident|Registrar incidente
+Avisar contatos|Warn contacts|Avisar a contactos
+Saldo|Balance|Saldo
+Mais|More|Más
+Cartão físico final 1234|Physical card ending in 1234|Tarjeta física terminada en 1234
+Cartão virtual|Virtual card|Tarjeta virtual
+Fatura|Card bill|Resumen de tarjeta
+Cartão final 1234|Card ending in 1234|Tarjeta terminada en 1234
+Bloqueio temporário|Temporary block|Bloqueo temporal
+Bloquear por perda ou roubo|Block for loss or theft|Bloquear por pérdida o robo
+Ajustar limite|Adjust limit|Ajustar límite
+Confirmar|Confirm|Confirmar
+Confirmar bloqueio|Confirm block|Confirmar bloqueo
+Pedir cartão novo|Request a new card|Pedir tarjeta nueva
+Acessar com gov.br|Sign in with gov.br|Entrar con gov.br
+Entrar|Sign in|Entrar
+Registrato|Registrato|Registrato
+Relatórios|Reports|Informes
+Empréstimos e financiamentos|Loans and financing|Préstamos y financiamientos
+Contas e relacionamentos|Accounts and relationships|Cuentas y relaciones
+Chaves Pix|Pix keys|Claves Pix
+Câmbio|Currency exchange|Cambio de moneda
+Banco A — conta desde 2019|Bank A — account since 2019|Banco A — cuenta desde 2019
+Banco Z — conta desde ontem ⚠|Bank Z — account since yesterday ⚠|Banco Z — cuenta desde ayer ⚠
+Baixar PDF|Download PDF|Descargar PDF
+Gmail (computador)|Gmail (computer)|Gmail (computadora)
+E-mail aberto|Open email|Correo abierto
+Responder|Reply|Responder
+Encaminhar|Forward|Reenviar
+⋮ Mais|⋮ More|⋮ Más
+Menu ⋮|⋮ menu|Menú ⋮
+Responder a todos|Reply all|Responder a todos
+Filtrar mensagens assim|Filter messages like this|Filtrar mensajes como este
+Mostrar original|Show original|Mostrar original
+Denunciar phishing|Report phishing|Denunciar phishing
+Mensagem original|Original message|Mensaje original
+SPF: PASS|SPF: PASS|SPF: PASS
+DKIM: PASS|DKIM: PASS|DKIM: PASS
+DMARC: FAIL ⚠|DMARC: FAIL ⚠|DMARC: FAIL ⚠
+Copiar para a área de transferência|Copy to clipboard|Copiar al portapapeles
+Análise|Analysis|Análisis
+Colar o e-mail inteiro|Paste the whole email|Pegar el correo completo
+Meu perfil|My profile|Mi perfil
+Contatos|Contacts|Contactos
+Mensagens salvas|Saved Messages|Mensajes guardados
+Notificações e sons|Notifications and Sounds|Notificaciones y sonidos
+Privacidade e segurança|Privacy and Security|Privacidad y seguridad
+Dados e armazenamento|Data and Storage|Datos y almacenamiento
+Dispositivos|Devices|Dispositivos
+Código de bloqueio|Passcode|Código de bloqueo
+Sessões ativas|Active sessions|Sesiones activas
+Definir senha|Set password|Crear contraseña
+Dica da senha|Password hint|Pista de la contraseña
+E-mail de recuperação|Recovery email|Correo de recuperación
+Mensagens (Android)|Messages (Android)|Mensajes (Android)
+Sua encomenda foi taxada…|Your package has a fee…|Tu paquete tiene una tasa…
+Detalhes|Details|Detalles
+Bloquear e denunciar spam|Block & report spam|Bloquear y denunciar spam
+Excluir|Delete|Eliminar
+☑ Denunciar como spam|☑ Report as spam|☑ Denunciar como spam
+OK|OK|OK
+Perfil suspeito|Suspicious profile|Perfil sospechoso
+Seguir|Follow|Seguir
+Sobre esta conta|About this account|Información sobre esta cuenta
+Restringir|Restrict|Restringir
+Publicação ou comentário|Post or comment|Publicación o comentario
+Está fingindo ser outra pessoa|It's pretending to be someone else|Se hace pasar por otra persona
+Golpe ou fraude|Scam or fraud|Estafa o fraude
+Serviços|Services|Servicios
+Carteira|Wallet|Billetera
+Segurança da conta|Account security|Seguridad de la cuenta
+Perfil|Profile|Perfil
+Dispositivos confiáveis|Trusted devices|Dispositivos de confianza
+Habilitar|Enable|Habilitar
+Usar o app gov.br para gerar o código|Use the gov.br app to generate the code|Usar la app gov.br para generar el código

@@ -1089,7 +1089,9 @@
     { id: "geral", nome: "Qualquer canal", ok: c => /^todos$/.test(c) }
   ];
   let canal = "todos";
-  const porCanal = id => K.ATTACK_TYPES.filter(t => CANAIS.find(x => x.id === id).ok(E.fold(t.channel)));
+  // "Simulação" é treino de empresa, não golpe: só aparece se a pessoa procurar por ela
+  const NA_GRADE = K.ATTACK_TYPES.filter(t => !t.oculto);
+  const porCanal = id => NA_GRADE.filter(t => CANAIS.find(x => x.id === id).ok(E.fold(t.channel)));
   $("lib-filtros").innerHTML = CANAIS.map(c => `<button type="button" class="chip lib-filtro" data-canal="${c.id}" aria-pressed="${c.id === canal}">${esc(c.nome)} <span class="n">${porCanal(c.id).length}</span></button>`).join("");
   // Busca como a pessoa fala: palavras em qualquer ordem, sem "golpe do/da", "falso" acha "falsa", e nomes que a ficha escreve de outro jeito
   const LIB_VAZIAS = new Set("golpe golpes de do da dos das no na nos nas em o a os as um uma e ou por pelo pela com para que meu minha".split(" "));
@@ -1106,9 +1108,9 @@
   }
   function renderLibrary() {
     const f = E.fold($("lib-search").value.trim());
-    const { list, perto } = buscarGolpes(porCanal(canal), $("lib-search").value);
+    const { list, perto } = buscarGolpes(f && canal === "todos" ? K.ATTACK_TYPES : porCanal(canal), $("lib-search").value);
     const nomeCanal = CANAIS.find(x => x.id === canal).nome;
-    $("lib-count").textContent = list.length === K.ATTACK_TYPES.length ? `${list.length} golpes` : `${list.length} de ${K.ATTACK_TYPES.length} golpes` + (canal !== "todos" ? ` · ${nomeCanal}` : "") + (f ? ` · busca “${$("lib-search").value.trim()}”` : "");
+    $("lib-count").textContent = list.length === NA_GRADE.length ? `${list.length} golpes` : `${list.length} de ${NA_GRADE.length} golpes` + (canal !== "todos" ? ` · ${nomeCanal}` : "") + (f ? ` · busca “${$("lib-search").value.trim()}”` : "");
     $("lib-grid").innerHTML = (perto ? `<p class="lib-perto">Não achei com todas as palavras. Estes são os mais próximos:</p>` : "") + (list.map(t => `
       <article class="panel lib-card" data-id="${esc(t.id)}" tabindex="0" role="button" aria-label="${esc(t.name)}: ver exemplo explicado">
         <div class="ch">${esc(t.channel)}</div><h3>${esc(t.name)}</h3><p>${esc(t.desc)}</p>

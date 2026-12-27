@@ -1,0 +1,115 @@
+emprego ## tarefa_paga ## (?:paid tasks?|task (?:job|work)s?|(?:get )?paid (?:to|for) (?:lik\w+|watch\w+)(?: videos?)?) ## (?:tareas? pagadas?|pagan? por (?:ver|dar me gusta)(?: \w+)*)
+golpes_ia ## ai_chatbot ## fake chat ?bots? ## chat ?bots? falsos?
+deepfake ## ai_reuniao ## (?:fake|deepfake) (?:video )?(?:meetings?|calls?)(?: with (?:the|my) boss)? ## (?:reunion|videollamada) falsa(?: con el jefe)?
+golpes_ia ## ai_spear ## (?:targeted|personalized) ai scams? ## estafas? (?:con|de) ia personalizadas?
+link_seguro ## open_redirect ## open redirects? ## open redirects?|redireccion abierta
+pix_errado ## pix_errado ## (?:pix|money|transfer|payment) (?:sent )?by mistake|mistaken pix ## (?:pix|dinero|plata|transferencia) por error
+pix_caiu ## comprovante_falso ## fake (?:payment )?(?:receipts?|proofs?)(?: of payment)? ## (?:comprobantes?|recibos?) (?:de pago )?falsos?
+falso_intermediario ## falso_intermediario ## (?:car (?:sale|selling) scams?|fake middle ?man) ## (?:estafa (?:de|en) (?:la )?venta de(?:l)? (?:carros?|autos?)|falso intermediario)
+audiencia_falsa ## audiencia_falsa ## fake (?:court )?hearings? ## audiencias? falsas?
+presente_maquininha ## presente_maquininha ## (?:gift|fake present) delivery scams?|fake gifts? ## (?:estafa del )?regalo(?: falso)?
+golpe_saude ## golpe_saude ## (?:health|medical) (?:calls?|scams?) ## estafas? de salud|llamadas? falsas? de salud
+emprestimo_devolva ## emprestimo_devolva ## loans? (?:i|you) (?:did not|didn'?t) ask for ## (?:prestamos?|creditos?) que no pediste?
+valores_receber ## valores_receber ## (?:forgotten|unclaimed) money ## dinero olvidado
+receita_cpf ## receita_cpf ## (?:tax (?:scams?|office)|irregular cpf|cpf) ## (?:cpf(?: irregular)?|estafas? de impuestos)
+anuidade_falsa ## anuidade_falsa ## fake (?:professional )?(?:annual )?fees? ## (?:cuota|anualidad) falsa
+email_retido ## email_retido ## (?:held|blocked|stuck) e ?mails? ## correos? (?:retenidos?|bloqueados?)
+taxa_embarque ## taxa_embarque ## (?:boarding fees?|airline scams?) ## tasa de embarque
+paguei_golpe ## caiu_golpe ## (?:what to do )?(?:after|if you fall for|falling for) a scam ## (?:que hacer )?(?:si caes|despues de caer|caer) en una estafa
+spear ## spear ## spear ?phish\w*|targeted (?:phishing|attack|scam)s? ## spear ?phish\w*|phishing dirigido
+spear ## whaling ## whaling ## whaling
+clone ## clone ## clone(?:d)? phish\w*|cloned e ?mails? ## clone phish\w*|phishing de clonacion|correo clonado
+vishing ## vishing ## vishing|(?:phone|voice|call) (?:scams?|phishing)|scam calls? ## vishing|estafas? (?:por|de) (?:telefono|llamadas?)|llamadas? (?:falsas?|de estafa)
+smishing ## smishing ## smishing|(?:sms|text(?: message)?) (?:scams?|phishing)|fake (?:sms|texts?) ## smishing|estafas? por sms|sms falsos?
+quishing ## quishing ## quishing|(?:fake |malicious )?qr ?codes?(?: scams?| phishing)? ## quishing|codigos? qr(?: falsos?)?|qr falsos?
+codigo_dispositivo ## codigo_dispositivo ## device codes?(?: \w+)? ## codigos? de dispositivo
+bec ## bec ## bec|ceo (?:fraud|scam)|business e ?mail compromise|fake boss|boss scam ## bec|fraude del (?:ceo|jefe)|jefe falso|falso jefe
+fornecedor_conta ## troca_conta ## (?:supplier|vendor) (?:scam|fraud|changed)\w*|(?:changed|new) bank (?:account|details) ## proveedor cambio de cuenta|cambio de cuenta (?:bancaria|del proveedor)
+thread_hijack ## thread_hijack ## (?:thread|conversation) hijack\w*|hijacked (?:conversations?|threads?) ## secuestro de (?:conversacion|hilo)\w*|conversacion secuestrada
+callback ## callback ## callback(?: phishing| scam)?|toad ## callback(?: phishing)?|correo que pide llamar
+falso_suporte ## falso_suporte ## (?:fake |tech(?:nical)? )+support(?: scams?)?|virus pop ?ups?|microsoft (?:scam|pop ?up|call\w*) ## (?:falso )?soporte tecnico(?: falso)?|(?:ventana|aviso) de virus
+clickfix ## clickfix ## click ?fix|paste (?:this|a) command\w* ## click ?fix|pega este comando
+toque_fantasma ## toque_fantasma ## ghost tap\w*|nfc scams? ## toque fantasma|estafa (?:de|del) nfc
+mao_fantasma ## mao_fantasma ## ghost hand|remote access scams? ## mano fantasma|estafa de acceso remoto
+falsa_central ## falsa_central ## fake bank (?:calls?|agents?|employees?|center|support)|bank (?:call|impersonation) scams? ## falsa central(?: del banco)?|falso (?:empleado|asesor|ejecutivo) del banco
+falso_parente ## falso_parente ## (?:fake (?:relative|family|son|daughter)|family emergency|hi mum|hi mom|grandparent) ?(?:scams?)? ## (?:falso (?:familiar|hijo|pariente)|estafa del (?:familiar|hijo|pariente))(?: en apuros)?
+whatsapp_clonado ## whatsapp_clonado ## (?:cloned|stolen|hacked) whatsapp|whatsapp (?:cloning|hack\w*|takeover) ## whatsapp (?:clonado|robado|hackeado)|clonacion de whatsapp
+falso_advogado ## falso_advogado ## (?:fake )?lawyer scams?|fake lawyers? ## (?:falso abogado|estafa del (?:falso )?abogado)
+falso_sequestro ## falso_sequestro ## (?:fake|virtual) kidnapp?ing\w* ## (?:falso secuestro|secuestro (?:falso|virtual))
+falsa_autoridade ## falsa_autoridade ## fake (?:police|cops?|arrest|authorit\w+|officers?)(?: \w+)? ## fals[oa] (?:policia|autoridad|orden de arresto|oficial)
+leilao_falso ## leilao_falso ## (?:fake )?auctions?(?: scams?)? ## subastas?(?: falsas?)?
+loja_falsa ## loja_falsa ## fake (?:online )?(?:stores?|shops?)|(?:online )?shopping scams? ## tiendas? (?:online )?falsas?
+marketplace ## marketplace ## marketplace(?: scams?)?|(?:buying|selling) (?:online|scams?) ## marketplace|estafas? (?:de|en) (?:compra y venta|compras?|ventas?)
+emprego ## emprego ## (?:fake )?job(?: offer)?s? ?(?:scams?)?|task scams?|fake jobs? ## (?:ofertas? de (?:trabajo|empleo)|trabajos?|empleos?)(?: falsos?| falsas?)?
+investimento ## investimento ## (?:fake )?(?:investments?|crypto(?:currency)?|bitcoin|pyramids?|ponzi)(?: (?:scams?|schemes?|fraud))? ## (?:inversion(?:es)?|cripto\w*|bitcoin|piramides?|ponzi)(?: falsas?| milagrosas?)?
+romance ## romance ## (?:romance|love|dating) scams?|pig butchering ## estafas? (?:romanticas?|de amor|del amor|amorosas?)|romance
+premio_falso ## premio_falso ## (?:fake )?(?:prizes?|lotter\w+|giveaways?|sweepstakes?)(?: scams?)? ## (?:premios?|loterias?|sorteos?)(?: falsos?| falsas?)?
+correios_taxa ## correios_taxa ## (?:package|parcel|delivery|post office|customs)(?: \w+)? ?(?:scams?|fees?) ## (?:estafa del )?(?:paquete|envio|correo postal)(?: retenido| falso)?|tasa de aduana
+boleto_falso ## boleto_falso ## (?:fake )?(?:boletos?|invoices?|bills?)(?: scams?)? ## (?:boletos?|facturas?)(?: fals[oa]s?)?
+pix_med ## pix_golpe ## pix(?: scams?)? ## (?:estafas? (?:del |de |con )?)?pix
+sextorsao ## sextorsao ## sextortion ## sextorsion
+deepfake ## deepfake ## deep ?fakes?|(?:cloned|fake) voices?|voice cloning ## deep ?fakes?|voz (?:clonada|falsa)|clonacion de voz
+deepfake_saude ## deepfake_saude ## (?:fake doctor|miracle cure)s?(?: videos?)? ## (?:medico falso|cura milagrosa|curas milagrosas)
+golpes_ia ## ai_generated ## (?:ai|artificial intelligence) (?:scams?|phishing|attacks?|fraud) ## (?:estafas?|phishing|ataques?|fraudes?) (?:con|de|por|hech\w+ (?:con|por)) (?:ia|inteligencia artificial)
+reserva_hotel ## reserva_hotel ## (?:fake )?(?:hotel|booking)(?: (?:booking|reservation))? ?(?:scams?)? ## (?:reservas? de hotel|hotel)(?: fals[oa]s?)?
+ingresso_aluguel ## ingresso_aluguel ## (?:fake )?(?:rentals?|tickets?|vacation rentals?)(?: scams?)? ## (?:alquiler(?:es)?|arriendos?|entradas?|boletas?)(?: fals[oa]s?)?
+doacao_falsa ## doacao_falsa ## (?:fake )?(?:charit\w+|donations?)(?: scams?)? ## (?:donacion(?:es)?|caridad)(?: falsas?)?
+bets ## bets ## (?:online )?(?:betting|gambling|casinos?)(?: scams?)? ## (?:apuestas?|casinos?)(?: online| falsas?)?
+conta_laranja ## conta_laranja ## money mules?|(?:lending|renting) my (?:bank )?account ## mulas? (?:de dinero|bancarias?|financieras?)|prestar mi cuenta
+golpe_gamer ## golpe_gamer ## (?:gam(?:e|er|ing)|robux|roblox|skins?|free fire|fortnite)(?: scams?)? ## (?:estafas? (?:en|de) juegos?|juegos?|robux|roblox|skins?|free fire|fortnite)
+maquininha ## maquininha ## card (?:machine|terminal|reader)(?: scams?)? ## (?:terminal|maquina|datafono|posnet)(?: de (?:tarjetas?|pago))?
+motoboy ## motoboy ## (?:courier|motoboy)(?: scams?)? ## motoboy|(?:estafa del )?mensajero(?: que busca la tarjeta)?
+sim_swap ## sim_swap ## sim (?:swap\w*|cloning) ## sim swap\w*|duplicado de sim|robo de (?:sim|chip|numero)
+celular_roubado ## celular_roubado ## (?:stolen|lost) (?:phone|cell ?phone|mobile) ## (?:celular|telefono|movil) (?:robado|perdido)
+redes_sociais ## redes_sociais ## (?:hacked|stolen) (?:instagram|facebook|social media)(?: accounts?)?|instagram hack\w* ## (?:instagram|facebook)(?: hackeado| robado)|redes sociales
+perfil_clonado ## ai_perfil ## (?:fake|cloned) profiles?|impersonation ## perfil(?:es)? (?:falsos?|clonados?)|suplantacion(?: de identidad)?
+typosquatting ## typosquatting ## typo ?squatting|look ?alike domains?|homoglyphs?|homographs? ## typo ?squatting|dominios? parecidos?|homoglifos?
+subdominio ## site_falso ## subdomains?(?: trick)? ## subdominios?
+encurtador ## encurtador ## (?:short(?:ened)? (?:links?|urls?)|link shorteners?|bit ly) ## (?:enlaces?|links?) (?:acortados?|cortos?)|acortador\w*|bit ly
+cadeado ## cadeado ## https?|padlocks?|lock icon|ssl ## https?|(?:el )?candado|ssl
+link_reescrito ## link_seguro ## (?:safe ?links?|url ?defense|rewritten links?) ## (?:safe ?links?|url ?defense|enlaces? reescritos?)
+dominio_novo ## site_falso ## (?:new|recent(?:ly created)?|newly (?:created|registered)) domains? ## dominios? (?:nuevos?|recien creados?)
+oauth ## oauth ## oauth|app permissions?|allow access ## oauth|permisos? de (?:aplicaciones|apps?)|permitir acceso
+passkey ## passkey ## pass ?keys?|access keys? ## pass ?keys?|(?:llaves?|claves?) de acceso
+mfa ## mfa ## (?:2fa|mfa|(?:two|2) (?:step|factor)(?: (?:verification|authentication))?|multi ?factor(?: authentication)?) ## (?:2fa|mfa|(?:verificacion|autenticacion|confirmacion) (?:en|de) (?:dos|2) (?:pasos|factores|etapas)|doble factor)
+aitm ## fadiga_mfa ## aitm|(?:phishing (?:that )?|)bypass\w* (?:2fa|mfa)|adversary in the middle ## aitm|saltar(?:se)? (?:el )?(?:2fa|mfa)
+mfa ## fadiga_mfa ## mfa fatigue|push bombing ## fatiga (?:de|del) mfa
+senha_forte ## senha_forte ## (?:strong |good |safe |secure )?passwords?(?: managers?)? ## (?:contrasenas?|claves?)(?: (?:fuertes?|seguras?))?|gestor(?:es)? de contrasenas?
+dmarc_alinhamento ## remetente_falso ## dmarc(?: alignment)? ## dmarc|alineacion dmarc
+spf_softfail ## remetente_falso ## soft ?fail|received spf ## soft ?fail|received spf
+spf_dkim ## remetente_falso ## spf|dkim|spf(?:,| and)? dkim(?:(?:,| and)? dmarc)? ## spf|dkim|spf(?:,| y)? dkim(?:(?:,| y)? dmarc)?
+reply_to_dif ## remetente_falso ## reply to(?: address| field)? ## reply to|responder a
+cabecalhos ## remetente_falso ## (?:e ?mail )?headers? ## (?:encabezados?|cabeceras?)(?: del? correo)?
+malware ## malware ## malware|(?:computer )?virus(?:es)?|info ?stealers?|trojans?|spyware ## malware|virus|troyanos?|info ?stealers?|programas? espia
+ransomware ## ransomware ## ransomware ## ransomware|secuestro de archivos
+anexos ## anexos ## (?:dangerous |malicious |suspicious )?attachments? ## (?:archivos? )?adjuntos?(?: peligrosos?| maliciosos?)?
+extensoes ## extensoes ## (?:browser |chrome |malicious |dangerous )*extensions? ## extension(?:es)?(?: (?:del navegador|de chrome|peligrosas?))?
+wifi ## wifi ## (?:public |fake |free )?wi ?fi|vpns?|evil twin ## (?:wi ?fi|red(?:es)?)(?: (?:public[oa]s?|fals[oa]s?|gratis))?|vpns?
+vazamento ## vazamento ## (?:data )?(?:leaks?|breach(?:es)?)|leaked data ## (?:filtracion(?:es)?|fuga)(?: de datos)?|datos filtrados
+simulacao_phishing ## simulacao ## (?:phishing )?simulations?|phishing tests? ## simula(?:cion(?:es)?|cros?)(?: de phishing)?|prueba de phishing
+gatilhos ## social_engineering ## social engineering|(?:mental |emotional )?triggers? ## ingenieria social|(?:gatillos?|disparadores?)(?: mentales| emocionales)?
+palavra_seguranca ## palavra_seguranca ## (?:family )?(?:safe|secret|security|code) words?(?: for (?:the|my) family)? ## palabra (?:de seguridad|secreta|clave)(?: (?:de la familia|familiar))?
+atualizacoes ## atualizacoes ## (?:software )?updates?|antivirus|backups? ## actualizacion(?:es)?|antivirus|(?:copias? de seguridad|respaldos?|backups?)
+denunciar ## denunciar ## (?:how to report|reporting)(?: (?:a )?(?:scams?|phishing))? ## como denunciar(?: (?:una )?(?:estafas?|phishing))?
+spam ## spam ## spam|junk (?:mail|e ?mail) ## spam|correo (?:basura|no deseado)
+zip_mensageiro ## zip_mensageiro ## zip files?(?: (?:on|in) whatsapp)? ## archivos? zip(?: (?:en|por) whatsapp)?
+voto_whatsapp ## voto_whatsapp ## (?:vote for me|voting)(?: scams?)? ## (?:vota por mi|votacion(?:es)?)
+ia_resumo ## prompt_injection ## prompt injections?|hidden (?:orders|instructions|commands)(?: for (?:the )?ai)? ## prompt injection|inyeccion de prompts?|instrucciones ocultas
+agiota_digital ## agiota_digital ## (?:easy |fake )?loans?(?: scams?)?|loan sharks? ## (?:prestamos?|creditos?)(?: (?:faciles|falsos?|gota a gota))?
+beneficios ## beneficios ## (?:government )?benefits?(?: scams?)? ## (?:beneficios?|ayudas?|bonos?)(?: (?:del gobierno|falsos?))?
+caixa_eletronico ## caixa_eletronico ## (?:atm|cash machine)(?: scams?)? ## cajeros?(?: automaticos?)?
+pedagio_falso ## pedagio_falso ## (?:fake |unpaid )?tolls?(?: (?:scams?|fees?))? ## peajes?(?: falsos?)?
+medico_uti ## medico_uti ## (?:fake )?hospital(?: doctor)?(?: scams?)? ## medico falso del hospital|estafa del hospital
+phishing ## watering_hole ## watering hole ## watering hole|abrevadero
+phishing ## pharming ## pharming ## pharming
+phishing ## mitm ## (?:man in the middle|mitm) ## (?:man in the middle|mitm|hombre (?:en el medio|en medio))
+phishing ## image_phishing ## image phishing|e ?mails? with only an? images? ## phishing de imagen
+phishing ## busca_falsa ## fake (?:search )?ads?|seo poisoning|(?:fake|sponsored) (?:search )?results? ## anuncios? falsos?|resultados? falsos?
+phishing ## collab ## teams (?:scams?|phishing)|fake teams (?:message|notice)s? ## (?:aviso|mensaje) falso (?:de|en) teams
+phishing ## pendrive ## (?:usb|flash|pen) ?(?:drives?|sticks?)|usb drops? ## (?:memorias? )?usb|pendrives?
+phishing ## famoso_falso ## (?:fake )?celebrit\w+(?: (?:videos?|scams?))? ## famosos? falsos?|videos? falsos? de famosos?
+phishing ## login_falso ## fake (?:login|sign ?in)(?: pages?)?|credential theft ## (?:pagina de )?(?:login|inicio de sesion) fals[ao]
+phishing ## site_falso ## (?:fake|cloned|spoofed) (?:web ?)?sites?|spoofing ## (?:sitios?|paginas?)(?: web)? fals[oa]s?|spoofing
+phishing ## sazonal ## (?:christmas|black friday|holiday|seasonal)(?: scams?)? ## (?:navidad|black friday|estafas? de (?:navidad|temporada))
+sinais ## geral ## (?:online |internet )?(?:scams?|frauds?)|(?:avoid\w*|not (?:to )?fall\w* for) (?:a )?scams?|online safety|(?:cyber ?security|digital security|staying safe online) ## (?:estafas?|fraudes?|timos?)(?: (?:en|por) internet)?|evitar estafas|no caer en estafas|seguridad (?:digital|en internet|informatica)|ciberseguridad
+phishing ## phishing ## phish\w* ## phish\w*
