@@ -323,16 +323,6 @@
                 <h2 id="verdict-title" tabindex="-1">—</h2>
                 <div class="headline" id="verdict-sub"></div>
                 <p class="nao-li hidden" id="nao-li"></p>
-                <div class="link-pega hidden" id="link-escondido">
-                  <p role="status"><span id="link-pega-certo"><b>Falta conferir o botão.</b> A foto mostra o botão, mas não mostra para onde ele leva. Para eu conferir:</span><span class="hidden" id="link-pega-talvez"><b>A mensagem tem botão ou link?</b> A imagem não mostra para onde ele leva. Se tiver, eu confiro com você:</span></p>
-                  <ol>
-                    <li>Na mensagem, clique no botão ou link com o <b>lado direito</b> do mouse. No celular, toque e segure.</li>
-                    <li>Escolha <b>Copiar link</b> ou <b>Copiar endereço do link</b>. Isso não abre a página.</li>
-                    <li>Cole aqui embaixo:</li>
-                  </ol>
-                  <form id="link-pega-form" novalidate><input class="input mono" id="link-pega-url" type="text" autocomplete="off" spellcheck="false" aria-label="Endereço do botão" placeholder="https://" /><button class="btn primary sm" type="submit">Conferir junto</button></form>
-                  <p class="link-pega-erro hidden" id="link-pega-erro" role="alert">Isso não parece um link. Ele costuma começar com https:// ou www.</p>
-                </div>
                 <p class="idioma-nota">Algumas explicações continuam em português.</p>
                 <div class="scale" id="scale">
                   <div style="border-color:var(--low)">BAIXO<br><span class="mono">0–24</span></div>
@@ -341,6 +331,21 @@
                   <div style="border-color:var(--extreme)">EXTREMO<br><span class="mono">75–100</span></div>
                 </div>
                 <div class="meta-chips" id="meta-chips"></div>
+              </div>
+              <!-- A imagem não mostra o destino do botão: uma faixa para colar o link, com os passos dobrados -->
+              <div class="link-pega hidden" id="link-escondido">
+                <i data-lucide="link" class="i"></i>
+                <div class="link-pega-txt">
+                  <p role="status"><b id="link-pega-certo">Falta conferir o botão.</b><b class="hidden" id="link-pega-talvez">A mensagem tem botão ou link?</b></p>
+                  <p><span>Copie o link dele e cole aqui.</span> <button class="link-pega-como" id="link-pega-como" type="button" aria-expanded="false" aria-controls="link-pega-passos">Como copiar?</button></p>
+                </div>
+                <form id="link-pega-form" novalidate><input class="input mono" id="link-pega-url" type="text" autocomplete="off" spellcheck="false" aria-label="Endereço do botão" aria-describedby="link-pega-erro" placeholder="https://" /><button class="btn primary sm" type="submit">Conferir junto</button></form>
+                <p class="link-pega-erro hidden" id="link-pega-erro" role="alert">Isso não parece um link. Ele costuma começar com https:// ou www.</p>
+                <ol class="link-pega-passos hidden" id="link-pega-passos">
+                  <li>Na mensagem, clique no botão ou link com o <b>lado direito</b> do mouse. No celular, toque e segure.</li>
+                  <li>Escolha <b>Copiar link</b> ou <b>Copiar endereço do link</b>. Isso não abre a página.</li>
+                  <li>Cole no campo e toque em <b>Conferir junto</b>.</li>
+                </ol>
               </div>
               <div class="verdict-btns">
               <div class="verdict-actions">
