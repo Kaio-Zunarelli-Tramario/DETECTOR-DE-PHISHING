@@ -190,7 +190,14 @@
     return reduce() ? 0 : 420;
   }
 
-  let showT;
+  let showT, vigiaT, onde = "";
+  // Se o alvo mudar de lugar depois de medido (resultado abrindo, letra carregando), traz de volta à vista e mede de novo
+  function vigiar() {
+    if (!root || closing) return;
+    const el = vis(lista[i].sel), r = el && el.getBoundingClientRect(), agora = r ? [i, r.left, r.top + (presoNaTela(el) ? 0 : scrollY), r.width, r.height].map(Math.round).join() : i + "";
+    if (agora !== onde && onde.split(",")[0] === String(i)) { rolar(el); place(); }
+    onde = agora;
+  }
   function show(n) {
     if (n < 0 || n >= lista.length) return;
     i = n; const st = lista[i];
@@ -227,6 +234,7 @@
     const home = $("#concha-pill");
     if (home) { const r = home.getBoundingClientRect(); crab.style.transition = "none"; crab.style.width = r.width + "px"; crab.style.transform = `translate(${r.left}px, ${r.top}px)`; lastX = r.left; void crab.offsetWidth; crab.style.transition = ""; home.closest(".mascot").classList.add("tour-away"); }
     document.addEventListener("keydown", onKey); addEventListener("resize", place); addEventListener("scroll", place, { passive: true });
+    onde = ""; vigiaT = setInterval(vigiar, 300);
     show(0);
   }
   // Tudo volta a ser como era antes do passo a passo
@@ -246,7 +254,7 @@
   let closing = false;
   function close(depois) {
     if (!root || closing) return;
-    closing = true; clearTimeout(showT);
+    closing = true; clearTimeout(showT); clearInterval(vigiaT);
     document.removeEventListener("keydown", onKey); removeEventListener("resize", place); removeEventListener("scroll", place);
     restaurar();
     // o balão some e a Concha volta andando para o selo "100% Local"

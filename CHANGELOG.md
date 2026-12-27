@@ -19,6 +19,16 @@
 - Numa tela comum, o veredito, a faixa e os botões aparecem sem rolar.
 - “Explica pra minha avó” avisa quando ainda falta conferir o botão. No celular, a escolha de voz não passa mais da borda.
 
+**Passo a passo**
+
+- Mais curto e atualizado: mostra como conferir o link de um botão e o que fazer se você já clicou ou pagou.
+- No fim, dá para escolher um assunto: resultado e laudo, links e Biblioteca, certificado e Top da semana, app e ajustes.
+- Não apaga mais o texto que você já tinha escrito e, ao sair, a tela volta para onde estava.
+
+**Configurações**
+
+- Botão “Seguir no LinkedIn” em destaque, na cor coral. Botões maiores, mais fáceis de tocar no celular.
+
 ## 26/12/2026 — Atualização sem tela quebrada, link da imagem sempre explicado e 60 golpes
 
 **Atualização do site**

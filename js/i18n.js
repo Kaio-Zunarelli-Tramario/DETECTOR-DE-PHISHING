@@ -80,6 +80,56 @@
     ["Lendo o print…", "Reading the screenshot…", "Leyendo la captura…"],
     ["OCR no seu navegador — a imagem não sai do computador", "OCR in your browser — the image never leaves your computer", "OCR en tu navegador — la imagen no sale de tu computadora"],
     ["Ler da tela", "Read from screen", "Leer de la pantalla"],
+    ["Vou te mostrar o ISCA em poucos passos. Tudo roda no seu aparelho e nada é salvo: clique neste selo quando quiser saber mais.", "I'll show you ISCA in a few steps. Everything runs on your device and nothing is saved: click this badge anytime to learn more.", "Te muestro ISCA en pocos pasos. Todo funciona en tu dispositivo y nada se guarda: haz clic en este sello cuando quieras saber más."],
+    ["Copie o print e aperte Ctrl+V, ou arraste o arquivo para cá. Serve para e-mail, WhatsApp e SMS.", "Copy the screenshot and press Ctrl+V, or drag the file here. Works for email, WhatsApp and SMS.", "Copia la captura y pulsa Ctrl+V, o arrastra el archivo aquí. Sirve para correo, WhatsApp y SMS."],
+    ["Toque aqui e escolha o print. Serve para e-mail, WhatsApp e SMS.", "Tap here and choose the screenshot. Works for email, WhatsApp and SMS.", "Toca aquí y elige la captura. Sirve para correo, WhatsApp y SMS."],
+    ["Cole a mensagem aqui. Se copiar direto do e-mail, os links escondidos nos botões vêm junto.", "Paste the message here. If you copy straight from the email, the links hidden in buttons come along.", "Pega el mensaje aquí. Si lo copias directo del correo, los enlaces ocultos en los botones vienen incluidos."],
+    ["Em Ler da tela, corte só a mensagem ou grave enquanto rola. Com a câmera, aponte para o boleto ou a mensagem impressa.", "In Read from screen, crop just the message or record while you scroll. With the camera, point at the bank slip or printed message.", "En Leer de la pantalla, recorta solo el mensaje o graba mientras bajas. Con la cámara, apunta al boleto o al mensaje impreso."],
+    ["Com a câmera, aponte para o boleto ou a mensagem impressa.", "With the camera, point at the bank slip or printed message.", "Con la cámara, apunta al boleto o al mensaje impreso."],
+    ["4. Escaneie", "4. Scan", "4. Escanea"],
+    ["5. Leia o resultado", "5. Read the result", "5. Lee el resultado"],
+    ["Aqui está a chance de ser golpe. Quanto mais perto de 100%, mais perigoso. Os motivos aparecem logo abaixo.", "Here is the chance it's a scam. The closer to 100%, the more dangerous. The reasons are right below.", "Aquí está la probabilidad de estafa. Cuanto más cerca del 100%, más peligroso. Los motivos aparecen justo debajo."],
+    ["Usei um exemplo de banco falso. Aqui está a chance de ser golpe: quanto mais perto de 100%, mais perigoso.", "I used a fake bank example. Here is the chance it's a scam: the closer to 100%, the more dangerous.", "Usé un ejemplo de banco falso. Aquí está la probabilidad de estafa: cuanto más cerca del 100%, más peligroso."],
+    ["6. Confira o botão", "6. Check the button", "6. Revisa el botón"],
+    ["A foto não mostra para onde um botão leva. Quando este quadro aparecer, copie o link do botão, sem abrir, e cole aqui.", "A picture doesn't show where a button leads. When this box appears, copy the button's link without opening it and paste it here.", "La foto no muestra adónde lleva un botón. Cuando aparezca este cuadro, copia el enlace del botón, sin abrirlo, y pégalo aquí."],
+    ["O resultado em três frases, com letra grande e lido em voz alta.", "The result in three sentences, in large print and read aloud.", "El resultado en tres frases, con letra grande y leído en voz alta."],
+    ["8. Já clicou ou pagou?", "8. Already clicked or paid?", "8. ¿Ya hiciste clic o pagaste?"],
+    ["Calma. Clique aqui e veja o que fazer primeiro. Agir rápido ajuda muito.", "Stay calm. Click here to see what to do first. Acting fast helps a lot.", "Calma. Haz clic aquí y mira qué hacer primero. Actuar rápido ayuda mucho."],
+    ["Recebeu só um link? Cole aqui. O ISCA confere o endereço sem abrir a página.", "Got just a link? Paste it here. ISCA checks the address without opening the page.", "¿Recibiste solo un enlace? Pégalo aquí. ISCA revisa la dirección sin abrir la página."],
+    ["Busque um golpe pelo nome e clique nele para ver um exemplo explicado.", "Search for a scam by name and click it to see an explained example.", "Busca una estafa por su nombre y haz clic en ella para ver un ejemplo explicado."],
+    ["Treine com mensagens de mentira. Com 70% ou mais, você ganha o certificado do ISCA.", "Practice with made-up messages. Score 70% or more and you earn the ISCA certificate.", "Practica con mensajes inventados. Con 70% o más, ganas el certificado de ISCA."],
+    ["Pergunte “já cliquei, e agora?” ou peça uma imagem para mandar à família.", "Ask “I already clicked, now what?” or request an image to send to your family.", "Pregunta “ya hice clic, ¿y ahora?” o pide una imagen para mandar a tu familia."],
+    ["Aqui você muda as cores e o idioma, instala o ISCA como app e baixa a extensão.", "Here you change the colors and language, install ISCA as an app and download the extension.", "Aquí cambias los colores y el idioma, instalas ISCA como app y descargas la extensión."],
+    ["Quer ver mais? Escolha um assunto. Para rever tudo, clique em Passo a passo no menu.", "Want to see more? Pick a topic. To see it all again, click Step by step in the menu.", "¿Quieres ver más? Elige un tema. Para verlo todo otra vez, haz clic en Paso a paso en el menú."],
+    ["Laudo em PDF", "PDF report", "Informe en PDF"],
+    ["Baixe o resultado com os sinais e os links, para guardar ou mandar ao banco ou à equipe de TI.", "Download the result with the signs and links, to keep or send to your bank or IT team.", "Descarga el resultado con las señales y los enlaces, para guardarlo o enviarlo al banco o al equipo de TI."],
+    ["Imagens da Lumi", "Lumi's images", "Imágenes de Lumi"],
+    ["O Mapa do ataque mostra o caminho do golpe. O Aviso para o grupo sai pronto para mandar à família.", "The Attack map shows the scam's path. The Group warning comes ready to send to your family.", "El Mapa del ataque muestra el camino de la estafa. El Aviso para el grupo sale listo para enviar a la familia."],
+    ["Marque Era golpe ou Era legítimo. O treino some ao fechar a aba: para guardar, exporte nas Configurações.", "Choose It was a scam or It was legit. The training disappears when you close the tab: to keep it, export it in Settings.", "Marca Era estafa o Era legítimo. El entrenamiento desaparece al cerrar la pestaña: para guardarlo, expórtalo en Configuración."],
+    ["Sem link agora? Clique num exemplo e veja como o Doutor Siba desmascara um endereço falso.", "No link right now? Click an example and see how Doctor Siba unmasks a fake address.", "¿Sin enlace ahora? Haz clic en un ejemplo y mira cómo el Doctor Siba desenmascara una dirección falsa."],
+    ["Quem é o dono do site", "Who owns the site", "Quién es el dueño del sitio"],
+    ["A resposta aparece aqui. Depois, o botão Ver a página sem abrir mostra uma foto do site e precisa de internet.", "The answer appears here. Then the See the page without opening it button shows a picture of the site and needs internet.", "La respuesta aparece aquí. Luego, el botón Ver la página sin abrirla muestra una foto del sitio y necesita internet."],
+    ["Filtre os golpes", "Filter the scams", "Filtra las estafas"],
+    ["Veja só os golpes de e-mail, WhatsApp, ligação ou outro canal.", "See only email, WhatsApp, phone call or other scams.", "Mira solo las estafas por correo, WhatsApp, llamada u otro canal."],
+    ["Seu certificado", "Your certificate", "Tu certificado"],
+    ["Ao passar, escolha a cor e baixe a imagem. Para postar no LinkedIn, o ISCA mostra cada passo.", "Once you pass, pick the color and download the image. To post on LinkedIn, ISCA shows you each step.", "Al aprobar, elige el color y descarga la imagen. Para publicar en LinkedIn, ISCA te muestra cada paso."],
+    ["As melhores notas da semana aparecem aqui. Para participar, mande seu certificado ao autor pelo LinkedIn.", "The best scores of the week appear here. To take part, send your certificate to the author on LinkedIn.", "Las mejores notas de la semana aparecen aquí. Para participar, envía tu certificado al autor por LinkedIn."],
+    ["Recebeu um certificado? Digite os dados e o código para saber se alguém mudou a imagem.", "Received a certificate? Enter its details and code to find out if someone changed the image.", "¿Recibiste un certificado? Escribe los datos y el código para saber si alguien cambió la imagen."],
+    ["Cores e idioma", "Colors and language", "Colores e idioma"],
+    ["Escolha fundo escuro ou claro, e português, inglês ou espanhol.", "Choose a dark or light background, and Portuguese, English or Spanish.", "Elige fondo oscuro o claro, y portugués, inglés o español."],
+    ["Extensão para o computador", "Computer extension", "Extensión para la computadora"],
+    ["Mostra a chance de golpe dentro do Gmail e do Outlook. Funciona no Chrome, Edge e Brave.", "Shows the scam chance inside Gmail and Outlook. Works on Chrome, Edge and Brave.", "Muestra la probabilidad de estafa dentro de Gmail y Outlook. Funciona en Chrome, Edge y Brave."],
+    ["Instale para abrir numa janela própria e usar sem internet.", "Install it to open in its own window and use it offline.", "Instálalo para abrirlo en su propia ventana y usarlo sin internet."],
+    ["Seu treino", "Your training", "Tu entrenamiento"],
+    ["Exporte para guardar o que você ensinou ao ISCA. Na próxima visita, importe o arquivo.", "Export to keep what you taught ISCA. On your next visit, import the file.", "Exporta para guardar lo que le enseñaste a ISCA. En la próxima visita, importa el archivo."],
+    ["Resultado e laudo", "Result and report", "Resultado e informe"],
+    ["Links e Biblioteca", "Links and Library", "Enlaces y Biblioteca"],
+    ["Certificado e Top", "Certificate and Top", "Certificado y Top"],
+    ["App e ajustes", "App and settings", "App y ajustes"],
+    ["Já conheço. Escolher um assunto", "I know it. Pick a topic", "Ya lo conozco. Elegir un tema"],
+    ["Mais assuntos", "More topics", "Más temas"],
+    ["Assuntos", "Topics", "Temas"],
+    ["Passo a passo do ISCA", "ISCA step by step", "Paso a paso de ISCA"],
     ["O texto parece normal.", "The text looks normal.", "El texto parece normal."],
     ["Mas a mensagem tem um botão, e eu ainda não sei para onde ele leva.", "But the message has a button, and I don't know yet where it leads.", "Pero el mensaje tiene un botón y todavía no sé adónde lleva."],
     ["Mas, se ela tiver um botão ou link, eu ainda não sei para onde ele leva.", "But if it has a button or link, I don't know yet where it leads.", "Pero, si tiene un botón o enlace, todavía no sé adónde lleva."],
@@ -704,13 +754,13 @@
   const PULAR_ATTR = "#text-hl,#text-raw,#chat-body .msg.user,.mono.raw,#ld-txt"; // o placeholder do campo é traduzido; o texto digitado, nunca
 
   // Textos montados na hora: "3 de 16" (passo a passo)
-  const PADROES = [[/^(\d+) de (\d+)$/, { en: "$1 of $2", es: "$1 de $2" }, /^(\d+) of (\d+)$/]];
+  const PADROES = [
+    { pt: "$1 de $2", en: "$1 of $2", es: "$1 de $2" },
+    { pt: "Modelo: $1 amostras · $2 termos", en: "Model: $1 samples · $2 terms", es: "Modelo: $1 muestras · $2 términos" }
+  ].map(m => ({ m, res: Object.values(m).map(t => new RegExp("^" + t.replace(/\$\d/g, "(\\d+)") + "$")) }));
   function traduz(texto) {
     const n = norm(texto); if (!n) return null;
-    for (const [pt, alvo, en] of PADROES) {
-      if (lang === "en" && pt.test(n)) return n.replace(pt, alvo.en);
-      if (lang !== "en" && en.test(n)) return n.replace(en, "$1 de $2");
-    }
+    for (const { m, res } of PADROES) { const re = res.find(x => x.test(n)); if (re) { const t = n.replace(re, m[lang]); return t !== n ? t : null; } }
     const pt = REVERSO.get(n) || n; // o texto pode já estar em outro idioma
     if (lang === "pt") return REVERSO.has(n) ? pt : null;
     const t = MAPA[lang].get(pt);
