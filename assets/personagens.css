@@ -182,7 +182,7 @@
 .tour-title { display: block; font-size: 16px; color: #8a4b00; margin-bottom: 4px; }
 .tour-text { margin: 0 0 12px; font-size: 14.5px; line-height: 1.5; font-weight: 500; }
 .tour-foot { display: flex; align-items: center; gap: 6px; }
-.tour-count { margin-right: auto; font-size: 12px; font-weight: 700; color: #5f7ea3; }
+.tour-count { margin-right: auto; font-size: 12px; font-weight: 700; color: #4d6a8d; }
 .tour-bubble .btn { color: #05244f; border-color: rgba(6, 74, 145, .3); background: #fff; }
 .tour-bubble .btn.primary { color: #fff; background: #0b62bf; border-color: #0b62bf; }
 .tour-bubble .btn.ghost { background: transparent; }
@@ -1019,6 +1019,15 @@ details.tecnico[open] > summary { margin-bottom: 16px; }
 .vid-caps small { opacity: .8; font-variant-numeric: tabular-nums; }
 .vid-erro { margin: 10px 0 0; }
 .tour-video { margin: 0 0 10px; }
+.tour-assuntos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 8px; }
+.tour-assuntos .btn { justify-content: flex-start; min-height: 44px; padding: 6px 10px; text-align: left; white-space: normal; line-height: 1.25; }
+.tour-assuntos .btn .i { flex: none; color: #0b62bf; }
+.tour-video { width: 100%; min-height: 44px; justify-content: center; }
+.tour-pular { display: block; min-height: 32px; margin: -4px 0 8px; padding: 0; border: 0; background: none; color: #0b57a8; font: inherit; font-size: 13.5px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.tour-assuntos.hidden, .tour-video.hidden, .tour-pular.hidden { display: none; }
+.tour-bubble button:focus-visible { outline: 3px solid #b5650a; outline-offset: 2px; box-shadow: none; }
+.tour-bubble.alto { left: 10px; right: 10px; top: 10px; width: auto; transform: none !important; }
+.tour-bubble.alto::before { display: none; }
 
 /* =====================================================================
    v149: leitura, foco e toque
@@ -1240,3 +1249,19 @@ html:not([lang^="pt"]) .idioma-nota { display: block; }
 .autor p { margin: 8px 0 0; color: var(--muted); }
 .top-rodape small { display: block; margin-top: 6px; font-size: 13px; }
 .autor .btn { text-decoration: none; }
+
+/* Configurações > Apoiar: seguir o autor (coral, para não se confundir com os botões azuis) */
+.btn.seguir-in { min-height: 44px; background: linear-gradient(180deg, #ffa37a, #ff8357); border-color: #b8461c; color: #2b1000; font-weight: 700; box-shadow: none; }
+.btn.seguir-in .i { color: inherit; }
+.btn.seguir-in:hover { background: linear-gradient(180deg, #ffb392, #ff946c); color: #2b1000; }
+.btn.seguir-in:focus-visible { outline: 3px solid var(--text-strong); outline-offset: 2px; }
+/* Configurações: um pouco mais larga e com botões fáceis de tocar */
+.settings-menu { width: 340px; max-width: calc(100vw - 24px); max-height: calc(100vh - 90px); overflow-y: auto; }
+.settings-menu .btn, .settings-menu .switch { min-height: 44px; }
+.settings-menu .seg button { min-height: 36px; }
+.settings-menu .item.col-item + .col-item { border-top: 1px solid var(--border); border-radius: 0; padding-top: 14px; margin-top: 4px; }
+.settings-menu .menu-help { font-size: 13px; }
+@media (max-width: 700px) { .settings-menu .seg button { min-height: 44px; } }
+.settings-menu a.btn { text-decoration: none; }
+.settings-menu .switch { font-size: inherit; }
+@media (max-width: 700px) { body:has(.settings-menu:not(.hidden)) .chat-fab { visibility: hidden; } } /* a Lumi não fica por cima dos botões do menu */
