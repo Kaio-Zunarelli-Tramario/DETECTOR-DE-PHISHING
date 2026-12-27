@@ -705,7 +705,7 @@
     if (!state.last) return;
     try { await navigator.clipboard.writeText(K.indicadores(state.last)); toast("Indicadores copiados: cole na planilha ou no chamado"); } catch { toast("Não deu para copiar neste navegador."); }
   });
-  $("btn-ask").addEventListener("click", () => { openChat(); ask("Por que deu esse resultado?"); });
+  $("btn-ask").addEventListener("click", () => { openChat(); ask("Por que deu esse resultado?", true); });
 
   /* ------------------------------ Print / arquivo ------------------------------ */
   const dz = $("dropzone");
@@ -1162,8 +1162,8 @@
   /* ------------------------------ Chat ------------------------------ */
   const SUGS = ["Por que deu esse resultado?", "Posso clicar no link?", "Caí num golpe do Pix", "Clonaram meu WhatsApp", "Como sei se um e-mail é golpe?", "Já cliquei, e agora?", "Faça uma imagem sobre phishing", "O que é passkey?", "Como denuncio?"];
   $("chat-sugs").innerHTML = SUGS.map(s => `<button class="chip" type="button" data-q="${esc(s)}">${esc(s)}</button>`).join("");
-  $("chat-sugs").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) ask(b.dataset.q); });
-  $("chat-body").addEventListener("click", e => { const b = e.target.closest("[data-q]"); if (b) ask(b.dataset.q); });
+  $("chat-sugs").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) ask(b.dataset.q, true); });
+  $("chat-body").addEventListener("click", e => { const b = e.target.closest("[data-q]"); if (b) ask(b.dataset.q, true); });
   // Telinhas da Lumi: um passo por vez, com Voltar e Avançar (o recado final aparece no último passo)
   $("chat-body").addEventListener("click", e => {
     const b = e.target.closest("[data-lp]"); if (!b) return;
@@ -1201,7 +1201,7 @@
   const ajudaCaiu = escolha => `<p>Calma, vamos por partes.</p>` + E.interacaoHtml(E.analyze({ body: "ajuda" }).recommendations, escolha, esc);
   $("btn-ja-cai").addEventListener("click", () => {
     openChat();
-    try { botMsg(ajudaCaiu(null)).classList.add("ajuda-caiu"); icons(); } catch (err) { console.error(err); ask("Caí num golpe do Pix"); }
+    try { botMsg(ajudaCaiu(null)).classList.add("ajuda-caiu"); icons(); } catch (err) { console.error(err); ask("Caí num golpe do Pix", true); }
   });
   $("chat-body").addEventListener("click", e => {
     const b = e.target.closest("[data-interacao]"), m = b && b.closest(".ajuda-caiu"); if (!m) return;
@@ -1350,25 +1350,28 @@
     } catch (err) { if (err && err.name === "AbortError") return; }
     const a = document.createElement("a"); a.href = it.url; a.download = it.nome; a.click(); toast("Este navegador não compartilha direto: baixei a imagem");
   });
-  K.lumiPedir = q => { openChat(); ask(q); };
+  K.lumiPedir = q => { openChat(); ask(q, true); };
   $("btn-mapa").addEventListener("click", () => K.lumiPedir("Lumi, faz o mapa do ataque"));
   $("btn-aviso").addEventListener("click", () => { if (K.lumiImg && state.last) K.lumiImg.usar({ tipo: "msg", r: state.last }); K.lumiPedir("Lumi, faz um aviso para mandar no grupo"); });
 
   const SEM_RESPOSTA = "<p>Não consegui responder agora. Se você pagou ou passou dados, ligue para o banco pelo número do verso do cartão.</p>";
-  async function ask(q) {
+  // doBotao: a pergunta é nossa (sugestão, "Saiba também"): aparece no idioma do site. O que a pessoa digita nunca muda.
+  async function ask(q, doBotao) {
     // Crise primeiro: a resposta sai daqui mesmo. Nem esta pergunta nem o histórico dela vão para o Ollama.
-    let urgente = null, conferido = true;
-    try { urgente = K.chat.urgente?.(q, state.last); } catch (err) { console.error(err); conferido = false; }
-    addMsg("user", esc(q));
+    let urgente = null, conferido = true, p = q; // p: a pergunta em português, quando a pessoa escreve em inglês ou espanhol
+    const fora = !doBotao && !!K.i18n && K.i18n.idioma() !== "pt";
+    if (fora && K.lumiIdiomas) try { p = K.lumiIdiomas.entender(q) || q; } catch (err) { console.error(err); }
+    try { urgente = fora && K.chat.urgenteLingua ? K.chat.urgenteLingua(q, p, state.last) : K.chat.urgente?.(q, state.last); } catch (err) { console.error(err); conferido = false; }
+    addMsg(doBotao ? "user botao" : "user", esc(q));
     $("chat-sugs").classList.toggle("hidden", !!urgente); // numa crise, só o apoio na tela
     const linha = urgente && K.chat.soLinha ? K.chat.soLinha(urgente) : ""; // só a linha do 188: ela fica em cima do desenho pedido
-    const tipoImg = (!urgente || linha) && K.lumiImg ? K.lumiImg.intencao(q) : null;
+    const tipoImg = (!urgente || linha) && K.lumiImg ? K.lumiImg.intencao(p) : null;
     if (urgente && tipoImg) $("chat-sugs").classList.remove("hidden");
     if (urgente && !tipoImg) { const m = botMsg(urgente), c = $("chat-body"); icons(); c.scrollTop += (m.closest(".msg") || m).getBoundingClientRect().top - c.getBoundingClientRect().top - 8; return; }
     state.chat.push({ role: "user", content: q });
     const typing = botMsg(`<span class="typing"><span></span><span></span><span></span></span>`);
     if (tipoImg) {
-      respImagemLumi(tipoImg, q).then(html => { typing.innerHTML = linha + html; state.chat.push({ role: "assistant", content: typing.textContent }); icons(); const im = typing.querySelector("img"), cz = typing.querySelector("figure.lumi-img"), c = $("chat-body");
+      respImagemLumi(tipoImg, p).then(html => { typing.innerHTML = linha + html; state.chat.push({ role: "assistant", content: typing.textContent }); icons(); const im = typing.querySelector("img"), cz = typing.querySelector("figure.lumi-img"), c = $("chat-body");
         if (cz) $("chat-sugs").classList.add("hidden"); // com a imagem na conversa, o espaço é dela (as sugestões voltam na próxima pergunta)
         const desce = () => { if (cz) c.scrollTop += typing.getBoundingClientRect().top - c.getBoundingClientRect().top - 8; else c.scrollTop = 1e9; }; desce(); if (im) im.addEventListener("load", desce, { once: true }); }).catch(err => { console.error(err); typing.innerHTML = SEM_RESPOSTA; });
       return;
@@ -1385,7 +1388,7 @@
     }
     setTimeout(() => {
       let html;
-      try { html = K.chat.localAnswer(q, state.last); } catch (err) { console.error(err); html = SEM_RESPOSTA; }
+      try { html = K.chat.localAnswer(p, state.last); } catch (err) { console.error(err); html = SEM_RESPOSTA; }
       if (typing.querySelector(".typing")) typing.innerHTML = html; else botMsg(html);
       state.chat.push({ role: "assistant", content: typing.textContent });
       $("chat-body").scrollTop = 1e9;

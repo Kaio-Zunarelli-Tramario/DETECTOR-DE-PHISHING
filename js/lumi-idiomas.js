@@ -79,23 +79,83 @@
 
   // ---------- A pergunta da pessoa ----------
   const chaveQ = s => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’‘`]/g, "'").replace(/[^a-z0-9'%$ ]+/g, " ").replace(/\s+/g, " ").trim();
-  function regras(l) { const d = DADOS[l]; if (!d || !d.perguntas) return []; return d.re || (d.re = d.perguntas.map(([re, pt]) => [new RegExp(re), pt])); }
-  const EH_PT = /\b(?:voce|nao|uma|meu|minha|recebi|golpe|paguei|cliquei|fazer|senha|mensagem|imagem|sobre|isso|obrigad[oa]|entao|tambem|ola|oi)\b/;
-  /* Devolve a pergunta em português, ou null para seguir com o texto como veio. Mensagem colada (com link, quebra de linha
-     ou comprida) nunca passa por aqui: ela é analisada como mensagem. */
+  // Mesmo tamanho do original (para cortar no lugar certo), sem acento e em minúsculas
+  const liso = s => s.replace(/[À-ÿ]/g, c => c.normalize("NFD")[0]).toLowerCase();
+  const EH_PT = /\b(?:voce|vc|nao|uma|meu|minha|meus|minhas|recebi (?:um|uma)|golpe|paguei|cliquei|fazer|senha|mensagem|imagem|isso|obrigad[oa]|entao|tambem|ola|oi|eu|em|um|com|zap)\b/;
+  const LINK = /https?:|www\.|\S@\S|\b[a-z0-9-]+\.(?:com|net|org|br|top|xyz|info|site|online|shop|app|io|co|me|ly|click|link|live|store|cc|gov)\b/i;
+  const RX = {}; // cada expressão é montada uma vez só
+  const rx = s => RX[s] || (RX[s] = new RegExp(s));
+  // Cartões cujo título, sozinho, a Lumi entende de outro jeito
+  const PERGUNTA_DO_CARTAO = { taxa_embarque: "taxa de embarque falsa", pix_errado: "recebi um pix por engano e querem que eu devolva", phishing: "o que é phishing", link_seguro: "esse link é seguro?", encurtador: "link encurtado", vazamento: "meus dados vazaram", gov_br: "golpe do gov br", consumidor: "procon" };
+  const alvo = pt => { if (pt[0] !== "@") return pt; const id = pt.slice(1), c = (K.LUMI_KB || []).find(x => x.id === id); return PERGUNTA_DO_CARTAO[id] || (c ? c.t : null); };
+  const procura = (lista, t) => { const x = (lista || []).find(([re]) => rx(re).test(t)); return x ? x[1] : ""; };
+  const temaTitulo = id => { const x = K.lumiImg && K.lumiImg.TEMAS.find(y => y.id === id); return id === "phishing" ? id : x ? x.titulo.replace(/[“”?()]/g, "") : id; };
+  function assunto(d, t, inteiro) {
+    const x = d.assuntos.find(a => rx(inteiro ? "^(?:" + a[2] + ")$" : "\\b(?:" + a[2] + ")\\b").test(t));
+    return x || null;
+  }
+  // "Make an image about social engineering for my grandma" vira "faça uma imagem sobre Engenharia social para minha avó"
+  function imagem(d, t) {
+    if (rx(d.mapa).test(t)) return "faz o mapa do ataque";
+    if (rx(d.aviso).test(t)) return "faz um aviso para mandar no grupo";
+    if (rx(d.fazFalso).test(t)) return "faça um comprovante de banco falso";
+    const m = rx(d.imagem).exec(t) || rx(d.imagemSolta).exec(t); if (!m) return "";
+    if (rx(d.falsa).test(t)) return "faça um comprovante de banco falso";
+    const fim = procura(d.para, t) + procura(d.forma, t) + procura(d.cor, t) + procura(d.lingua, t);
+    let resto = " " + (m[1] || m[2] || "").trim();
+    [...d.para.map(x => x[0]), d.sobra].forEach(re => { resto = resto.replace(new RegExp(re, "g"), " "); });
+    resto = resto.replace(/\s+/g, " ").trim(); const so = resto.replace(rx(d.sobre), "").trim() || resto;
+    if (rx(d.disso).test(resto)) return "faça uma imagem disso" + fim;
+    const a = so && (assunto(d, so, true) || assunto(d, t.slice(t.length - (m[1] || m[2] || "").length), false));
+    return "faça uma imagem" + (a ? " sobre " + temaTitulo(a[1]) : so ? " sobre " + so : "") + fim;
+  }
+  // "I put 100 and get 1000 in a week": a conta é a mesma, só mudam as palavras
+  function conta(d, cru) {
+    const m = rx(d.conta).exec(chaveQ(cru.replace(/(\d)[.,](?=\d{3}\b)/g, "$1"))); if (!m) return "";
+    const u = procura(d.tempo, m[4]); return u ? "invisto " + m[1] + " e recebo " + m[2] + " em " + (+m[3] > 1 ? m[3] + " " + u.replace(/([aeo])$/, "$1s").replace("mes", "meses") : "1 " + u) : "";
+  }
+  // Foto íntima e menor de idade: o caminho é outro (o cartão certo depende de a idade chegar em português)
+  function intima(d, t) {
+    if (!rx(d.intima).test(t)) return "";
+    const i = rx(d.idade).exec(t), n = i && +i[1];
+    if (n && n < 18) return "tenho " + n + " anos e estão ameaçando postar minha foto íntima";
+    if (rx(d.filhos).test(t)) return "minha filha mandou foto íntima e estão ameaçando ela";
+    return alvo("@foto_intima");
+  }
+  function daFamilia(d, t) {
+    for (const [nome, pt] of d.familia) {
+      const m = rx(d.meu.replace("%", nome)).exec(t); if (!m) continue;
+      const resto = t.slice(m.index + m[0].length);
+      for (const [re, fez] of d.fez) { const x = rx(re).exec(resto); if (x && x.index < 45) return pt + " " + fez; }
+    }
+    return "";
+  }
+  /* Devolve a pergunta em português, ou null para seguir com o texto como veio. Texto com link nunca passa por aqui. Mensagem
+     colada em inglês ou espanhol vira "recebi isso: …", com as palavras dela intactas: ela é analisada como mensagem. */
   function entender(q, l = idioma()) {
-    if (!DADOS[l] || !montar(l)) return null;
-    const cru = String(q || "").trim(); if (!cru || cru.length > 260 || /\n|https?:|www\.|\S@\S|\b[a-z0-9-]+\.(?:com|net|org|br|top|xyz|info|site|online|shop|app|io|co)\b/i.test(cru)) return null;
+    const d = DADOS[l] && DADOS[l].fala; if (!d || !montar(l)) return null;
+    const cru = String(q || "").trim().replace(/^[¿¡]+/, ""); if (!cru || cru.length > 1500 || LINK.test(cru)) return null;
     const t = chaveQ(cru); if (!t) return null;
     const v = PRONTO[l].volta.get(t); if (v) return v;
-    if (DADOS[l].imagem) { const im = DADOS[l].imagem(t, assunto(l)); if (im) return im; }
-    if (EH_PT.test(t) && !DADOS[l].certeza.test(t)) return null;
-    for (const [re, pt] of regras(l)) if (re.test(t)) return pt;
-    return null;
+    if (EH_PT.test(t) && !rx(d.certeza).test(t)) return null;
+    const cola = s => "recebi isso: " + s.trim(), prefixo = rx(d.recebi).exec(liso(cru));
+    if (prefixo && cru.length - prefixo[0].length >= 20) return cola(cru.slice(prefixo[0].length));
+    const longo = cru.length > 260 || /\n/.test(cru), msg = rx(d.colada).test(t) && t.split(" ").length >= 6;
+    if (longo) return msg ? cola(cru) : null;
+    const ft = intima(d, t) || conta(d, cru); if (ft) return ft;
+    const im = imagem(d, t) || procura(d.ajuste, t); if (im) return im;
+    if (rx(d.numero).test(t)) return alvo("@falso_parente");
+    if (msg && !rx(d.minha).test(t)) {
+      const so = cru.replace(/([.!…])\s*[^.!?]*\?\s*$/, "$1"); // "Your account is locked. Is this real?": analisa só a mensagem
+      if (!/\?\s*$/.test(so) || so.split(/\s+/).length > 12) return cola(so);
+    }
+    const fam = daFamilia(d, t); if (fam) return fam;
+    const df = rx(d.diferenca).exec(t), ab = df && [assunto(d, df[1], true), assunto(d, df[2], true)];
+    if (ab && ab[0] && ab[1]) return "qual a diferença entre " + temaTitulo(ab[0][1]) + " e " + temaTitulo(ab[1][1]);
+    const o = rx(d.oque).exec(t), a = assunto(d, t, true) || (o && assunto(d, o[1], true)); if (a) return alvo("@" + a[0]);
+    for (const [re, pt] of d.perguntas) if (rx(re).test(t)) return alvo(pt);
+    if (msg) return cola(cru);
+    const b = assunto(d, t, false); return b ? alvo("@" + b[0]) : null;
   }
-  const assunto = l => t => { for (const [re, pt] of DADOS[l].assuntos || []) if (new RegExp(re).test(t)) return pt; return ""; };
-  // A pergunta de um botão aparece na conversa no idioma do site
-  const mostrar = q => (idioma() === "pt" ? q : peca(q) || (K.i18n.versao && K.i18n.versao(q)) || q);
-
-  K.lumiIdiomas = { bloco, peca, entender, mostrar, blocos, pecas, marca, partes, montar, chaveQ };
+  K.lumiIdiomas = { bloco, peca, entender, blocos, pecas, marca, partes, montar, chaveQ };
 })(window.ISCA = window.ISCA || {});

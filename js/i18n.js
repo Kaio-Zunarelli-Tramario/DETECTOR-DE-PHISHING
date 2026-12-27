@@ -2814,7 +2814,7 @@
   let lang = /^en/.test(nav) ? "en" : /^es/.test(nav) ? "es" : "pt";
   const ATTRS = ["placeholder", "title", "aria-label", "alt"];
   // Texto da pessoa, mensagens analisadas e exemplos de golpe: nunca são traduzidos
-  const PESSOA = "#chat-body .msg.user,.mono.raw,#ld-txt,.sig .m,.terms,.camp .sm,q,#sender-info dt:first-child + dd,.lm-ex .lm-mail b,.lm-ex .lm-text,.lm-ex .lm-web,.lm-ex .lm-phone,.olho-msg p,.olho-de b,.ac-corpo,.ac-caixa,[data-trecho]";
+  const PESSOA = "#chat-body .msg.user:not(.botao),.mono.raw,#ld-txt,.sig .m,.terms,.camp .sm,q,#sender-info dt:first-child + dd,.lm-ex .lm-mail b,.lm-ex .lm-text,.lm-ex .lm-web,.lm-ex .lm-phone,.olho-msg p,.olho-de b,.ac-corpo,.ac-caixa,[data-trecho]";
   const PULAR = "script,style,textarea,svg,#text-hl,#text-raw," + PESSOA;
   const PULAR_ATTR = "#text-hl,#text-raw," + PESSOA; // o placeholder do campo é traduzido; o texto digitado, nunca
 
