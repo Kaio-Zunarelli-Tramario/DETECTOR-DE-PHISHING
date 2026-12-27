@@ -21,9 +21,10 @@
   // Os textos em português de um cartão, passo a passo ou cartaz, sempre na mesma ordem
   const partes = {
     kb: c => [c.t, ...blocos(c.a)],
+    tema: t => [t.titulo, t.oq, ...t.sinais, ...t.fazer],
     passos: g => [g.t, ...g.passos.map((p, i) => "<b>" + (i + 1) + ".</b> " + p.txt), ...blocos(g.fim)], // os nomes das telinhas ficam em "txt"
   };
-  const FONTE = { kb: () => K.LUMI_KB || [], passos: () => K.LUMI_PASSOS || [] };
+  const FONTE = { kb: () => K.LUMI_KB || [], passos: () => K.LUMI_PASSOS || [], temas: () => K.lumiImg ? K.lumiImg.TEMAS : [] };
 
   function montar(l) {
     if (PRONTO[l] || !DADOS[l]) return PRONTO[l] || null;
@@ -37,10 +38,11 @@
         modelos.push({ re: new RegExp("^" + re + "$"), vars, b });
       } else if (!exato.has(k)) { exato.set(k, b); if (b.length === 1 && !volta.has(chaveQ(b[0]))) volta.set(chaveQ(b[0]), a[0]); }
     };
-    for (const tipo of ["kb", "passos"]) for (const x of FONTE[tipo]()) {
-      const t = (d[tipo] || {})[x.id], pt = partes[tipo](x); if (!t) continue;
+    for (const tipo of ["kb", "passos", "temas"]) for (const x of FONTE[tipo]()) {
+      const t = (d[tipo] || {})[x.id], pt = partes[tipo === "temas" ? "tema" : tipo](x); if (!t) continue;
       if (t[0] !== marca(pt.join(S)) || t.length !== pt.length + 1) { falhas.push(tipo + " " + x.id); continue; }
       pt.forEach((p, i) => guarda(p, t[i + 1], tipo + " " + x.id));
+      if (tipo === "temas") for (const f of [y => y.replace(/[“”]/g, ""), y => y.toLowerCase().replace(/[“”?¿]/g, "")]) guarda(f(pt[0]), f(t[1]), "título"); // como o título aparece no meio de uma frase
     }
     (d.txt || []).forEach(x => guarda(x[0], x[1], "txt"));
     return PRONTO[l] = { exato, modelos, volta, falhas };
@@ -77,6 +79,15 @@
     return r.includes(null) ? null : r;
   }
 
+  /* Os textos de um cartaz em inglês ou espanhol. null: sem tradução em dia, e o cartaz inteiro sai em português */
+  function cartaz(t, d, l, dica) {
+    const x = DADOS[l] && DADOS[l].temas && DADOS[l].temas[t.id], f = DADOS[l] && DADOS[l].fala && DADOS[l].fala.cartaz, pt = partes.tema(t);
+    if (!x || !f || x.length !== pt.length + 1 || x[0] !== marca(pt.join(S)) || !f.para[d.publico]) return null;
+    const [, titulo, oq, ...r] = x, n = t.sinais.length, sinais = r.slice(0, n), fazer = r.slice(n), p = f.para[d.publico], a = f.alt;
+    return { titulo, oq, sinais, fazer, fim: p[1], chama: d.nome ? f.nome + d.nome : d.publico === "vo" ? f.vo[d.genero] : !d.publico && dica ? f.dica : p[0], pare: f.pare, feito: f.feito,
+      alt: a[0] + titulo + a[1] + oq + a[2] + sinais.join("; ") + a[3] + fazer.join("; ") + a[4] + p[1] };
+  }
+
   // ---------- A pergunta da pessoa ----------
   const chaveQ = s => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’‘`]/g, "'").replace(/[^a-z0-9'%$ ]+/g, " ").replace(/\s+/g, " ").trim();
   // Mesmo tamanho do original (para cortar no lugar certo), sem acento e em minúsculas
@@ -86,7 +97,7 @@
   const RX = {}; // cada expressão é montada uma vez só
   const rx = s => RX[s] || (RX[s] = new RegExp(s));
   // Cartões cujo título, sozinho, a Lumi entende de outro jeito
-  const PERGUNTA_DO_CARTAO = { taxa_embarque: "taxa de embarque falsa", pix_errado: "recebi um pix por engano e querem que eu devolva", phishing: "o que é phishing", link_seguro: "esse link é seguro?", encurtador: "link encurtado", vazamento: "meus dados vazaram", gov_br: "golpe do gov br", consumidor: "procon" };
+  const PERGUNTA_DO_CARTAO = { audiencia_falsa: "falsa audiência", thread_hijack: "thread hijacking", taxa_embarque: "taxa de embarque falsa", pix_errado: "recebi um pix por engano e querem que eu devolva", phishing: "o que é phishing", link_seguro: "esse link é seguro?", encurtador: "link encurtado", vazamento: "meus dados vazaram", gov_br: "golpe do gov br", consumidor: "procon" };
   const alvo = pt => { if (pt[0] !== "@") return pt; const id = pt.slice(1), c = (K.LUMI_KB || []).find(x => x.id === id); return PERGUNTA_DO_CARTAO[id] || (c ? c.t : null); };
   const procura = (lista, t) => { const x = (lista || []).find(([re]) => rx(re).test(t)); return x ? x[1] : ""; };
   const temaTitulo = id => { const x = K.lumiImg && K.lumiImg.TEMAS.find(y => y.id === id); return id === "phishing" ? id : x ? x.titulo.replace(/[“”?()]/g, "") : id; };
@@ -143,7 +154,7 @@
     const longo = cru.length > 260 || /\n/.test(cru), msg = rx(d.colada).test(t) && t.split(" ").length >= 6;
     if (longo) return msg ? cola(cru) : null;
     const ft = intima(d, t) || conta(d, cru); if (ft) return ft;
-    const im = imagem(d, t) || procura(d.ajuste, t); if (im) return im;
+    const im = imagem(d, t) || (K.lumiImg && K.lumiImg.ultimo && K.lumiImg.ultimo() ? procura(d.ajuste, t) : ""); if (im) return im;
     if (rx(d.numero).test(t)) return alvo("@falso_parente");
     if (msg && !rx(d.minha).test(t)) {
       const so = cru.replace(/([.!…])\s*[^.!?]*\?\s*$/, "$1"); // "Your account is locked. Is this real?": analisa só a mensagem
@@ -157,5 +168,5 @@
     if (msg) return cola(cru);
     const b = assunto(d, t, false); return b ? alvo("@" + b[0]) : null;
   }
-  K.lumiIdiomas = { bloco, peca, entender, blocos, pecas, marca, partes, montar, chaveQ };
+  K.lumiIdiomas = { cartaz, bloco, peca, entender, blocos, pecas, marca, partes, montar, chaveQ };
 })(window.ISCA = window.ISCA || {});

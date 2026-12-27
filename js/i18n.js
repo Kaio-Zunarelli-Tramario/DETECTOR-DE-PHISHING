@@ -2949,17 +2949,20 @@
     mo.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
   }
   // As falas da Lumi em inglês e espanhol são grandes: só vêm quando o site está num desses idiomas
-  const AQUI = document.currentScript && document.currentScript.src || "", trazidos = new Set();
+  const AQUI = document.currentScript && document.currentScript.src || "", trazidos = new Map();
   function trazer(nome) {
-    if (trazidos.has(nome) || !/\bi18n\.js/.test(AQUI)) return; trazidos.add(nome);
+    if (trazidos.has(nome)) return trazidos.get(nome); if (!/\bi18n\.js/.test(AQUI)) return Promise.resolve();
     const s = document.createElement("script"); s.src = AQUI.replace(/\bi18n\.js/, nome); s.async = false;
-    s.onload = () => { if (lang !== "pt") aplicar(document.getElementById("chat-body")); };
-    s.onerror = () => { trazidos.delete(nome); s.remove(); }; // sem internet: a Lumi segue em português e tenta de novo na próxima troca
-    document.head.appendChild(s);
+    const espera = new Promise(ok => {
+      s.onload = () => { ok(); if (lang !== "pt") aplicar(document.getElementById("chat-body")); };
+      s.onerror = () => { trazidos.delete(nome); s.remove(); ok(); }; // sem internet: a Lumi segue em português e tenta de novo na próxima troca
+    });
+    trazidos.set(nome, espera); document.head.appendChild(s); return espera;
   }
+  const trazerLumi = l => Promise.all([trazer("lumi-idiomas.js"), trazer("lumi-" + l + ".js")]);
   let trocou = false; // em português desde o começo não há nada para trocar
   function definir(l) {
-    lang = IDX[l] || l === "pt" ? l : "pt"; if (lang !== "pt") { preparar(); trazer("lumi-idiomas.js"); trazer("lumi-" + lang + ".js"); }
+    lang = IDX[l] || l === "pt" ? l : "pt"; if (lang !== "pt") { preparar(); trazerLumi(lang); }
     document.documentElement.lang = lang === "pt" ? "pt-BR" : lang;
     if (lang !== "pt" || trocou) { trocou = true; aplicar(document.body); }
     document.querySelectorAll("#lang-seg [data-l]").forEach(b => b.classList.toggle("on", b.dataset.l === lang));
@@ -2970,6 +2973,6 @@
     vigiar();
     definir(lang);
   }
-  K.i18n = { definir, idioma: () => lang, versao, traduz: t => (lang === "pt" ? t : (preparar(), MAPA[lang].get(norm(t)) || t)), total: D.length };
+  K.i18n = { definir, idioma: () => lang, versao, trazerLumi, traduz: t => (lang === "pt" ? t : (preparar(), MAPA[lang].get(norm(t)) || t)), total: D.length };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar); else iniciar();
 })(window.ISCA = window.ISCA || {});
