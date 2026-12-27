@@ -2087,6 +2087,7 @@
   const CONSELHO_PAGAR = /\bantes de (?:fazer )?(?:qualquer|um|uma) (?:pix|pagamento|transferencia)\b|\bconfirm\w* por outro canal\b|\bnunca (?:faca|pague|transfira)\b/;
   const RE_MOSTRA_QR = /\b(?:apresente|mostre|exiba|apresentar|mostrar)\b[^.\n]{0,30}\bqr ?code\b[^.\n]{0,40}\b(?:na entrada|na portaria|no embarque|no check-?in|na catraca|na bilheteria)\b/;
   const LE_QR = /\b(?:escaneie|escanear|aponte a camera|leia o)\b/;
+  const CODIGO_NA_PORTA = /\b(?:ao|para o|pro) (?:entregador|motoboy|motorista|carteiro)\b[^.!?\n]{0,40}\b(?:(?:na hora|no momento|no ato) d[aeo] (?:receber|recebimento|entrega)|(?:quando|depois que|assim que) (?:ele |o pedido |a encomenda |voce )?(?:chegar|receber|estiver com)|ao receber|com (?:o |a )?(?:pedido|pacote|produto|encomenda) (?:em|na) maos?)\b/;
   const NUNCA_PEDE = /\b(?:nunca|jamais|nao (?:pede|pedimos|cobra|cobramos|solicita|solicitamos|liga|ligamos|envia|faz))\b/;
   const SE_RECEBER = /\bse (?:voce )?(?:receber|alguem|(?:te |lhe )?pedirem)\b/;
   /* Texto gigante: do miolo entram só os trechos que pedem senha, código ou dinheiro (até 20 mil letras). O resto fica sem ler, e isso é avisado */
@@ -2466,6 +2467,8 @@
         }
         // "Me passa o código da turma / do pedido / do wi-fi": não é o código que abre a conta
         if (rule.id === "mfa" && COD_COMUM.test(f.slice(start, end + 25)) && !/\b(?:sms|chegou|recebeu|verificacao|seguranca|login)\b/.test(fraseDe(start, end).t)) continue;
+        // "Informe o código ao entregador somente na hora de receber": é a segurança da entrega. Por telefone, por mensagem ou com link, continua golpe
+        if (rule.id === "mfa" && /^informe o codigo$/.test(f.slice(start, end)) && CODIGO_NA_PORTA.test(fraseDe(start, end).t) && umaVez("soNaPorta", () => !/https?:|www\.|\b(?:sms|whats\w*|zap|telefone|lig(?:ue|ar|acao|amos)|respond\w+|me (?:pass|inform|envi|mand|diz|fal)\w*|antes d[aeo]|banco|conta|pix|taxa)\b/.test(f))) continue;
         if (rule.id === "login_terceiro" && umaVez("semIscaLogin", () => !/\b(?:site|link|pagina|gratis|de graca|evento|resgat\w*|ganh\w*|premio|skins?|diamantes|robux|v-?bucks|passe|gerador)\b/.test(f))) continue;
         if (DINHEIRO_RULES.has(rule.id)) {
           if (fraseDe(start, end).tem(AVISO_GOLPE) && umaVez("semNaoEGolpe", () => !/\b(?:nao (?:e|eh) golpe|sem golpe|nada de golpe|100% (?:seguro|garantido)|confia(?:vel)?)\b/.test(f))) continue;
@@ -3372,6 +3375,11 @@
     if (avisoAuto) signals.forEach(s => { if (["credentials", "urgency", "threat", "account_alert", "personal_data", "cta", "collab"].includes(s.id)) { s.pts = Math.min(s.pts, 4); s.sev = "low"; if (s.id === "credentials") s.label = "Fala de senha ou código, mas não pede para você passar a ninguém"; } });
 
     // ---------- Pontuação ----------
+    // "Você pediu para redefinir a senha… se não foi você, ignore": o link vai para o próprio site de quem escreve, sem marca famosa, ameaça nem outro pedido
+    if (urls.length && senderDomain && !provider.free && !senderLook && !brandsMentioned.length && !phone && !pix.length && !(input.attachments || []).length && signals.some(s => s.id === "credentials")
+      && signals.every(s => ["credentials", "short_link", "format"].includes(s.id)) && urls.concat(destinosLinks).every(u => registeredDomain(u.host) === senderReg && semFlagGrave(u)) && !(headersRaw && !provado)
+      && /\b(?:voce (?:pediu|solicitou)|recebemos (?:um|o seu|seu) (?:pedido|solicitacao)|you (?:asked|requested)|we received a request|(?:solicitaste|pediste|recibimos una solicitud))\b[^.!?\n]{0,50}\b(?:redefin\w+|trocar|nova|reset|change|restablecer|cambiar)\b/.test(f) && /\b(?:se (?:voce )?nao (?:foi voce|pediu|solicitou)|if you did(?:n.?t| not)|if this wasn.?t you|si no (?:fuiste|lo solicitaste))\b[^.!?\n]{0,40}\b(?:ignor\w+|desconsider\w+|descart\w+)\b/.test(f)
+      && !pedidos(foraDoAviso).some(k => k !== "acesso") && !/\b(?:bloque\w+|suspens\w+|encerrad\w+|expirou|senha atual|codigo)\b/.test(f)) signals.forEach(s => { if (s.id === "credentials") { s.pts = 4; s.sev = "low"; } });
     // Os sinais não dependem dos pesos; o cálculo da % fica em scoreFeat() com os pesos de PESOS.
     const H = signals.reduce((s, x) => s + x.pts, 0);
     const ai = (input._ai || AI).analyze((addr.display ? addr.display + " " : "") + textoIA);

@@ -105,6 +105,16 @@ teste("B1 elemento com defeito é pulado e a tela é avisada", () => {
   try { const r = html('<p data-quebra style="color:red">a</p>' + GOLPE); certo(r.body.includes("Confirme sua senha") && r.incompleto.includes("corpo"), JSON.stringify(r)); } finally { Element.prototype.getAttribute = g; }
 });
 
+teste("B1 texto quase invisível não baixa a nota do .eml, e texto miúdo comum não sobe", () => {
+  const curto = "<p>Oi, troquei de número. Me faz um Pix de 800 reais? Amanhã te devolvo.</p>", base = nota(html(curto)); certo(base >= 50, "base " + base);
+  for (const s of ["color:#f3f3f3", "color:#ddd", "font-size:3px", "opacity:.08", "transform:scale(0)", "clip-path:inset(100%)", "position:absolute;clip:rect(0,0,0,0)", "height:3px;overflow:hidden", "width:0;overflow:hidden", "filter:opacity(0)", "margin-left:-9999px", "color:#fff;background:linear-gradient(#fff,#fff)"]) {
+    const v = nota(html(curto + `<div style="${s}">${COMUM.repeat(20)}</div>`)); certo(v >= 50, `${s}: ${base}% virou ${v}%`);
+  }
+  // O golpe escrito no próprio trecho quase invisível também conta
+  const dentro = nota(html(`<p>${COMUM}</p><div style="color:#ddd">Oi, troquei de número. Me faz um Pix de 800 reais? Amanhã te devolvo.</div>`)); certo(dentro >= 50, "golpe no trecho claro: " + dentro);
+  const rodape = nota(html(`<p>${COMUM.repeat(3)}</p><p style="font-size:9px;color:#999">Enviado pela biblioteca do bairro. Horário: de segunda a sexta, das 9h às 17h.</p><p style="font-size:4px;color:#eee">Edição 12</p>`)); certo(rodape < 25, "rodapé comum: " + rodape);
+});
+
 /* ------------------------------ B2 ------------------------------ */
 const PP = "ISCA.parsers.parsePasted(__a)", V = "ISCA.parsers.parseVisibleEmail(__a)", PM = "ISCA.parsers.pareceMensagem(__a)";
 teste("B2 texto hostil colado: 0,5 s com 120 mil letras, 2 s com 1 milhão", () => {
