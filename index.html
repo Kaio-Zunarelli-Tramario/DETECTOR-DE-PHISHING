@@ -203,7 +203,7 @@
                       <button class="btn ghost sm" id="btn-remove-print" type="button" title="Remover" aria-label="Remover o print"><i data-lucide="x" class="i"></i></button>
                     </div>
                     <div class="progress" id="ocr-progress"><div></div></div>
-                    <div id="ocr-sub" class="ocr-sub">OCR no seu navegador — a imagem não sai do computador</div>
+                    <div id="ocr-sub" class="ocr-sub">Lendo aqui no seu aparelho. A imagem não é enviada.</div>
                   </div>
                 </div>
               </div>
@@ -286,7 +286,7 @@
             <p>Trate como suspeita: não clique, não pague e confirme pelo canal oficial.</p>
             <p class="falha-nota">Falhar não quer dizer que ela é segura.</p>
             <p class="falha-nota" id="falha-motivo"></p>
-            <button class="btn primary" id="btn-falha-print" type="button"><i data-lucide="image-plus" class="i"></i>Mandar um print</button>
+            <button class="btn primary" id="btn-falha-print" type="button"><i data-lucide="image-plus" class="i"></i>Tentar com outro print</button>
           </div>
           <div id="result" class="col hidden">
             <!-- Veredito -->
@@ -486,6 +486,7 @@
             <input id="ld-url" class="input" type="text" spellcheck="false" placeholder="Ex: https://itau-atendimento.com/login" />
             <button class="btn primary" type="submit"><i data-lucide="search" class="i"></i>Analisar</button>
           </form>
+          <p class="ld-erro hidden" id="ld-vazio" role="alert">Cole um link primeiro.</p>
           <p class="ld-erro hidden" id="ld-erro" role="alert">Isso não parece um link. Ele costuma começar com https:// ou www.</p>
           <div class="hint">O ISCA só lê o endereço. Ele não abre a página nem manda o link para ninguém.</div>
           <div class="sub-h">Testar com exemplos</div>
@@ -588,7 +589,7 @@
     <form class="chat-input" id="chat-form" autocomplete="off">
       <button class="btn ghost" type="button" id="chat-anexo" title="Mandar um print para a Lumi ler (a imagem fica no seu computador)" aria-label="Mandar um print para a Lumi ler"><i data-lucide="image-plus" class="i"></i></button>
       <input type="file" id="chat-file" accept="image/*" class="hidden" />
-      <input class="input" id="chat-input" placeholder="Pergunte ou mande um print" />
+      <input class="input" id="chat-input" aria-label="Mensagem para a Lumi" placeholder="Pergunte ou mande um print" />
       <button class="btn primary" type="submit" title="Enviar" aria-label="Enviar"><i data-lucide="send" class="i"></i></button>
     </form>
     <div class="chat-foot">

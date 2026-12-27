@@ -478,3 +478,4 @@
 .ac-parada p { margin: 0; line-height: 1.5; color: var(--text); }
 .ac-parada .ac-comecar { margin-top: 0; }
 .ac-parada .btn.ghost { justify-self: center; min-height: 40px; }
+@media (max-width: 560px) { .academia .ac-op:has(.ac-tag) { flex-wrap: wrap; } .academia .ac-op > .ac-op-tx { flex: 1 1 calc(100% - 60px); } .academia .ac-op > .ac-tag { margin-left: 38px; } }

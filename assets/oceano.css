@@ -155,7 +155,9 @@ body::before { display: none; }
 .brand-name { font-size: 20px; font-weight: 800; letter-spacing: .04em; color: var(--text-strong); }
 .brand-sub { font-size: 12.5px; font-weight: 600; color: var(--accent-2); }
 .nav button { color: var(--muted); font-weight: 600; transition: color .2s var(--ease), border-color .2s var(--ease); }
-.nav button:hover { color: var(--text-strong); }
+[data-theme="dark"] .topbar { background: rgba(4, 28, 66, .8); }
+[data-theme="dark"] .nav button:not(.active):not(.nav-tour) { color: #b9cbe4; }
+.nav button:hover, [data-theme="dark"] .nav button:not(.active):not(.nav-tour):hover { color: var(--text-strong); }
 .nav button.active { color: var(--text-strong); border-bottom: 2px solid var(--accent-2); }
 .nav button.active svg.i { color: var(--accent-2); }
 .pill { background: rgba(3, 27, 67, .5); border: 1px solid var(--border-strong); color: var(--text-strong); font-weight: 600; }
@@ -270,7 +272,7 @@ main { padding-bottom: clamp(140px, 22vh, 240px); }
 .settings-menu { background: var(--panel-solid); border: 1px solid var(--border-strong); border-radius: var(--r-md); box-shadow: 0 24px 50px -20px rgba(0, 8, 30, .9); }
 .settings-menu .item:hover { background: var(--surface-2); }
 .seg { background: var(--field); border-color: var(--border); }
-.seg button.on { background: var(--oc-blue); color: #fff; }
+.seg button.on { background: #0a62c9; color: #fff; }
 .modal-bg { background: rgba(3, 27, 67, .66); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 .modal { background: var(--panel-solid); border-radius: var(--r-lg); animation: oc-view .25s var(--ease) both; }
 .modal li b { color: var(--text-strong); }
@@ -447,7 +449,7 @@ body { background: var(--oc-deep); }
 .st-tabs button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 4px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer; }
 .st-tabs button .i { width: 16px; height: 16px; }
 .st-tabs button:hover { color: var(--text-strong); }
-.st-tabs button.on { background: var(--oc-blue); color: #fff; }
+.st-tabs button.on { background: #0a62c9; color: #fff; }
 .st-pane .btn { justify-content: center; }
 .st-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .st-nums span { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 4px; border-radius: 9px; background: var(--field); border: 1px solid var(--border); font-size: 10.5px; line-height: 1.2; text-align: center; color: var(--muted); }

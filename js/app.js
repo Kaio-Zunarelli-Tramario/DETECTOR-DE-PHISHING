@@ -63,6 +63,8 @@
   $("nav").addEventListener("click", e => {
     const b = e.target.closest("[data-view]"); if (!b) return;
     document.querySelectorAll("#nav button").forEach(x => { x.classList.toggle("active", x === b); if (x === b) x.setAttribute("aria-current", "page"); else x.removeAttribute("aria-current"); });
+    // celular: o menu rola para o lado; a aba aberta fica no meio, à vista
+    const nav = $("nav"); if (nav.scrollWidth > nav.clientWidth + 4 && b.getBoundingClientRect) { const r = b.getBoundingClientRect(), q = nav.getBoundingClientRect(); nav.scrollLeft += r.left - q.left - (q.width - r.width) / 2; }
     document.querySelectorAll(".view").forEach(v => v.classList.toggle("hidden", v.id !== "view-" + b.dataset.view));
     document.body.dataset.view = b.dataset.view;
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
@@ -652,7 +654,7 @@
   function renderHistory() {
     $("btn-clear-history").classList.toggle("hidden", !state.history.length);
     if (!state.history.length) { $("history").innerHTML = `<p class="faint" style="margin:0">Nada analisado ainda. O histórico some ao fechar a aba.</p>`; return; }
-    $("history").innerHTML = state.history.map((h, i) => `<button data-h="${i}"><span class="hp" style="--c:var(--${h.level.id})">${h.percent}%</span><span class="hs"><b>${esc(h.input.subject || "(sem assunto)")}</b><span>${esc(h.input.sender || "remetente não informado")} · ${h.time}</span></span></button>`).join("");
+    $("history").innerHTML = state.history.map((h, i) => `<button data-h="${i}"><span class="hp" style="--c:var(--${h.level.id})">${h.percent}%</span><span class="hs"><b>${esc(h.input.subject || (h.input.body || "").replace(/\s+/g, " ").trim().slice(0, 40) || "(sem assunto)")}</b><span>${esc(h.input.sender || "remetente não informado")} · ${h.time}</span></span></button>`).join("");
   }
   $("history").addEventListener("click", e => {
     const b = e.target.closest("[data-h]"); if (!b) return;
@@ -754,7 +756,7 @@
     $("dz-idle").classList.add("hidden"); $("dz-busy").classList.remove("hidden");
     busy(true);
     try {
-    setProg(6, "Procurando QR Codes…", "OCR no seu navegador — a imagem não sai do computador");
+    setProg(6, "Procurando QR Codes…", "Lendo aqui no seu aparelho. A imagem não é enviada.");
     const partes = extra.partes || [file], qr = [];
     qr.incompleto = (extra.incompleto || []).slice(); const porque = (extra.porque || []).slice(), diz = k => { if (!porque.includes(k)) porque.push(k); };
     for (const p of partes) {
@@ -1084,18 +1086,31 @@
   let canal = "todos";
   const porCanal = id => K.ATTACK_TYPES.filter(t => CANAIS.find(x => x.id === id).ok(E.fold(t.channel)));
   $("lib-filtros").innerHTML = CANAIS.map(c => `<button type="button" class="chip lib-filtro" data-canal="${c.id}" aria-pressed="${c.id === canal}">${esc(c.nome)} <span class="n">${porCanal(c.id).length}</span></button>`).join("");
+  // Busca como a pessoa fala: palavras em qualquer ordem, sem "golpe do/da", "falso" acha "falsa", e nomes que a ficha escreve de outro jeito
+  const LIB_VAZIAS = new Set("golpe golpes de do da dos das no na nos nas em o a os as um uma e ou por pelo pela com para que meu minha".split(" "));
+  const LIB_IGUAL = { correio: ["entrega"], correios: ["entrega"], encomenda: ["entrega"], pacote: ["entrega"], emprego: ["vaga", "tarefa"], clonado: ["clonad", "sequestr", "rouba"], clonaram: ["sequestr", "rouba"], mae: ["parente", "filho"], pai: ["parente", "filho"], filha: ["parente", "filho"], namoro: ["romance"], namorado: ["romance"], leilao: ["lojas falsas"], chip: ["codigo"], pedagio: ["pedagio"], presidente: ["famoso"] };
+  function buscarGolpes(lista, texto) {
+    const f = E.fold(texto).trim(); if (!f) return { list: lista, perto: false };
+    const fichas = lista.map(t => [t, E.fold([t.name, t.desc, t.channel, ...t.indicators].join(" "))]);
+    const inteira = fichas.filter(x => x[1].includes(f)); if (inteira.length) return { list: inteira.map(x => x[0]), perto: false };
+    const ps = f.split(/[^a-z0-9]+/).filter(p => p && !LIB_VAZIAS.has(p)).map(p => [p.length > 4 ? p.replace(/(?:os|as|o|a)$/, "") : p, ...(LIB_IGUAL[p] || [])]);
+    const tem = (x, p) => p.some(q => x[1].includes(q)), todas = ps.length ? fichas.filter(x => ps.every(p => tem(x, p))) : [];
+    if (todas.length) return { list: todas.map(x => x[0]), perto: false };
+    const fortes = ps.filter(p => !/^fals$/.test(p[0])), algumas = fichas.filter(x => fortes.some(p => tem(x, p)));
+    return { list: algumas.map(x => x[0]), perto: algumas.length > 0 };
+  }
   function renderLibrary() {
     const f = E.fold($("lib-search").value.trim());
-    const list = porCanal(canal).filter(t => !f || E.fold([t.name, t.desc, t.channel, ...t.indicators].join(" ")).includes(f));
+    const { list, perto } = buscarGolpes(porCanal(canal), $("lib-search").value);
     const nomeCanal = CANAIS.find(x => x.id === canal).nome;
     $("lib-count").textContent = list.length === K.ATTACK_TYPES.length ? `${list.length} golpes` : `${list.length} de ${K.ATTACK_TYPES.length} golpes` + (canal !== "todos" ? ` · ${nomeCanal}` : "") + (f ? ` · busca “${$("lib-search").value.trim()}”` : "");
-    $("lib-grid").innerHTML = list.map(t => `
+    $("lib-grid").innerHTML = (perto ? `<p class="lib-perto">Não achei com todas as palavras. Estes são os mais próximos:</p>` : "") + (list.map(t => `
       <article class="panel lib-card" data-id="${esc(t.id)}" tabindex="0" role="button" aria-label="${esc(t.name)}: ver exemplo explicado">
         <div class="ch">${esc(t.channel)}</div><h3>${esc(t.name)}</h3><p>${esc(t.desc)}</p>
         <div class="sub-h" style="margin-top:6px">Sinais</div><ul>${t.indicators.map(i => `<li>${esc(i)}</li>`).join("")}</ul>
         <div class="sub-h">Proteção</div><ul>${t.prevention.map(i => `<li>${esc(i)}</li>`).join("")}</ul>
         <div class="src">${t.sources.map(s => `<span class="src-tag">${esc(K.SOURCES[s].name.split(" —")[0])}</span>`).join("")}</div>
-      </article>`).join("") || `<div class="lib-vazio"><p>Nenhum golpe com esse filtro.</p><button type="button" class="chip" id="lib-limpar">Limpar busca e filtro</button></div>`;
+      </article>`).join("") || `<div class="lib-vazio"><p>Não achei com essas palavras. Tente uma só, como Pix, banco ou WhatsApp, ou pergunte à Lumi.</p><button type="button" class="chip" id="lib-limpar">Limpar busca e filtro</button></div>`);
   }
   $("lib-search").addEventListener("input", renderLibrary);
   $("lib-filtros").addEventListener("click", e => {
@@ -1160,7 +1175,7 @@
     </details>`;
 
   /* ------------------------------ Chat ------------------------------ */
-  const SUGS = ["Por que deu esse resultado?", "Posso clicar no link?", "Caí num golpe do Pix", "Clonaram meu WhatsApp", "Como sei se um e-mail é golpe?", "Já cliquei, e agora?", "Faça uma imagem sobre phishing", "O que é passkey?", "Como denuncio?"];
+  const SUGS = ["Já cliquei, e agora?", "Caí num golpe do Pix", "Por que deu esse resultado?", "Posso clicar no link?", "Clonaram meu WhatsApp", "Como sei se um e-mail é golpe?", "Faça uma imagem sobre phishing", "O que é passkey?", "Como denuncio?"];
   $("chat-sugs").innerHTML = SUGS.map(s => `<button class="chip" type="button" data-q="${esc(s)}">${esc(s)}</button>`).join("");
   $("chat-sugs").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) ask(b.dataset.q); });
   $("chat-body").addEventListener("click", e => { const b = e.target.closest("[data-q]"); if (b) ask(b.dataset.q); });

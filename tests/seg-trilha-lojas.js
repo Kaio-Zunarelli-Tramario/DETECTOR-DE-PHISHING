@@ -12,7 +12,7 @@ for (let semente = 1; semente <= 40; semente++) {
   const s = A._sortear(mods, null, A._rng(semente)), res = vai(A._resumir(s)), t = A._remontar(mods, res);
   ok("remonta igual " + semente, t && lista(t.itens) === lista(s.itens));
   const certa = at => at.tipo === "grifar" ? at.trechos.filter(x => x.suspeito).map(x => x.id) : at.tipo === "ordenar" ? at.passos.map(p => p.id) : at.opcoes.find(o => o.certa).id;
-  const k = semente % s.itens.length, g = { v: 1, fim: 0, i: k, rev: true, resp: null, resps: s.itens.slice(0, k + 1).map(x => certa(x.at)), notas: Array(k + 1).fill(0.123), ajudas: [true], itens: res };
+  const k = semente % s.itens.length, g = { v: 1, em: Date.now(), fim: 0, i: k, rev: true, resp: null, resps: s.itens.slice(0, k + 1).map(x => certa(x.at)), notas: Array(k + 1).fill(0.123), ajudas: [true], itens: res };
   const r = A._retratoOk(vai(g), mods);
   ok("retrato aceito " + semente, r && r.i === k && r.resps.length === k + 1);
   ok("nota refeita pelas respostas, não pela guardada " + semente, r && r.notas.every(x => x === 1), r && r.notas);
@@ -23,7 +23,7 @@ for (let semente = 1; semente <= 40; semente++) {
   ok("caso inexistente", ruim(x => { x.itens[0].id = "nada"; }) === null); ok("faltam casos", ruim(x => { x.itens.pop(); }) === null);
   ok("opção trocada", ruim(x => { x.itens.find(y => y.o).o[0] = "<img src=x onerror=alert(1)>"; }) === null);
   ok("texto trocado", ruim(x => { x.itens.find(y => y.t).t[0] = "<b>oi</b>"; }) === null);
-  ok("final sem todas as respostas", ruim(x => { x.fim = 1; }) === null); ok("vazio", A._retratoOk(null, mods) === null && A._retratoOk({}, mods) === null && A._retratoOk("x", mods) === null);
+  ok("final sem todas as respostas", ruim(x => { x.fim = 1; }) === null); ok("velho demais", ruim(x => { x.em -= 7 * 36e5; }) === null); ok("vazio", A._retratoOk(null, mods) === null && A._retratoOk({}, mods) === null && A._retratoOk("x", mods) === null);
 }
 const H = A._html, e = x => String(x).replace(/</g, "&lt;");
 if (H && H.inicio) {

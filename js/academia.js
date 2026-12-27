@@ -270,10 +270,11 @@
   /* Confere o retrato guardado na aba e refaz as notas pelas respostas (o número guardado não vale sozinho) */
   A._retratoOk = (g, modulos) => {
     if (!g || g.v !== 1 || !Array.isArray(g.resps) || !Array.isArray(g.ajudas) || !(g.i >= 0)) return null;
+    if (!(Date.now() - g.em < 6 * 36e5 && g.em - Date.now() < 6e4)) return null; // aba reaberta muito depois: começa do zero
     const s = A._remontar(modulos, g.itens); if (!s || !Number.isInteger(g.i) || g.i >= s.itens.length) return null;
     const feitas = g.fim ? s.itens.length : g.i + (g.rev ? 1 : 0); if (g.resps.length < feitas) return null;
     const resps = g.resps.slice(0, feitas), fim = g.fim ? +g.fim : 0; if (g.fim && !(fim > 0 && fim <= Date.now() + 6e4)) return null;
-    return { v: 1, fim, i: g.i, rev: !!g.rev, resp: g.rev ? resps[g.i] : g.resp, resps, notas: resps.map((x, k) => A._pontuar(s.itens[k].at, x)), ajudas: g.ajudas.slice(0, s.itens.length).map(Boolean), itens: g.itens };
+    return { v: 1, em: g.em, fim, i: g.i, rev: !!g.rev, resp: g.rev ? resps[g.i] : g.resp, resps, notas: resps.map((x, k) => A._pontuar(s.itens[k].at, x)), ajudas: g.ajudas.slice(0, s.itens.length).map(Boolean), itens: g.itens };
   };
 
   /* Ids já usados nesta página. Quando os casos de uma posição acabam, ela recomeça só com o da última vez marcado. */
@@ -637,7 +638,7 @@
             <p class="ac-erro" id="ac-nome-erro" role="alert">${e(erro || "")}</p>
             ${parada ? `<div class="ac-parada" role="group" aria-labelledby="ac-parada-t"><p id="ac-parada-t"><b>Você tem uma trilha parada.</b> <span>${parada.fim ? "Ela já está completa." : `Você parou na atividade ${parada.i + 1} de ${parada.itens.length}.`}</span>${nome ? "" : " <span>Escreva seu nome de novo: ele não fica guardado.</span>"}</p>
               <button type="submit" class="btn primary ac-comecar"><i data-lucide="play" class="i" aria-hidden="true"></i>${parada.fim ? "Ver meu resultado" : "Continuar de onde parei"}</button>
-              <button type="button" class="btn ghost sm" data-ac="recomecar-sim">Começar outra trilha</button></div>` : `<button type="submit" class="btn primary ac-comecar"><i data-lucide="play" class="i" aria-hidden="true"></i>Começar trilha</button>`}
+              <button type="button" class="btn ghost sm" data-ac="recomecar">Começar outra trilha</button><div id="ac-confirma"></div></div>` : `<button type="submit" class="btn primary ac-comecar"><i data-lucide="play" class="i" aria-hidden="true"></i>Começar trilha</button>`}
           </form>
           <div class="ac-cert-info">
             <h4 class="ac-sub">O certificado traz</h4>
@@ -648,7 +649,7 @@
             </ul>
             <p class="ac-cert-aviso">É um certificado do ISCA: comprova que você concluiu a trilha. Não é certificação profissional de nenhuma empresa ou instituição.</p>
           </div>
-          <p class="ac-nada-mini"><i data-lucide="shield-check" class="i" aria-hidden="true"></i><span><b>Nada é salvo.</b> Nome e nota ficam só nesta aba e somem quando você a fecha.</span></p>
+          <p class="ac-nada-mini"><i data-lucide="shield-check" class="i" aria-hidden="true"></i><span><b>Seu nome não é guardado.</b> As respostas ficam só nesta aba, para você poder continuar. Nada é enviado.</span></p>
         </div>
       </div>
       <h3 class="ac-sub ac-mods-tit">Os módulos</h3>
@@ -696,7 +697,7 @@
      Guarda só ids e notas; ao voltar, os casos são remontados e tudo o que não bater é descartado. */
   let guardado = null;
   const mostrarParada = () => { const c = document.querySelector(".ac-parada"); if (c) c.scrollIntoView({ block: "center", behavior: "instant" }); };
-  const retrato = () => sorteio && fase !== "inicio" ? { v: 1, fim: fase === "resultado" && fim ? fim.getTime() : 0, i, resp: st && st.resp, rev: !!(st && st.revelado), notas: notas.slice(), resps: resps.slice(), ajudas: Array.from(ajudas, x => !!x), itens: A._resumir(sorteio) } : null;
+  const retrato = () => sorteio && fase !== "inicio" ? { v: 1, em: Date.now(), fim: fase === "resultado" && fim ? fim.getTime() : 0, i, resp: st && st.resp, rev: !!(st && st.revelado), notas: notas.slice(), resps: resps.slice(), ajudas: Array.from(ajudas, x => !!x), itens: A._resumir(sorteio) } : null;
   const comEstado = (metodo, r) => { try { const s = Object.assign({}, G.history.state); if (r) s.academia = r; else delete s.academia; G.history[metodo](s, ""); } catch { /* sem histórico: a trilha segue só na memória */ } };
   const guardar = () => { if (fase !== "inicio") comEstado("replaceState", retrato()); };
   function continuar() {
@@ -757,6 +758,7 @@
     st.nota = A._pontuar(at, st.resp); st.revelado = true; notas[i] = st.nota; resps[i] = Array.isArray(st.resp) ? st.resp.slice() : st.resp;
     travar(); guardar();
     desenhar("fb");
+    if (G.innerWidth <= 760) { const h = $("ac-fb-t"); if (h && h.getBoundingClientRect) G.scrollBy({ top: h.getBoundingClientRect().top - 200, left: 0, behavior: "instant" }); } // celular: a explicação aparece sem procurar
     placar(`${H.titulo(st.nota)} Nota desta atividade: ${A._fmt(Math.round(st.nota * 1000) / 10)}%. Média até agora: ${A._fmt(A._percent(notas))}%.`);
   }
   function proxima() {
@@ -799,7 +801,7 @@
     if (a === "conferir") conferir();
     else if (a === "proxima") proxima();
     else if (a === "recomecar") { const c = $("ac-confirma"); if (c) { c.innerHTML = H.confirma(); c.querySelector('[data-ac="recomecar-nao"]').focus(); } }
-    else if (a === "recomecar-nao") { const c = $("ac-confirma"); if (c) c.innerHTML = ""; const h = $("ac-q") || $("ac-res-t"); if (h) h.focus(); }
+    else if (a === "recomecar-nao") { const c = $("ac-confirma"); if (c) c.innerHTML = ""; const h = $("ac-q") || $("ac-res-t") || $("ac-nome"); if (h) h.focus(); }
     else if (a === "continuar") { const r = A._nome($("ac-nome").value); if (!r.ok) { nome = $("ac-nome").value; erroNome = r.erro; desenhar("nome"); return; } nome = r.nome; erroNome = ""; if (!continuar()) { desenhar(true); return; } travar(); if (G.history.state && G.history.state.academia) guardar(); else comEstado("pushState", retrato()); desenhar(true); naAtividade(); }
     else if (a === "recomecar-sim") { guardado = null; comEstado("replaceState", null); clearTimeout(timerDica); if (typeof A.limparCertificado === "function") A.limparCertificado(); fase = "inicio"; sorteio = null; st = null; erroNome = ""; travar(); desenhar("nome"); topo(); }
     else if (a === "tentar") comecar();
