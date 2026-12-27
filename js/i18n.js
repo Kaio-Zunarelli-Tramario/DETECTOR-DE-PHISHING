@@ -2879,7 +2879,8 @@
   function versao(pt) {
     if (lang === "pt") return pt;
     const n = norm(pt); if (!n || !LETRA.test(n)) return pt;
-    const t = acha(n, 0); return t === null ? null : pt.match(/^\s*/)[0] + t + pt.match(/\s*$/)[0];
+    let t = acha(n, 0); if (t === null && K.lumiIdiomas) t = K.lumiIdiomas.peca(n, lang);
+    return t === null ? null : pt.match(/^\s*/)[0] + t + pt.match(/\s*$/)[0];
   }
   function grava(no, pt, novo) {
     if (novo === null) novo = pt;
@@ -2891,8 +2892,9 @@
   function trocaBloco(b) {
     const w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT), nos = []; let n;
     while ((n = w.nextNode())) if (n.parentElement.closest(BLOCO) === b && !n.parentElement.closest(PULAR)) { const pt = original(n.nodeValue, ORIG.get(n)); nos.push([n, pt, versao(pt)]); }
+    const outro = lang !== "pt" && K.lumiIdiomas && nos.length ? K.lumiIdiomas.bloco(nos.map(x => x[1]), nos.map(x => !!x[0].parentElement.closest("code")), lang) : null;
     const todos = nos.every(x => x[2] !== null);
-    nos.forEach(x => grava(x[0], x[1], todos ? x[2] : x[1]));
+    nos.forEach((x, i) => grava(x[0], x[1], outro ? outro[i] : todos ? x[2] : x[1]));
   }
   function trocaTexto(no) {
     const pai = no.parentElement; if (!pai) return;
@@ -2935,9 +2937,18 @@
     });
     mo.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
   }
+  // As falas da Lumi em inglês e espanhol são grandes: só vêm quando o site está num desses idiomas
+  const AQUI = document.currentScript && document.currentScript.src || "", trazidos = new Set();
+  function trazer(nome) {
+    if (trazidos.has(nome) || !/\bi18n\.js/.test(AQUI)) return; trazidos.add(nome);
+    const s = document.createElement("script"); s.src = AQUI.replace(/\bi18n\.js/, nome); s.async = false;
+    s.onload = () => { if (lang !== "pt") aplicar(document.getElementById("chat-body")); };
+    s.onerror = () => { trazidos.delete(nome); s.remove(); }; // sem internet: a Lumi segue em português e tenta de novo na próxima troca
+    document.head.appendChild(s);
+  }
   let trocou = false; // em português desde o começo não há nada para trocar
   function definir(l) {
-    lang = IDX[l] || l === "pt" ? l : "pt"; if (lang !== "pt") preparar();
+    lang = IDX[l] || l === "pt" ? l : "pt"; if (lang !== "pt") { preparar(); trazer("lumi-idiomas.js"); trazer("lumi-" + lang + ".js"); }
     document.documentElement.lang = lang === "pt" ? "pt-BR" : lang;
     if (lang !== "pt" || trocou) { trocou = true; aplicar(document.body); }
     document.querySelectorAll("#lang-seg [data-l]").forEach(b => b.classList.toggle("on", b.dataset.l === lang));
@@ -2948,6 +2959,6 @@
     vigiar();
     definir(lang);
   }
-  K.i18n = { definir, idioma: () => lang, traduz: t => (lang === "pt" ? t : (preparar(), MAPA[lang].get(norm(t)) || t)), total: D.length };
+  K.i18n = { definir, idioma: () => lang, versao, traduz: t => (lang === "pt" ? t : (preparar(), MAPA[lang].get(norm(t)) || t)), total: D.length };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar); else iniciar();
 })(window.ISCA = window.ISCA || {});
