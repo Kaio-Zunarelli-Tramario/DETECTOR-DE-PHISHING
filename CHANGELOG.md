@@ -1,5 +1,54 @@
 # Mudanças do ISCA
 
+## 27/12/2026 — Risco baixo sempre verde, post do Top da semana
+
+**Resultado**
+
+- Corrigido: risco baixo aparecia em amarelo quando o ISCA não lia a imagem inteira. Agora a porcentagem e o nível ficam verdes, e só o quadro do aviso fica amarelo.
+- “A mensagem tem botão ou link?” também aparece em print de e-mail que já traz um endereço escrito e em imagem lida pela metade.
+- “Mãe, esse é meu número novo” não recebe mais “Parece seguro”: a nota é a mesma, mas o conselho é ligar para o número antigo.
+- Clique duplo em “Escanear mensagem” não aperta mais “Era golpe” sem querer.
+- A frase dos gatilhos não fala mais de remetente e links que não existem. “Copiar resumo” mostra a gravidade em português.
+- O nome e a data do laudo em PDF usam a hora do aparelho.
+
+**Celular e tablet**
+
+- “Já paguei ou cliquei” mostra os passos logo depois do toque, e a conversa com a Lumi ganhou espaço.
+- No tablet, a página não passa mais da largura da tela. A estrela do GitHub não cobre mais o resultado.
+
+**Detector de links**
+
+- Texto que não é link, como “meu banco” ou “12345”, recebe uma explicação em vez de uma nota.
+
+**Idiomas**
+
+- Inglês e espanhol agora cobrem a Biblioteca inteira, as regras e instruções da Academia, o Detector de links e a frase do resultado.
+- A tela avisa o que continua em português: respostas da Lumi, mensagens de treino e trechos citados.
+- Voltar para o português devolve todos os textos exatamente como eram.
+
+**Top da semana**
+
+- `tools/top-semana.js` com `--post pagina.html` cria a imagem do Top para o LinkedIn e dois textos: o anúncio do autor e uma sugestão para quem ficou em primeiro.
+- O texto do certificado para o LinkedIn conta o que a pessoa treinou com o ISCA.
+
+**Lumi**
+
+- Faz imagem de todos os golpes da Biblioteca e de assuntos como engenharia social e man in the middle, mesmo com o nome escrito errado.
+- Mande a imagem do seu certificado: a Lumi lê e comenta a nota e explica como entrar no Top da semana, postar no LinkedIn e conferir o código.
+- Imagem que imita o certificado do ISCA e pede dinheiro, dados ou clique recebe alerta.
+- Respostas novas: falso policial, foto usada por outra pessoa, comprovante de Pix, cartão-presente, mensagem do RH e tamanho da senha.
+
+**Detecção**
+
+- Reconhece mais golpes do dia a dia: cobrança para devolver bicho ou objeto perdido, código que “vai chegar”, rosto filmado para entregar presente, venda com pagamento “preso”, busca de joias e fila pública furada.
+- Menos alarme falso em lista de documentos para levar e em recado de celular quebrado.
+- Novas fontes oficiais: INSS, Valores a Receber e Anatel.
+
+**Extensão 1.8.7**
+
+- Fecha com Esc, funciona melhor pelo teclado, cabe em tela estreita e tem links mais legíveis.
+- Avisa quando foi atualizada e a página precisa ser recarregada.
+
 ## 26/12/2026 — Top da semana com foto, Entrada mais equilibrada
 
 **Top da semana**

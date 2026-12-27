@@ -57,7 +57,8 @@ const NOMEADOS = [
   { nome: "idioma-pt-en-es-e-aguas-rasas", fn: () => {
     const i = fs.readFileSync(path.join(root, "js", "i18n.js"), "utf8"), idx = fs.readFileSync(path.join(root, "index.html"), "utf8");
     if (!/id="lang-seg"/.test(idx) || !/data-l="en"/.test(idx) || !/data-l="es"/.test(idx)) throw new Error("faltam PT/EN/ES nas configurações");
-    if (/localStorage|fetch\(/.test(i)) throw new Error("o idioma não pode salvar nem buscar nada");
+    const codigo = i.replace(/^\s*\["[^\n]*\],?$/gm, l => { JSON.parse(l.trim().replace(/,$/, "")); return ""; }); // só o código: a tradução de "sem localStorage" (página de privacidade) é texto puro
+    if (/localStorage|fetch\(/.test(codigo)) throw new Error("o idioma não pode salvar nem buscar nada");
     const linhas = i.match(/^\s*\["[^\n]*\],?$/gm) || [];
     for (const l of linhas) { const a = JSON.parse(l.trim().replace(/,$/, "")); if (a.length !== 3 || a.some(x => !x)) throw new Error("tradução incompleta: " + l.trim().slice(0, 60)); }
     if (linhas.length < 250) throw new Error("dicionário pequeno demais: " + linhas.length);

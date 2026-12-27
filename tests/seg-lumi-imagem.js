@@ -129,6 +129,95 @@ certo(new Set(I.TEMAS.map(t => I.modeloDe(I.configurar({ tema: t.id })))).size >
   await I.responder("faz um desenho pra minha avó"); certo(I.intencao("pedágio falso") === "cartaz", "resposta solta não vale"); await I.responder("pedágio falso"); certo(I.ultimo() && I.ultimo().tema === "pedagio_falso" && I.ultimo().publico === "vo", "perdeu para quem era");
   I.limparCartazes(); await I.responder("gere uma imagem"); certo(I.intencao("caí no golpe do pix") === null && I.intencao("pedágio falso") === null, "relato virou imagem, ou a espera não acaba");
   await I.responder("faz uma imagem disso", "falso_parente"); certo(I.ultimo() && I.ultimo().tema === "falso_parente", "“disso” não pega o assunto da conversa");
+  /* Todo golpe da Biblioteca e todo nome falado ou digitado abre o cartaz certo. tipo | tema | nomes (com erros de digitação e de ditado) */
+  const NOMES = `
+deceptive|phishing|phishing; phishing em massa; phishing enganoso; fishing; fiching; pishing; phising; golpe por email; e-mail falso
+spear|spear|spear phishing; spear phising; spearfishing; spear fishing; spir fishing; ispir fishing; spir phishing; phishing direcionado; phishing dirigido; golpe sob medida; golpe personalizado
+whaling|whaling|whaling; wailing; ueiling; whale phishing; fraude do executivo; golpe no diretor; phishing de executivos
+bec|bec|BEC; bec; fraude do ceo; golpe do falso chefe; comprometimento de e-mail corporativo; e-mail corporativo comprometido; business email compromise
+clone|clone|clone phishing; clone fishing; phishing clonado; e-mail clonado; clonagem de e-mail
+credential_harvest|login_falso|roubo de credenciais; página de login falsa; login falso; tela de login falsa; credential harvesting; roubo de senha
+https_phishing|cadeado|phishing https; link isca; cadeado do site; https falso; site com cadeado
+domain_spoofing|remetente_falso|falsificação de domínio; spoofing; email spoofing; spoofing de e-mail; remetente falso; falsificação de remetente; domain spoofing
+website_spoofing|site_falso|site falso; site falsificado; spoofing de site; site clonado; website spoofing; página falsa
+attachment|anexos|anexo malicioso; anexo perigoso; anexos maliciosos; arquivo malicioso; anexo malisioso; anexo com vírus
+quishing|quishing|quishing; quixing; quishin; QR code falso; phishing por QR code; golpe do qr code; kishing
+callback|callback|callback phishing; TOAD; golpe do ligue para cancelar; callback; call back phishing; colbeque
+smishing|smishing|smishing; smiching; esmishing; phishing por sms; golpe do sms; sms falso
+vishing|vishing|vishing; viching; vixing; phishing por voz; golpe por ligação; golpe por telefone; ligação falsa
+mitm_mfa|mitm|man in the middle; man-in-the-middle; men in the middle; man in the midle; man in de middle; mitm; homem no meio; ataque do homem no meio; bypass de MFA; aitm; adversary in the middle; mano meio; men in de midou
+collab_apps|collab|phishing em apps de colaboração; phishing no teams; golpe no teams; golpe no slack; convite falso do zoom; documento falso do google drive
+open_redirect|open_redirect|open redirect; open reddit; open redirecti; open redirec; redirecionamento aberto; manipulação de URL; open redirection; redirecionamento de link
+pharming|pharming|pharming; farming; pharmin; farmin; farmyng; phamring; dns envenenado; dns spoofing; envenenamento de dns
+angler|atendente_falso|angler phishing; angler; engler phishing; falso atendimento nas redes sociais; angler fishing
+watering_hole|watering_hole|watering hole; watering role; watering whole; ataque watering hole; buraco de água; wotering hole; site contaminado; bebedouro
+popup|falso_suporte|pop-up falso; falso suporte técnico; popup; pop up; tela azul falsa; suporte técnico falso
+image_phishing|image_phishing|phishing de imagem; phishing por imagem; image phishing; e-mail que é só uma imagem; golpe em imagem
+search_engine|busca_falsa|phishing em buscadores; anúncio falso no google; seo poisoning; golpe na busca do google; resultado falso no google; site falso no google
+evil_twin|wifi|evil twin; evil tuin; ivil twin; wi-fi falso; wifi falso; wi fi público; gêmeo malvado; rede falsa; wifi público
+ai_generated|ai_generated|phishing gerado por IA; golpe com inteligência artificial; phishing com ia; golpe feito por ia; phishing de ia
+ai_spear|ai_spear|spear phishing escrito por IA; spear phishing com ia; spir fishing com inteligência artificial
+ai_voice|deepfake|voz clonada por IA; voz clonada; áudio falso; clonagem de voz; clone de voz; voz falsa
+deepfake|deepfake|deepfake; deep fake; dip fake; dipfake; deep feik; dip feique; deepfak; defake; deepfake de voz
+ai_video_famoso|famoso_falso|vídeo falso de famoso; deepfake de investimento; deepfake de famoso; famoso falso; propaganda falsa com famoso
+ai_reuniao|ai_reuniao|reunião por vídeo com chefe falso; reunião falsa; deepfake em reunião; chefe falso em vídeo
+ai_chatbot|ai_chatbot|atendente falso com IA; chatbot falso; robô de atendimento falso; chatbot; assistente virtual falso
+ai_perfil|ai_perfil|perfil falso feito por IA; perfil falso; recrutador falso no linkedin; perfil fake
+ai_prompt_injection|prompt_injection|ordens escondidas para a IA que resume e-mails; prompt injection; injeção de prompt; prompt injetion; promp injection
+ai_deepfake_saude|deepfake_saude|médico ou famoso falso vendendo cura; cura milagrosa; deepfake de médico; remédio milagroso
+falsa_central|falsa_central|falsa central do banco; falsa central; golpe da central; falso funcionário do banco
+mao_fantasma|mao_fantasma|mão fantasma; mao fantasma; golpe do acesso remoto; anydesk
+falso_advogado|falso_advogado|golpe do falso advogado; falso advogado; advogado falso
+beneficio_falso|beneficios|taxa falsa de programa do governo; benefício falso; falso bolsa família; falso auxílio
+clickfix|clickfix|ClickFix; click fix; clique fix; clickfix; cole este comando; clik fix; captcha falso
+toque_fantasma|toque_fantasma|toque fantasma; toque fantasma cartão no celular; ghost tap
+codigo_dispositivo|codigo_dispositivo|código de dispositivo; device code phishing; device code; código do dispositivo
+presente_maquininha|presente_maquininha|golpe do presente; golpe do presente e da maquininha sem visor; presente de aniversário falso
+zip_mensageiro|zip_mensageiro|vírus em ZIP pelo WhatsApp; zip no whatsapp; arquivo zip; vírus no whatsapp
+isca_vazamento|vazamento|golpe que usa um vazamento de dados; vazamento de dados; dados vazados
+voto_whatsapp|voto_whatsapp|votação que rouba o seu WhatsApp; golpe da votação; golpe do voto
+reserva_hotel|reserva_hotel|reserva de hotel em retenção; falsa reserva de hotel; golpe do hotel; golpe do booking
+inss_devolucao|inss_devolucao|falsa devolução de descontos do INSS; golpe do inss
+email_retido|email_retido|e-mails retidos depois de uma queda; e-mails retidos; email retido
+anuidade_falsa|anuidade_falsa|anuidade falsa de conselho profissional; anuidade falsa
+audiencia_falsa|audiencia_falsa|falsa audiência por vídeo; falsa audiência; falsa intimação
+emprestimo_devolva|emprestimo_devolva|empréstimo que você não pediu; empréstimo que você não pediu devolva; empréstimo não solicitado
+medico_uti|medico_uti|falso médico cobra de parente internado; falso médico; golpe do hospital
+pedagio_falso|pedagio_falso|cobrança falsa de pedágio sem cancela; pedágio falso; golpe do free flow
+tarefa_paga|tarefa_paga|tarefa paga; tarefa paga curta vídeos e ganhe; golpe da tarefa; golpe das tarefas; curtir vídeos e ganhar
+falso_intermediario|falso_intermediario|falso intermediário na venda de carro; golpe do intermediário; falso intermediário
+seasonal|sazonal|phishing sazonal; phishing de eventos; golpes de natal; golpe da black friday; golpe de fim de ano; golpe de época
+social_engineering|social_engineering|engenharia social; engenharia sosial; enjenharia social; engenharia-social; social engineering; engenheria social; manipulação psicológica
+thread_hijack|thread_hijack|sequestro de conversa; conversa sequestrada; thread hijacking; thread hijack; conversa invadida
+oauth_consent|oauth|consentimento oauth; oauth; permitir acesso; o auth; permissão perigosa; aplicativo pedindo acesso
+troca_conta|troca_conta|fornecedor mudou de conta; troca de conta do fornecedor; mudamos de conta
+desvio_salario|desvio_salario|desvio de salário; golpe do salário
+simulacao|simulacao|simulação de conscientização; simulação de phishing; teste de phishing
+typosquatting|typosquatting|typosquatting; typo squatting; tipo squatting; domínio parecido; domínio falso; site com nome parecido; taiposquating; endereço parecido
+sim_swap|sim_swap|sim swap; sim suape; clonagem de chip; chip clonado; troca de chip
+ransomware|ransomware|ransomware; ransonware; sequestro de dados; sequestro de arquivos; ramsomware
+malware|malware|malware; malwer; trojan; cavalo de troia; spyware; vírus no computador; infostealer; keylogger
+encurtador|encurtador|link encurtado; encurtador de link; bitly
+passkey|passkey|passkey; passkeys; chave de acesso; pass key
+extensoes|extensoes|extensão perigosa; extensões do navegador; extensão falsa
+atualizacoes|atualizacoes|atualização de segurança; atualizar o celular; antivírus; backup
+fadiga_mfa|fadiga_mfa|fadiga de mfa; mfa fatigue; push bombing; bombardeio de notificações
+pendrive|pendrive|pendrive achado; pen drive perdido; baiting; usb infectado
+2fa|mfa|2fa; duas etapas; autenticação de dois fatores; código de verificação; verificação em duas etapas; mfa; dois fatores
+senhas|senha_forte|senha forte; senhas; gerenciador de senhas; senha fraca; como criar senha
+sextorsao|sextorsao|sextorsão; chantagem por e-mail; gravamos você
+caiu|caiu_golpe|o que fazer se cair em golpe; caí no golpe e agora; o que fazer depois do golpe
+denunciar|denunciar|como denunciar golpe; onde denunciar; denúncia de golpe
+spam|spam|spam; e-mail indesejado; lixo eletrônico`.trim().split("\n").map(l => l.split("|").map(x => x.trim())).map(([t, id, ns]) => ({ t, id, n: ns.split(";").map(x => x.trim()).filter(Boolean) }));
+  const doTipo = new Map(NOMES.map(x => [x.t, x]));
+  const abre = (q, id) => { const d = I.pedido(q); certo(I.intencao(q) === "cartaz" && d && d.tipo === "cartaz" && d.tema === id, `"${q}": esperava ${id}, veio ${d ? d.tipo + " " + d.tema : I.intencao(q)}`); };
+  I.limparCartazes();
+  for (const t of K.ATTACK_TYPES) { const x = doTipo.get(t.id); certo(x, "golpe da Biblioteca sem nome no teste: " + t.id); if (x) { abre("gere uma imagem sobre " + t.name, x.id); const y = I.TEMAS.find(z => z.id === x.id); certo(y && y.sinais.length === 3 && y.fazer.length === 2, t.id + ": o cartaz precisa de 3 sinais e 2 ações"); } }
+  for (const x of NOMES) for (const nome of x.n) for (const m of ["gere uma imagem sobre X", "crie uma imagem de X", "gera um sobre X"]) abre(m.replace("X", () => nome), x.id);
+  // Assunto que não existe: oferece os parecidos, com botões que funcionam, e nunca faz outro cartaz calado
+  for (const q of ["tailgating", "golpe do pombo", "vpn", "criptografia"]) { const p = "gere uma imagem sobre " + q, d = I.pedido(p); certo(I.intencao(p) === "cartaz" && d && d.tipo === "parecido", `"${p}" → ${d && d.tipo} ${d && d.tema}`); I.limparCartazes(); const h = await I.responder(p); certo(/só sobre isso/.test(h) && (h.match(/data-q=/g) || []).length >= 2 && !I.ultimo(), `"${p}" não ofereceu os parecidos`); }
+  for (const y of I.TEMAS) { const r = I.rotulo(y.id), d = I.pedido("Faça uma imagem sobre " + r); certo(d && d.tipo === "cartaz" && d.tema === y.id, `botão "${r}" abre ${d && d.tema}, não ${y.id}`); }
+  for (const q of ["faz um favor pra mim", "faz um pix pra mim", "gere uma senha forte", "faz um backup", "o que é engenharia social"]) certo(I.intencao(q) === null, `"${q}" virou imagem`);
   const f = fs.readFileSync(path.join(raiz, "js", "lumi-imagem.js"), "utf8"); certo(/avisa\("Imagem copiada/.test(f) && f.indexOf("await navigator.clipboard.write(") < f.indexOf('avisa("Imagem copiada'), "diz que copiou antes de copiar");
   console.log(falhas ? `\n${falhas} de ${n} verificações falharam.` : `✓ ${n} verificações (${PEDIDOS.length} frases, ${I.TEMAS.length} assuntos, ${telas} imagens medidas)`);
   process.exitCode = falhas ? 1 : 0;

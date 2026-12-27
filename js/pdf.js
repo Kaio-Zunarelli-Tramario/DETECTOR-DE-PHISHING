@@ -61,8 +61,9 @@
     const doc = new jsPDF({ unit: "mm", format: "a4" });
     const W = 210, H = 297, M = 14, CW = W - 2 * M;
     const lv = hex(r.level.color === "#2ee6a6" ? "#0c9a6c" : r.level.color === "#fbbf24" ? "#d99a06" : r.level.color);
-    const date = extra.date || new Date();
-    const id = "ISCA-" + date.toISOString().slice(0, 10).replace(/-/g, "") + "-" + Math.abs(hashCode(r.content + r.sender.raw)).toString(36).toUpperCase().slice(0, 6).padStart(6, "0");
+    const date = extra.date || new Date(), p2 = n => String(n).padStart(2, "0"); // hora do aparelho: toISOString daria a de Londres
+    const local = `${date.getFullYear()}-${p2(date.getMonth() + 1)}-${p2(date.getDate())}T${p2(date.getHours())}:${p2(date.getMinutes())}`;
+    const id = "ISCA-" + local.slice(0, 10).replace(/-/g, "") + "-" + Math.abs(hashCode(r.content + r.sender.raw)).toString(36).toUpperCase().slice(0, 6).padStart(6, "0");
     let y = 0;
 
     const font = (size, style = "normal", color = C.text, face = "helvetica") => { doc.setFont(face, style); doc.setFontSize(size); doc.setTextColor(...color); };
@@ -222,7 +223,7 @@
     y = HH + 6;
     // Veredito
     doc.setFillColor(...C.soft); doc.setDrawColor(...lv); doc.setLineWidth(0.6);
-    const vLines = lines(r.level.summary, CW - 12);
+    const vLines = lines(r.level.id === "low" && r.meta && r.meta.numeroNovo ? r.headline : r.level.summary, CW - 12);
     const vh = 12 + vLines.length * 4.4;
     doc.rect(M, y, CW, vh, "F"); doc.setFillColor(...lv); doc.rect(M, y, 2, vh, "F");
     font(8, "bold", lv); text("VEREDITO", M + 7, y + 6);
@@ -230,11 +231,12 @@
     y += vh + 6;
     // Recado do Tico (reação conforme o resultado)
     {
-      const ph = r.percent >= 50, med = !ph && r.percent >= 25, nm = ph || med ? "tico-alerta" : "tico-feliz";
+      const ph = r.percent >= 50, med = !ph && r.percent >= 25, nn = !ph && !med && r.meta && r.meta.numeroNovo, nm = ph || med || nn ? "tico-alerta" : "tico-feliz";
       const msg = ph ? "Opa! Isso tem cara de golpe. Não clique, não responda e não pague."
         : med ? "Hmm, tem algo estranho aqui. Confirme com a empresa por outro canal antes de clicar ou responder."
+        : nn ? "Quem diz que trocou de número pode ser golpista. Ligue para o número antigo e ouça a voz da pessoa antes de responder."
         : "Tudo tranquilo por aqui! Mesmo assim, nunca passe senha ou código por e-mail.";
-      const bc = ph ? C.bad : med ? [200, 130, 0] : C.ok, bx = M + 36, bw = CW - 36;
+      const bc = ph ? C.bad : med || nn ? [200, 130, 0] : C.ok, bx = M + 36, bw = CW - 36;
       font(9.5, "normal", C.text); const ml = lines(msg, bw - 10); const bh = 10 + ml.length * 4.3;
       drawImg(nm, M, y - 3, 32);
       doc.setFillColor(...lerp(bc, [255, 255, 255], 0.9)); doc.setDrawColor(...bc); doc.setLineWidth(0.5); doc.roundedRect(bx, y + 2, bw, bh, 4, 4, "FD");
@@ -596,7 +598,7 @@
     }
 
     footer();
-    const stamp = date.toISOString().slice(0, 16).replace(/[:T]/g, "-");
+    const stamp = local.replace(/[:T]/g, "-");
     doc.save(`laudo-phishing-${r.level.label.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()}-${stamp}.pdf`);
     return id;
   }

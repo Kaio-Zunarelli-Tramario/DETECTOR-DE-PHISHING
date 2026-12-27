@@ -100,14 +100,14 @@ teste("C1 leitor de tela sempre lê o que está na tela; foco só quando a pesso
 });
 
 /* ---------- C2 ---------- */
-teste("C2 parte não lida aparece em uma linha e tira o verde", () => {
+teste("C2 parte não lida aparece em uma linha: risco baixo segue verde, e só o quadro avisa em amarelo", () => {
   const t = tela(); t.limparTela(); const E = t.K.engine, a = E.analyze; let visto;
   E.analyze = i => { visto = i.incompleto; const r = a(i); r.meta.incompleto = ["links"]; return r; };
   try { t.get("body").value = BOA; t.enviar(); } finally { E.analyze = a; }
   certo(Array.isArray(visto), "não passa input.incompleto ao motor");
   certo(t.visivel("nao-li") && /Só li parte dos links/.test(t.get("nao-li").innerHTML), "sem a linha: " + t.get("nao-li").innerHTML);
   certo(!/seguro/i.test(t.get("verdict-title").textContent), "título diz seguro: " + t.get("verdict-title").textContent);
-  certo(!/--low/.test(t.get("verdict").style["--lv"]), "continua verde"); certo(!/aprovou/.test(t.get("tico-react-title").textContent), "Tico aprovou");
+  certo(/--low/.test(t.get("verdict").style["--lv"]), "risco baixo sem a cor de baixo"); certo(t.get("verdict-sub").classList.contains("falta-ler"), "o quadro não avisa em amarelo"); certo(!/aprovou/.test(t.get("tico-react-title").textContent), "Tico aprovou");
   certo(!/normal/.test(t.K.vovo.frases({ percent: 3, signals: [], meta: { incompleto: ["links"] } }).frases[0]), "a vovó ouve que é normal");
   for (const k of ["linkEscondido", "linkTalvez"]) { const f = t.K.vovo.frases({ percent: 3, signals: [], meta: { [k]: true } }); certo(f.tom === "duvida" && /ainda não sei para onde/.test(f.frases[1]), "a vovó não ouve que falta conferir o botão"); }
   analisarBoa(t); certo(!t.visivel("nao-li"), "a linha ficou depois de uma leitura completa");
@@ -266,6 +266,22 @@ teste("Imagem com botão: mostra como conferir, não diz que está tudo certo e 
   certo(!t.visivel("link-escondido"), "o quadro ficou depois do link"); certo(/musica/.test(t.get("links").innerHTML), "o link colado não entrou na análise"); certo(pct !== "", "sem porcentagem");
   print("Uma novidade para quem gosta de música.\nAté logo, equipe da rádio."); certo(t.visivel("link-escondido") && t.visivel("link-pega-talvez") && !t.visivel("link-pega-certo"), "não mostrou o aviso leve");
   print("Sua entrega chegou. Veja em https://entrega.example/x"); certo(!t.visivel("link-escondido"), "pediu link com o endereço à vista"); analisarBoa(t); certo(!t.visivel("link-escondido"), "pediu link em texto colado");
+  const E = t.K.engine, a = E.analyze, com = m => { E.analyze = i => { const r = a(i); m(r); return r; }; try { print("Sua entrega chegou. Veja em https://entrega.example/x"); } finally { E.analyze = a; } };
+  com(r => { r.percent = 2; r.platform = { name: "Gmail" }; }); certo(t.visivel("link-pega-talvez"), "print de e-mail com endereço escrito: sem o aviso leve");
+  com(r => { r.percent = 2; r.meta.incompleto = ["links"]; }); certo(t.visivel("link-pega-talvez"), "imagem lida pela metade: sem o aviso leve");
+  com(r => { r.percent = 90; r.platform = { name: "Gmail" }; }); certo(!t.visivel("link-escondido"), "risco alto: pediu para conferir o botão");
+});
+teste("Número novo de parente: a nota não muda, mas o conselho manda ligar no antigo", () => {
+  const t = tela(); t.limparTela(); const manda = b => { t.get("sender").value = ""; t.get("subject").value = ""; t.get("body").value = b; t.enviar(); };
+  for (const b of ["Oi mãe, esse é meu número novo", "Oi mãe, meu celular quebrou, esse é meu número novo", "Vó, troquei de número. Salva esse aqui"]) {
+    manda(b); certo(/Número novo/.test(t.get("verdict-title").textContent), b + " -> " + t.get("verdict-title").textContent); certo(/número antigo/.test(t.get("verdict-sub").textContent) && t.get("verdict-sub").classList.contains("falta-ler"), "sem o conselho: " + b);
+    certo(/--low/.test(t.get("verdict").style["--lv"]), "a cor deixou de ser a do nível"); certo(!/aprovou/.test(t.get("tico-react-title").textContent), "Tico aprovou"); certo(t.K.vovo.frases(t.K.engine.analyze({ body: b })).tom === "duvida", "a vovó ouve que é normal");
+  }
+  analisarBoa(t); certo(!/Número novo/.test(t.get("verdict-title").textContent), "ficou o aviso"); certo(!t.K.engine.analyze({ body: "Oi pessoal, mudei de número. Anotem o novo. Carla" }).meta.numeroNovo, "avisou sem parente");
+});
+teste("Clique duplo em Escanear não ensina a IA", () => {
+  const t = tela(); analisarBoa(t); const clica = detail => { let parou = false; t.get("result").ev.click.forEach(f => f({ detail, target: { closest: () => null }, preventDefault() {}, stopPropagation() { parou = true; } })); return parou; };
+  certo(clica(2), "o segundo clique passou"); certo(!clica(0), "barrou o teclado");
 });
 teste("C10 resumo e indicadores dizem quando e com qual versão", async () => {
   const t = tela(), v = ler("sw.js").match(/VERSION = "isca-v([^"]+)"/)[1]; analisarBoa(t); await t.get("btn-copy").ev.click[0](); await espera(5);

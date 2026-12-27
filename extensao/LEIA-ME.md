@@ -44,7 +44,7 @@ Por segurança, nenhum navegador deixa um site instalar extensões sozinho; por 
 - Anexos não são abertos nem lidos; o painel avisa quando há um.
 - Conversa com várias mensagens abertas: o ISCA lê até 5 e mostra a pior nota, dizendo de quem é a mensagem.
 - Se algo der errado, o botão mostra **Não deu para analisar**, sem número. Trate como suspeito.
-- Clique no botão (ou `Alt+Shift+I`) para ver o resumo, os sinais, o destino real dos links e o que a instituição diz oficialmente.
+- Clique no botão (ou `Alt+Shift+I`) para ver o resumo, os sinais, o destino real dos links e o que a instituição diz oficialmente. Para fechar, use o **×** ou a tecla **Esc**.
 - Se o seu provedor mudar o layout e o e-mail não for encontrado, **selecione o texto do e-mail** e clique em “Analisar texto selecionado”.
 - **Conferir link:** no painel, aba **Conferir link**.
   - Os links do e-mail aberto aparecem listados, com o texto do botão e o destino real; é só clicar. Também dá para colar qualquer link. O **×** apaga o link, e ao abrir outro e-mail ele é apagado sozinho.
@@ -71,6 +71,8 @@ e refaz o .zip), troque a pasta e clique em **Recarregar** na página de extens�
 Nota (24/12/2026, versão 1.8.2): endereços como `google.zip` não passam mais por Google, a idade do domínio só vale se a resposta for sobre o domínio perguntado, e nomes de remetente gigantes não travam a página.
 
 Nota (26/12/2026, versão 1.8.4): os links ganham as conferências novas do site: “gov” falso, apelido de banco, login verdadeiro usado como ponte, código para conectar outro aparelho e link que abre aplicativo.
+
+Nota (27/12/2026, versão 1.8.7): reconhece quem cobra para devolver um bicho ou objeto perdido, pede o código que vai chegar, quer filmar o seu rosto para entregar presente, diz que o pagamento da sua venda está preso, manda buscar joias ou cobra para furar fila. Avisos de documento para levar e de celular quebrado dão menos alarme falso. O painel fecha com Esc, funciona melhor só com o teclado, cabe em tela estreita e tem links mais legíveis.
 
 Nota (26/12/2026, versão 1.8.6): mesmo motor da versão 155 do site. Reconhece melhor o pedágio falso e a tarefa paga, e promoção de loja com frete grátis não conta mais como cobrança de taxa.
 

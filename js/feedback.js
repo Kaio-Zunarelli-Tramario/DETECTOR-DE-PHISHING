@@ -16,7 +16,7 @@
   // Mesmos tetos da extensão: 500 exemplos já custam uns 2 segundos para treinar
   const MAX_ITEMS = 500, MAX_LEN = 1500, MAX_LISTA = 500, MAX_ARQUIVO = 1024 * 1024;
   const MAX_ANTIGO = 4000; // treinos exportados antes guardavam até 4.000 letras por exemplo: ainda entram, encurtados
-  const hoje = () => new Date().toISOString().slice(0, 10);
+  const hoje = () => { const d = new Date(), p = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
 
   // Mascara dados pessoais antes de guardar o exemplo
   function anonymize(text) {

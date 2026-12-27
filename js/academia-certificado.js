@@ -99,7 +99,7 @@
   C._textoLinkedIn = (d, titulo) => [
     C._semNome(titulo, d.nome) || C._titulos(d)[0],
     tr("Nota final: {n}%.").replace("{n}", nota(d.percent)) + " " + (d.modulos || []).map(m => `${tr(m.nome)} (${nota(m.percent)}%)`).join(" · "),
-    tr("Foi um treino prático, com casos fictícios. O certificado do ISCA comprova meu compromisso com a segurança digital."),
+    tr("Graças ao ISCA, treinei com casos fictícios de e-mail, SMS, ligação e Wi-Fi e hoje reconheço um golpe mais rápido."),
     tr("Quer testar? O detector de golpes e a Academia rodam no navegador, e nada é salvo:") + " " + C.SITE,
     tr("Projeto criado por") + " " + C.AUTOR,
     "#SegurançaDigital #Phishing #ISCA #DetectorDePhishing"

@@ -13,6 +13,7 @@ const vigias=new WeakMap(),mutou=e=>{let r=e;while(r.parentElement)r=r.parentEle
 class Txt{constructor(v,tipo=3){this.nodeType=tipo;this.nodeValue=v}}
 const cor=c=>{const h=/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(c);if(!h)return c==="transparent"?"rgba(0, 0, 0, 0)":c;const x=h[1].length===3?[...h[1]].map(k=>k+k).join(""):h[1];return "rgb("+[0,2,4].map(k=>parseInt(x.slice(k,k+2),16)).join(", ")+")"};
 const regra=(e,n)=>(new RegExp("(?:^|;)\\s*"+n+":\\s*([^;]+)").exec(e.attrs.style||"")||[])[1];
+let focado=null; // quem está com o foco do teclado
 class El{
   constructor(t){this.tag=t;this.tagName=t.toUpperCase();this.attrs={};this.childNodes=[];this.parentElement=null;this.lis={};
     this.style={setProperty(){}};const me=this;
@@ -40,7 +41,7 @@ class El{
   getElementById(i){return this.todos().find(e=>e.attrs.id===i)||null}
   addEventListener(t,f){(this.lis[t]=this.lis[t]||[]).push(f)} removeEventListener(){}
   click(){(this.lis.click||[]).forEach(f=>f({preventDefault(){}}));if(this.onclick)this.onclick({preventDefault(){}})}
-  focus(){} attachShadow(){return this.sombra=new El("shadow")}
+  focus(){focado=this} get activeElement(){return focado&&this.contains(focado)?focado:null} attachShadow(){return this.sombra=new El("shadow")}
 }
 const cacheSel=new Map();
 function comp(s){let r=cacheSel.get(s);if(r)return r;r=s.split(/,(?![^\[]*\])/).map(x=>{x=x.trim();const o={tag:null,c:[],a:[]};const m=/^[a-z0-9]+/i.exec(x);if(m){o.tag=m[0].toLowerCase()}
@@ -244,6 +245,20 @@ await (async()=>{const envia=u=>{const c=new El("div"),els={},doc=new El("html")
   const p={document:Object.assign(doc,{body:doc}),location:{hash:"#"+encodeURIComponent(u)},URL,console,window:{close(){}},Image:class{set src(v){els.src=v}},setTimeout(){}};vm.createContext(p);vm.runInContext(fs.readFileSync(path.join(EXT,"previa.js"),"utf8"),p);
   const sim=doc.getElementById("sim");if(els.src)return "SAIU SEM CONFIRMAR";if(!sim)return "";const mostra=doc.querySelector("code").textContent;sim.click();const foi=decodeURIComponent(els.src.split("/v1/")[1].split("?")[0]);return foi===mostra?foi:"MOSTRA "+mostra+" ENVIA "+foi};
  for(const [e,s] of [["https://ana:segredo@loja.example/a?x=1#y","https://loja.example/a"],["https://loja.example:8443/a","https://loja.example/a"],["https://loja.example/u/ana@mail.example/ok","https://loja.example/"],["https://loja.example/u/ana%40mail.example/ok","https://loja.example/"],["https://loja.example/u/ana%2540mail.example/ok","https://loja.example/"],["https://loja.example/cpf/111.444.777-35","https://loja.example/"],["https://loja.example/cpf/11144477735","https://loja.example/"],["https://loja.example/r/A1b2C3d4E5f6G7h8I9j0K1","https://loja.example/"],["https://loja.example/promocao-de-natal/tenis","https://loja.example/promocao-de-natal/tenis"],["https://cpf11144477735.golpe.example/",""],["https://golpe.example/cnpj/11.222.333/0001-81","https://golpe.example/"],["https://golpe.example/r/Ab12-Cd34-Ef56-Gh78-Ij90","https://golpe.example/"],["https://golpe.example/r/A1b2C3d4E5f6G7h8I9j","https://golpe.example/"],["https://golpe.example/ana%2525252540mail.example","https://golpe.example/"],["https://loja.example/2026/12/24/tenis-azul-42","https://loja.example/2026/12/24/tenis-azul-42"],["http://203.0.113.100/a","http://203.0.113.100/a"],["http://192.168.0.1/admin",""],["http://localhost/",""],["http://impressora/",""],["http://10.0.0.5/",""],["http://3232235521/",""],["http://[::1]/",""],["http://roteador.local/",""],["http://localhost./",""],["javascript:alert(1)",""],["file:///c:/x",""]]){const r=envia(e);confere("prévia: "+e.slice(0,60)+" -> "+(s||"recusa"),r===s,r)}})();
+
+/* v157: teclado, cores e extensão recarregada */
+await (async()=>{const s=abre(gmail("Oi",BOM)),fab=s.sh.getElementById("fab"),p=s.sh.getElementById("panel"),aberto=()=>!p.classList.contains("hidden"),esc=e=>(e.lis.keydown||[]).forEach(f=>f({key:"Escape",preventDefault(){},stopPropagation(){}}));
+ confere("botão diz que está fechado",fab.getAttribute("aria-expanded")==="false");fab.click();confere("botão diz que está aberto",aberto()&&fab.getAttribute("aria-expanded")==="true");
+ const link=()=>s.sh.querySelectorAll("[data-tab]").find(b=>b.dataset.tab==="link");const b=link();b.focus();b.click();confere("trocar de aba pelo teclado mantém o foco no painel",!!focado&&p.contains(focado)&&focado.dataset.tab==="link");
+ esc(p);confere("Esc fecha o painel e volta para o botão",!aberto()&&focado===fab&&fab.getAttribute("aria-expanded")==="false");
+ fab.click();s.sh.getElementById("lu").focus();esc(s.sh.getElementById("lu"));confere("Esc no campo do link também fecha",!aberto()&&focado===fab);
+ fab.click();s.sh.getElementById("x").click();confere("fechar no × volta para o botão",!aberto()&&focado===fab&&fab.getAttribute("aria-expanded")==="false");
+ s.doc.lis.keydown.forEach(f=>f({altKey:true,shiftKey:true,key:"ˆ",code:"KeyI",preventDefault(){}}));confere("Alt+Shift+I no Mac abre o painel",aberto());focado=null;
+ const q=abre(gmail("Oi",BOM));q.painel();q.sh.querySelectorAll("[data-tab]").find(x=>x.dataset.tab==="link").click();q.sh.getElementById("lu").value="https://golpe-novo.example/a";q.sh.getElementById("lf").lis.submit.forEach(f=>f({preventDefault(){}}));
+ q.g.chrome.runtime.sendMessage=()=>{throw new Error("Extension context invalidated.")};const i=q.sh.getElementById("idade");let caiu=false;try{i.click()}catch{caiu=true}confere("extensão recarregada: avisa em vez de ficar em \"Consultando\"",!!i&&!caiu&&/Recarregue esta página/.test(texto(q))&&!/Consultando/.test(texto(q)),texto(q).slice(0,200))})();
+{const css=fs.readFileSync(path.join(EXT,"content.js"),"utf8"),lum=h=>{const c=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]},razao=(a,b)=>{const [x,y]=[lum(a),lum(b)].sort((m,n)=>n-m);return (x+.05)/(y+.05)},acha=re=>(re.exec(css)||[])[1]||"#000000";
+ for(const [n,a,b] of [["links do painel",acha(/\n\s+a \{ color: (#\w{6})/),"#071021"],["aba escolhida","#ffffff",acha(/aria-selected="true"\] \{ background: (#\w{6})/)],["botão principal","#ffffff",acha(/button\.b\.pri \{ background: (#\w{6})/)],["exemplo no campo do link",acha(/::placeholder \{ color: (#\w{6})/),"#0a1322"]])confere("contraste de 4,5 ou mais: "+n,razao(a,b)>=4.5,razao(a,b).toFixed(2));
+ confere("painel cabe em tela estreita",/\.panel \{[^}]*width: min\(380px, calc\(100vw - 36px\)\)/.test(css)&&/\.dica \{[^}]*width: min\(320px/.test(css))}
 
 /* Permissões e textos */
 await (async()=>{const m=JSON.parse(fs.readFileSync(path.join(EXT,"manifest.json"),"utf8")),l=fs.readFileSync(path.join(EXT,"LEIA-ME.md"),"utf8");

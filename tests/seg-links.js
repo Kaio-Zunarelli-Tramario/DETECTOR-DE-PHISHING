@@ -56,5 +56,7 @@ dev.legitimos.forEach(u => { const r = conf(u); ver("legítimo: " + u, r.score >
     ver("200 mil letras: " + ini.slice(0, 22) + p, m <= 800, m + " ms");
   });
 });
+for (const v of ["meu banco", "12345", "mãe", "oi, tudo bem?", "itau", "clara@empresa.example", "ligue 11 3003-7704 hoje"]) ver("não é link, o campo explica: " + v, !L.pareceLink(v), "aceitou");
+for (const v of ["nubank.com.br", "http://10.0.0.1/a", "10.0.0.1/a", "veja https://entrega.example/x agora", "câmara.leg.br", "javascript:alert(1)", "intent://x#Intent;end", "www.site.example", "hxxps://golpe[.]example/x", "data:text/html,oi", "https://itau.com.br@golpe.example", "clara@empresa.example/pagina", "itau-token.top"]) ver("é link: " + v, L.pareceLink(v), "recusou");
 console.log(falhas ? `\n${falhas} falha(s) nos links.` : "Links: tudo certo.");
 process.exit(falhas ? 1 : 0);

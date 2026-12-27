@@ -7,7 +7,7 @@
   const $ = id => document.getElementById(id);
   const icons = () => { if (window.lucide) window.lucide.createIcons(); };
 
-  const VERSAO = "156"; // a mesma do sw.js (tests/seg-tela.js confere)
+  const VERSAO = "157"; // a mesma do sw.js (tests/seg-tela.js confere)
   const state = { ocrText: "", source: "texto", incompleto: [], porque: [], analisado: "", partes: null, vez: 0, lendo: null, qrUrls: [], anchors: [], last: null, history: [], thumbUrl: null, chat: [], ollamaModel: "" };
 
   /* ------------------------------ Presets ------------------------------ */
@@ -336,6 +336,7 @@
     warn: ["Tico ficou desconfiado", "Hmm, tem algo estranho aqui. Não use o telefone nem o link da mensagem: ligue para o número do verso do cartão ou abra o app."],
     certo: ["Tico quer ver o botão", "No texto não achei nada estranho. Antes de clicar, me mostre para onde o botão leva."],
     talvez: ["Tico olhou a imagem", "Não achei nada estranho no texto. Se tiver botão ou link, confira comigo antes de clicar."],
+    numero: ["Tico quer que você ligue antes", "Quem diz que trocou de número pode ser golpista. Ligue para o número antigo e ouça a voz da pessoa antes de responder."],
     parte: ["Tico não leu tudo", "Uma parte ficou de fora, então não dá para dizer que está tudo bem. Confirme pelo canal oficial antes de clicar ou pagar."],
     bad: ["Tico está em alerta", "Opa! Isso tem cara de golpe. Não clique, não responda e não pague."]
   };
@@ -399,6 +400,9 @@
     const r = E.analyze(input);
     if (!r || !Number.isFinite(r.percent)) throw new Error("análise sem resultado");
     if (!naoLido(r).length && state.incompleto.length) r.meta.incompleto = state.incompleto.slice();
+    // Print de e-mail, ou imagem lida pela metade: pode haver um botão que o texto não mostra, mesmo com outro endereço escrito
+    const m = r.meta, semLink = !(state.anchors || []).some(a => /^(?:https?:\/\/|www\.)/i.test(String((a && a.href) || "").trim()));
+    if (deImagem(r) && semLink && !semConferir(r) && r.percent < 50 && !/c[âa]mera \(/i.test(m.source) && ((r.urls.length && r.platform && /gmail|outlook|yahoo|mail/i.test(r.platform.name)) || naoLido(r).length)) m.linkTalvez = true;
     if (semConferir(r)) r.msChecklist.forEach(c => { if (c.id === 1 && c.status === "clear") c.status = "unknown"; }); // destino do botão: ninguém viu ainda
     r.meta.porque = naoLido(r).length ? state.porque.filter(k => NAO_LI[k]) : [];
     state.last = r;
@@ -412,6 +416,7 @@
     // O leitor de tela lê sempre o resultado que está na tela; o foco só vai até ele quando a pessoa pediu a análise
     const t = $("verdict-title"); t.setAttribute("aria-label", `Risco ${r.level.label.toLowerCase()}, ${r.percent}%. ${t.textContent}. ${$("verdict-sub").textContent}`);
     if (save) {
+      state.abriuEm = Date.now();
       t.focus({ preventScroll: true });
       document.dispatchEvent(new Event("isca:analisou"));
       state.history.unshift({ input, percent: r.percent, level: r.level, time: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) });
@@ -457,26 +462,27 @@
 
     // Veredito
     const falta = naoLido(r), semVerde = falta.length > 0 && r.level.id === "low";
-    const lc = semVerde ? "var(--med)" : lvVar(r);
+    const numNovo = !semVerde && r.level.id === "low" && !!(r.meta && r.meta.numeroNovo); // "mãe, esse é meu número novo"
+    const lc = lvVar(r); // a cor é sempre a do nível: risco baixo é verde. O que faltou ler fica no quadro amarelo
     const linhas = linhasNaoLi(r);
     $("nao-li").classList.toggle("hidden", !falta.length);
     // A imagem mostra o botão, mas não o destino dele: o caminho para conferir aparece sempre que falta um endereço
     const pend = semConferir(r), pega = $("link-escondido"); pega.classList.toggle("hidden", !pend); pega.classList.toggle("talvez", pend === "talvez");
     $("link-pega-certo").classList.toggle("hidden", pend !== "certo"); $("link-pega-talvez").classList.toggle("hidden", pend !== "talvez"); linkRuim(false); passosDoLink(false);
     $("nao-li").innerHTML = (linhas.length ? linhas : falta.length ? ["erro"] : []).map(k => `<span>${esc(NAO_LI[k])}</span>`).join(" ");
-    $("verdict").style.setProperty("--lv", lc);
+    $("verdict").style.setProperty("--lv", lc); $("verdict-sub").classList.toggle("falta-ler", semVerde || numNovo);
     $("lv-badge").style.setProperty("--lv", lc);
     $("lv-text").textContent = "RISCO " + r.level.label;
     $("needle").style.transform = `rotate(${-90 + r.percent * 1.8}deg)`;
     animateNumber($("pct"), r.percent);
     const titles = { low: "Parece seguro — nenhum sinal forte de golpe", med: "Suspeito — confirme antes de qualquer ação", high: "Tem muita cara de golpe", extreme: "Golpe quase certo — não interaja" };
-    $("verdict-title").textContent = semVerde ? "Não li tudo — confirme antes de agir" : r.level.id === "low" && pend ? (pend === "certo" ? "Nada estranho no texto — falta conferir o botão" : "Nada estranho no texto da imagem") : titles[r.level.id];
+    $("verdict-title").textContent = semVerde ? "Não li tudo — confirme antes de agir" : numNovo ? "Número novo: confirme antes de responder" : r.level.id === "low" && pend ? (pend === "certo" ? "Nada estranho no texto — falta conferir o botão" : "Nada estranho no texto da imagem") : titles[r.level.id];
     $("verdict-sub").textContent = semVerde && (r.meta.porque || []).length ? "No que eu li não achei sinal forte. Confirme com quem mandou antes de clicar ou pagar." : r.headline || r.level.summary;
     $("verdict-sub").title = r.level.summary;
     const m = mood(r);
     $("tico-react").className = "panel card-oceano mascot-react " + m;
-    $("tico-react-img").src = PERS(m === "ok" ? "tico-feliz" : "tico-alerta");
-    const fala = TICO[semVerde ? "parte" : m === "ok" && pend ? pend : m]; $("tico-react-title").textContent = fala[0]; $("tico-react-msg").textContent = fala[1];
+    $("tico-react-img").src = PERS(m === "ok" && !numNovo ? "tico-feliz" : "tico-alerta");
+    const fala = TICO[semVerde ? "parte" : numNovo ? "numero" : m === "ok" && pend ? pend : m]; $("tico-react-title").textContent = fala[0]; $("tico-react-msg").textContent = fala[1];
     setMood(r);
     [...$("scale").children].forEach((d, i) => d.classList.toggle("on", ["low", "med", "high", "extreme"][i] === r.level.id));
     const chips = [
@@ -676,7 +682,7 @@
       ...linhasNaoLi(r).map(k => "Atenção: " + NAO_LI[k]),
       `Remetente: ${d(r.sender.raw) || "-"} | Assunto: ${d(r.subject) || "-"}`,
       `Plataforma: ${r.platform.name} | Tipo provável: ${r.attackTypes.map(t => t.name).join(", ") || "-"}`,
-      "", "Sinais:", ...r.signals.map(s => `- [${s.sev}] ${d(s.label)}`),
+      "", "Sinais:", ...r.signals.map(s => `- [${(SEVC[s.sev] || SEVC.low)[0]}] ${d(s.label)}`),
       "", "Links (desarmados):", ...(r.urls.length ? r.urls.map(u => `- ${u.defanged}${u.flags.length ? " — " + u.flags.map(f => d(f.label)).join("; ") : ""}`) : semConferir(r) ? [] : [deImagem(r) ? "- nenhum endereço escrito na imagem" : "- nenhum"]), ...(semConferir(r) ? ["- a imagem não mostra para onde um botão leva: " + (semConferir(r) === "certo" ? "falta conferir o botão" : "se houver botão ou link, falta conferir")] : []),
       "", "O que fazer:", ...r.recommendations.now.map(s => "- " + d(s)),
       "", "Resultado indicativo, gerado localmente."
@@ -1169,8 +1175,13 @@
     if (b.disabled) (fim ? volta : avanca).focus({ preventScroll: true });
     g.scrollIntoView({ block: "nearest" });
   });
+  // "Conferir um certificado" fica na entrada da Academia; no meio de uma tentativa ele não aparece, e aí a Academia só abre onde estava
+  function abrirConferir() {
+    K.abrirAcademia(); const d = $("ac-conferir-box"); if (!d) { toast("Termine a tentativa para abrir “Conferir um certificado”."); return; }
+    d.open = true; d.scrollIntoView({ block: "start" }); const c = d.querySelector("input"); if (c) c.focus({ preventScroll: true });
+  }
   // Botão dentro da resposta da Lumi que leva a outra parte do site (ex.: a Academia)
-  $("chat-body").addEventListener("click", e => { const g = e.target.closest("[data-go]"); if (!g) return; const abrir = g.dataset.go === "academia" ? K.abrirAcademia : null; if (abrir) { abrir(); $("chat-panel").classList.add("hidden"); $("chat-fab").classList.remove("hidden"); } });
+  $("chat-body").addEventListener("click", e => { const g = e.target.closest("[data-go]"); if (!g) return; const abrir = g.dataset.go === "academia" ? K.abrirAcademia : g.dataset.go === "conferir" ? abrirConferir : null; if (abrir) { abrir(); $("chat-panel").classList.add("hidden"); $("chat-fab").classList.remove("hidden"); } });
   let chatOpened = false;
   function openChat() {
     $("chat-panel").classList.remove("hidden"); $("chat-fab").classList.add("hidden");
@@ -1196,7 +1207,8 @@
     const b = e.target.closest("[data-interacao]"), m = b && b.closest(".ajuda-caiu"); if (!m) return;
     m.innerHTML = ajudaCaiu(b.dataset.interacao);
     const nb = m.querySelector(`[data-interacao="${b.dataset.interacao}"]`); if (nb) nb.focus({ preventScroll: true });
-    m.scrollIntoView({ block: "nearest" });
+    const passos = m.querySelector(".steps"), alvo = passos && passos.previousElementSibling, cb = $("chat-body");
+    if (alvo) cb.scrollTop += alvo.getBoundingClientRect().top - cb.getBoundingClientRect().top - 10; else m.scrollIntoView({ block: "nearest" }); // celular: os passos aparecem na hora
   });
   const fecharChat = () => { $("chat-panel").classList.add("hidden"); $("chat-fab").classList.remove("hidden"); $("chat-fab").focus(); };
   $("chat-close").addEventListener("click", fecharChat);
@@ -1222,6 +1234,21 @@
   // Outra imagem, "Limpar conversa" ou o botão Cancelar param a leitura anterior
   function pararImagemChat(texto) { const j = jobChat; jobChat = null; if (!j) return; pararJob(j); if (j.balao && texto) j.balao.innerHTML = `<p>${texto}</p>`; }
   $("chat-body").addEventListener("click", e => { if (e.target.closest("[data-parar-img]")) pararImagemChat("Leitura cancelada."); });
+  /* Certificado do ISCA com a nota ilegível (letra branca no selo azul): amplia só a nota e lê de novo. Vale para a imagem inteira, 4 por 3. */
+  async function notaDoSelo(file, job) {
+    const bmp = await createImageBitmap(file);
+    try {
+      if (Math.abs(bmp.width / bmp.height - 4 / 3) > 0.02 || bmp.width < 500) return "";
+      const c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true }); c.width = 600; c.height = 200;
+      g.imageSmoothingQuality = "high"; g.drawImage(bmp, bmp.width * 0.762, bmp.height * 0.146, bmp.width * 0.153, bmp.height * 0.068, 30, 30, 540, 140);
+      const im = g.getImageData(0, 0, 600, 200), d = im.data;
+      for (let i = 0; i < d.length; i += 4) d[i] = d[i + 1] = d[i + 2] = d[i + 3] && Math.min(d[i], d[i + 1], d[i + 2]) > 170 ? 0 : 255;
+      for (let i = 3; i < d.length; i += 4) d[i] = 255;
+      g.putImageData(im, 0, 0);
+      const x = await lerOcr(c, job, null, "7"), m = /(?:^|\s)(\d{2,3}(?:[.,]\d)?) ?%/.exec(String(x && x.data && x.data.text || ""));
+      return m && x.data.confidence >= 40 ? "Nota final " + m[1] + "%" : "";
+    } finally { if (bmp.close) bmp.close(); }
+  }
   async function lerImagemChat(file) {
     if (!file) return;
     pararImagemChat("Parei de ler esta imagem: você mandou outra.");
@@ -1246,6 +1273,8 @@
         typing.innerHTML = "<p>O leitor de imagens não funciona com o ISCA aberto direto do arquivo. Abra pelo site ou pelo app instalado, ou cole o texto da mensagem aqui.</p>"; return;
       }
       let pm = texto ? P.pareceMensagem(texto, conf) : { ok: false };
+      const cert = texto && K.chat.certificadoNaImagem ? K.chat.certificadoNaImagem(texto, qr) : null;
+      if (cert && cert !== "suspeito" && !cert.nota) { const n = await notaDoSelo(file, job).catch(() => ""); if (passou()) return; if (n) texto += "\n" + n; }
       if (!pm.ok && pm.motivo !== "isca" && certo && certo.certo) { const p2 = P.pareceMensagem(certo.certo, certo.confCerto); if (p2.ok) { pm = p2; parcial = true; } }
       typing.innerHTML = K.chat.respImagem({ texto, qr, ok: pm.ok, motivo: pm.motivo, conf }) + (pm.ok && parcial ? "<p>Uma parte da imagem eu não consegui ler. Para conferir tudo, copie o texto da mensagem e cole aqui.</p>" : "");
       state.chat.push({ role: "user", content: "[imagem enviada] " + texto.slice(0, 600) });
@@ -1436,9 +1465,11 @@
   let estrelaFalou = false;
   const estrela = $("estrela-gh");
   $("estrela-x").addEventListener("click", e => { e.preventDefault(); estrela.classList.remove("falando"); estrela.classList.add("calada"); });
+  // Clique duplo em "Escanear": o resultado abre embaixo do mouse, e o segundo clique não pode apertar "Era golpe" sem querer
+  $("result").addEventListener("click", e => { if (e.detail > 0 && Date.now() - (state.abriuEm || 0) < 600) { e.preventDefault(); e.stopPropagation(); } }, true);
   document.addEventListener("isca:analisou", () => {
     // só pede estrela quando o resultado é tranquilo: nunca na hora do susto
-    if (estrelaFalou || !state.last || mood(state.last) !== "ok") return; estrelaFalou = true;
+    if (estrelaFalou || !state.last || mood(state.last) !== "ok" || state.last.meta.numeroNovo) return; estrelaFalou = true;
     setTimeout(() => { if (document.body.dataset.view === "academia") return; estrela.classList.add("falando"); setTimeout(() => estrela.classList.remove("falando"), 7000); }, 1800);
   });
 

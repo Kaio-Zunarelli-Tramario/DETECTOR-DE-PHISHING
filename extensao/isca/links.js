@@ -703,11 +703,23 @@
     ["Site oficial", "https://www.gov.br/receitafederal/pt-br"]
   ];
 
+  // "meu banco", "12345" e um e-mail não são links: em vez de dar nota, o campo explica. Na dúvida, analisa
+  function pareceLink(v) {
+    const t = String(v || "").trim(); if (/^[a-z][a-z0-9+.-]*:(?!\s)/i.test(t) || E.linksPerigosos(t).length) return true;
+    if (/^[^\s@/:?#]+@[^\s@/:?#]+$/.test(t)) return false;
+    return E.extractUrls(t).length > 0 || /^\S+[./\\。．]\S+$/.test(t);
+  }
+
   function init() {
     if (!$("ld-form")) return;
     $("ld-presets").innerHTML = PRESETS.map((p, i) => `<button class="chip" type="button" data-i="${i}">${esc(p[0])}</button>`).join("");
     $("ld-presets").addEventListener("click", e => { const b = e.target.closest("[data-i]"); if (!b) return; $("ld-url").value = PRESETS[+b.dataset.i][1]; render(analyzeLink($("ld-url").value)); });
-    $("ld-form").addEventListener("submit", e => { e.preventDefault(); render(analyzeLink($("ld-url").value)); });
+    $("ld-form").addEventListener("submit", e => {
+      e.preventDefault(); const v = $("ld-url").value, ruim = !!v.trim() && !pareceLink(v);
+      $("ld-erro").classList.toggle("hidden", !ruim); $("ld-url").setAttribute("aria-invalid", String(ruim));
+      render(ruim ? null : analyzeLink(v));
+    });
+    $("ld-url").addEventListener("input", () => { $("ld-erro").classList.add("hidden"); $("ld-url").removeAttribute("aria-invalid"); });
     $("ld-out").addEventListener("click", e => {
       const v = e.target.closest("#rt-ver");
       if (v && ultimo && ultimo.preview) { previa($("rt-prev"), ultimo.preview); return; }
@@ -736,6 +748,6 @@
     $("ld-url").value = url; render(analyzeLink(url));
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
-  K.links = { analyzeLink, limparPrevia, abrirZoom, abrir };
+  K.links = { analyzeLink, pareceLink, limparPrevia, abrirZoom, abrir };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();

@@ -431,7 +431,7 @@
     .fab:focus-visible { outline: 2px solid #4fb0ff; outline-offset: 2px; }
     .logo { width: 24px; height: 24px; display: block; flex: none; }
     .pct { font-family: ui-monospace, Consolas, monospace; padding: 2px 8px; border-radius: 999px; background: var(--c, #1d3354); color: #04121f; }
-    .panel { position: fixed; right: 18px; bottom: 70px; z-index: 2147483647; width: 380px; max-height: 72vh; overflow: auto; border-radius: 16px; border: 1px solid #1d3354; background: #071021; color: #dbe6f8; box-shadow: 0 24px 60px -20px rgba(0,0,0,.7); padding: 16px; font-size: 13px; line-height: 1.45; }
+    .panel { position: fixed; right: 18px; bottom: 70px; z-index: 2147483647; width: min(380px, calc(100vw - 36px)); max-height: 72vh; overflow: auto; border-radius: 16px; border: 1px solid #1d3354; background: #071021; color: #dbe6f8; box-shadow: 0 24px 60px -20px rgba(0,0,0,.7); padding: 16px; font-size: 13px; line-height: 1.45; }
     .hidden { display: none !important; }
     .sim { margin: 0 0 12px; padding: 8px 12px; border: 1px solid #1688ff; border-radius: 8px; background: rgba(22,136,255,.12); color: #8cc4ff; font-size: 12.5px; }
     .top { display: flex; align-items: center; gap: 12px; }
@@ -442,6 +442,7 @@
     ul { margin: 0; padding-left: 18px; } li { margin: 3px 0; }
     code { font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; background: rgba(255,255,255,.06); padding: 1px 5px; border-radius: 5px; word-break: break-all; }
     .ok { color: #22d39a; }
+    a { color: #8cc4ff; }
     .dm { margin-top: 4px; font-family: ui-monospace, Consolas, monospace; font-size: 13px; word-break: break-all; }
     mark.sw { background: #ff3d6e; color: #fff; font-weight: 700; border-radius: 3px; padding: 0 2px; }
     mark.ex { background: rgba(251,191,36,.22); color: #fbbf24; border-radius: 3px; padding: 0 2px; }
@@ -454,15 +455,15 @@
     .x { margin-left: auto; background: none; border: 0; color: #7487a8; font-size: 18px; cursor: pointer; }
     .tabs { display: flex; align-items: center; gap: 4px; margin: -4px 0 12px; }
     .tab { padding: 6px 11px; border-radius: 999px; border: 1px solid #1d3354; background: #0d1a2e; color: #9fb0cc; font-size: 12px; font-weight: 600; cursor: pointer; }
-    .tab[aria-selected="true"] { background: #1688ff; border-color: #1688ff; color: #fff; }
-    .tab:focus-visible, .url:focus-visible, button.b:focus-visible { outline: 2px solid #4fb0ff; outline-offset: 2px; }
+    .tab[aria-selected="true"] { background: #0f6bd0; border-color: #1688ff; color: #fff; }
+    .tab:focus-visible, .url:focus-visible, .x:focus-visible, .lk:focus-visible, .limpa:focus-visible, .panel:focus-visible, a:focus-visible, input:focus-visible, button.b:focus-visible { outline: 2px solid #4fb0ff; outline-offset: 2px; }
     .campo { position: relative; }
     .campo .url { padding-right: 34px; }
     button.limpa { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; border: 0; border-radius: 50%; background: #1d3354; color: #cfe0ff; font-size: 16px; line-height: 24px; padding: 0; cursor: pointer; }
     button.limpa:hover { background: #2a4a78; }
     .url { width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid #1d3354; background: #0a1322; color: #e6eefc; font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; }
-    .url::placeholder { color: #5b6d8c; }
-    button.b.pri { background: #1688ff; border-color: #1688ff; color: #fff; font-weight: 600; }
+    .url::placeholder { color: #8496b5; }
+    button.b.pri { background: #0f6bd0; border-color: #1688ff; color: #fff; font-weight: 600; }
     .it { display: flex; gap: 9px; margin: 7px 0; align-items: flex-start; }
     .rota { list-style: none; margin: 6px 0 4px; padding: 0; }
     .rota li { position: relative; margin: 0; padding: 0 0 10px 18px; border-left: 2px solid rgba(125,211,252,.25); }
@@ -474,7 +475,7 @@
     .dest { margin-top: 8px; padding: 7px 10px; border-radius: 9px; background: rgba(251,191,36,.1); border: 1px solid rgba(251,191,36,.35); color: #fde68a; font-size: 12px; }
     button.b.mini { margin-top: 6px; padding: 5px 10px; font-size: 11.5px; }
     .opt { display: flex; gap: 7px; align-items: center; margin-top: 14px; color: #9fb0cc; font-size: 11.5px; cursor: pointer; }
-    .dica { position: fixed; z-index: 2147483647; width: 320px; padding: 9px 11px; border-radius: 10px; background: #0b1424; border: 1px solid var(--c); color: #e6eefc; font: 12px/1.45 system-ui, sans-serif; box-shadow: 0 8px 24px rgba(0,0,0,.35); pointer-events: none; }
+    .dica { position: fixed; z-index: 2147483647; width: min(320px, calc(100vw - 16px)); padding: 9px 11px; border-radius: 10px; background: #0b1424; border: 1px solid var(--c); color: #e6eefc; font: 12px/1.45 system-ui, sans-serif; box-shadow: 0 8px 24px rgba(0,0,0,.35); pointer-events: none; }
     .dica b { color: var(--c); display: block; margin-bottom: 2px; }
     .lks { display: flex; flex-direction: column; gap: 5px; max-height: 190px; overflow: auto; }
     .lk { display: flex; justify-content: space-between; gap: 10px; text-align: left; padding: 7px 10px; border-radius: 9px; border: 1px solid #1d3354; background: #0d1a2e; color: #e6eefc; font-size: 12px; cursor: pointer; }
@@ -483,8 +484,8 @@
     .lk span { color: #7487a8; font-family: ui-monospace, Consolas, monospace; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 55%; }
     .ic { flex: none; width: 18px; height: 18px; margin-top: 1px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 800; color: #04121f; }
   </style>
-  <button class="fab" id="fab" title="ISCA — analisar este e-mail (Alt+Shift+I)"><img class="logo" alt="" src="data:image/png;base64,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"><span id="fab-t">Analisar e-mail</span><span class="pct hidden" id="fab-p"></span></button>
-  <div class="panel hidden" id="panel" role="dialog" aria-label="Resultado do ISCA"></div>`;
+  <button class="fab" id="fab" type="button" aria-expanded="false" aria-controls="panel" title="ISCA — analisar este e-mail (Alt+Shift+I)"><img class="logo" alt="" src="data:image/png;base64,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"><span id="fab-t">Analisar e-mail</span><span class="pct hidden" id="fab-p"></span></button>
+  <div class="panel hidden" id="panel" role="dialog" tabindex="-1" aria-label="Resultado do ISCA"></div>`;
   document.documentElement.appendChild(root);
   const $ = id => sh.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -709,10 +710,13 @@
   function consultarIdade(dominio) {
     if (!temChrome || !chrome.runtime || !chrome.runtime.sendMessage) { idades[dominio] = { erro: "Consulta indisponível aqui." }; conferir(linkTxt); return; }
     idades[dominio] = { carregando: true }; showPanel(last);
-    chrome.runtime.sendMessage({ tipo: "idade", dominio }, res => {
-      idades[dominio] = res || { erro: "Sem resposta da extensão." };
-      conferir(linkTxt);
-    });
+    // Extensão atualizada com o e-mail aberto: o pedido dá erro na hora, e sem isto a tela ficava em "Consultando…" para sempre
+    try {
+      chrome.runtime.sendMessage({ tipo: "idade", dominio }, res => {
+        idades[dominio] = res || { erro: "Sem resposta da extensão." };
+        conferir(linkTxt);
+      });
+    } catch { idades[dominio] = { erro: "A extensão foi atualizada. Recarregue esta página e tente de novo." }; conferir(linkTxt); }
   }
   // Apaga o link colado e o resultado (botão × e troca de e-mail)
   function limparLink() { linkTxt = ""; linkRes = null; }
@@ -774,7 +778,7 @@
     const f = sh.getElementById("lf"), u = sh.getElementById("lu");
     if (!f) return;
     // O Gmail/Outlook têm atalhos de teclado: as teclas digitadas aqui não podem vazar para a página
-    ["keydown", "keypress", "keyup"].forEach(ev => u.addEventListener(ev, e => e.stopPropagation()));
+    ["keydown", "keypress", "keyup"].forEach(ev => u.addEventListener(ev, e => { e.stopPropagation(); if (ev === "keydown" && e.key === "Escape") { e.preventDefault(); fecharPainel(true); } }));
     const lx = sh.getElementById("lx");
     u.addEventListener("input", () => { linkTxt = u.value; lx.classList.toggle("hidden", !linkTxt); });
     lx.onclick = () => { limparLink(); showPanel(last); const nu = sh.getElementById("lu"); if (nu) nu.focus(); };
@@ -791,8 +795,16 @@
   }
 
   function showPanel(r) {
+    // O painel é redesenhado inteiro: quem usa o teclado continua no mesmo botão em vez de voltar para o começo da página
+    const f = sh.activeElement, id = f && f.id, aba = f && f.dataset && f.dataset.tab, dentro = f && f !== $("fab");
     try { desenhar(r); }
     catch { const p = $("panel"); p.style.setProperty("--c", CINZA); p.innerHTML = `<p class="hl">Não consegui mostrar o resultado. Trate este e-mail como suspeito.</p>`; p.classList.remove("hidden"); }
+    $("fab").setAttribute("aria-expanded", "true");
+    if (dentro) ((id && sh.getElementById(id)) || [...sh.querySelectorAll("[data-tab]")].find(b => b.dataset.tab === (aba || tab)) || $("panel")).focus();
+  }
+  function fecharPainel(focoNoBotao) {
+    $("panel").classList.add("hidden"); $("fab").setAttribute("aria-expanded", "false");
+    if (focoNoBotao) $("fab").focus();
   }
   function desenhar(r) {
     const p = $("panel");
@@ -837,7 +849,7 @@
         <div class="foot">Analisado neste computador. O e-mail não foi enviado a ninguém e só é guardado aqui se você usar “Era golpe / Era legítimo”. Laudo completo e chat: abra o site do ISCA.</div>`;
     }
     p.classList.remove("hidden");
-    const x = sh.getElementById("x"); if (x) x.onclick = () => p.classList.add("hidden");
+    const x = sh.getElementById("x"); if (x) x.onclick = () => fecharPainel(true);
     const a = sh.getElementById("again"); if (a) a.onclick = () => showPanel(analyze(false));
     const s = sh.getElementById("sel"); if (s) s.onclick = () => showPanel(analyze(true));
     [0, 1].forEach(l => { const b = sh.getElementById("t" + l); if (b) b.onclick = () => {
@@ -878,17 +890,20 @@
     dica.innerHTML = `<b>ISCA ${r.score}% · ${titulo}</b><div>Leva a <code>${esc((r.score < 50 && r.destinoFinal) || r.u.display || r.u.host || r.u.url.slice(0, 40))}</code>${alerta ? " — " + esc(alerta.title) : ""}</div>`;
     dica.classList.remove("hidden");
     const h = dica.offsetHeight || 60;
-    dica.style.left = Math.min(innerWidth - 340, Math.max(8, rc.left)) + "px";
+    dica.style.left = Math.max(8, Math.min(innerWidth - 340, rc.left)) + "px";
     dica.style.top = (rc.top - h - 8 < 4 ? rc.bottom + 8 : rc.top - h - 8) + "px";
   }, true);
   document.addEventListener("mouseout", e => { if (e.target.closest && e.target.closest("a[href]")) dica.classList.add("hidden"); }, true);
 
   $("fab").addEventListener("click", () => {
     const p = $("panel");
-    if (!p.classList.contains("hidden")) { p.classList.add("hidden"); return; }
+    if (!p.classList.contains("hidden")) { fecharPainel(false); return; }
     showPanel(atual() || analyze(true));
   });
-  document.addEventListener("keydown", e => { if (e.altKey && e.shiftKey && (e.key === "I" || e.key === "i")) { e.preventDefault(); $("fab").click(); } });
+  // Esc fecha o painel (só quando a pessoa está nele: na página, o Esc continua sendo do Gmail ou do Outlook)
+  $("panel").addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); fecharPainel(true); } });
+  // No Mac, Alt+Shift+I escreve outro sinal: vale também a posição da tecla
+  document.addEventListener("keydown", e => { if (e.altKey && e.shiftKey && (e.key === "I" || e.key === "i" || e.code === "KeyI")) { e.preventDefault(); $("fab").click(); } });
 
   // Análise automática quando um e-mail é aberto (só mostra a % no botão)
   let t = null, tMax = null, ultimoEmail = "", ultimaCara = "", espera = null, mudou = false;
@@ -927,7 +942,7 @@
     // Abriu outro e-mail: o link conferido no e-mail anterior sai da aba Conferir link
     const outro = corpo !== ultimoEmail;
     if (outro) { ultimoEmail = corpo; limparLink(); cacheHover.clear(); dica.classList.add("hidden"); }
-    if (!msgs.length) { lendo = null; last = null; lastInput = null; pintar(null); $("panel").classList.add("hidden"); return; }
+    if (!msgs.length) { lendo = null; last = null; lastInput = null; pintar(null); fecharPainel(false); return; }
     const r = analyze(false);
     if (key === "erro") lastKey = ""; // tenta de novo na próxima mudança da tela
     if (painelAberto() && (tab === "email" ? r : outro)) showPanel(last);

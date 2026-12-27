@@ -48,6 +48,10 @@
       tom = "duvida"; um = "O texto parece normal.";
       dois = r.meta.linkEscondido ? "Mas a mensagem tem um botão, e eu ainda não sei para onde ele leva." : "Mas, se ela tiver um botão ou link, eu ainda não sei para onde ele leva.";
       tres = "Não toque nele. Abra o app ou o site oficial você mesmo, ou peça ajuda a alguém da família.";
+    } else if (r.meta && r.meta.numeroNovo) {
+      tom = "duvida"; um = "Pode ser verdade, mas vamos com cuidado.";
+      dois = "Golpista também manda mensagem dizendo que trocou de número.";
+      tres = "Antes de responder, ligue para o número antigo da pessoa e ouça a voz dela.";
     } else {
       tom = "ok"; um = "Parece uma mensagem normal.";
       dois = ids.size ? "Não achei sinal forte de golpe nela." : "Não achei sinais de golpe nela.";

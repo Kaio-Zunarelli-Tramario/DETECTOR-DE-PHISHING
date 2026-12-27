@@ -1,4 +1,4 @@
-:root { --versao-academia: 156; } /* escrito por tools/versao.js */
+:root { --versao-academia: 157; } /* escrito por tools/versao.js */
 /* =====================================================================
    ISCA — Academia ISCA (trilha com certificado)
    Usa os mesmos tokens dos dois temas (styles.css). Nada depende só de cor:
@@ -241,17 +241,17 @@
 .ac-post a.btn { text-decoration: none; }
 .ac-post-dica { margin: 10px 0 0; }
 /* Passos do post: aparecem depois de preparar a imagem e ficam na tela até trocar a cor */
-.ac-passos { margin-top: 14px; padding: 16px 18px; border: 2px solid var(--accent-2); border-radius: 14px; background: var(--accent-soft); }
-.ac-passos[hidden], .ac-passos [hidden] { display: none; }
-.ac-passos h5 { margin: 0 0 12px; font-size: 18px; color: var(--text-strong); }
-.ac-passos h5:focus { outline: none; }
-.ac-passos ol { list-style: none; counter-reset: passo; margin: 0; padding: 0; display: grid; gap: 14px; }
-.ac-passos li { counter-increment: passo; position: relative; min-height: 30px; padding-left: 42px; color: var(--text-strong); font-size: 15.5px; line-height: 1.5; }
-.ac-passos li::before { content: counter(passo); position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--accent-2); display: grid; place-items: center; font-weight: 700; font-size: 14.5px; line-height: 1; }
-.ac-passos p { margin: 0; padding-top: 2px; }
-.ac-passos .btn { margin-top: 10px; }
+#ac-passos { margin-top: 14px; padding: 16px 18px; border: 2px solid var(--accent-2); border-radius: 14px; background: var(--accent-soft); }
+#ac-passos[hidden], #ac-passos [hidden] { display: none; }
+#ac-passos h5 { margin: 0 0 12px; font-size: 18px; color: var(--text-strong); }
+#ac-passos h5:focus { outline: none; }
+#ac-passos ol { list-style: none; counter-reset: passo; margin: 0; padding: 0; display: grid; gap: 14px; }
+#ac-passos li { counter-increment: passo; position: relative; min-height: 30px; padding-left: 42px; color: var(--text-strong); font-size: 15.5px; line-height: 1.5; }
+#ac-passos li::before { content: counter(passo); position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--accent-2); display: grid; place-items: center; font-weight: 700; font-size: 14.5px; line-height: 1; }
+#ac-passos p { margin: 0; padding-top: 2px; }
+#ac-passos .btn { margin-top: 10px; }
 .ac-passos-arq { display: block; width: fit-content; max-width: 100%; margin-top: 8px; padding: 8px 12px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--surface-3); font-size: 14px; overflow-wrap: anywhere; user-select: all; }
-.ac-passos .ac-passos-cola { margin-top: 8px; font-size: 14px; color: var(--text); }
+#ac-passos .ac-passos-cola { margin-top: 8px; font-size: 14px; color: var(--text); }
 .ac-cert button:focus-visible, .ac-cert a:focus-visible, .ac-linkedin:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 3px; }
 
 /* Celular */

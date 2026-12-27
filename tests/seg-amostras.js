@@ -18,6 +18,14 @@ const diz = r => r.percent + "% [" + r.signals.map(s => s.id) + "]", tem = (r, i
   ver("conjunto de janeiro a março", pegos >= G - 1 && baixos >= L - 2 && altos === 0, d); console.log("Janeiro a março: " + d);
 }
 
+/* 1b. Temas do dia a dia (v157) */
+{
+  const casos = require("./casos-dia-a-dia-2027.js"); let pegos = 0, baixos = 0, altos = 0, G = 0, L = 0;
+  casos.forEach(c => { const p = E.analyze(c).percent; if (c.y) { G++; if (p >= 50) pegos++; } else { L++; if (p < 25) baixos++; if (p >= 50) altos++; } });
+  const d = `golpes ${pegos}/${G}, de verdade em Baixo ${baixos}/${L}, de verdade em 50% ou mais ${altos}`;
+  ver("conjunto do dia a dia", pegos >= G - 4 && baixos >= L - 5 && altos <= 1, d); console.log("Dia a dia: " + d);
+}
+
 /* 2. Sinais novos: [sinal, golpe, o mesmo assunto sem o pedido perigoso] */
 [
   ["vaga_comprada", "Vendo o gabarito da prova de março. Pagamento por Pix, metade agora.", "O gabarito da prova de março saiu hoje na página da banca. O prazo de recurso é de dois dias."],
@@ -29,7 +37,13 @@ const diz = r => r.percent + "% [" + r.signals.map(s => s.id) + "]", tem = (r, i
   ["imposto_intermediario", "Seu CPF está na malha fina. O auditor tira a pendência por fora, por R$ 500.", "Seu CPF está na malha fina. Veja no e-CAC qual recibo falta e envie a declaração corrigida."],
   ["teste_script", "Desafio técnico: rode o projeto no seu computador. Você tem 60 minutos.", "Desafio técnico: conte como você resolveria o problema. Pode responder até o fim da semana que vem."],
   ["clickfix", "Para confirmar que é humano, pressione Windows e R, cole o código e aperte Enter.", "Para abrir a calculadora, pressione Windows e R e escreva calc."],
-  ["pix_por_fora", "Não alugo pelo aplicativo por causa da taxa. Deposita o sinal que eu seguro a casa.", "Alugo só pelo aplicativo. O pagamento fica guardado lá até você entrar na casa."]
+  ["pix_por_fora", "Não alugo pelo aplicativo por causa da taxa. Deposita o sinal que eu seguro a casa.", "Alugo só pelo aplicativo. O pagamento fica guardado lá até você entrar na casa."],
+  ["achado_cobrado", "Encontrei sua mochila. Faz um pix de 80 antes que eu mando entregar.", "Encontrei sua mochila. Está na recepção da biblioteca, é só buscar."],
+  ["codigo_vindo", "Vai chegar um número no seu celular. Me passa ele para eu colocar você no grupo.", "Vai chegar um convite do grupo no seu celular. Se quiser, é só entrar."],
+  ["presente_rosto", "Tenho flores para a senhora. Preciso filmar o seu rosto para provar a entrega.", "Tenho flores para a senhora. Deixo com o porteiro ou a senhora desce?"],
+  ["venda_presa", "Comprei o seu berço no anúncio. O valor fica retido até você pagar o frete, depois cai tudo.", "Comprei o seu berço no anúncio. O valor cai para você depois que eu receber."],
+  ["leva_joias", "Seu filho pediu para eu buscar as joias da senhora e guardar no banco.", "Seu filho pediu para eu buscar as crianças na escola às 17h."],
+  ["fura_fila", "Passo o senhor na frente da fila da cirurgia do SUS. A taxa é 350.", "A fila da cirurgia do SUS anda por ordem de chegada. Acompanhe no posto."]
 ].forEach(([id, golpe, bom]) => {
   const a = E.analyze({ body: golpe }), b = E.analyze({ body: bom });
   ver(id + " acende no golpe", tem(a, id) && a.percent >= 50, diz(a) + " " + golpe); ver(id + " fica quieto no aviso de verdade", !tem(b, id) && b.percent < 50, diz(b) + " " + bom);
@@ -43,6 +57,8 @@ for (const s of ["IPVA", "IPTU", "matrícula", "material escolar", "Sisu", "Prou
 
 /* 4. Alarme falso corrigido, e a mesma frase não protege o golpe */
 [
+  ["celular quebrado, sem pedir nada", "Mãe, meu celular quebrou e estou usando o do João. Me busca na faculdade às 18h?"],
+  ["exame por conta da empresa", "Seja bem-vindo! O exame de admissão é por conta da empresa. Venha na segunda, às 8h."],
   ["cancelamento grátis de hotel", "Sua reserva está feita. Cancelamento grátis até dois dias antes da chegada."],
   ["cancelada a pedido", "Sua assinatura foi cancelada como você pediu. Não haverá nova cobrança."],
   ["código só seu", "O código que você recebeu serve só para entrar no aplicativo."],
@@ -51,6 +67,8 @@ for (const s of ["IPVA", "IPTU", "matrícula", "material escolar", "Sisu", "Prou
 [
   ["cancelada a pedido, mas quer a senha", "Sua conta foi cancelada como você pediu. Se não foi você, informe a senha e o código que chegou por SMS."],
   ["cancelamento grátis, mas quer o cartão", "Cancelamento grátis só hoje. Para não perder a reserva, informe o número do cartão e o código de segurança."],
+  ["celular quebrado, mas quer dinheiro", "Mãe, meu celular quebrou e estou usando o do João. Preciso acertar o conserto agora, consegue passar 430?"],
+  ["plano que não cobre, e cobra", "Boa tarde, falo da UTI onde está o seu irmão. O plano não cobre a medicação. O fornecedor só libera com 1.450 agora."],
   ["código só seu, mas pede para passar", "O código que você recebeu serve só para cancelar a compra. Me passe o código agora."]
 ].forEach(([n, body]) => { const r = E.analyze({ body }); ver("golpe: " + n, r.percent >= 50, diz(r)); });
 
@@ -67,7 +85,7 @@ for (const s of ["IPVA", "IPTU", "matrícula", "material escolar", "Sisu", "Prou
 }
 
 /* 6. Texto enorme e repetido não trava as regras novas */
-for (const s of ["gabarito ", "vaga rode ", "prouni taxa ", "sua marca outra empresa ", "ipva auditor ", "nao faco pelo app ", "pressione windows e "]) {
+for (const s of ["gabarito ", "vaga rode ", "prouni taxa ", "sua marca outra empresa ", "ipva auditor ", "nao faco pelo app ", "pressione windows e ", "achei seu cachorro ", "vai chegar um codigo ", "presente filmar rosto ", "pagamento voce precisa pagar ", "pegar joias seu neto ", "frente da fila sus taxa "]) {
   const body = s.repeat(Math.ceil(120000 / s.length)).slice(0, 120000); let m = Infinity;
   for (let i = 0; i < 3 && m > 3000; i++) { const t = Date.now(); E.analyze({ body }); m = Math.min(m, Date.now() - t); }
   ver("120 mil letras de “" + s.trim() + "”", m <= 3000, m + " ms");

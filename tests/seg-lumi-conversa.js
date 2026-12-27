@@ -3,7 +3,7 @@
    Uso: node tests/seg-lumi-conversa.js   (saída 1 em falha; sem rede) */
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const raiz = path.join(__dirname, "..");
-const ARQ = ["knowledge", "datasets", "corpus-br", "engine", "parsers", "cabecalho", "feedback", "lumi-kb", "lumi-passos", "vovo", "boleto", "links", "chat"];
+const ARQ = ["knowledge", "datasets", "corpus-br", "engine", "parsers", "cabecalho", "feedback", "lumi-kb", "lumi-passos", "vovo", "boleto", "links", "chat", "lumi-imagem"];
 const c = { console, URL, atob, btoa, TextDecoder, TextEncoder, setTimeout, clearTimeout }; c.window = c;
 const prontos = []; let aoLimpar = null; // o botão "Limpar conversa" da tela
 c.document = { readyState: "loading", addEventListener: (e, f) => { if (e === "DOMContentLoaded") prontos.push(f); }, getElementById: id => id === "chat-clear" ? { addEventListener: (e, f) => { if (e === "click") aoLimpar = f; } } : null, querySelector: () => null, querySelectorAll: () => [] };
@@ -321,6 +321,37 @@ for (const caso of ["cai no golpe do pix", "minha mãe clicou num link", "instal
 for (const q of ["minha mãe <img src=x onerror=alert(1)> clicou num link", "e agora <img src=x>?", "xablau <img src=x onerror=alert(1)>"]) { C.limpar(); certo(!/<img src=x/i.test(C.localAnswer(q, null)), "texto da pessoa saiu sem escapar"); }
 // Texto feito para travar as regras novas
 for (const t of ["e se eu ".repeat(500), "minha mae passou ".repeat(200), "explica de novo ".repeat(18), "o que falo banco ".repeat(17), "ja fiz ".repeat(42)]) { C.limpar(); const i = Date.now(); C.localAnswer(t, null); const ms = Date.now() - i; certo(ms < 1500, `texto pesado: ${ms} ms`); }
+
+/* Foto do certificado da Academia. Os textos têm os erros que o leitor de imagem fez de verdade (nomes inventados) */
+{
+  const img = (t, qr) => { C.limpar(); return C.respImagem({ texto: t, qr: qr || [], ok: false, motivo: "isca", conf: 80 }); };
+  const VIA = "» DETECTOR LOCAL DE PHISHING   NOTA FINAL  o\no\nifi 5 77,6%\nCertificado de conclusao o 1970 1\n. TRILHA CONCLUIDA ©\nAcademia ISCA\nCertificamos que\n‘Na Oouza\nconcluiu a trilha pratica de reconhecimento de golpes digitais\nCONCLUIDA EM  CODIGO DE CONFERENCIA\n20 de dezembro de 2026, às 09:05  POWF-WWCX\nFeita com os dados conferidos. Nao traz as notas por módulo.\nCertificado do ISCA: comprova a conclusao da trilha Academia ISCA.\nNão é certificação profissional de nenhuma\nempresa ou instituição.\nhttps://kaio-zunarelli-tramario.github.io/DETECTOR-DE-PHISHING/";
+  const NORMAL = n => "M ISCA\no DETECTOR LOCAL DE PHISHING ©\n" + n + "\nTRILHA CONCLUIDA\nCertificado de conclusão — .\nAcademia ISCA\nCertificamos que\nJosé «a onceição\nconcluiu a trilha pratica de reconhecimento de golpes digitais\nMÓDULO 1 MÓDULO 2 MÓDULO 3\nE-mail 75% SMS e ligação 62,5% Redes, apps e Wi-Fi 75%\nConcluida em 2 de dezembro de 2026, as 08:01\nCódigo de conferência: POWF-WWCX\nhttps://kaio-zunarelli-tramario.github.io/DETECTOR-DE-PHISHING/";
+  const TOP = "ISCA\nDETECTOR LOCAL DE PHISHING\nTop 1 da semana\nAcademia ISCA · 21 a 27 de dezembro de 2026\nNOTA FINAL\n100%\nCertificamos que\nCamila Rocha\nficou em 1º lugar no Top da semana da Academia ISCA\nParabéns pelo seu esforço!\nAgradecemos por você fazer parte do ISCA.";
+  for (const [nome, h, quer] of [["2ª via", img(VIA), /2ª via.*77,6%.*boa nota/], ["70,8", img(NORMAL("70,8%")), /70,8%.*boa nota/], ["95,8", img(NORMAL("95,8%")), /95,8%.*nota otima/], ["100", img(NORMAL("100%")), /100%.*nota maxima/], ["Top 1", img(TOP), /primeiro lugar.*top 1 da semana.*100%/]]) {
+    const t = texto(h).replace(/ª/g, "a"), q = new RegExp(quer.source.replace("ª", "a")); certo(q.test(t), `certificado ${nome}: ${t.slice(0, 200)}`);
+    certo(/so pela foto eu nao sei/.test(t) && /data-go="conferir"/.test(h) && !/chance de phishing/.test(t), `certificado ${nome}: faltou mandar conferir`);
+  }
+  certo(!/Nota que eu li/.test(img(NORMAL("?? %"))), "inventou a nota que não leu");
+  // O leitor troca letra do endereço do ISCA numa imagem pequena: não pode virar "imitação". Endereço parecido, mas de outro lugar, continua alerta
+  for (const u of ["https://Kaio-zunarelii-tramario.github.io/DETECTOR-DE-PHISHING/", "https://kaio-zunarel1i-tramarlo.github.io/DETECTOR-DE-PHISHING/"]) certo(!/imita um certificado/.test(texto(img(NORMAL("90%") + "\n" + u, []))), "certificado verdadeiro acusado de imitação: " + u);
+  for (const u of ["https://kaio-zunarelli-tramario.example/baixar", "https://isca-certificado-gratis.github.io/x"]) certo(/imita um certificado/.test(texto(img(NORMAL("90%") + "\n" + u, []))), "endereço de fora passou: " + u);
+  for (const [t, qr] of [[NORMAL("90%") + "\nPague a taxa de R$ 29,90 para liberar", []], [NORMAL("90%") + "\nacesse https://isca-certificado.example/baixar", []], [NORMAL("90%"), ["https://golpe.example/x"]], ["Parabéns! Seu certificado da Academia ISCA está pronto. Clique no link para liberar: isca-certificados.top/ok informe seu CPF", []]]) {
+    const h = texto(img(t, qr)); certo(/imita um certificado/.test(h) && /chance de phishing/.test(h) && !/essa imagem e um certificado/.test(h), "certificado falso passou: " + h.slice(0, 160)); }
+  certo(!/ISCA/.test(img("Certificado de conclusão de curso\nUniversidade Modelo\nCertificamos que Maria concluiu o curso. Nota final 90%").split("trecho")[0].match(/^<p>.*?<\/p>/)[0].replace("próprio ISCA", "")), "certificado de outra escola virou do ISCA");
+  for (const h of [img(VIA), img(TOP)]) for (const m of h.matchAll(/data-q="([^"]+)"/g)) { C.limpar(); certo(!/Não tenho certeza/.test(C.localAnswer(m[1], null)), `botão "${m[1]}" sem resposta`); }
+  certo((() => { const i = Date.now(); img("a".repeat(60000)); img("1.".repeat(30000)); return Date.now() - i < 2000; })(), "texto comprido trava a leitura do certificado");
+}
+// Perguntas que iam para o assunto errado (v156)
+for (const [q, quer, nao] of [
+  ["minha filha mandou mensagem de outro numero pedindo pix", "falso parente"], ["qual a diferença entre vishing e smishing", "liga.*mensagem curta"], ["o pix agendado garante que caiu?", "comprovante nao prova"],
+  ["a policia federal ligou dizendo que tenho mandado de prisao", "falso policial"], ["o banco falou que nao pode fazer nada", "ouvidoria"], ["estao usando minha foto pra pedir dinheiro", "avise seus contatos"],
+  ["quantas letras tem que ter a senha", "\\b12\\b"], ["como eu ganho o certificado", "academia"], ["como apareço no top da semana", "segunda a domingo"], ["tirei 80 na academia", "80%.*boa nota"], ["tirei 65 na academia", "70% ou mais"],
+  ["como coloco o certificado no linkedin", "compartilhar no linkedin"], ["como sei se o certificado é verdadeiro", "conferir um certificado"], ["você lê foto?", "leio, sim"], ["minha tia pediu pra comprar um gift card e mandar o codigo", "nao mande o codigo"], ["meu chefe pediu pra comprar cartao presente e mandar o codigo", "bec"], ["o rh mandou um formulario do google pedindo cpf e conta bancaria", "confirme antes de preencher"], ["como instalo a extensão", "baixar e instalar"], ["o isca funciona no celular?", "funciona, sim"],
+  ["recebi um certificado por email pedindo pra pagar taxa", "desconfie"], ["o certificado do site ta vencido", "cadeado"], ["minha academia cobrou mensalidade duas vezes", "", "trilha"], ["tirei 100 reais do banco", "", "nota maxima"], ["meu video ta estranho", "", "188"], ["to usando minha foto no perfil", "", "avise seus contatos"]
+]) { C.limpar(); const t = texto(C.localAnswer(q, null)); certo(new RegExp(quer).test(t) && !(nao && t.includes(nao)), `"${q}" → ${t.slice(0, 140)}`); }
+C.limpar(); C.localAnswer("cliquei num link sem querer", null); certo(!cartao(C.localAnswer("mas eu nao digitei nada", null)), "“mas eu não digitei nada” abriu o cartão de crise");
+C.limpar(); C.localAnswer("me explica o golpe do falso parente", null); certo(/ligue para o numero antigo/.test(texto(C.localAnswer("como eu me protejo?", null))), "“como eu me protejo” perdeu o assunto");
 
 console.log(falhas ? `seg-lumi-conversa: ${falhas} falha(s) em ${n} checagens.` : `seg-lumi-conversa: tudo certo (${n} checagens).`);
 process.exit(falhas ? 1 : 0);

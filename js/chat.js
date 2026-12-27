@@ -214,8 +214,8 @@
       return "<p>Tudo ótimo por aqui, de olho nos golpes! 🐟 E com você? Se recebeu alguma mensagem estranha, cola aqui que eu confiro.</p>";
     if (/^(?:tchau|ate mais|ate logo|ate amanha|falou|flw|bye|adeus|vou nessa|boa noite e obrigad\w*)\b/.test(fq))
       return "<p>Até mais! Lembre: na dúvida, não clique, e confira pelo app ou site oficial. 👋</p>";
-    if (/\b(quem (?:te )?(?:criou|fez|desenvolveu|programou)|quem e (?:seu|o seu) (?:criador|dono))\b/.test(fq))
-      return "<p>Fui feita para o <b>ISCA</b>, um projeto de detector de phishing que roda 100% no seu computador. Não uso internet nem guardo o que você escreve.</p>";
+    if (/\b(quem (?:te )?(?:criou|fez|desenvolveu|programou)|quem e (?:seu|o seu) (?:criador|dono)|(?:quem e|qual) (?:o )?(?:autor|criador|dono|desenvolvedor) (?:do|desse|deste) (?:isca|site|projeto))\b/.test(fq))
+      return "<p>Fui feita para o <b>ISCA</b>, um detector de golpes criado por <b>Kaio Zunarelli Tramario</b>. Rodo no seu aparelho: não uso internet nem guardo o que você escreve.</p>";
     if (/\b(conta uma piada|me conta uma piada|piada)\b/.test(fq))
       return "<p>Por que o peixe não cai em golpe? Porque ele sempre desconfia de <b>isca</b>! 🎣</p><p class=\"faint\">Desculpa. Mas a lição vale: oferta boa demais costuma ter anzol.</p>";
     if (/\b(te amo|voce e (?:legal|incrivel|demais|top|otima)|gostei de voce|muito bom)\b/.test(fq) && fq.split(" ").length <= 6)
@@ -299,7 +299,9 @@
   const PREFIXO_COLA = /^\s*(?:(?:eu )?(?:recebi|recebo|chegou|chegaram|me mandaram|mandaram|me enviaram|olha|veja|ve|confere|analisa|analise)\b[^:\n]{0,60}[:\n]|(?:essa|esta|esse|este) (?:mensagem|sms|e-?mail|texto)\b[^:\n]{0,40}[:\n])\s*/i;
   const PERGUNTA_GOLPE = /\s*(?:ser[aá] que )?(?:isso |isto |essa mensagem |esse (?:sms|e-?mail|texto) )?(?:[eé]|eh) (?:um |uma )?(?:golpe|phishing|fake|falso|confi[aá]vel|verdadeiro)\s*\?+\s*/i;
   function mensagemColada(orig) {
-    const t = String(orig || "").trim();
+    const t = String(orig || "").trim(), ft = fold1(t);
+    // Pergunta para a Lumi ("você é um robô ou uma pessoa") e caso contado ("o RH mandou um formulário pedindo CPF") não são mensagem colada
+    if (t.length <= 200 && !/\b(?:clique|clica|acesse|https?|parabens|sua conta|seu cpf|sorteado|selecionad\w+)\b/.test(ft) && (/^(?:(?:e|mas|oi|ola|lumi) )*(?:voce|vc) (?:(?:e|eh) (?:um |uma |de )?(?:robo|pessoa|ia|gente|humana?|programa|maquina|confiavel|verdade)|consegue|sabe|le)\b/.test(ft) || /^(?:o|a|os|as|meu|minha|um|uma)(?: [\w-]+){1,4} (?:me )?(?:mandou|mandaram|pediu|pediram|esta pedindo|quer que eu|enviou)\b/.test(ft))) return null;
     const m = t.match(PREFIXO_COLA);
     if (m && t.length - m[0].length >= 20) return t.slice(m[0].length).replace(/^["“'«]+|["”'»]+$/g, "");
     const semPerg = t.replace(PERGUNTA_GOLPE, " ").trim();
@@ -341,10 +343,57 @@
     return [...new Set(achados.map(u => u.replace(/[.,;:!?)\]]+$/, "")))].filter(u => u.length >= 6 && !/^\d+(?:\.\d+)+$/.test(u)).slice(0, 3);
   }
 
+  /* Certificado da Academia ISCA na imagem (normal, 2ª via ou Top 1 da semana). Procura as frases que js/academia-certificado.js
+     desenha, com folga para erro de leitura. Devolve null (não é), "suspeito" (parece, mas traz link, dinheiro ou pedido que o nosso
+     não tem) ou { nota, top, via, dia }. A foto não prova que é verdadeiro: quem prova é "Conferir um certificado". */
+  const CERT_FRASES = [
+    /certificad\w* de conclus\w*/, /academia isca/, /detector local de phishing/, /top \d* ?da semana/, /certificam\w* que/, /ficou em \S{0,3} ?lugar no top da semana(?: da)?/,
+    /concluiu a trilha\w*(?: pratica)?(?: de reconhecimento)?(?: de golpes)?(?: digitais)?/, /nota final(?: de)?/, /trilha concluida/, /concluid[ao] em/, /codigo de conferencia/, /com dica da lumi/,
+    /parabens pelo seu esforco/, /agradecemos por voce fazer parte(?: do isca)?/, /certificado do isca/, /comprova a conclusao(?: da trilha)?/, /nao e certificacao(?: profissional)?(?: de nenhuma)?/, /empresa ou instituicao/, /100 ?% local/, /nada e salvo/];
+  const CERT_EXTRA = /\bclique\w*|\bacess[ea]\w*|\bpag(?:ue|ar|amento|o)\b|\bpix\b|\bboletos?\b|\btaxas?\b|r\$|\bsenhas?\b|\bcpf\b|\bcart(?:ao|oes)\b|\bwhatsapp\b|\burgente\b|\bliber(?:ar|e|acao)\b|\bresgat\w+|\bvalid(?:e|ar)\b|\bconfirme\b|\bbitcoin|\bdeposit\w+|\b0800\b|\bexpira\w*|\bultimas? horas?\b|\breais\b|\bdados bancarios\b/;
+  function certificadoNaImagem(texto, qr) {
+    let t = fold1(String(texto).slice(0, 5000)).replace(/\b[il1|!]\s?[s5]ca\b/g, "isca").replace(/\btop\s*[il|!]\s*da\b/g, "top 1 da").replace(/[ \t\r\n]+/g, " ");
+    const tem1 = CERT_FRASES.map(re1 => re1.test(t)), n = tem1.filter(Boolean).length, isca = /\bisca\b|detector.{0,4}de.{0,4}phishing/.test(t);
+    const forte = tem1[4] && (tem1[0] || tem1[1] || tem1[3]) || tem1[3] && tem1[5] || tem1[0] && (tem1[9] || tem1[10]) && !/conferir um certificado/.test(t);
+    // Endereço do ISCA (o OCR troca letras e parte a linha) não conta; qualquer outro link, e-mail ou QR Code conta
+    const quase = w => { const b = "kaio-zunarelli-tramario"; let l = [...b].map((_, i) => i + 1); [...w].forEach((ch, i) => { let ant = i, esq = i + 1; l = l.map((cima, j) => { const v = Math.min(esq + 1, cima + 1, ant + (ch === b[j] ? 0 : 1)); ant = cima; esq = v; return v; }); }); return l[b.length - 1] <= 3; };
+    const solto = t.replace(/(?:https?:? ?\/{0,2} ?)?([a-z0-9|!-]{18,28}) ?[.,]? ?g[il1]t?[hn]ub ?[.,]? ?[il1]o\b ?\/? ?(?:detector.{0,2}de.{0,2}phishing)? ?\/?/g, (m, w) => quase(w) ? " " : m).replace(/(?:https?:? ?\/{0,2} ?)?kaio.{0,3}zunarelli.{0,3}tramario ?[.,]? ?g[il1]t?[hn]ub ?[.,]? ?[il1]o ?\/? ?(?:detector.{0,2}de.{0,2}phishing)? ?\/?/g, " ");
+    const estranho = (qr || []).some(u => !/^https:\/\/kaio-zunarelli-tramario\.github\.io\//.test(u)) || /https?:|\bwww\.|[a-z0-9._-]+@[a-z0-9-]+\.[a-z]{2,}|\b[a-z0-9-]{2,}\.(?:com|net|org|xyz|top|site|online|shop|app|info|link|live|click|ly|example|br)\b/.test(solto);
+    const pede = CERT_EXTRA.test(CERT_FRASES.reduce((a, re1) => a.replace(re1, " "), solto));
+    if (!(isca && forte && n >= 3)) return /\bisca\b/.test(t) && /\bcertificad\w+/.test(t) && estranho && pede && !/exemplo ficticio|biblioteca de golpes|conferir um certificado|escanear/.test(t) ? "suspeito" : null;
+    if (estranho || pede) return "suspeito";
+    const le = m => { if (!m) return null; let v = parseFloat(m[1].replace(",", ".")); if (v > 100 && v < 1000 && !/[.,]/.test(m[1])) v /= 10; return v >= 70 && v <= 100 ? Math.round(v * 10) / 10 : null; }; // "958%" é 95,8% sem a vírgula
+    // No selo a nota pode vir longe do rótulo: vale a porcentagem que não é de um módulo
+    const selo = t.match(/(?<![\d.,])(\d{2,3}(?:[.,]\d)?) ?% ?\S{0,3} ?trilha concluida/);
+    const pct = [...t.replace(/100 ?% local/g, " ").replace(/(?:e-?mail|ligacao|wi-? ?fi)\W{0,12}\d{1,3}(?:[.,]\d)? ?%/g, " ").matchAll(/(?<![\d.,])(\d{2,3}(?:[.,]\d)?) ?%/g)], junto = t.match(/nota final(?: de)? ?(\d{2,3}(?:[.,]\d)?)(?: ?%|\b)/);
+    const nota = junto ? le(junto) : selo ? le(selo) : pct.length === 1 ? le(pct[0]) : null;
+    const d = t.match(/(\d{1,2}) de (janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro) de (20\d\d),? ?[aà]s/) || t.match(/conclu\w+ em[^0-9]{0,30}(\d{1,2}) de ([a-z]+) de (20\d\d)/);
+    const mes = d ? MESES.findIndex(x => fold1(x) === d[2]) : -1;
+    return { nota, top: tem1[5] || /top 1 da semana/.test(t), via: /\b2 ?[aª°ºo]? ?via\b|feita com os dados conferidos/.test(t), dia: mes >= 0 ? `${d[3]}-${String(mes + 1).padStart(2, "0")}-${d[1].padStart(2, "0")}` : "" };
+  }
+  const irPara = (id, txt) => `<button class="chip" type="button" data-go="${id}">${txt}</button>`;
+  const comentaNota = v => v === 100 ? "Nota máxima: você acertou tudo." : v >= 90 ? "Nota ótima: faltou bem pouco para o máximo." : v >= 70 ? "Boa nota: passou do mínimo, que é 70%. Dá para subir mais." : "O certificado sai com 70% ou mais. Você chega lá.";
+  const pctTxt = v => String(v).replace(".", ",") + "%";
+  function respCertificado(c) {
+    const T = K.topSemana, daSemana = c.dia && T && T._naSemana ? T._naSemana(c.dia, agora()) : null, itens = [];
+    if (!c.top) itens.push("<b>Top da semana:</b> " + (daSemana === false ? "<span>este certificado é de outra semana. Para entrar no Top, faça a trilha de novo e mande o certificado novo para o autor no LinkedIn.</span>" : daSemana ? "<span>este certificado é desta semana. Mande a imagem para o autor no LinkedIn até domingo.</span>" : "<span>mande a imagem para o autor no LinkedIn, na mesma semana em que você terminou.</span>"));
+    itens.push("<b>Mostrar no LinkedIn:</b> <span>crie um post, ponha esta imagem e conte o que você aprendeu.</span>");
+    if (c.nota !== 100 || !c.top) itens.push("<b>Tentar de novo:</b> <span>pode fazer quantas vezes quiser. Cada tentativa traz casos novos.</span>");
+    memo.topico = null; memo.caso = null; memo.ult = null;
+    return (c.top ? "<p><b>Parabéns pelo primeiro lugar!</b> <span>Essa imagem é um certificado Top 1 da semana da Academia ISCA.</span></p>" : `<p><b>Parabéns!</b> <span>${c.via ? "Essa imagem é a 2ª via de um certificado da Academia ISCA." : "Essa imagem é um certificado da Academia ISCA."}</span></p>`)
+      + (c.nota ? `<p><span>Nota que eu li:</span> <b>${pctTxt(c.nota)}</b>. <span>${comentaNota(c.nota)}</span></p>` : "")
+      + "<p>O que dá para fazer agora:</p>" + ul(itens)
+      + "<p><b>Só pela foto eu não sei se ele é verdadeiro.</b> <span>Para ter certeza, abra “Conferir um certificado” na Academia e digite nome, data, hora, nota e código.</span></p>"
+      + `<div class="lumi-rel lumi-escolha">${irPara("conferir", "Conferir um certificado")}${c.top ? "" : `<button class="chip" type="button" data-q="Como entrar no Top da semana">Como entrar no Top da semana</button>`}<button class="chip" type="button" data-q="Como postar o certificado no LinkedIn">Como postar o certificado no LinkedIn</button>${irPara("academia", "Abrir a Academia")}</div>`;
+  }
+
   function respImagem(info) {
     const texto = String(info && info.texto || "").trim(), qr = (info && info.qr) || [];
     const trecho = t => `<details class="lumi-lido"><summary>Ver o texto que eu li</summary><pre>${esc(t.slice(0, 1500))}${t.length > 1500 ? "…" : ""}</pre></details>`;
     if (!texto && !qr.length) return "<p>Não consegui ler nenhum texto nessa imagem. Tente um print mais nítido (sem cortar as bordas) ou cole o texto da mensagem aqui.</p>";
+    const cert = certificadoNaImagem(texto, qr);
+    if (cert && cert !== "suspeito") return respCertificado(cert) + trecho(texto);
+    if (cert) return "<p><b>Cuidado: isto imita um certificado do ISCA.</b> <span>O nosso não pede dinheiro, senha nem dados, e não traz link de outro site.</span></p>" + qr.slice(0, 3).map(u => respLink(u)).join("") + respEmail(texto + (qr.length ? "\n" + qr.join("\n") : ""), true).replace("Analisei a mensagem que você colou", "Li a imagem aqui no seu computador e analisei a mensagem") + trecho(texto);
     if (info.motivo === "isca") return "<p>Essa imagem é um print do próprio ISCA. Mande o print da <b>mensagem</b> que você recebeu (e-mail, SMS ou conversa) que eu confiro.</p>";
     let html = "";
     if (qr.length) html += `<p>Achei <b>${qr.length} QR Code${qr.length > 1 ? "s" : ""}</b> na imagem.</p>` + qr.slice(0, 3).map(u => respLink(u)).join("");
@@ -638,7 +687,7 @@
   const DIA_A_DIA = new Set(("e se eu ja mas o a os as um uma esse essa este esta isso isto que quem qual quanto tempo demora como onde agora depois ai entao foi fiz feito "
     + "paguei pagar pago cliquei clicar clicado abri aberto passei digitei coloquei liguei falei troquei senha codigo pix link site banco golpe golpista mensagem email mandou enviou "
     + "guardei prints print comprovante boletim delegacia desinstalei desliguei bloqueei mudei ativei avisei contestei tem tenho tiver certeza certo sim ok entendi obrigado obrigada explica explicar resume resumo resumir repete repetir para mim por favor me voce pode lumi simples facil devagar porque resposta").split(" "));
-  const DIA_FRASE = /^(?:(?:oi|ola|e|mas|lumi) )*(?:(?:esta )?tudo (?:bem|bom|certo)|nao|sim|ok|(?:me )?(?:aconteceu|recebi|chegou|apareceu) (?:um|uma) (?:negocio|coisa|mensagem|parada|treco)(?: (?:estranh[oa]|esquisit[oa]))?(?: (?:aqui|comigo|hoje|ontem|agora|para mim|no celular|no whatsapp))*|ainda nao(?: fiz nada)?|(?:voce )?garante|(?:e )?verdade isso|isso e verdade|deleto|apago|esta tudo certo com (?:ela|ele|isso)|o que (?:eu )?faco com (?:ela|ele|isso)|por ?que|(?:e )?(?:agora|depois)|ja fiz(?: isso)?|(?:e )?como faco isso|nao entendi|nao sei como faz|demora muito|(?:so )?quero conferir(?: (?:uma mensagem|um link|um site))?|o que (?:eu )?faco(?: agora)?|e se (?:ele|ela|eles) (?:ficar(?:em)? )?me lig(?:ar|arem|ando)|e se (?:ele|ela) ficar com (?:vergonha|medo|raiva)|e se eu (?:passar|mandar|colocar|digitar) (?:meu|minha|o|a) (?:cpf|senha|cartao) aqui|(?:me )?(?:escreve|faz|conta) (?:um|uma) (?:poema|poesia|piada)|e se for (?:verdade|golpe|mentira)(?: mesmo)?|(?:me )?(?:explica|fala)(?: de um jeito)? mais (?:simples|facil|devagar)|nao (?:digitei|coloquei|preenchi|passei) nada|mas parece (?:tao |muito )?(?:real|verdade)|deu ruim|(?:nao )?(?:eu )?so (?:cliquei|abri|entrei)(?: (?:no link|nao (?:fiz|digitei) (?:mais )?nada))?|(?:me )?lig(?:am|aram|ou) e (?:nao fal\w+(?: nada)?|fic\w+ mud\w+|deslig\w+)|nao foi isso(?: que eu (?:perguntei|falei|disse|quis dizer))?|(?:isso )?esta errado(?: isso)?|com quem (?:eu )?(?:estou falando|falo)|(?:queria|quero) tirar uma duvida|tenho uma (?:duvida|pergunta)|(?:agora )?(?:eu )?(?:faco|falo) o que(?: agora)?|o que (?:(?:mais|eu|devo|preciso|tenho que) )*(?:faco|fazer|falo|falar|digo|dizer)(?: (?:para|com) (?:eles|ele|ela|o banco))?(?: (?:agora|primeiro|depois))?|eles vao (?:me )?devolver|e se o banco (?:falar|disser) que nao)$/;
+  const DIA_FRASE = /^(?:(?:oi|ola|e|mas|lumi) )*(?:(?:esta )?tudo (?:bem|bom|certo)|nao|sim|ok|(?:o )?meu (?:video|audio|celular|computador|whatsapp|zap|aplicativo|internet) (?:ta|esta) (?:muito )?(?:estranho|travando|travado|lento)|(?:eu )?(?:ainda )?nao (?:digitei|coloquei|preenchi|passei|informei|escrevi) nada(?: la| nele| nela| no site)?|voce (?:guarda|salva|envia|grava|le) (?:o que|tudo que|tudo o que) (?:eu )?(?:escrevo|digo|falo|mando)(?: aqui| para voce)?|nao entendi (?:nada )?(?:(?:fala|explica) )?mais (?:simples|facil|devagar)|(?:muito )?obrigad[oa](?: (?:viu|mesmo|demais|minha filha|querida|minha querida|lumi|pela ajuda))*|(?:me )?(?:aconteceu|recebi|chegou|apareceu) (?:um|uma) (?:negocio|coisa|mensagem|parada|treco)(?: (?:estranh[oa]|esquisit[oa]))?(?: (?:aqui|comigo|hoje|ontem|agora|para mim|no celular|no whatsapp))*|ainda nao(?: fiz nada)?|(?:voce )?garante|(?:e )?verdade isso|isso e verdade|deleto|apago|esta tudo certo com (?:ela|ele|isso)|o que (?:eu )?faco com (?:ela|ele|isso)|por ?que|(?:e )?(?:agora|depois)|ja fiz(?: isso)?|(?:e )?como faco isso|nao entendi|nao sei como faz|demora muito|(?:so )?quero conferir(?: (?:uma mensagem|um link|um site))?|o que (?:eu )?faco(?: agora)?|e se (?:ele|ela|eles) (?:ficar(?:em)? )?me lig(?:ar|arem|ando)|e se (?:ele|ela) ficar com (?:vergonha|medo|raiva)|e se eu (?:passar|mandar|colocar|digitar) (?:meu|minha|o|a) (?:cpf|senha|cartao) aqui|(?:me )?(?:escreve|faz|conta) (?:um|uma) (?:poema|poesia|piada)|e se for (?:verdade|golpe|mentira)(?: mesmo)?|(?:me )?(?:explica|fala)(?: de um jeito)? mais (?:simples|facil|devagar)|nao (?:digitei|coloquei|preenchi|passei) nada|mas parece (?:tao |muito )?(?:real|verdade)|deu ruim|(?:nao )?(?:eu )?so (?:cliquei|abri|entrei)(?: (?:no link|nao (?:fiz|digitei) (?:mais )?nada))?|(?:me )?lig(?:am|aram|ou) e (?:nao fal\w+(?: nada)?|fic\w+ mud\w+|deslig\w+)|nao foi isso(?: que eu (?:perguntei|falei|disse|quis dizer))?|(?:isso )?esta errado(?: isso)?|com quem (?:eu )?(?:estou falando|falo)|(?:queria|quero) tirar uma duvida|tenho uma (?:duvida|pergunta)|(?:agora )?(?:eu )?(?:faco|falo) o que(?: agora)?|o que (?:(?:mais|eu|devo|preciso|tenho que) )*(?:faco|fazer|falo|falar|digo|dizer)(?: (?:para|com) (?:eles|ele|ela|o banco))?(?: (?:agora|primeiro|depois))?|eles vao (?:me )?devolver|e se o banco (?:falar|disser) que nao)$/;
   // Só palavrinhas ("se eu", "pra eu me") é frase cortada no meio: aí a nota vale. Precisa de uma destas, e não pode acabar no ar
   const DIA_ASSUNTO = /\b(?:paguei|pagar|pago|cliqu\w+|clic\w+|abri|aberto|passei|digitei|coloquei|liguei|falei|troquei|guardei|desinstalei|desliguei|bloqueei|mudei|ativei|avisei|contestei|senha|codigo|pix|link|site|banco|golpe|golpista|mensagem|email|resposta|quem|qual|quanto|demora|certeza|certo|entendi|obrigad[oa]|explica|resum\w+|repet\w+|simples)\b/;
   function diaADia(f) {
@@ -649,8 +698,8 @@
   /* A linha discreta do 188 (não o cartão) também sai quando a frase inteira é um relato simples de golpe, com palavras
      desta segunda lista. Se a pessoa diz que não tem, não consegue ou não sabe, a linha fica. */
   const RELATO = new Set(("minha meu minhas meus filha filho mae pai vo avo avos vou tia tio irma irmao amiga amigo pediu pedindo compra compras cartao dinheiro conta nao caiu cai apareceu aparece na no nas nos da do das dos "
-    + "para pelo pela ligacao ligacoes ligaram ligou muda mudas mudo mudos todo dia recebendo recebi estou namorado internet familia aviso avisar avisamos protejo proteger anos sem ela ele ficar brava bravo como falo fala e de com sms boleto loja").split(" "));
-  const relatoSimples = f => { const p = f.replace(/[.,]/g, " ").trim().split(/\s+/); return p.length <= 16 && /\b(?:pix|dinheiro|compras?|cartao|ligac\w+|boleto|golpe|aviso|protejo|falo|banco|link)\b/.test(f) && !/\bnao (?:tenho|estou|sou|consigo|sei|vou)\b|\bque (?:eu )?fiz\b|\bfiz com\b/.test(f) && p.every(w => RELATO.has(w) || DIA_A_DIA.has(w) || /^\d+$/.test(w)); };
+    + "para pelo pela ligacao ligacoes ligaram ligou muda mudas mudo mudos todo dia recebendo recebi estou namorado internet familia aviso avisar avisamos protejo proteger meu video audio camera tela estranho travando ganhei iphone celular premio sorteio participei anos sem ela ele ficar brava bravo como falo fala e de com sms boleto loja chamou outro numero faco").split(" "));
+  const relatoSimples = f => { const p = f.replace(/[.,]/g, " ").trim().split(/\s+/); return p.length <= 16 && /\b(?:pix|dinheiro|compras?|cartao|ligac\w+|boleto|golpe|aviso|protejo|falo|banco|link|premio|sorteio)\b/.test(f) && !/\bnao (?:tenho|estou|sou|consigo|sei|vou)\b|\bque (?:eu )?fiz\b|\bfiz com\b/.test(f) && p.every(w => RELATO.has(w) || DIA_A_DIA.has(w) || /^\d+$/.test(w)); };
   const JA_FEZ = /\bcortei (?:o|os|meu|meus) pulsos?\b|\bsangrando\b|\b(?:tom(?:ei|ou)|engol(?:i|iu)|beb(?:i|eu)|inger(?:i|iu))\b[^.]{0,60}\b(?:remedios?|comprimidos?|calmantes?|pilulas?|veneno|chumbinho|rivotril|sanitaria|caustica)\b|\bme cortei\b|\bse cortou\b|\boverdose\b|\btentou se (?:matar|suicidar)\b/;
 
   /* Menor de idade: idade escrita, "sou menor", série da escola, ou filho/sobrinha/aluna de quem escreve */
@@ -1001,7 +1050,19 @@
   const BANCOS = "(?:banco|nubank|itau|bradesco|santander|caixa|inter|c6|sicredi|sicoob|picpay|mercado pago|pagbank|bb)";
   // Perguntas que iam para o cartão errado: [cartão, regra]
   const DIRETOS = [
-    ["pix_errado", /\b(?:recebi|caiu|chegou|mandaram|fizeram|fez|mandou|entrou)\b.*\bpix\b.*\b(?:nao conheco|desconhecid\w+|estranh\w+|engano|errad\w+|sem querer)\b|\b(?:recebi|mandaram|fizeram|mandou|fez)\b.*\bpix\b.*\b(?:de volta|devolv\w+)\b/],
+    ["falso_parente", /\b(?:mandou|mandaram|mensagem|chamou|escreveu|falou|chegou|recebi)\b.*\b(?:outro|novo|numero (?:novo|diferente|estranho|desconhecido)|desconhecido) ?(?:numero)?\b.*\b(?:pedindo|pediu|pede|quer|precisa\w*)\b.*\b(?:pix|dinheiro|reais|\d{2,}|emprestad\w+|ajuda)\b/],
+    ["falso_advogado", /\b(?:juiz|precatorio|advogad\w+|processo|acao judicial)\b.*\b(?:liber\w+|ganh\w+|receber|meu dinheiro)\b.*\b(?:taxa|custas|pix|pag\w+)\b/],
+    ["falsa_autoridade", /^(?!.*\b(?:fiz|registrei|abri) (?:um |o )?(?:boletim|bo|b o|ocorrencia|denuncia)\b).*(?:\b(?:policia\w*|delegad\w+|oficial de justica|investigador|juiz|promotor|pf|interpol|anatel|receita federal)\b.*\b(?:ligou|ligaram|ligando|ligacao|disse\w*|dizendo|falou|falando|mandou|mandaram|pediu|pediram|quer|querem|ameac\w+|mandado|processo|crime|pris\w+|prender)\b|\b(?:ligou|ligaram|ligando|ligacao|dizendo|mandaram|mandou|recebi)\b.*\b(?:policia\w*|delegad\w+|mandado de prisao|ordem de prisao)\b)/],
+    ["emprego", /\b(?:linkedin|mensagem|whatsapp|email|recrutador\w*)\b.*\b(?:vaga|emprego)\b/],
+    ["empresa", /\b(?:rh|ti|suporte da empresa|meu chefe|minha chefe)\b.*\b(?:pedi\w+|pede|quer)\b.*\b(?:cpf|senha|formulario|dados|codigo|documento)\b/],
+    ["perfil_clonado", /^(?!(?:eu )?(?:to|estou|tou) usando\b).*(?:\b(?:usando|usaram|usa|pegaram|copiaram|roubaram|com)\b.*\b(?:minha foto|minhas fotos|meu nome|meu perfil|foto minha)\b.*\b(?:pedi\w+|golpe|contatos|amigos|dinheiro|perfil|outr\w+|falso|fake|fingindo)\b|\b(?:perfil|conta|numero|whatsapp|instagram) (?:falso|fake) (?:com|usando) (?:a |o )?(?:minha|meu)\b|\b(?:fizeram|criaram) (?:um )?(?:perfil|conta|instagram|whatsapp)\b.*\b(?:minha|meu|fingindo)\b|\b(?:fingindo|se passando|se passar) (?:que e |ser |por )?(?:eu|mim)\b)/],
+    ["pix_caiu", /\b(?:pix|comprovante|deposito|transferencia)\b.*\bagendad\w+|\bcomprovante\b.*\b(?:fals\w+|verdade\w*|confi\w+|nao caiu|nao entrou|garant\w+|prova|basta)\b|\b(?:confi\w+|garant\w+|basta)\b.*\bcomprovante\b/],
+    ["romance", /\b(?:namor\w+|noiv\w+|apaixon\w+|conheci|conheceu|exercito|militar|soldado|americano|estrangeir\w+|gring\w+|viuv\w+)\b.*\b(?:dinheiro|pix|passagem|presente|alfandega|emprestad\w+|ajuda financeira|visto|gift)\b(?!.*\b(?:empres\w+|chefe)\b)/],
+    ["golpe_gamer", /\b(?:robux|roblox|free fire|diamantes|v-?bucks|fortnite|skins?|minecraft|steam|discord|gift ?card (?:do|de) jogo)\b/],
+    ["deepfake", /\b(?:audio|voz|video|chamada de video)\b.*\b(?:estranh\w+|clonad\w+|robotic\w+|diferente|parece (?:falsa|falso|ia|robo)|fals[ao]|copiad\w+|imitad\w+)\b.*|\b(?:clon\w+|copi\w+|imit\w+)\b.*\bvoz\b/],
+    ["cadeado", /\bcadead\w+\b(?!.*\b(?:cliquei|digitei|passei)\b)/],
+    ["conferir_site", /\bcomo\b.*\b(?:sei|saber|descubro|ver|vejo|confiro|identific\w+|reconhec\w+)\b.*\bsite\b.*\b(?:mesmo|verdade\w*|oficial|certo|real|fals\w+|confiavel|segur\w+|golpe)\b/],
+    ["banco_negou", /\bbanco\b.*\b(?:nao (?:pode|vai|da para|tem como|consegue|faz\w*|resolve\w*)|nada a fazer|problema (?:e )?meu|culpa (?:e |foi )?minha)\b(?!.*\b(?:ligou|ligaram|cancelar)\b)/],    ["pix_errado", /\b(?:recebi|caiu|chegou|mandaram|fizeram|fez|mandou|entrou)\b.*\bpix\b.*\b(?:nao conheco|desconhecid\w+|estranh\w+|engano|errad\w+|sem querer)\b|\b(?:recebi|mandaram|fizeram|mandou|fez)\b.*\bpix\b.*\b(?:de volta|devolv\w+)\b/],
     ["codigo_whatsapp", /\b(?:passei|dei|mandei|informei|enviei|falei)\b.*\bcodigo\b.*\bwhatsapp\b/],
     ["whatsapp_clonado", /\b(?:recebi|chegou|veio|chegando)\b.*\bcodigo\b.*\b(?:nao pedi|sem (?:eu )?pedir|do nada)\b/],
     ["pix_enviado_errado", /^(?!.*\b(?:achando|golp\w+|fingiu|falso)\b).*\b(?:transferi|mandei|enviei|depositei)\b.*\b(?:conta|pessoa|chave|numero) errad[oa]\b/],
@@ -1030,6 +1091,36 @@
   ];
   const FORA = /\breceitas? de (?:bolo|pao|comida|torta|doce|frango|pudim|brigadeiro|panqueca|feijao|arroz|sopa|lasanha|biscoito|carne|cuscuz)\b|\bfaz(?:er)? (?:um |uma )?(?:bolo|pao|torta|comida|pudim|brigadeiro|feijoada|arroz)\b|\bcapital d[aeo]\b|\b(?:vai chover|chover (?:hoje|amanha)|previsao do tempo|temperatura (?:hoje|amanha))\b|\b(?:jogo d[oea]|que time|seu time|placar|quem (?:descobriu|inventou)|conta uma historia|quantos anos voce tem|futebol|campeonato|copa do mundo|brasileirao)\b|\b(?:poema|poesia|letra de musica|horoscopo|signo|novela)\b|\bindic\w+ (?:um|uma) (?:filme|serie|musica|livro|restaurante|celular)\b|\bhistoria d[oa] (?:brasil|mundo|roma|egito)\b|\b(?:eleicao|eleicoes|presidente d[oae]|em quem (?:voto|votar))\b|\bquanto e \d+ ?(?:[+x*\/-]|mais|menos|vezes) ?\d+|^\d+ ?[+x*\/-] ?\d+ ?=?$|\b(?:traduz|traduza|traduzir)\b/;
   const TEMA = /\b(?:golp\w+|pix|links?|fals[oa]s?|phishing|banco|senha|mensagem|sms|email|e-mail|site|whatsapp|cartao|boleto|vota\w*)\b/;
+  /* Perguntas sobre a Academia, o certificado e o próprio ISCA. f = frase sem acento e sem pontuação */
+  const DA_ACADEMIA = /\b(?:academia|trilha|treino|treinamento|certificado|modulos?|quiz|curso|isca)\b/;
+  const OUTRA_ACADEMIA = /\b(?:ssl|tls|https|cadeado|digital|a1|a3|mensalidade|ginastica|musculacao|matricul\w+|boleto|academia (?:do|da|de) (?!isca)\w+|minha academia|certificado (?:do|da|de) (?!conclus|isca|academia)\w+)\b/;
+  function sobreIsca(f) {
+    const n = f.split(" ").length; if (n > 18) return null;
+    const cartao = id => KBI.get(id) ? kbAnswer(KBI.get(id)) : null;
+    if (!OUTRA_ACADEMIA.test(f)) {
+      if (/\btop (?:\d+ )?(?:da |de |na |desta |dessa )?seman\w+\b|\branking\b.*\b(?:isca|academia|semana)\b/.test(f)) return cartao("top_semana");
+      if (/\blinkedin\b/.test(f) && /\b(?:certificado|post\w*|coloc\w+|compartilh\w+|nota|publi\w+|mostr\w+|adicion\w+)\b/.test(f) && !/\b(?:golpe|link|mensagem|recebi|vaga|recrutador\w*|perfil falso|senha|email|estranh\w+)\b/.test(f)) return cartao("cert_linkedin");
+      if (/\bcertificado\b/.test(f) && /\b(?:verdadeir\w+|fals\w+|autentic\w+|confer\w+|confir\w+|valid\w+|vale|original|real|verific\w+|alterad\w+)\b/.test(f) && !/\b(?:site|navegador|pagina|baixar|instal\w+|pagar|taxa|email)\b/.test(f)) return cartao("cert_conferir");
+      const m = f.match(/\b(?:tirei|fiz|fiquei com|acertei|consegui|minha nota (?:foi|e|deu)|nota)\b(?: \w+){0,2} (\d{1,3}(?:[.,]\d)?)\b/);
+      if (m && (DA_ACADEMIA.test(f) || /\bnota\b|%|\bpor ?cento\b/.test(f)) && !/\b(?:reais|pix|mil|fiscal|parcelas?|anos)\b/.test(f)) { const v = parseFloat(m[1].replace(",", ".")); if (v <= 100) return `<p><b>${pctTxt(v)}</b>. <span>${comentaNota(v)}</span></p><p>Cada tentativa traz casos novos, então dá para treinar quantas vezes quiser. No fim, a Academia mostra o que você errou e por quê.</p><div class="lumi-rel lumi-escolha">${v >= 70 ? `<button class="chip" type="button" data-q="Como entrar no Top da semana">Como entrar no Top da semana</button>` : ""}${irPara("academia", "Abrir a Academia")}</div>`; }
+      if (/\b(?:refazer|fazer|tentar|repetir)\b.*\b(?:de novo|outra vez|novamente|trilha|treino)\b/.test(f) && DA_ACADEMIA.test(f)) return `<p>Pode, <b>quantas vezes quiser</b>. Cada tentativa sorteia casos novos. Baixe o certificado antes de começar outra: nada fica salvo.</p><div class="lumi-rel lumi-escolha">${irPara("academia", "Abrir a Academia")}</div>`;
+      if (/\bcertificado\b/.test(f) && /\b(?:ganh\w+|peg\w+|tir\w+|consig\w+|consegu\w+|baix\w+|receb\w+|emit\w+)\b/.test(f) && !/^(?:eu )?quero um certificado$/.test(f) && !/\b(?:instal\w+|site|email|mensagem|pediu|pediram|mandou|recebi|pag\w+|taxa|banco)\b/.test(f)) return cartao("academia");
+      if (/\bacademia\b/.test(f) && /\b(?:funciona|como|onde|certificado|modulos?|trilha|atividades?|comec\w+|fa(?:z|co|zer)|entr\w+|aulas?|gratis|serve|tem|abr\w+)\b/.test(f) && !/\b(?:pix|pag\w+|cobr\w+|golpe|ligou|ligaram|link|cart\w+)\b/.test(f)) return cartao("academia");
+    }
+    if (n <= 11 && /^(?:(?:oi|lumi|e|voce|sera que) )*(?:consegue|pode|sabe|le|da para|tem como|posso|voce)\b.*\b(?:le|ler|ver|ve|olhar|analisar|entend\w+|mandar|enviar)\b.*\b(?:fotos?|imagens|imagem|prints?)\b/.test(f) && !/\b(?:documento|rg|cnh|minhas?|mim|nudes?|intim\w+|cartao|ele|ela|filh\w+|dele|dela)\b/.test(f)) return "<p><b>Leio, sim.</b> Toque no botão da imagem, ao lado do campo de escrever, e mande o print da mensagem. No computador, também dá para colar com Ctrl+V.</p><p>Eu leio aqui no seu aparelho: a imagem não vai para a internet.</p>";
+    if (/\bextensao\b/.test(f) && /\b(?:instal\w+|coloc\w+|baix\w+|boto|botar|uso|usar|peg\w+|ativ\w+|adicion\w+)\b/.test(f) && !/\b(?:cliquei|golpe|segur\w+|perigos\w+|virus|instalei|baixei|pediu|pediram|mandou|mandaram|estranh\w+|apareceu|removo|remover|desinstal\w+)\b/.test(f)) return "<p>A extensão do ISCA funciona no <b>computador</b>, no Chrome, no Edge e no Brave, com o Gmail e o Outlook.</p>" + ol(["Aqui no site, toque na engrenagem (<b>Configurações</b>), no alto da tela.", "Abra a aba <b>App</b> e toque em <b>Baixar e instalar</b>.", "Siga os 4 passos que aparecem. É uma vez só."]) + "<p>Baixe só por aqui. Extensão com o nome do ISCA em outro lugar pode ser falsa.</p>";
+    if (/\bisca\b/.test(f) && /\b(?:celular|android|iphone|telefone|tablet)\b/.test(f) && /\b(?:funciona|uso|usar|tem|instal\w+|baix\w+|abr\w+|coloc\w+|roda)\b/.test(f) && KBI.get("isca_compartilhar")) return "<p><b>Funciona, sim.</b> É só abrir o site do ISCA no navegador do celular.</p>" + kbAnswer(KBI.get("isca_compartilhar"));
+    return null;
+  }
+  // "Qual a diferença entre vishing e smishing?": as duas explicações curtas, uma embaixo da outra
+  function diferenca(f) {
+    const I = K.lumiImg; if (!I || !I.assuntoDe) return null;
+    const m = f.match(/\bdiferencas?\b(?: (?:de|do|da|entre|que tem|que existe))* (.{3,40}?) (?:e|para|pro|com|x|de) (?:o |a |um |uma )?(.{3,40})$/) || f.match(/^(.{3,40}?) e (.{3,40}?) (?:e|sao) (?:a mesma coisa|iguais?|diferentes?)$/); if (!m) return null;
+    const a = I.assuntoDe(m[1]), b = I.assuntoDe(m[2]); if (!a || !b || a.id === b.id) return null;
+    memo.topico = null; memo.ult = null;
+    return "<p>A diferença, em poucas palavras:</p>" + ul([a, b].map(x => `<b>${esc(x.titulo)}</b>: ${esc(x.oq)}`)) + "<p>Para se proteger dos dois: <b>não clique, não passe senha nem código</b> e confirme por outro caminho.</p>";
+  }
+
   function converse(original, r) {
     if (original.length > 300 || /\b(?:https?:\/\/|www\.)/i.test(original) || !K.LUMI_CASOS) return null;
     const f = fold1(corrigir(normalizar(original))).replace(/[?!.,;:"“”]/g, " ").replace(/\s+/g, " ").trim();
@@ -1037,8 +1128,30 @@
     const f0 = fold1(normalizar(original)).replace(/[?!.,;:"“”]/g, " ").replace(/\s+/g, " ").trim(); // sem corrigir: "burra" não pode virar outra palavra
     const a = memo.analise || r, n = f.split(" ").length, caso = memo.caso, aflito = AFLITO.test(f) && !/^(?:me ajuda|socorro)\b/.test(f);
     const calma = h => aflito ? ACOLHE + h : h, cartao = id => KBI.get(id) ? calma(kbAnswer(KBI.get(id))) : null;
+    { const h = sobreIsca(f0) || diferenca(f0); if (h) return h; }
+    if (/\bcertificad\w+\b.*\b(?:taxa|pag(?:ar|ue|uei|amento)|pix|cobr\w+)\b|\b(?:taxa|pag(?:ar|ue|uei)|pix|cobr\w+)\b.*\bcertificado\b/.test(f)) return "<p><b>Desconfie.</b> Mensagem que cobra taxa para liberar certificado costuma ser golpe. O certificado do ISCA é de graça.</p><p>É de um curso que você fez? Entre você mesmo no site da escola e pergunte lá. Não pague pelo link da mensagem.</p>" + chips(["empresa", "conferir_site"]);
+    if (/^(?:(?:e|mas|oi|lumi) )*(?:como|o que) (?:(?:e que|eu|faco|fazer|a gente|para|posso) )*(?:me |se |nos )?(?:protej\w+|proteg\w+|evit\w+|previn\w+)(?: (?:de golpes?|dos golpes|na internet|online))?$/.test(f) && !memo.topico && !caso) return "<p>Quatro hábitos evitam quase todo golpe:</p>" + ol(["<b>Pare.</b> Pressa é o sinal mais comum. Ninguém sério se ofende se você conferir.", "<b>Confirme por outro caminho:</b> ligue para o número que você já tinha ou abra o aplicativo oficial.", "<b>Não passe senha nem código</b> para ninguém, nem para o banco.", "<b>Ligue as duas etapas</b> no WhatsApp e no e-mail."]) + chips(["mfa", "senha_forte", "link_seguro"]);
+    if (/^(?:voce|vc) (?:le|ouve|escuta|entende|analisa) (?:um |o |meu |meus )?(?:audios?|videos?)$/.test(f)) return "<p>Ainda não. Leio <b>texto, link e imagem</b>. Escreva aqui o que o áudio ou o vídeo diz, que eu confiro.</p>";
+    if (n <= 18 && /\b(?:cart(?:ao|oes) presente|gift ?cards?|vale presente)\b/.test(f) && /\b(?:pedi\w+|pede|quer|compr\w+|mand\w+)\b/.test(f)) return /\b(?:chefe|chefa|patrao|patroa|diretora?|gerente|ceo)\b/.test(f) && KBI.get("bec") ? cartao("bec") : "<p><b>É um golpe muito comum.</b> Alguém finge ser o chefe, um parente ou uma empresa e pede o código do cartão-presente. Quem tem o código gasta na hora, e quase nunca dá para recuperar.</p><ol><li>Não compre e <b>não mande o código</b>.</li><li>Ligue para a pessoa no número que você já tinha.</li><li>Já mandou? Ligue para a loja ou a marca do cartão e peça o bloqueio. Depois, avise o seu banco.</li></ol>" + chips(["empresa", "falso_parente"]);
+    if (n <= 18 && /\b(?:rh|recursos humanos)\b.*\b(?:pedi\w+|pede|quer|mand\w+|envi\w+)\b.*\b(?:cpf|conta|formulario|dados|senha|documentos?|link)\b/.test(f)) return "<p><b>Confirme antes de preencher.</b> Golpistas fingem ser o RH para pegar CPF e conta bancária.</p><ol><li>Fale com o RH pelo ramal ou pessoalmente. Não responda à própria mensagem.</li><li>Veja quem mandou: o endereço depois do @ é mesmo o da empresa?</li><li>Já preencheu? Avise o RH, a equipe de tecnologia e o seu banco.</li></ol>" + chips(["empresa", "remetente"]);
+    if (/\besqueci\b.*\bsenha\b|\bperdi (?:a|minha) senha\b/.test(f) && !/\b(?:golpe|invadi\w+|hacke\w+|roub\w+|clonar\w+|pedindo|pediu|recebi|link)\b/.test(f)) { memo.topico = KBI.get("senha_forte") || null; return "<p>Acontece. Para criar outra senha com segurança:</p>" + ol(["Abra <b>você mesmo</b> o site ou o aplicativo oficial.", "Toque em <b>“Esqueci a senha”</b> e siga os passos. O código chega só para você: não passe a ninguém.", "Crie uma senha comprida, que você não usa em outro lugar."]) + "<p>Não procure um telefone de suporte na internet: há muito número falso.</p>"; }
+    if (/\bsenha\b/.test(f) && /\bquant[oa]s? (?:letras?|caracteres|digitos?|numeros?)\b|\btamanho\b/.test(f)) { assunto(KBI.get("senha_forte")); return "<p>Pelo menos <b>12</b>. Quanto mais comprida, melhor.</p><p>Um jeito fácil é juntar <b>quatro palavras</b> sem relação entre si. Não use nome, data nem 123456, e tenha uma senha para cada conta.</p>" + chips(["senha_forte", "mfa"]); }
+    if (/\bsenhas?\b/.test(f) && /\bquanto(?:s)? (?:em quanto )?(?:tempo|dias|meses)\b|\bde quanto em quanto\b|\btodo mes\b/.test(f) && /\btroc\w+|\bmud\w+/.test(f)) { assunto(KBI.get("senha_forte")); return "<p><b>Não precisa trocar por calendário.</b> Troque quando a senha vazou, quando você digitou num site estranho ou quando alguém ficou sabendo.</p><p>O que mais protege é ter uma senha para cada conta e ligar as duas etapas.</p>" + chips(["senha_forte", "vazamento"]); }
+    { // "Senha de duas vezes no zap", e depois "e no Instagram?"
+      const onde = (f.match(/^(?:e )?(?:no|na|do|da|o|para o) (?:meu )?(whatsapp|instagram|facebook|telegram|google|gmail|gov br|tiktok|email)$/) || [])[1], duas = /\b(?:duas|2) (?:vez\w*|etapas?|senhas?)\b/.test(f) && /\b(?:senha|whatsapp|instagram|facebook|telegram|google|gmail|coloc\w+|por|ativ\w+)\b/.test(f);
+      if (duas && !/\b(?:pag\w+|cobr\w+|pix|compra)\b/.test(f) || onde && memo.topico && /^(?:mfa|whatsapp_clonado|redes_sociais|conta_invadida)$/.test(memo.topico.id)) {
+        const app = onde || (f.match(/\b(?:whatsapp|instagram|facebook|telegram|google|gmail|gov br)\b/) || [""])[0], g = app && acharGuia("como ativar duas etapas no " + app);
+        if (g) { memo.topico = KBI.get("mfa"); return guiaHtml(g); }
+        if (onde) return cartao("mfa");
+      }
+    }
+    // "Como eu me protejo?" depois de um assunto: os conselhos daquele golpe
+    if (memo.topico && !caso && /^(?:(?:e|mas|lumi) )*(?:como|o que) (?:(?:e que|eu|faco|fazer|a gente|para) )*(?:me |se |nos )?(?:protej\w+|proteg\w+|evit\w+|previn\w+|prevenir)(?: (?:disso|desse golpe|dele|dela|isso|melhor|agora))*$/.test(f)) {
+      const I = K.lumiImg, x = I && I.TEMAS && I.TEMAS.find(y => y.id === I.temaDoCartao(memo.topico.id));
+      if (x) return `<p>Para se proteger de <b>${esc(x.titulo.replace(/[“”?]/g, ""))}</b>, desconfie quando:</p>` + ul(x.sinais.map(esc)) + "<p>E faça assim:</p>" + ol(x.fazer.map(y => `<b>${esc(y)}</b>`));
+    }
     /* Conversa fiada, crítica e assunto de fora: não mexe no caso */
-    if (/\b(?:voce|vc|lumi)\b.*\b(?:pessoa|humana?|gente|robo|maquina|programa|de verdade|real)\b/.test(f) && n <= 9 && !/\b(?:cole|golpe|mensagem)\b/.test(f) || /^(?:tem alguem ai|(?:com )?quem (?:e|eu estou|esta|estou)? ?(?:falando|falo|ai)|com quem (?:eu )?falo)$/.test(f0)) return "<p>Sou a Lumi, um <b>programa</b>, não uma pessoa. Rodo no seu próprio aparelho e só entendo de golpes e segurança digital.</p><p>Posso errar. Em coisa séria, confirme com o banco ou com alguém de confiança.</p>";
+    if (/\b(?:voce|vc|lumi)\b.*\b(?:pessoa|humana?|gente|robo|maquina|programa|de verdade|real)\b/.test(f) && n <= 10 && !/\b(?:cole|golpe|mensagem)\b/.test(f) || /^(?:tem alguem ai|(?:com )?quem (?:e|eu estou|esta|estou)? ?(?:falando|falo|ai)|com quem (?:eu )?falo)$/.test(f0)) return "<p>Sou a Lumi, um <b>programa</b>, não uma pessoa. Rodo no seu próprio aparelho e só entendo de golpes e segurança digital.</p><p>Posso errar. Em coisa séria, confirme com o banco ou com alguém de confiança.</p>";
     if (/^(?:mas |nossa |lumi )*(?:voce|lumi) (?:e|esta|eh) (?:(?:muito|tao|bem|uma?) )*(?:burr\w+|inutil|ruim|idiota|fraca|pessima|chata|lixo|limitad\w+|porcaria)\b|^(?:mas |lumi )*(?:nao gostei|resposta (?:errada|ruim|pessima)|(?:voce )?(?:errou|respondeu errado|nao (?:me )?(?:ajudou|entendeu|entende|respondeu|serve para nada))|(?:isso )?esta errado|nao (?:ajudou|era isso|foi isso))\b(?: \w+){0,5}$/.test(f0)) return perguntar("<p>Desculpe, não ajudei como devia. Sou um programa e posso errar. Vamos tentar de outro jeito.</p>", true);
     if (FORA.test(f0) && !TEMA.test(f)) return "<p>Disso eu não sei falar: <b>só entendo de golpes e segurança digital</b>.</p><p>Se chegou alguma mensagem, link ou ligação estranha, me conte que eu ajudo.</p>";
     if (/\bquanto (?:custa|voce cobra|eu pago|tenho que pagar)\b.*\b(?:voce|isca|lumi|usar)\b|^(?:(?:o )?isca|voce|isso|usar voce)? ?e (?:gratis|de graca|gratuito|pago)$/.test(f)) return "<p>É <b>grátis</b>. Não tem cadastro, e nada do que você escreve sai do seu aparelho. Se alguém cobrar para usar o ISCA, é golpe.</p>";
@@ -1100,7 +1213,8 @@
     if (a && n <= 12) { const s = sobreAnalise(f, a); if (s) return s; }
     if (/^(?:mas )?e se for (?:mesmo )?(?:verdade|real|d[oa] banco)\b/.test(f)) return "<p>Se for verdade, você não perde nada por conferir. Desligue ou feche a mensagem e ligue você para o número do <b>verso do cartão</b>, ou abra o app oficial. O aviso vai aparecer lá também.</p>";
     if (n <= 12 && /\b(?:fiz|mandei|enviei|dei)\b.*\b(?:transferencia|deposito|dinheiro)\b.*\bgolp\w+/.test(f)) return cartao("paguei_golpe");
-    for (const [id, re1] of DIRETOS) if (re1.test(f)) return cartao(id);
+    for (const [id, re1] of DIRETOS) if (re1.test(f)) { const h = cartao(id); if (h) return h; }
+    if (/\b(?:anuncios?|patrocinad\w+|primeiro (?:link|resultado|site))\b.*\b(?:google|bing|busca|pesquisa|internet)\b|\b(?:google|bing|busca|pesquisa)\b.*\b(?:anuncios?|patrocinad\w+|primeiro (?:link|resultado|site))\b/.test(f)) return "<p><b>Pode levar, sim.</b> Golpista paga anúncio para o site falso aparecer primeiro na pesquisa, com a palavra “Patrocinado”.</p>" + ul(["Não clique logo no primeiro resultado: leia o nome do site.", "Para banco e loja, <b>digite você o endereço</b> ou use o aplicativo.", "Ficou em dúvida? Copie o link e cole aqui, que eu confiro sem abrir."]) + chips(["conferir_site", "loja_falsa"]);
     /* Frase curta demais, sem assunto: pergunta em vez de adivinhar */
     if (AGORA.test(f) && !/^e ai$/.test(f)) return perguntar("", true);
     if (n <= 6 && /^(?:e )?(?:quanto tempo(?: \w+){0,3}|(?:isso )?demora(?: muito)?|qual (?:e )?o prazo)$/.test(f)) return perguntar("<p>Depende do que houve. Se foi Pix, o pedido de devolução pode ser feito em até <b>80 dias</b>, mas quanto antes, melhor.</p>", true);
@@ -1199,7 +1313,7 @@
     if (/\btreinar\b/.test(fq) && /\b(e-?mails?|remetentes?|exemplos?|detector|isca|filtro|modelo)\b/.test(fq) && KBI.get("treino")) return kbAnswer(KBI.get("treino"));
     if (/\bsimula(cao|coes|do|dos)\b/.test(fq) && /(phishing|teste|conscientiza|empresa|treinamento|selo)/.test(fq) && KBI.get("simulacao_phishing")) return kbAnswer(KBI.get("simulacao_phishing"));
     if (/^(o que e|o que sao|oq e|que e|explique|explica o que|significa|define)\b/.test(fq) || /\bo que (e|significa)\b/.test(fq)) {
-      if (/\bphishing\b/.test(fq) && !findType(fq.replace("phishing", ""))) return (KBI.get("phishing") && assunto(KBI.get("phishing")), "") + "<p><b>Phishing</b> é um golpe em que alguém se passa por empresa, órgão ou pessoa de confiança — por e-mail, SMS, site ou telefone — para roubar senhas, dados bancários ou instalar malware. Ele explora a pressa e a distração (engenharia social).</p><p>Veja a aba <b>Biblioteca de golpes</b> para os 32 tipos. Pergunte, por exemplo, “o que é BEC?”.</p>" + src("microsoft", "fortinet");
+      if (/\bphishing\b/.test(fq) && !findType(fq.replace("phishing", ""))) return (KBI.get("phishing") && assunto(KBI.get("phishing")), "") + "<p><b>Phishing</b> é um golpe em que alguém se passa por empresa, órgão ou pessoa de confiança — por e-mail, SMS, site ou telefone — para roubar senhas, dados bancários ou instalar malware. Ele explora a pressa e a distração (engenharia social).</p><p>Veja a aba <b>Biblioteca de golpes</b> para ver todos os tipos. Pergunte, por exemplo, “o que é BEC?”.</p>" + src("microsoft", "fortinet");
       const t = findType(fq);
       if (t) return explainType(t);
     }
@@ -1228,6 +1342,7 @@
     if (hits[0] && hits[0].raw >= 1.5 && hits[0].certa) return kbAnswer(hits[0].x) + brandTip;
     const t = findType(fq);
     if (t) return explainType(t);
+    if (brandTip && !r && /\b(?:recebi|chegou|mandou|mandaram|veio|email|e-mail|sms|mensagem|ligaram|ligou)\b/.test(fq)) return `<p><b>Pode ser golpe.</b> Golpistas usam muito o nome de empresas conhecidas. Não clique no link e não pague por ele.</p>` + brandTip + "<p>O aviso é verdadeiro? Ele também aparece no aplicativo. Se quiser, cole a mensagem aqui que eu confiro.</p>" + chips(["remetente", "link_seguro"]);
     if (brandTip) return brandTip + (r ? verdictLine(r) : perguntar("", true));
     if (hits[0]) return perguntar() + chips(hits.slice(0, 2).map(h => h.x.id)) + OUVIR;
     return perguntar() + `<p class="faint">Só entendo de golpes e segurança digital. Você também pode <b>colar um link</b> ou <b>o texto da mensagem</b> aqui.</p>` + OUVIR;
@@ -1340,5 +1455,5 @@
   const ligarLimpar = () => { const b = document.getElementById("chat-clear"); if (b && b.addEventListener) b.addEventListener("click", limpar); };
   if (typeof document !== "undefined" && document.getElementById) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ligarLimpar); else ligarLimpar(); }
 
-  K.chat = { localAnswer, limpar, urgente, soLinha, topico: () => memo.topico && memo.topico.id || "", respImagem, probeOllama, avisoOllama, ollamaAnswer, mdLite, _agora: null, _limparCuidado: limparCuidado, _tracos: tracos, _notas: notas, _normalizar: q => corrigir(normalizar(q)) };
+  K.chat = { localAnswer, limpar, urgente, soLinha, topico: () => memo.topico && memo.topico.id || "", respImagem, certificadoNaImagem, probeOllama, avisoOllama, ollamaAnswer, mdLite, _agora: null, _limparCuidado: limparCuidado, _tracos: tracos, _notas: notas, _normalizar: q => corrigir(normalizar(q)) };
 })();

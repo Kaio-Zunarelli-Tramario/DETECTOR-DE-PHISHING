@@ -213,6 +213,9 @@ async function tela({ celular = false, copia = "ok", share = "ok", canShare = tr
   confere("ferramenta: a linha é código válido e aceita pela tela", lida.nome === 'Ana "Nina" Reis' && lida.percentual === 91.7 && lida.data === DIA && lida.hora === "09:00" && lida.dica === true && T._ordenar([lida]).linhas.length === 1);
   const pag = F.paginaDourada({ ...asp, nome: "</script><b>Caso" }, "21 a 27 de dezembro de 2026");
   confere("página dourada: usa o tema dourado e o nome não vira HTML", pag.includes('"dourado"') && pag.includes("21 a 27 de dezembro de 2026") && !pag.includes("</script><b>"));
+  const lp = [{ nome: "Ana <b>Reis", nota: 91.7, lugar: 1, foto: "" }, { nome: "Zé Lima", nota: 80, lugar: 2, foto: "" }], pp = F.paginaPost(lp, "21 a 27 de dezembro de 2026"), tp = F.textosDoPost(lp);
+  confere("post do Top: nome não vira HTML, textos com nota e link", !pp.includes("Ana <b>Reis") && /com 91,7%/.test(tp.autor) && /@Zé Lima/.test(tp.autor) && /1º lugar/.test(tp.ganhou) && tp.ganhou.includes("https://kaio-zunarelli-tramario.github.io/DETECTOR-DE-PHISHING/"));
+  confere("post do Top: empate no 1º lugar", /@A e @B, que dividiram o 1º lugar/.test(F.textosDoPost([{ nome: "A", nota: 90, lugar: 1 }, { nome: "B", nota: 90, lugar: 1 }]).autor));
   t = await tela({ d: Object.assign({}, v2, { topSemana: "21 a 27 de dezembro de 2026" }) });
   confere("certificado do Top 1 escreve o título no lugar da 2ª via", (l => l.includes("Top 1 da semana") && l.some(x => x.includes("21 a 27 de dezembro de 2026")) && l.includes("Parabéns pelo seu esforço!") && !l.includes("2ª via"))(t.blobs[0].textos.map(x => x[0])));
 

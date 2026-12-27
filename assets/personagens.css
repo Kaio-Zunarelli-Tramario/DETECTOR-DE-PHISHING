@@ -1,4 +1,4 @@
-:root { --versao-personagens: 156; } /* escrito por tools/versao.js */
+:root { --versao-personagens: 157; } /* escrito por tools/versao.js */
 /* =====================================================================
    ISCA — Turma do fundo do mar (personagens originais do ISCA)
    Tico (guia) · Concha (privacidade) · Doutor Siba (disfarces) · Lumi (assistente)
@@ -1068,8 +1068,16 @@ html:not([lang^="pt"]) .idioma-nota { display: block; }
 .ioc-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 12.5px; }
 .protect-grid { grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); }
 .lib-grid { grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
+.ld-erro { margin: 8px 0 0; color: var(--high); font-weight: 600; }
+/* Tablet: o menu rola por dentro em vez de alargar a página */
+@media (min-width: 761px) and (max-width: 1199px) { .nav { overflow-x: auto; scrollbar-width: none; } .nav::-webkit-scrollbar { display: none; } }
+/* Com o resultado aberto, a estrela cobria o texto em telas comuns */
+@media (max-width: 1599px) { body:has(.layout.tem-resultado) .estrela-gh { display: none; } }
 @media (max-width: 760px) {
   .estrela-gh { display: none; } /* continua em Configurações > Apoiar */
+  /* Conversa da Lumi: as sugestões ficam em uma linha que rola para o lado e deixam espaço para a resposta */
+  .chat-sugs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .chat-sugs::-webkit-scrollbar { display: none; }
+  .chat-sugs .chip { white-space: nowrap; flex: 0 0 auto; max-width: none; }
   .nav { -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); padding-right: 32px; }
 }
 @media (max-width: 520px) {
@@ -1228,9 +1236,9 @@ html:not([lang^="pt"]) .idioma-nota { display: block; }
 
 /* Botão no print: uma faixa da largura dos botões de ação; os passos abrem embaixo, lado a lado */
 .link-pega { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; gap: 0 12px; width: 100%; max-width: 848px; padding: 8px 10px 8px 14px; border: 1px solid var(--med); border-radius: 14px; font-size: 14px; line-height: 20px; text-align: left; }
-.link-pega.talvez { border-color: var(--border-strong); }
+.link-pega.talvez { border-color: var(--med); }
 .link-pega > .i { width: 20px; height: 20px; color: var(--med); }
-.link-pega.talvez > .i { color: var(--accent-2); }
+.link-pega.talvez > .i { color: var(--med); }
 .link-pega p { margin: 0; }
 .link-pega b { color: var(--text-strong); }
 .link-pega-como { position: relative; padding: 2px 0; border: 0; background: none; color: var(--accent-2); font: inherit; line-height: 20px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
@@ -1272,3 +1280,4 @@ html:not([lang^="pt"]) .idioma-nota { display: block; }
 .settings-menu a.btn { text-decoration: none; }
 .settings-menu .switch { font-size: inherit; }
 @media (max-width: 700px) { body:has(.settings-menu:not(.hidden)) .chat-fab { visibility: hidden; } } /* a Lumi não fica por cima dos botões do menu */
+.headline.falta-ler { --lv: var(--med); } /* não leu tudo: o quadro da orientação avisa em amarelo, sem mudar a cor do risco */
