@@ -396,6 +396,13 @@
     return "";
   };
 
+  /* Inglês e espanhol: a tela desenha uma cópia traduzida (js/idiomas-academia.js). O sorteio, as respostas,
+     a nota e o andamento guardado na aba continuam no original em português. comModulo: traduz o nome do módulo também */
+  A._naLingua = (s, comModulo) => {
+    const L = K.i18n; if (!s || !L || !L.copia || !L.completo()) return s;
+    return { itens: s.itens.map(x => Object.assign({}, x, { at: L.copia(x.at) }, comModulo ? { moduloNome: L.traduz(x.moduloNome) } : null)), ids: s.ids };
+  };
+
   /* ----------------------------- Desenho (texto HTML, sem tela) ----------------------------- */
   const H = A._html = {};
   const IMG = { tico: ["tico-feliz", "tico-alerta"], siba: ["siba-feliz", "siba-alerta"], lumi: ["lumi-feliz", "lumi-alerta"], concha: ["concha-feliz", "concha-alerta"] };
@@ -572,7 +579,7 @@
         </section>
       </div>
     </section>`;
-  H.resultado = (nome, s, notas, resps, e, quando) => {
+  H.resultado = (nome, s, notas, resps, e, quando, naTela) => { // naTela: o mesmo sorteio, com os textos no idioma escolhido
     e = e || esc;
     const d = A._dados(nome, quando || new Date(), s, notas, H._ajudas), passou = A._passou(d.percent), libera = A._libera(d);
     return `<section class="panel ac-res ${passou ? "ok" : "ops"}" aria-labelledby="ac-res-t">
@@ -585,7 +592,7 @@
       <ul class="ac-mods" role="list">${d.modulos.map(m => `<li><span>${e(m.nome)}</span><b>${A._fmt(m.percent)}%</b><progress max="100" value="${m.percent}" aria-label="${e(m.nome)}: ${A._fmt(m.percent)}%"></progress></li>`).join("")}</ul>
       ${libera ? H.cert() : ""}
       <h4 class="ac-sub-t">O que vale revisar</h4>
-      ${H.erros(s, notas, resps, e)}
+      ${H.erros(naTela || s, notas, resps, e)}
       <div class="ac-acoes">
         <button type="button" class="btn${libera ? "" : " primary"}" data-ac="tentar">Tentar de novo (casos novos)</button>
         <button type="button" class="btn ghost" data-ac="recomecar">Recomeçar</button>
@@ -723,12 +730,12 @@
     const p = palco(); if (!p) return;
     if (fase === "inicio") { p.innerHTML = H.inicio(A.modulos(), nome, erroNome, esc, guardado); icones(); if (foco) (foco === "nome" ? $("ac-nome") : $("ac-inicio-t")).focus(); return; }
     if (fase === "resultado") {
-      H._ajudas = ajudas; p.innerHTML = H.resultado(nome, sorteio, notas, resps, esc, fim); icones(); if (foco) $("ac-res-t").focus();
+      H._ajudas = ajudas; p.innerHTML = H.resultado(nome, sorteio, notas, resps, esc, fim, A._naLingua(sorteio, true)); icones(); if (foco) $("ac-res-t").focus();
       const d = A._dados(nome, fim, sorteio, notas, ajudas);
       if ($("ac-cert") && A._libera(d) && typeof A.onCertificado === "function") A.onCertificado(d, $("ac-cert"));
       return;
     }
-    p.innerHTML = H.atividade(sorteio, i, st, esc); icones();
+    p.innerHTML = H.atividade(A._naLingua(sorteio), i, st, esc); icones();
     if (foco === "fb") { const h = $("ac-fb-t"); if (h) h.focus(); }
     else if (foco) $("ac-q").focus();
   }
@@ -751,7 +758,21 @@
       placar("A Lumi tem uma dica para esta atividade. Use o botão Ver a dica, se quiser.");
     }, A.DICA_MS);
   }
-  function pintarDica() { const b = $("ac-dica"); if (b && st) b.innerHTML = H.dica(st, sorteio.itens[i].at); }
+  function pintarDica() { const b = $("ac-dica"); if (b && st) b.innerHTML = H.dica(st, A._naLingua(sorteio).itens[i].at); }
+  // Trocou o idioma no meio da trilha: só o texto muda. Resposta marcada, cabeçalho aberto e foco continuam
+  function trocouIdioma() {
+    const p = palco(); if (!p || !p.dataset.pronto || !sorteio) return;
+    if (fase === "resultado") { const l = p.querySelector(".ac-erros"); if (l) l.outerHTML = H.erros(A._naLingua(sorteio, true), notas, resps, esc); return; }
+    if (fase !== "atividade") return;
+    const quais = () => Array.from(p.querySelectorAll("button,[tabindex]")), k = quais().indexOf(document.activeElement);
+    const conf = $("ac-confirma") ? $("ac-confirma").innerHTML : "", aberto = !!p.querySelector('.ac-cab-bt[aria-expanded="true"]');
+    desenhar(false);
+    if (conf) $("ac-confirma").innerHTML = conf;
+    if (aberto) { const b = p.querySelector(".ac-cab-bt"); if (b) alternar(b); }
+    const f = quais()[k]; if (f) f.focus({ preventScroll: true });
+  }
+  if (K.i18n && K.i18n.aoMudar) K.i18n.aoMudar(trocouIdioma);
+  function alternar(t) { const alvo = $(t.dataset.alterna); if (alvo) { const abre = alvo.hidden; alvo.hidden = !abre; t.setAttribute("aria-expanded", String(abre)); t.textContent = abre ? "Esconder cabeçalho" : "Ver cabeçalho"; } }
   function conferir() {
     if (st.revelado) return;
     const at = sorteio.itens[i].at;
@@ -775,7 +796,7 @@
     const t = e.target.closest("[data-trecho],[data-op],[data-mover],[data-ac],[data-link],[data-alterna]");
     if (!t || !palco().contains(t)) return;
     if (t.dataset.link != null) { mostrarLink(t); return; }
-    if (t.dataset.alterna != null) { const alvo = $(t.dataset.alterna); if (alvo) { const abre = alvo.hidden; alvo.hidden = !abre; t.setAttribute("aria-expanded", String(abre)); t.textContent = abre ? "Esconder cabeçalho" : "Ver cabeçalho"; } return; }
+    if (t.dataset.alterna != null) { alternar(t); return; }
     if (travado(e)) return; // clique duplo logo depois de trocar de tela
     if (t.dataset.trecho != null && st && !st.revelado) {
       const id = t.dataset.trecho, k = st.resp.indexOf(id);

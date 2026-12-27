@@ -667,27 +667,31 @@
   $("btn-clear-history").addEventListener("click", () => { state.history = []; renderHistory(); toast("Histórico da sessão apagado"); });
 
   /* ------------------------------ Exportar ------------------------------ */
-  $("btn-pdf").addEventListener("click", () => {
+  const T = t => (K.i18n && K.i18n.frase ? K.i18n.frase(t) : t); // textos do ISCA; o que veio da mensagem nunca passa por aqui
+  const idiomaPronto = () => (K.i18n && K.i18n.pronto ? K.i18n.pronto() : Promise.resolve());
+  $("btn-pdf").addEventListener("click", async () => {
     if (!state.last) return;
+    if (K.i18n && K.i18n.idioma() !== "pt") await idiomaPronto();
     if (!window.jspdf) { toast("A biblioteca de PDF não carregou. Recarregue a página."); return; }
     try { const id = K.pdf.generate(state.last, { date: new Date() }); toast("Laudo " + id + " baixado"); }
     catch (err) { console.error(err); toast("Erro ao gerar o PDF — tente copiar o resumo."); }
   });
   $("btn-vovo").addEventListener("click", () => { if (state.last && K.vovo) K.vovo.abrir(state.last); });
-  const agora = () => new Date().toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  const agora = () => new Date().toLocaleString(K.i18n && K.i18n.completo && K.i18n.completo() ? { en: "en-US", es: "es-419" }[K.i18n.idioma()] : "pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
   $("btn-copy").addEventListener("click", async () => {
     const r = state.last; if (!r) return;
+    if (K.i18n && K.i18n.idioma() !== "pt") await idiomaPronto();
     const d = K.lumiImg.desarmaTexto; // nada do que veio da mensagem sai clicável
     const txt = [
-      `ISCA — Análise de phishing: ${r.percent}% (${r.level.label})`,
-      `Gerado em ${agora()} | ISCA versão ${VERSAO} | Confiança da análise: ${r.confidence}`,
-      ...linhasNaoLi(r).map(k => "Atenção: " + NAO_LI[k]),
-      `Remetente: ${d(r.sender.raw) || "-"} | Assunto: ${d(r.subject) || "-"}`,
-      `Plataforma: ${r.platform.name} | Tipo provável: ${r.attackTypes.map(t => t.name).join(", ") || "-"}`,
-      "", "Sinais:", ...r.signals.map(s => `- [${(SEVC[s.sev] || SEVC.low)[0]}] ${d(s.label)}`),
-      "", "Links (desarmados):", ...(r.urls.length ? r.urls.map(u => `- ${u.defanged}${u.flags.length ? " — " + u.flags.map(f => d(f.label)).join("; ") : ""}`) : semConferir(r) ? [] : [deImagem(r) ? "- nenhum endereço escrito na imagem" : "- nenhum"]), ...(semConferir(r) ? ["- a imagem não mostra para onde um botão leva: " + (semConferir(r) === "certo" ? "falta conferir o botão" : "se houver botão ou link, falta conferir")] : []),
-      "", "O que fazer:", ...r.recommendations.now.map(s => "- " + d(s)),
-      "", "Resultado indicativo, gerado localmente."
+      `${T("ISCA — Análise de phishing")}: ${r.percent}% (${T(r.level.label)})`,
+      `${T("Gerado em")} ${agora()} | ${T("ISCA versão")} ${VERSAO} | ${T("Confiança da análise")}: ${T(r.confidence)}`,
+      ...linhasNaoLi(r).map(k => T("Atenção:") + " " + T(NAO_LI[k])),
+      `${T("Remetente")}: ${d(r.sender.raw) || "-"} | ${T("Assunto")}: ${d(r.subject) || "-"}`,
+      `${T("Plataforma")}: ${T(r.platform.name)} | ${T("Tipo provável")}: ${r.attackTypes.map(t => T(t.name)).join(", ") || "-"}`,
+      "", T("Sinais:"), ...r.signals.map(s => `- [${T((SEVC[s.sev] || SEVC.low)[0])}] ${d(T(s.label))}`),
+      "", T("Links (desarmados):"), ...(r.urls.length ? r.urls.map(u => `- ${u.defanged}${u.flags.length ? " — " + u.flags.map(f => d(T(f.label))).join("; ") : ""}`) : semConferir(r) ? [] : ["- " + T(deImagem(r) ? "nenhum endereço escrito na imagem" : "nenhum")]), ...(semConferir(r) ? ["- " + T("a imagem não mostra para onde um botão leva: " + (semConferir(r) === "certo" ? "falta conferir o botão" : "se houver botão ou link, falta conferir"))] : []),
+      "", T("O que fazer:"), ...r.recommendations.now.map(s => "- " + d(T(s))),
+      "", T("Resultado indicativo, gerado localmente.")
     ].join("\n");
     try { await navigator.clipboard.writeText(txt); toast("Resumo copiado"); }
     catch { const ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); toast("Resumo copiado"); }
@@ -696,15 +700,16 @@
   K.indicadores = r => {
     const h = r.headers || {}, d = s => String(s || "").replace(/\./g, "[.]").replace(/^http/i, "hxxp");
     const cel = v => { const t = String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]+/g, " ").trim(); return /^["']?[=+\-@]/.test(t) ? "'" + t : t; };
-    return [["tipo", "valor", "contexto"], ["gerado em", agora(), "ISCA versão " + VERSAO], ["risco", r.percent + "%", r.level.label], ["remetente", d(r.sender.email), K.lumiImg.desarmaTexto(r.sender.display)], ["dominio", d(r.sender.reg), "remetente"],
+    return [["tipo", "valor", "contexto"].map(T), [T("gerado em"), agora(), T("ISCA versão") + " " + VERSAO], [T("risco"), r.percent + "%", T(r.level.label)], [T("remetente"), d(r.sender.email), K.lumiImg.desarmaTexto(r.sender.display)], [T("dominio"), d(r.sender.reg), T("remetente")],
       ["reply-to", d(h.replyTo), ""], ["return-path", d(h.returnPath), ""], ["message-id", d(h.messageId), ""],
-      ...["spf", "dkim", "dmarc"].map(k => [k, (h.auth || {})[k] || "", "cabeçalho"]),
+      ...["spf", "dkim", "dmarc"].map(k => [k, (h.auth || {})[k] || "", T("cabeçalho")]),
       ...(h.received || []).filter(x => x && x.ip).map(x => ["ip", d(x.ip), "Received"]),
-      ...r.urls.map(u => ["url", u.defanged, K.lumiImg.desarmaTexto(u.flags.map(f => f.label).join("; "))]),
-      ...r.signals.map(s => ["sinal", s.id, K.lumiImg.desarmaTexto(s.label)])].filter(l => l[1]).map(l => l.map(cel).join("\t")).join("\n");
+      ...r.urls.map(u => ["url", u.defanged, K.lumiImg.desarmaTexto(u.flags.map(f => T(f.label)).join("; "))]),
+      ...r.signals.map(s => [T("sinal"), s.id, K.lumiImg.desarmaTexto(T(s.label))])].filter(l => l[1]).map(l => l.map(cel).join("\t")).join("\n");
   };
   $("btn-ioc").addEventListener("click", async () => {
     if (!state.last) return;
+    if (K.i18n && K.i18n.idioma() !== "pt") await idiomaPronto();
     try { await navigator.clipboard.writeText(K.indicadores(state.last)); toast("Indicadores copiados: cole na planilha ou no chamado"); } catch { toast("Não deu para copiar neste navegador."); }
   });
   $("btn-ask").addEventListener("click", () => { openChat(); ask("Por que deu esse resultado?"); });

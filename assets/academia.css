@@ -131,6 +131,8 @@
 .academia .ac-trecho:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
 .academia .ac-trecho[aria-pressed="true"] { background: var(--mark-md); border-bottom: 2px solid var(--med); }
 .academia .ac-trecho[aria-pressed="true"]::after { content: " ⚑ suspeito"; font-size: 11.5px; font-weight: 800; color: var(--text-strong); }
+html:lang(en) .academia .ac-trecho[aria-pressed="true"]::after { content: " ⚑ suspicious"; }
+html:lang(es) .academia .ac-trecho[aria-pressed="true"]::after { content: " ⚑ sospechoso"; }
 .academia .ac-trecho.rev { cursor: default; border-bottom-style: solid; }
 .academia .ac-trecho.rev.acerto { background: color-mix(in srgb, var(--low) 18%, transparent); border-bottom-color: var(--low); }
 .academia .ac-trecho.rev.faltou { background: var(--mark-hi); border-bottom: 2px dashed var(--extreme); }
