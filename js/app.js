@@ -422,10 +422,13 @@
   }
 
   // O print mostra o botão, mas não o endereço: a pessoa cola o link copiado e a mensagem é analisada de novo com ele
+  function passosDoLink(abre) { $("link-pega-passos").classList.toggle("hidden", !abre); $("link-pega-como").setAttribute("aria-expanded", String(abre)); }
+  function linkRuim(ruim) { $("link-pega-erro").classList.toggle("hidden", !ruim); $("link-pega-url").setAttribute("aria-invalid", String(ruim)); }
+  $("link-pega-como").addEventListener("click", () => passosDoLink($("link-pega-passos").classList.contains("hidden")));
   $("link-pega-form").addEventListener("submit", e => {
     e.preventDefault();
     const u = $("link-pega-url").value.trim(), ok = /^(?:https?:\/\/|www\.)?[^\s\/.]+\.[^\s]{2,}$/i.test(u);
-    $("link-pega-erro").classList.toggle("hidden", ok);
+    linkRuim(!ok);
     if (!ok) { $("link-pega-url").focus(); return; }
     state.anchors = state.anchors.concat({ text: "", href: /^(?:https?:\/\/|www\.)/i.test(u) ? u : "https://" + u });
     $("link-pega-url").value = "";
@@ -459,7 +462,7 @@
     $("nao-li").classList.toggle("hidden", !falta.length);
     // A imagem mostra o botão, mas não o destino dele: o caminho para conferir aparece sempre que falta um endereço
     const pend = semConferir(r), pega = $("link-escondido"); pega.classList.toggle("hidden", !pend); pega.classList.toggle("talvez", pend === "talvez");
-    $("link-pega-certo").classList.toggle("hidden", pend !== "certo"); $("link-pega-talvez").classList.toggle("hidden", pend !== "talvez"); $("link-pega-erro").classList.add("hidden");
+    $("link-pega-certo").classList.toggle("hidden", pend !== "certo"); $("link-pega-talvez").classList.toggle("hidden", pend !== "talvez"); linkRuim(false); passosDoLink(false);
     $("nao-li").innerHTML = (linhas.length ? linhas : falta.length ? ["erro"] : []).map(k => `<span>${esc(NAO_LI[k])}</span>`).join(" ");
     $("verdict").style.setProperty("--lv", lc);
     $("lv-badge").style.setProperty("--lv", lc);
@@ -813,7 +816,7 @@
   K.analisarArquivo = (f, extra) => abrirArquivo(f, extra);
   K.tirarResultado = () => esconderResultado();
   // Da análise técnica (05 · Links) direto para o Detector de links
-  $("links").addEventListener("click", e => { if (!e.target.closest("[data-ir-pega]")) return; $("link-escondido").scrollIntoView({ block: "center", behavior: calmo() ? "auto" : "smooth" }); $("link-pega-url").focus({ preventScroll: true }); });
+  $("links").addEventListener("click", e => { if (!e.target.closest("[data-ir-pega]")) return; passosDoLink(true); $("link-escondido").scrollIntoView({ block: "center", behavior: calmo() ? "auto" : "smooth" }); $("link-pega-url").focus({ preventScroll: true }); });
   $("links").addEventListener("click", e => { const b = e.target.closest("[data-ir-link]"); if (b && K.links && K.links.abrir) K.links.abrir(b.dataset.irLink); });
   K.toast = toast;
   $("btn-tela").addEventListener("click", () => K.capturar && K.capturar.tela());
