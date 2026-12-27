@@ -324,10 +324,10 @@
     const FORA_DA_TELA = /(?:^|;)\s*(?:text-indent|(?:margin-)?(?:left|top))\s*:\s*-\d{3,}/i;
     const comEstilo = todos("[style]").map(n => { let css = ""; try { css = estiloDe(n); } catch { marca(info, "corpo"); } return { n, css, r: regras(css), fonte: parseFloat((css.match(/font-size\s*:\s*(\d{0,4}(?:\.\d+)?)(?:px|pt)/i) || [])[1]) }; });
     // Truque comum de layout: letra 0 no pai e tamanho normal no filho. Marca quem tem filho legível
-    const filhoLegivel = new Set(), filhoComLetra = new Set(), filhoVisivel = new Set();
+    const filhoLegivel = new Set(), filhoComLetra = new Set(), filhoNormal = new Set(), filhoVisivel = new Set();
     comEstilo.forEach(x => {
       const sobe = (marcados, sim) => { if (sim) for (let p = ler(x.n, "parentNode"); p && !marcados.has(p); p = ler(p, "parentNode")) marcados.add(p); };
-      try { sobe(filhoLegivel, x.fonte > 2); sobe(filhoComLetra, /^[1-9]/.test(x.r["font-size"] || "")); sobe(filhoVisivel, x.r.visibility === "visible"); } catch { marca(info, "corpo"); }
+      try { sobe(filhoLegivel, x.fonte > 2); sobe(filhoNormal, x.fonte >= 6); sobe(filhoComLetra, /^[1-9]/.test(x.r["font-size"] || "")); sobe(filhoVisivel, x.r.visibility === "visible"); } catch { marca(info, "corpo"); }
     });
     const escondido = [];
     const tirar = (n, semPedido) => {
@@ -358,6 +358,21 @@
       if (++conferidos > 200 || chamar(n, "querySelectorAll", "[style],[color],[bgcolor]").length) return;
       tirar(n, true);
     });
+    /* Quase invisível (letra de 3px, cinza-clarinho no branco, caixa de 3px, recorte, texto empurrado para fora): é dúvida, não certeza.
+       No fim o texto é lido com e sem esses trechos, e vale o que der a pior nota: assim esta regra nunca esconde um golpe. */
+    const duvidosos = [], some = css => {
+      const v = p => valorCss(css, p).toLowerCase(), num = x => /^\s*\+?(?:\d+(?:\.\d+)?|\.\d+)(?:px|pt)?\s*(?:!|$)/.test(x) ? parseFloat(x) : NaN, fecha = /^\s*(?:hidden|clip)/.test(v("overflow"));
+      const op = v("opacity"), opac = parseFloat(op) / (/%/.test(op) ? 100 : 1);
+      return opac < 0.2 || (fecha && [v("height"), v("max-height"), v("width"), v("max-width")].some(x => num(x) <= 4)) || /scale[xy]?\(\s*0?(?:\.0\d*)?\s*[,)]/.test(v("transform"))
+        || /inset\(\s*(?:[5-9]\d|\d{3,})(?:\.\d+)?%|circle\(\s*0/.test(v("clip-path")) || /rect\(\s*0(?:px)?[\s,]+0(?:px)?[\s,]+0(?:px)?[\s,]+0(?:px)?\s*\)/.test(v("clip")) || /opacity\(\s*(?:0?\.[01]\d*|0|1?\d(?:\.\d+)?%)\s*\)/.test(v("filter")) || FORA_DA_TELA.test(css);
+    };
+    cada(comEstilo, ({ n, css, fonte }) => {
+      if (duvidosos.length > 2000 || !ler(n, "isConnected")) return;
+      if (some(css) || fonte < 6 && !filhoNormal.has(n)) { duvidosos.push(n); return; }
+      const cor = lerCor(valorCss(css, "color")); if (!cor) return;
+      const fundo = fundoDe(n, folha), claro = Math.min(...cor) >= 235;
+      if (fundo ? cor.every((c, i) => Math.abs(c - fundo[i]) <= 40) : claro && !/background-color|background\s*:\s*#/i.test(css)) duvidosos.push(n);
+    });
     const imagens = todos("img");
     // Imagem que a pessoa vê (fora o ponto de 1 pixel que só conta aberturas e os ícones)
     const medida = (n, k) => { const v = valorCss(estiloDe(n), k); return /^\s*\d+(?:\.\d+)?px/i.test(v) ? parseFloat(v) : parseInt(atr(n, k), 10); }; // o estilo vence o atributo
@@ -377,7 +392,13 @@
     cada(todos("br"), b => chamar(b, "replaceWith", "\n"));
     cada(todos("p,div,tr,li,h1,h2,h3,h4,table"), b => chamar(b, "append", "\n"));
     if (miolo) miolo.anchors.forEach(a => { if (anchors.length < TETO.links) anchors.push(a); else marca(info, "links"); });
-    const corpo = lerDoc(doc, "body"), texto = ((corpo ? textoDe(corpo) : "") + (miolo ? "\n" + miolo.texto : "") + (doEstilo.length ? "\n" + doEstilo.join("\n") : "")).replace(/[ \t]+/g, " ").replace(/\n\s*\n\s*\n+/g, "\n\n").trim();
+    const corpo = lerDoc(doc, "body"), montar = () => ((corpo ? textoDe(corpo) : "") + (miolo ? "\n" + miolo.texto : "") + (doEstilo.length ? "\n" + doEstilo.join("\n") : "")).replace(/[ \t]+/g, " ").replace(/\n\s*\n\s*\n+/g, "\n\n").trim();
+    let texto = montar();
+    if (duvidosos.some(n => textoDe(n).trim())) {
+      const fora = []; cada(duvidosos, n => { if (!ler(n, "isConnected")) return; fora.push(textoDe(n)); chamar(n, "remove"); });
+      const sem = montar(), nota = body => E.analyze({ useML: true, body }).percent;
+      if (sem && sem !== texto && nota(sem) > nota(texto)) { texto = sem; escondido.push(fora.join(" ").replace(/\s+/g, " ").trim()); }
+    }
     // Muito texto escondido que não aparece na parte visível: é para os filtros, não para a pessoa
     const oculto = escondido.join(" ").slice(0, 50000), n = palavras(oculto);
     if (n > 50) { info.textoEscondido = (info.textoEscondido || 0) + n; if (parteEmComum(oculto, texto) < 0.5) info.partesDiferentes = true; }
