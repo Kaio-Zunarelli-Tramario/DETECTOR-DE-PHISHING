@@ -270,10 +270,13 @@
   /* Confere o retrato guardado na aba e refaz as notas pelas respostas (o número guardado não vale sozinho) */
   A._retratoOk = (g, modulos) => {
     if (!g || g.v !== 1 || !Array.isArray(g.resps) || !Array.isArray(g.ajudas) || !(g.i >= 0)) return null;
+    if (!(Date.now() - g.em < 6 * 36e5 && g.em - Date.now() < 6e4)) return null; // aba reaberta muito depois: começa do zero
     const s = A._remontar(modulos, g.itens); if (!s || !Number.isInteger(g.i) || g.i >= s.itens.length) return null;
     const feitas = g.fim ? s.itens.length : g.i + (g.rev ? 1 : 0); if (g.resps.length < feitas) return null;
-    const resps = g.resps.slice(0, feitas), fim = g.fim ? +g.fim : 0; if (g.fim && !(fim > 0 && fim <= Date.now() + 6e4)) return null;
-    return { v: 1, fim, i: g.i, rev: !!g.rev, resp: g.rev ? resps[g.i] : g.resp, resps, notas: resps.map((x, k) => A._pontuar(s.itens[k].at, x)), ajudas: g.ajudas.slice(0, s.itens.length).map(Boolean), itens: g.itens };
+    const resps = g.resps.slice(0, feitas), serve = (at, x) => at.tipo === "ordenar" ? Array.isArray(x) && x.length === at.passos.length && at.passos.every(p => x.includes(p.id)) : at.tipo === "grifar" ? Array.isArray(x) && x.every(id => at.trechos.some(t => t.id === id)) : at.opcoes.some(o => o.id === x);
+    if (!resps.every((x, k) => serve(s.itens[k].at, x))) return null;
+    const fim = g.fim ? +g.fim : 0; if (g.fim && !(fim > 0 && fim <= Date.now() + 6e4)) return null;
+    return { v: 1, em: g.em, fim, i: g.i, rev: !!g.rev, resp: g.rev ? resps[g.i] : null, resps, notas: resps.map((x, k) => A._pontuar(s.itens[k].at, x)), ajudas: g.ajudas.slice(0, s.itens.length).map(Boolean), itens: g.itens };
   };
 
   /* Ids já usados nesta página. Quando os casos de uma posição acabam, ela recomeça só com o da última vez marcado. */
@@ -391,6 +394,13 @@
     if (at.tipo === "decidir") return "Pense em quem está pedindo o quê e por qual canal. O caminho seguro quase sempre é confirmar por um canal que você já conhece, sem usar o link ou o telefone da mensagem." + descarta;
     if (at.tipo === "ordenar") return `Comece pelo que <b>corta o prejuízo</b> agora. O primeiro passo é: <b>“${esc((at.passos[0] || {}).texto || "")}”</b>.`;
     return "";
+  };
+
+  /* Inglês e espanhol: a tela desenha uma cópia traduzida (js/idiomas-academia.js). O sorteio, as respostas,
+     a nota e o andamento guardado na aba continuam no original em português. comModulo: traduz o nome do módulo também */
+  A._naLingua = (s, comModulo) => {
+    const L = K.i18n; if (!s || !L || !L.copia || !L.completo()) return s;
+    return { itens: s.itens.map(x => Object.assign({}, x, { at: L.copia(x.at) }, comModulo ? { moduloNome: L.traduz(x.moduloNome) } : null)), ids: s.ids };
   };
 
   /* ----------------------------- Desenho (texto HTML, sem tela) ----------------------------- */
@@ -569,7 +579,7 @@
         </section>
       </div>
     </section>`;
-  H.resultado = (nome, s, notas, resps, e, quando) => {
+  H.resultado = (nome, s, notas, resps, e, quando, naTela) => { // naTela: o mesmo sorteio, com os textos no idioma escolhido
     e = e || esc;
     const d = A._dados(nome, quando || new Date(), s, notas, H._ajudas), passou = A._passou(d.percent), libera = A._libera(d);
     return `<section class="panel ac-res ${passou ? "ok" : "ops"}" aria-labelledby="ac-res-t">
@@ -582,7 +592,7 @@
       <ul class="ac-mods" role="list">${d.modulos.map(m => `<li><span>${e(m.nome)}</span><b>${A._fmt(m.percent)}%</b><progress max="100" value="${m.percent}" aria-label="${e(m.nome)}: ${A._fmt(m.percent)}%"></progress></li>`).join("")}</ul>
       ${libera ? H.cert() : ""}
       <h4 class="ac-sub-t">O que vale revisar</h4>
-      ${H.erros(s, notas, resps, e)}
+      ${H.erros(naTela || s, notas, resps, e)}
       <div class="ac-acoes">
         <button type="button" class="btn${libera ? "" : " primary"}" data-ac="tentar">Tentar de novo (casos novos)</button>
         <button type="button" class="btn ghost" data-ac="recomecar">Recomeçar</button>
@@ -637,7 +647,7 @@
             <p class="ac-erro" id="ac-nome-erro" role="alert">${e(erro || "")}</p>
             ${parada ? `<div class="ac-parada" role="group" aria-labelledby="ac-parada-t"><p id="ac-parada-t"><b>Você tem uma trilha parada.</b> <span>${parada.fim ? "Ela já está completa." : `Você parou na atividade ${parada.i + 1} de ${parada.itens.length}.`}</span>${nome ? "" : " <span>Escreva seu nome de novo: ele não fica guardado.</span>"}</p>
               <button type="submit" class="btn primary ac-comecar"><i data-lucide="play" class="i" aria-hidden="true"></i>${parada.fim ? "Ver meu resultado" : "Continuar de onde parei"}</button>
-              <button type="button" class="btn ghost sm" data-ac="recomecar-sim">Começar outra trilha</button></div>` : `<button type="submit" class="btn primary ac-comecar"><i data-lucide="play" class="i" aria-hidden="true"></i>Começar trilha</button>`}
+              <button type="button" class="btn ghost sm" data-ac="recomecar">Começar outra trilha</button><div id="ac-confirma"></div></div>` : `<button type="submit" class="btn primary ac-comecar"><i data-lucide="play" class="i" aria-hidden="true"></i>Começar trilha</button>`}
           </form>
           <div class="ac-cert-info">
             <h4 class="ac-sub">O certificado traz</h4>
@@ -648,7 +658,7 @@
             </ul>
             <p class="ac-cert-aviso">É um certificado do ISCA: comprova que você concluiu a trilha. Não é certificação profissional de nenhuma empresa ou instituição.</p>
           </div>
-          <p class="ac-nada-mini"><i data-lucide="shield-check" class="i" aria-hidden="true"></i><span><b>Nada é salvo.</b> Nome e nota ficam só nesta aba e somem quando você a fecha.</span></p>
+          <p class="ac-nada-mini"><i data-lucide="shield-check" class="i" aria-hidden="true"></i><span><b>Seu nome não é guardado.</b> As respostas ficam só nesta aba, para você poder continuar. Nada é enviado.</span></p>
         </div>
       </div>
       <h3 class="ac-sub ac-mods-tit">Os módulos</h3>
@@ -696,7 +706,7 @@
      Guarda só ids e notas; ao voltar, os casos são remontados e tudo o que não bater é descartado. */
   let guardado = null;
   const mostrarParada = () => { const c = document.querySelector(".ac-parada"); if (c) c.scrollIntoView({ block: "center", behavior: "instant" }); };
-  const retrato = () => sorteio && fase !== "inicio" ? { v: 1, fim: fase === "resultado" && fim ? fim.getTime() : 0, i, resp: st && st.resp, rev: !!(st && st.revelado), notas: notas.slice(), resps: resps.slice(), ajudas: Array.from(ajudas, x => !!x), itens: A._resumir(sorteio) } : null;
+  const retrato = () => sorteio && fase !== "inicio" ? { v: 1, em: Date.now(), fim: fase === "resultado" && fim ? fim.getTime() : 0, i, resp: st && st.resp, rev: !!(st && st.revelado), notas: notas.slice(), resps: resps.slice(), ajudas: Array.from(ajudas, x => !!x), itens: A._resumir(sorteio) } : null;
   const comEstado = (metodo, r) => { try { const s = Object.assign({}, G.history.state); if (r) s.academia = r; else delete s.academia; G.history[metodo](s, ""); } catch { /* sem histórico: a trilha segue só na memória */ } };
   const guardar = () => { if (fase !== "inicio") comEstado("replaceState", retrato()); };
   function continuar() {
@@ -720,12 +730,12 @@
     const p = palco(); if (!p) return;
     if (fase === "inicio") { p.innerHTML = H.inicio(A.modulos(), nome, erroNome, esc, guardado); icones(); if (foco) (foco === "nome" ? $("ac-nome") : $("ac-inicio-t")).focus(); return; }
     if (fase === "resultado") {
-      H._ajudas = ajudas; p.innerHTML = H.resultado(nome, sorteio, notas, resps, esc, fim); icones(); if (foco) $("ac-res-t").focus();
+      H._ajudas = ajudas; p.innerHTML = H.resultado(nome, sorteio, notas, resps, esc, fim, A._naLingua(sorteio, true)); icones(); if (foco) $("ac-res-t").focus();
       const d = A._dados(nome, fim, sorteio, notas, ajudas);
       if ($("ac-cert") && A._libera(d) && typeof A.onCertificado === "function") A.onCertificado(d, $("ac-cert"));
       return;
     }
-    p.innerHTML = H.atividade(sorteio, i, st, esc); icones();
+    p.innerHTML = H.atividade(A._naLingua(sorteio), i, st, esc); icones();
     if (foco === "fb") { const h = $("ac-fb-t"); if (h) h.focus(); }
     else if (foco) $("ac-q").focus();
   }
@@ -748,7 +758,21 @@
       placar("A Lumi tem uma dica para esta atividade. Use o botão Ver a dica, se quiser.");
     }, A.DICA_MS);
   }
-  function pintarDica() { const b = $("ac-dica"); if (b && st) b.innerHTML = H.dica(st, sorteio.itens[i].at); }
+  function pintarDica() { const b = $("ac-dica"); if (b && st) b.innerHTML = H.dica(st, A._naLingua(sorteio).itens[i].at); }
+  // Trocou o idioma no meio da trilha: só o texto muda. Resposta marcada, cabeçalho aberto e foco continuam
+  function trocouIdioma() {
+    const p = palco(); if (!p || !p.dataset.pronto || !sorteio) return;
+    if (fase === "resultado") { const l = p.querySelector(".ac-erros"); if (l) l.outerHTML = H.erros(A._naLingua(sorteio, true), notas, resps, esc); return; }
+    if (fase !== "atividade") return;
+    const quais = () => Array.from(p.querySelectorAll("button,[tabindex]")), k = quais().indexOf(document.activeElement);
+    const conf = $("ac-confirma") ? $("ac-confirma").innerHTML : "", aberto = !!p.querySelector('.ac-cab-bt[aria-expanded="true"]');
+    desenhar(false);
+    if (conf) $("ac-confirma").innerHTML = conf;
+    if (aberto) { const b = p.querySelector(".ac-cab-bt"); if (b) alternar(b); }
+    const f = quais()[k]; if (f) f.focus({ preventScroll: true });
+  }
+  if (K.i18n && K.i18n.aoMudar) K.i18n.aoMudar(trocouIdioma);
+  function alternar(t) { const alvo = $(t.dataset.alterna); if (alvo) { const abre = alvo.hidden; alvo.hidden = !abre; t.setAttribute("aria-expanded", String(abre)); t.textContent = abre ? "Esconder cabeçalho" : "Ver cabeçalho"; } }
   function conferir() {
     if (st.revelado) return;
     const at = sorteio.itens[i].at;
@@ -757,6 +781,7 @@
     st.nota = A._pontuar(at, st.resp); st.revelado = true; notas[i] = st.nota; resps[i] = Array.isArray(st.resp) ? st.resp.slice() : st.resp;
     travar(); guardar();
     desenhar("fb");
+    if (G.innerWidth <= 760) { const h = $("ac-fb-t"); if (h && h.getBoundingClientRect) G.scrollBy({ top: h.getBoundingClientRect().top - 200, left: 0, behavior: "instant" }); } // celular: a explicação aparece sem procurar
     placar(`${H.titulo(st.nota)} Nota desta atividade: ${A._fmt(Math.round(st.nota * 1000) / 10)}%. Média até agora: ${A._fmt(A._percent(notas))}%.`);
   }
   function proxima() {
@@ -771,7 +796,7 @@
     const t = e.target.closest("[data-trecho],[data-op],[data-mover],[data-ac],[data-link],[data-alterna]");
     if (!t || !palco().contains(t)) return;
     if (t.dataset.link != null) { mostrarLink(t); return; }
-    if (t.dataset.alterna != null) { const alvo = $(t.dataset.alterna); if (alvo) { const abre = alvo.hidden; alvo.hidden = !abre; t.setAttribute("aria-expanded", String(abre)); t.textContent = abre ? "Esconder cabeçalho" : "Ver cabeçalho"; } return; }
+    if (t.dataset.alterna != null) { alternar(t); return; }
     if (travado(e)) return; // clique duplo logo depois de trocar de tela
     if (t.dataset.trecho != null && st && !st.revelado) {
       const id = t.dataset.trecho, k = st.resp.indexOf(id);
@@ -799,7 +824,7 @@
     if (a === "conferir") conferir();
     else if (a === "proxima") proxima();
     else if (a === "recomecar") { const c = $("ac-confirma"); if (c) { c.innerHTML = H.confirma(); c.querySelector('[data-ac="recomecar-nao"]').focus(); } }
-    else if (a === "recomecar-nao") { const c = $("ac-confirma"); if (c) c.innerHTML = ""; const h = $("ac-q") || $("ac-res-t"); if (h) h.focus(); }
+    else if (a === "recomecar-nao") { const c = $("ac-confirma"); if (c) c.innerHTML = ""; const h = $("ac-q") || $("ac-res-t") || $("ac-nome"); if (h) h.focus(); }
     else if (a === "continuar") { const r = A._nome($("ac-nome").value); if (!r.ok) { nome = $("ac-nome").value; erroNome = r.erro; desenhar("nome"); return; } nome = r.nome; erroNome = ""; if (!continuar()) { desenhar(true); return; } travar(); if (G.history.state && G.history.state.academia) guardar(); else comEstado("pushState", retrato()); desenhar(true); naAtividade(); }
     else if (a === "recomecar-sim") { guardado = null; comEstado("replaceState", null); clearTimeout(timerDica); if (typeof A.limparCertificado === "function") A.limparCertificado(); fase = "inicio"; sorteio = null; st = null; erroNome = ""; travar(); desenhar("nome"); topo(); }
     else if (a === "tentar") comecar();

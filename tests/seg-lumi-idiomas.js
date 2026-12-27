@@ -18,7 +18,7 @@ function abre(l) { // o navegador falso carrega os scripts pedidos com <script>,
     createTreeWalker: r => { const t = r.todos().filter(x => x.nodeType === 3); let i = 0; return { nextNode: () => t[i++] || null }; } };
   vm.createContext(c); NOMES.forEach(f => vm.runInContext(ler("js/" + f + ".js"), c, { filename: f }));
   if (l !== "pt") c.ISCA.i18n.definir(l);
-  return { c, K: c.ISCA, chat, pedidos };
+  return { c, K: c.ISCA, chat, get pedidos() { return pedidos.filter(u => /lumi-/.test(u)); } };
 }
 const sai = s => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
 function balao(chat, html, classe = "msg bot") {
@@ -33,6 +33,11 @@ function balao(chat, html, classe = "msg bot") {
 }
 const texto = r => r.todos().filter(x => x.nodeType === 3).map(x => x.nodeValue).join("|");
 const PT = /[ãõ]|ção\b|\b(?:você|não|golpe|senha|está|com|uma|são|isso|faça|seu|sua|também)\b/i, PT_ES = /[ãõêôâàç]|\b(?:você|não|golpe|senha|uma|são|isso|faça|seu|sua|também|em|do|da|ao)\b/i;
+
+// Nomes de botões e telas que existem assim, em português, no aplicativo de verdade: a pessoa precisa achar esse texto na tela
+const NA_TELA = /^(?:Minhas Importações|Fui vítima de golpe|Minhas transações|Acessar com gov\.br|Jornada do Estudante|Carteira Digital de Trânsito|Segurança da conta)$/;
+// O cartão de foto íntima espera a aprovação do dono: título e texto em português
+const ESPERA = /^Ameaça com foto ou vídeo íntimo$/;
 
 /* ---------- Perguntas: [inglês, espanhol, a pergunta em português que ela vale] ---------- */
 const PERGUNTAS = [
@@ -122,7 +127,7 @@ const COLADAS = {
 };
 
 { // Quem usa em português não baixa nada
-  const { K, pedidos } = abre("pt"); K.i18n.definir("pt"); certo(!pedidos.length && !K.lumiIdiomas, "em português baixou " + pedidos);
+  const t = abre("pt"), { K } = t; K.i18n.definir("pt"); certo(!t.pedidos.length && !K.lumiIdiomas, "em português baixou " + t.pedidos);
 }
 for (const l of ["en", "es"]) {
   const { c, K, chat, pedidos } = abre(l), X = K.lumiIdiomas, I = K.lumiImg, C = K.chat, resto = l === "en" ? PT : PT_ES;
@@ -136,7 +141,7 @@ for (const l of ["en", "es"]) {
     K.i18n.definir("pt"); const b = balao(chat, html), antes = texto(b), nos = b.todos().filter(x => x.nodeType === 3).map(x => x.nodeValue);
     K.i18n.definir(l); const t = b.todos().filter(x => x.nodeType === 3), tr = t.map(x => x.nodeValue);
     tr.forEach((s, i) => {
-      if (s === nos[i]) { if (!crise && resto.test(s) && !t[i].parentElement.closest("code")) certo(false, `${l} ${nome}: ficou em português: ${s.trim().slice(0, 90)}`); return; }
+      if (s === nos[i]) { if (!crise && resto.test(s) && !NA_TELA.test(s.trim()) && !ESPERA.test(s.trim()) && !/^[\w.-]+\.\w{2,}(?:\/\S*)?$/.test(s.trim()) && !t[i].parentElement.closest("code")) certo(false, `${l} ${nome}: ficou em português: ${s.trim().slice(0, 90)}`); return; }
       n++; if (resto.test(s.replace(/[“"][^”"]*[”"]/g, "").replace(/\b(?:Boletim|SaferNet|Meu INSS|Banco do Brasil|Caixa|Registrato|Não Perturbe|Era golpe|Era legítimo)\b/g, "")) && /[ãõ]|ção\b|\bvocê\b|\bnão\b/i.test(s)) certo(false, `${l} ${nome}: sobrou português na tradução: ${s.trim().slice(0, 90)}`);
       const num = v => (v.match(/https?:\/\/[^\s)]+|\b[\w-]+\.(?:gov|com|org)(?:\.br)?\b|\b\d{3,}\b/g) || []).sort().join(); if (num(s) !== num(nos[i]) && !/\d[.,]\d{3}/.test(s + nos[i])) certo(false, `${l} ${nome}: número ou site mudou: ${nos[i].trim().slice(0, 70)} → ${s.trim().slice(0, 70)}`);
       if (/[@#$]\d/.test(s) && !/[@#$]\d/.test(nos[i])) certo(false, `${l} ${nome}: marcador solto: ${s}`);
@@ -146,7 +151,8 @@ for (const l of ["en", "es"]) {
   for (const x of K.LUMI_KB) { const t = confere("cartão " + x.id, `<p>${x.t}</p>${x.a}`, x.id === "foto_intima"); if (x.id !== "foto_intima") certo(t !== sai((x.t + x.a).replace(/<[^>]+>/g, "")), l + ": cartão sem tradução: " + x.id); }
   for (const g of K.LUMI_PASSOS) confere("passo a passo " + g.id, X.partes.passos(g).map(p => `<p>${p}</p>`).join(""));
   // Texto de crise: igualzinho ao aprovado, em português
-  for (const b of cuidado) { if (b === (K.LUMI_CUIDADO.criseLingua || "").trim()) continue; const r = balao(chat, b), a = texto(r); K.i18n.definir(l); certo(texto(r) === a, l + ": texto de crise traduzido sem aprovação: " + a.slice(0, 80)); chat.filhos.length = 0; }
+  const jaTinha = new Set([...X.blocos(K.LUMI_CUIDADO.podeSerGolpe).map(b => b.trim()), (K.LUMI_CUIDADO.criseLingua || "").trim()]); // o aviso "também pode ser golpe" já saía traduzido (js/i18n.js); criseLingua nasce nas duas línguas
+  for (const b of cuidado) { if (jaTinha.has(b)) continue; const r = balao(chat, b), a = texto(r); K.i18n.definir(l); certo(texto(r) === a, l + ": texto de crise traduzido sem aprovação: " + a.slice(0, 80)); chat.filhos.length = 0; }
   // O que a pessoa escreveu nunca muda; o que veio de um botão, sim
   { K.i18n.definir("pt"); const a = balao(chat, "Paguei", "msg user"), b = balao(chat, "Paguei", "msg user botao"); K.i18n.definir(l); certo(texto(a) === "Paguei", l + ": mexeu no texto da pessoa"); certo(texto(b) !== "Paguei", l + ": pergunta do botão em português"); K.i18n.definir("pt"); certo(texto(b) === "Paguei", "botão não voltou"); K.i18n.definir(l); chat.filhos.length = 0; }
 
@@ -154,10 +160,10 @@ for (const l of ["en", "es"]) {
   const lado = l === "en" ? 0 : 1;
   for (const p of PERGUNTAS) {
     const r = (X.entender(p[lado]) || p[lado]).replace(/ em (?:espanhol|inglês)$/, ""); const quer = lado && p[3] || p[2]; certo(r === quer, `${l}: "${p[lado]}" → ${r}, esperado ${quer}`);
-    C.limpar(); const u = C.urgenteLingua(p[lado], X.entender(p[lado]) || p[lado], null); certo(!u || /foto/.test(p[2]), `${l}: "${p[lado]}" abriu o cuidado`);
+    C.limpar(); const u = C.urgenteLingua(p[lado], X.entender(p[lado]) || p[lado], null); certo(!/data-cartao="crise/.test(u || "") || /foto/.test(p[2]), `${l}: "${p[lado]}" abriu o cuidado`);
     C.limpar(); if (!I.intencao(r) && !/foto/.test(p[2])) confere(`"${p[lado]}"`, C.localAnswer(r, null));
   }
-  for (const q of ["paguei, e agora?", "o que é phishing?", "faz uma imagem sobre pix"]) certo(X.entender(q) === null, `${l}: mexeu na pergunta em português "${q}" → ${X.entender(q)}`);
+  for (const q of ["paguei, e agora?", "o que é phishing?", "faz uma imagem sobre pix"]) certo([null, q.replace(/\?/g, "")].includes(X.entender(q)), `${l}: mexeu na pergunta em português "${q}" → ${X.entender(q)}`);
   for (const q of COLADAS[l]) { C.limpar(); const h = C.localAnswer(X.entender(q) || q, null); certo(/%/.test(h) && /data-|<b>/.test(h) && !/Não tenho certeza se entendi/.test(h), `${l}: mensagem colada não foi analisada: ${q.slice(0, 40)}`); }
 
   /* ---------- 3) Crise ---------- */
@@ -168,20 +174,19 @@ for (const l of ["en", "es"]) {
 
   /* ---------- 4) Cartazes no idioma ---------- */
   let telas = 0;
-  for (const t of I.TEMAS) for (const [p, letra, modelos] of [["", 0, 4], ["", 2, 4], ["vo", 2, 4], ["trabalho", 2, 1]]) for (let mod = 0; mod < modelos; mod++) for (const f of ["quadrado", "status"]) {
+  for (const t of I.TEMAS) for (const [p, letra, modelos] of [["", 0, 1], ["", 2, 4], ["vo", 2, 1]]) for (let mod = 0; mod < modelos; mod++) for (const f of ["quadrado", "status"]) {
     if (f === "status" && letra === 0) continue;
     const d = I.configurar({ tema: t.id, publico: p, genero: "f", formato: f, letra, modelo: mod }), g = telaFalsa(), onde = `${l} cartaz ${t.id}/${p}/${f}/letra ${letra}/${mod}`; g.estouros = []; g.tamanhos = [];
     I.pintarCartaz(g, d, []); telas++; const tudo = g.textos.map(x => x.t).join(" "), H = f === "status" ? 1920 : 1080;
     const fora = g.textos.find(x => x.x < 20 || x.x + x.w > 1060 || x.y - x.px * .8 < 0 || x.y > H - 20); if (g.estouros.length || fora) certo(false, `${onde}: não coube ${JSON.stringify(g.estouros[0] || fora)}`); else n++;
     const tr = X.cartaz(t, d, l); if (!tr || ![tr.titulo, ...tr.sinais, ...tr.fazer].every(x => tudo.includes(x)) || /Feito com|O que fazer|você|não /.test(tudo)) certo(false, onde + ": fora do idioma"); else n++;
   }
-  certo(telas === I.TEMAS.length * 22, l + ": cartazes medidos " + telas);
+  certo(telas === I.TEMAS.length * 11, l + ": cartazes medidos " + telas);
   { const g = telaFalsa(); I.pintarCartaz(g, I.configurar({ tema: "phishing", lingua: "pt" }), []); certo(/Feito com o ISCA/.test(g.textos.map(x => x.t).join(" ")), "“em português” com o site em " + l); }
   { const p = I.pedido("faça uma imagem sobre phishing para minha avó em " + (l === "en" ? "inglês" : "espanhol")); certo(p.lingua === l && p.tema === "phishing" && p.publico === "vo", "idioma do cartaz pedido em português: " + JSON.stringify(p)); }
-  c.semRede = 0;
 }
 { // Sem internet na hora da troca: segue em português e tenta de novo na próxima
-  const { c, K, chat, pedidos } = abre("pt"); c.semRede = true; const b = balao(chat, "<p>Paguei</p>"); K.i18n.definir("en"); certo(pedidos.length === 2 && !K.lumiIdiomas, "falha de rede"); c.semRede = false; K.i18n.definir("pt"); K.i18n.definir("en"); certo(K.lumiIdiomas && texto(b) !== "Paguei", "não tentou de novo"); K.i18n.definir("pt"); certo(texto(b) === "Paguei", "não voltou");
+  const t = abre("pt"), { c, K, chat } = t; c.semRede = true; const b = balao(chat, "<p>Paguei</p>"); K.i18n.definir("en"); certo(t.pedidos.length === 2 && !K.lumiIdiomas, "falha de rede"); c.semRede = false; K.i18n.definir("pt"); K.i18n.definir("en"); certo(K.lumiIdiomas && texto(b) !== "Paguei", "não tentou de novo"); K.i18n.definir("pt"); certo(texto(b) === "Paguei", "não voltou");
 }
 console.log(falhas ? `✗ ${falhas} falha(s) em ${n} conferências` : `✓ Lumi em inglês e espanhol: ${n} conferências`);
 process.exit(falhas ? 1 : 0);

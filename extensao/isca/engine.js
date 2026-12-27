@@ -3517,7 +3517,7 @@
     if (lv === "extreme" || lv === "high") {
       const ids = new Set(r.signals.map(s => s.id)), imp = (r.impersonated || [])[0];
       const quer = (QUER_CURTO.find(([l]) => l.some(id => ids.has(id))) || [])[1] || "";
-      const what = [imp ? "finge ser " + imp.name : "", quer].filter(Boolean).join(" e ") || type || "mensagem muito parecida com golpes conhecidos";
+      const what = [imp ? "finge ser " + imp.name : "", quer].filter(Boolean).join(" e ") || (/^engenharia social/i.test(type) ? "" : type) || "mensagem muito parecida com golpes conhecidos";
       const act = r.signals.some(s => s.id === "bank_change" || s.id === "bec") ? "Não pague nem transfira: confirme por telefone com quem você já conhece."
         : r.signals.some(s => s.id === "callback") ? "Não ligue para o número do e-mail."
         : r.signals.some(s => ["risky_file", "macro", "attachment"].includes(s.id)) ? "Não abra o anexo nem clique em links."
@@ -3527,12 +3527,13 @@
     if (lv === "med") {
       if (!r.signals.length && !r.feat.avisoAuto) return "Parece com golpes conhecidos, mas não achei uma prova clara. Não responda ainda: confirme pelo app ou pelo número do verso do cartão, nunca pelo número ou link da mensagem.";
       if (r.feat.avisoAuto) return "Parece um aviso automático comum, mas golpista copia esse texto. Não use o botão da mensagem: abra o app ou o site oficial e confira por lá.";
+      if (/Sem HTTPS/.test(r.signals[0].label)) return "Suspeito: o link não tem conexão protegida. Confirme pelo app ou site oficial antes de agir.";
       const top = r.signals[0].label.charAt(0).toLowerCase() + r.signals[0].label.slice(1);
       return `Suspeito (${top}). Confirme pelo app ou site oficial antes de agir.`;
     }
     if (r.meta && r.meta.numeroNovo) return "Pode ser verdade, mas o golpe do falso parente começa assim. Ligue para o número antigo antes de responder.";
     if (r.feat.loja) return "Parece propaganda de loja. Se você não conhece a loja, pesquise o nome dela antes de comprar.";
-    return "Sem sinais fortes de golpe" + (r.trust && r.trust.length ? `: ${r.trust[0].charAt(0).toLowerCase() + r.trust[0].slice(1)}.` : ".") + " Na dúvida, acesse pelo app oficial em vez do link.";
+    return "Sem sinais fortes de golpe" + (r.trust && r.trust.length ? `: ${r.trust[0].charAt(0).toLowerCase() + r.trust[0].slice(1)}.` : ".") + ((r.urls || []).length ? " Na dúvida, acesse pelo app oficial em vez do link." : " Na dúvida, confirme com quem mandou.");
   }
 
   function buildRecommendations(r) {

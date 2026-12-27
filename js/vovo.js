@@ -66,15 +66,19 @@
   // só tocam se a pessoa escolher uma, depois do aviso. Mesmo assim, só as 3 frases do ISCA vão para o serviço de voz,
   // nunca a mensagem analisada (as frases não copiam o texto do e-mail).
   const GOSTO = [/thalita/i, /francisca/i, /natural|neural/i, /luciana/i, /maria/i, /joana|fernanda|vit[oó]ria|camila|leticia|helo[ií]sa/i];
-  const nota = v => { const i = GOSTO.findIndex(re => re.test(v.name)); return (i < 0 ? 50 : i) + (/^pt-BR/i.test(v.lang) ? 0 : 100); };
+  // Em inglês e espanhol, a voz é do idioma da tela: as três frases são lidas já traduzidas
+  const T = t => (K.i18n && K.i18n.frase ? K.i18n.frase(t) : t);
+  const idioma = () => (K.i18n && K.i18n.completo && K.i18n.completo() ? K.i18n.idioma() : "pt");
+  const DE_CASA = { pt: /^pt-BR/i, en: /^en-US/i, es: /^es-(MX|US|419|CO|AR|CL|PE)/i }, FALA = { pt: /^pt/i, en: /^en/i, es: /^es/i };
+  const nota = v => { const i = GOSTO.findIndex(re => re.test(v.name)); return (i < 0 ? 50 : i) + (DE_CASA[idioma()].test(v.lang) ? 0 : 100); };
   const online = v => v.localService === false || /online/i.test(v.name);
   function vozes() {
     if (!temVoz()) return [];
-    return speechSynthesis.getVoices().filter(v => /^pt/i.test(v.lang)).sort((a, b) => online(a) - online(b) || nota(a) - nota(b));
+    return speechSynthesis.getVoices().filter(v => FALA[idioma()].test(v.lang)).sort((a, b) => online(a) - online(b) || nota(a) - nota(b));
   }
   let escolhida = ""; // só enquanto a página está aberta (nada é salvo)
   function vozLocal() { const vs = vozes(); return vs.find(v => v.name === escolhida) || vs.find(v => !online(v)) || null; }
-  const nomeCurto = v => v.name.replace(/^Microsoft\s+|^Google\s+/i, "").replace(/\s*-\s*Portuguese.*$/i, "").replace(/\s*Online\s*/i, " ").replace(/\s*\((Natural)\)\s*/i, " natural ").replace(/\s*\(.*\)\s*$/, "").trim() + (online(v) ? " (online)" : "");
+  const nomeCurto = v => v.name.replace(/^Microsoft\s+|^Google\s+/i, "").replace(/\s*-\s*(Portuguese|English|Spanish).*$/i, "").replace(/\s*Online\s*/i, " ").replace(/\s*\((Natural)\)\s*/i, " natural ").replace(/\s*\(.*\)\s*$/, "").trim() + (online(v) ? " (online)" : "");
   // Fala frase por frase (o Chrome corta falas longas, principalmente nas vozes online).
   // Cada fala tem um número: ao trocar de voz ou parar, os avisos da fala antiga são ignorados.
   let falaAtual = 0;
@@ -103,6 +107,7 @@
   // ---------- Janela ----------
   function abrir(r) {
     const d = frases(r); if (!d) return;
+    const lidas = () => d.frases.map(T); // o que a voz fala: a mesma frase que está na tela
     fechar();
     const el = document.createElement("div");
     el.id = "vovo"; el.className = "vovo-bg"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-labelledby", "vovo-t");
@@ -128,7 +133,7 @@
     const pronto = () => { falando = false; rot.textContent = "Ouvir em voz alta"; };
     ouvir.addEventListener("click", () => {
       if (falando) { parar(); pronto(); return; }
-      const ok = falar(d.frases, pronto);
+      const ok = falar(lidas(), pronto);
       if (!ok) { el.querySelector(".vovo-nota").hidden = false; ouvir.disabled = true; return; }
       falando = true; rot.textContent = "Parar";
     });
@@ -147,7 +152,7 @@
     sel.addEventListener("change", () => {
       escolhida = sel.value; parar(); pronto(); montarVozes();
       const v = vozLocal();
-      if (v && !online(v) && falar(d.frases, pronto)) { falando = true; rot.textContent = "Parar"; }
+      if (v && !online(v) && falar(lidas(), pronto)) { falando = true; rot.textContent = "Parar"; }
     });
     el.addEventListener("click", e => { if (e.target === el || e.target.closest(".vovo-x, .vovo-fechar")) fechar(); });
     el.addEventListener("keydown", e => { if (e.key === "Escape") fechar(); });

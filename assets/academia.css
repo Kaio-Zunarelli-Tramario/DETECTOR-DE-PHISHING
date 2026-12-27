@@ -131,6 +131,8 @@
 .academia .ac-trecho:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
 .academia .ac-trecho[aria-pressed="true"] { background: var(--mark-md); border-bottom: 2px solid var(--med); }
 .academia .ac-trecho[aria-pressed="true"]::after { content: " ⚑ suspeito"; font-size: 11.5px; font-weight: 800; color: var(--text-strong); }
+html:lang(en) .academia .ac-trecho[aria-pressed="true"]::after { content: " ⚑ suspicious"; }
+html:lang(es) .academia .ac-trecho[aria-pressed="true"]::after { content: " ⚑ sospechoso"; }
 .academia .ac-trecho.rev { cursor: default; border-bottom-style: solid; }
 .academia .ac-trecho.rev.acerto { background: color-mix(in srgb, var(--low) 18%, transparent); border-bottom-color: var(--low); }
 .academia .ac-trecho.rev.faltou { background: var(--mark-hi); border-bottom: 2px dashed var(--extreme); }
@@ -478,3 +480,4 @@
 .ac-parada p { margin: 0; line-height: 1.5; color: var(--text); }
 .ac-parada .ac-comecar { margin-top: 0; }
 .ac-parada .btn.ghost { justify-self: center; min-height: 40px; }
+@media (max-width: 560px) { .academia .ac-op:has(.ac-tag) { flex-wrap: wrap; } .academia .ac-op > .ac-op-tx { flex: 1 1 calc(100% - 60px); } .academia .ac-op > .ac-tag { margin-left: 38px; } }

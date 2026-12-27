@@ -161,7 +161,7 @@
 /* ------------------------------------------------------------ Passo a passo (a Concha guia pela tela) */
 .nav-tour { color: #ffd27a !important; }
 .nav-tour svg.i { color: #ffd27a; }
-[data-theme="light"] .nav-tour, [data-theme="light"] .nav-tour svg.i { color: #b5650a !important; }
+[data-theme="light"] .nav-tour, [data-theme="light"] .nav-tour svg.i { color: #9a4a08 !important; }
 .tour { position: fixed; inset: 0; z-index: 200; pointer-events: none; }
 .tour-spot { position: fixed; border-radius: 16px; pointer-events: none; opacity: 0;
   box-shadow: 0 0 0 3px #ffd27a, 0 0 0 9999px rgba(2, 14, 38, .62), 0 0 30px 6px rgba(255, 210, 122, .55);
@@ -1222,6 +1222,7 @@ html:not([lang^="pt"]) .idioma-nota { display: block; }
 .ld-side .ld-form { margin-top: 12px; gap: 12px; }
 .ld-side .ld-form .input { min-height: 50px; min-width: 0; }
 .ld-side .hint { margin-top: 14px; font-size: 14px; line-height: 1.55; }
+@media (max-width: 560px) { .ld-side .ld-form { flex-wrap: wrap; } .ld-side .ld-form .input, .ld-side .ld-form .btn { flex: 1 1 100%; justify-content: center; } }
 .ld-side .sub-h { margin: 28px 0 12px; }
 .ld-exemplos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .ld-exemplos .chip { width: 100%; min-height: 44px; justify-content: flex-start; padding: 10px 14px; border-radius: 12px; font-size: 14px; }
@@ -1281,3 +1282,7 @@ html:not([lang^="pt"]) .idioma-nota { display: block; }
 .settings-menu .switch { font-size: inherit; }
 @media (max-width: 700px) { body:has(.settings-menu:not(.hidden)) .chat-fab { visibility: hidden; } } /* a Lumi não fica por cima dos botões do menu */
 .headline.falta-ler { --lv: var(--med); } /* não leu tudo: o quadro da orientação avisa em amarelo, sem mudar a cor do risco */
+
+/* Tablet: os três cartões de envio cabem sem ícone */
+@media (min-width: 761px) and (max-width: 1023px) { .layout:not(.tem-resultado) .entrada-card .dz-icon, .layout:not(.tem-resultado) .captura-btn > .i { display: none; } .captura-acoes { min-width: 0; } }
+.lib-perto { grid-column: 1 / -1; margin: 0; color: var(--text); }

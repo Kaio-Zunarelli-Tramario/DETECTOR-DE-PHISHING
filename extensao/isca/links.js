@@ -671,7 +671,7 @@
             ${destaque(res, c)}
             <div class="ld-desarmado"><span class="ld-desarmado-rot">Link desarmado (seguro para colar)</span><span class="mono" id="ld-txt">${esc(res.u.defanged)}</span></div>
             <div class="ld-acoes">
-              <button type="button" class="btn primary" id="ld-aviso" title="A Lumi faz uma imagem pronta para mandar no grupo, com o link desarmado"><i data-lucide="megaphone" class="i"></i>Aviso para o grupo</button>
+              <button type="button" class="btn${res.level.id === "low" ? "" : " primary"}" id="ld-aviso" title="A Lumi faz uma imagem pronta para mandar no grupo, com o link desarmado"><i data-lucide="megaphone" class="i"></i>Aviso para o grupo</button>
               <button type="button" class="btn" id="ld-copiar" title="Copia o link desarmado (hxxp e [.]), que ninguém clica sem querer"><i data-lucide="copy" class="i"></i><span>Copiar desarmado</span></button>
               <button type="button" class="btn" id="ld-perguntar" title="Pergunte à Lumi sobre este link"><i data-lucide="message-circle-question" class="i"></i>Perguntar à Lumi</button>
             </div>
@@ -716,10 +716,11 @@
     $("ld-presets").addEventListener("click", e => { const b = e.target.closest("[data-i]"); if (!b) return; $("ld-url").value = PRESETS[+b.dataset.i][1]; render(analyzeLink($("ld-url").value)); });
     $("ld-form").addEventListener("submit", e => {
       e.preventDefault(); const v = $("ld-url").value, ruim = !!v.trim() && !pareceLink(v);
+      if (!v.trim()) { render(null); $("ld-vazio").classList.remove("hidden"); $("ld-erro").classList.add("hidden"); $("ld-url").focus(); return; }
       $("ld-erro").classList.toggle("hidden", !ruim); $("ld-url").setAttribute("aria-invalid", String(ruim));
       render(ruim ? null : analyzeLink(v));
     });
-    $("ld-url").addEventListener("input", () => { $("ld-erro").classList.add("hidden"); $("ld-url").removeAttribute("aria-invalid"); });
+    $("ld-url").addEventListener("input", () => { $("ld-vazio").classList.add("hidden"); $("ld-erro").classList.add("hidden"); $("ld-url").removeAttribute("aria-invalid"); });
     $("ld-out").addEventListener("click", e => {
       const v = e.target.closest("#rt-ver");
       if (v && ultimo && ultimo.preview) { previa($("rt-prev"), ultimo.preview); return; }
