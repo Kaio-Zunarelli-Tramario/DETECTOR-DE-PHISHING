@@ -426,7 +426,7 @@
       g.fillStyle = "#fff"; rr(g, x, my, mw, mh, 20); g.fill(); g.restore();
       g.strokeStyle = COR.line; g.lineWidth = 2; rr(g, x, my, mw, mh, 20); g.stroke();
       g.textAlign = "left"; g.fillStyle = COR.rotulo; fonte(g, 700, 22); espaco(g, 3); g.fillText(F(d, "MÓDULO") + " " + (i + 1), x + 30, my + 46); espaco(g, 0);
-      const pt = num(d, m.percent) + "%", nm = F(d, m.nome); fonte(g, 800, 42); const pw = g.measureText(pt).width;
+      const pt = num(d, m.percent) + "%", nm = F(d, m.nome).replace("Social media,", "Social,"); fonte(g, 800, 42); const pw = g.measureText(pt).width;
       g.textAlign = "right"; g.fillStyle = COR.ink; g.fillText(pt, x + mw - 30, my + 98);
       let ns = 30; fonte(g, 600, ns); while (g.measureText(nm).width > mw - 84 - pw && ns > 18) { ns -= 2; fonte(g, 600, ns); }
       g.textAlign = "left"; g.fillStyle = COR.text; g.fillText(nm, x + 30, my + 96);
@@ -483,9 +483,9 @@
      [C.TRILHA, [440, 842, 1120, 62], "center", 1000, 883, 500, 37, 1090, T("#0b2237"), 0]
     ].concat((d.modulos || []).length ? [305, 797, 1290].flatMap((x, i) => [
       ["MÓDULO " + (i + 1), [x - 16, 954, 180, 32], "left", x, 980, 500, 26, 300, T("#0d5f9c"), 0],
-      [["E-mail", "SMS e ligação", "Redes, apps e Wi-Fi"][i], [x - 16, 990, 306, 44], "left", x, 1023, 700, 29, 385, T("#0b2237"), 0]]) : [])
+      [["E-mail", "SMS e ligação", "Redes, apps e Wi-Fi"][i], [x - 16, 990, 306, 44], "left", x, 1023, 700, 29, 272, T("#0b2237"), 0]]) : [])
       .forEach(([pt, q, lado, x, y, peso, px, larg, cor, esp]) => {
-        const t = F(d, pt); if (t === pt) return;
+        const t = F(d, pt).replace("Social media,", "Social,"); if (t === pt) return; // cabe ao lado da nota
         apagarTexto(g, ...q); cabe(t, peso, px, larg - esp * t.length); espaco(g, esp);
         g.textAlign = lado; g.fillStyle = cor; g.fillText(t, x, y); espaco(g, 0);
       });

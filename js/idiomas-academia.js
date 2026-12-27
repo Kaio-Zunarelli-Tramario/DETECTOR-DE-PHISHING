@@ -1550,6 +1550,7 @@
   ], [
     [". Para começar, procure algo assim: $1", ". To start, look for something like this: $1", ". Para empezar, busca algo así: $1"],
     ["Destino real de “$1”:", "Real destination of “$1”:", "Destino real de “$1”:"], ["Detalhe de “$1”:", "Details of “$1”:", "Detalle de “$1”:"], ["Detalhes da rede de “$1”:", "Network details of “$1”:", "Detalles de la red de “$1”:"], ["O que significa o pedido de “$1”:", "What the request means, “$1”:", "Qué significa el pedido de “$1”:"],
+    ["Detalhes de “$1”:", "Details of “$1”:", "Detalles de “$1”:"], ["Identificador de chamada de “$1”:", "Caller ID of “$1”:", "Identificador de llamada de “$1”:"],
     ["#1 trechos suspeitos", "#1 suspicious parts", "#1 partes sospechosas"],
     ["Recebida, $1:", "Received, $1:", "Recibido, $1:"], ["Você enviou, $1:", "You sent, $1:", "Enviaste, $1:"], ["Você · $1", "You · $1", "Tú · $1"],
     ["Chamada recebida · $1", "Incoming call · $1", "Llamada recibida · $1"], ["Entrar com a conta $1", "Sign in with your $1 account", "Entrar con la cuenta $1"]

@@ -220,7 +220,7 @@
     font(9, "normal", [190, 225, 250]); text("0", gx - gr, gy + 5, { align: "center" }); text("100", gx + gr, gy + 5, { align: "center" });
     font(22, "bold", C.white); text(r.percent + "%", gx, gy + 13, { align: "center" });
     doc.setFillColor(...lv); doc.roundedRect(gx - 20, gy + 17, 40, 7.5, 3.7, 3.7, "F");
-    font(8.5, "bold", C.white); text((T("Risco") + " " + T(r.level.label)).toUpperCase(), gx, gy + 22, { align: "center" });
+    font(8.5, "bold", C.white); text((lingua() === "en" ? T(r.level.label) + " " + T("Risco") : T("Risco") + " " + T(r.level.label)).toUpperCase(), gx, gy + 22, { align: "center" });
 
     wave(HH - 3, lv, 1.4);
     wave(HH - 1.4, C.white, 1.4);
@@ -349,7 +349,7 @@
       if (cab.alinhado) cl.push(["Alinhamento", cab.alinhado === "autenticação falhou" ? T(cab.alinhado) : T(cab.alinhado) + " " + T("com o remetente"), false]);
       if (cab.nota) cl.push(["Nota", desarma(T(cab.nota)), false]);
       cl.forEach(([k, v, aviso], i) => {
-        font(9, "normal", C.text); const vl = lines(v, CW - 48), h = vl.length * 4.2 + 4.4;
+        font(9, aviso && lingua() !== "pt" ? "bold" : "normal", C.text); const vl = lines(v, CW - 48), h = vl.length * 4.2 + 4.4;
         ensure(h);
         doc.setFillColor(...(i % 2 ? C.white : C.soft)); doc.rect(M, y, CW, h, "F");
         font(7.3, "bold", C.muted); text(T(k).toUpperCase(), M + 4, y + 5.2);
@@ -423,7 +423,7 @@
     // Gatilhos de engenharia social: só explica, a porcentagem não muda
     {
       const gat = r.gatilhos || [], on = gat.filter(g => g.ativo);
-      font(9.5, "bold", C.text); ensure(12); text(T("Gatilhos usados"), M, y + 4); y += 7;
+      ensure(12); font(9.5, "bold", C.text); text(T("Gatilhos usados"), M, y + 4); y += 7;
       para(on.length ? on.map(g => T(g.nome)).join(", ") + "." : T("Nenhum dos seis gatilhos de engenharia social (urgência, autoridade, medo, sigilo, rotina de trabalho, curiosidade ou recompensa) apareceu no texto."), 9, C.text);
       on.forEach(g => para("- " + T(g.nome) + (g.frases.length ? ': "' + campo(g.frases[0]) + '"' : "") + " - " + T(g.explica), 8.3, C.muted, 3));
       if (on.length && r.level.id === "low") para(T("Poucos sinais - isso é comum em e-mail legítimo. Se algo pedir pressa, sigilo ou dinheiro, confira por outro canal."), 8.3, C.muted);

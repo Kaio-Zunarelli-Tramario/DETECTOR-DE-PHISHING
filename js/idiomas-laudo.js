@@ -116,10 +116,10 @@
     ["tipo", "type", "tipo"], ["valor", "value", "valor"], ["contexto", "context", "contexto"], ["remetente", "sender", "remitente"], ["dominio", "domain", "dominio"], ["cabeçalho", "header", "encabezado"], ["sinal", "sign", "señal"],
     /* Certificado */
     ["Certificado de conclusão", "Certificate of completion", "Certificado de finalización"],
-    ["TRILHA CONCLUÍDA", "TRAIL COMPLETED", "RUTA COMPLETADA"],
+    ["TRILHA CONCLUÍDA", "PATH COMPLETED", "RUTA COMPLETADA"],
     ["Certificamos que", "This certifies that", "Certificamos que"],
-    ["concluiu a trilha prática de reconhecimento de golpes digitais", "completed the hands-on trail on spotting digital scams", "completó la ruta práctica para reconocer estafas digitales"],
-    ["Certificado do ISCA: comprova a conclusão da trilha Academia ISCA. Não é certificação profissional de nenhuma empresa ou instituição.", "ISCA certificate: it confirms completion of the ISCA Academy trail. It is not a professional certification from any company or institution.", "Certificado de ISCA: comprueba que se completó la ruta Academia ISCA. No es una certificación profesional de ninguna empresa o institución."],
+    ["concluiu a trilha prática de reconhecimento de golpes digitais", "completed the hands-on learning path on spotting digital scams", "completó la ruta práctica para reconocer estafas digitales"],
+    ["Certificado do ISCA: comprova a conclusão da trilha Academia ISCA. Não é certificação profissional de nenhuma empresa ou instituição.", "ISCA certificate: it confirms completion of the ISCA Academy learning path. It is not a professional certification from any company or institution.", "Certificado de ISCA: comprueba que se completó la ruta Academia ISCA. No es una certificación profesional de ninguna empresa o institución."],
     ["com nota final de", "with a final score of", "con una nota final de"], ["Módulos:", "Modules:", "Módulos:"], ["MÓDULO", "MODULE", "MÓDULO"],
     ["MÓDULO 1", "MODULE 1", "MÓDULO 1"], ["MÓDULO 2", "MODULE 2", "MÓDULO 2"], ["MÓDULO 3", "MODULE 3", "MÓDULO 3"], ["NOTA FINAL", "FINAL SCORE", "NOTA FINAL"],
     ["Concluída em", "Completed on", "Completada el"], ["Código de conferência:", "Verification code:", "Código de verificación:"], ["com dica da Lumi", "with Lumi's tip", "con consejo de Lumi"],

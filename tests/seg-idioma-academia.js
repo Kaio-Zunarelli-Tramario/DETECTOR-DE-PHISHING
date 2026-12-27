@@ -82,7 +82,7 @@ const resumo = async r => { c.state.last = r; await H2["btn-copy"](); return c.c
     ok(l + ": " + tt.length + " telas com a mesma forma do português", forma === 0, forma);
     ok(l + ": nada ficou igual ao português", !iguais.size, [...iguais]); ok(l + ": nenhuma palavra portuguesa solta", !restos.size, [...restos]);
 
-    ok(l + ": barra de destino", ["Destino real", "Detalhe", "Detalhes da rede", "O que significa o pedido"].every(r => { const t = L.frase(r + " de “Ver pedido”:"); return t.includes("“Ver pedido”") && (l === "es" ? /^(Destino|Detalle|Qué)/ : /^(Real|Details|Network|What)/).test(t); }));
+    ok(l + ": barra de destino", ["Destino real", "Detalhe", "Detalhes", "Identificador de chamada", "Detalhes da rede", "O que significa o pedido"].every(r => { const t = L.frase(r + " de “Ver pedido”:"); return t.includes("“Ver pedido”") && (l === "es" ? /^(Destino|Detalle|Identificador|Qué)/ : /^(Real|Details|Caller|Network|What)/).test(t); }));
     const ruins = []; for (const m of mods) m.posicoes.flat().forEach(v => { const t = L.copia(v), ids = x => J((x.opcoes || x.trechos || x.passos || []).map(o => [o.id, o.certa, o.parcial, o.suspeito])); if (t.id !== v.id || t.tipo !== v.tipo || ids(t) !== ids(v)) ruins.push(v.id); });
     Q.CASOS.forEach(q => { const t = L.copia(q); if (t.id !== q.id || t.golpe !== q.golpe) ruins.push(q.id); });
     ok(l + ": respostas certas e ids iguais", !ruins.length, ruins); ok(l + ": os casos originais não mudam", J(mods) === gab);
@@ -106,7 +106,7 @@ const resumo = async r => { c.state.last = r; await H2["btn-copy"](); return c.c
     ok(l + ": resumo no idioma, com o assunto como veio", res.every(t => (l === "en" ? /ISCA — Phishing analysis:[\s\S]*What to do:/ : /ISCA — Análisis de phishing:[\s\S]*Qué hacer:/).test(t)) && res[0].includes("Sua conta será bloqueada hoje"));
 
     // Certificado
-    const alt = C._textoAlt(DADOS); ok(l + ": certificado no idioma, mesmo nome e mesmo código", (l === "en" ? /This certifies that Ana Júlia completed .*95\.8%.*December 27, 2026 at 14:05/ : /Certificamos que Ana Júlia completó .*95,8%.*27 de diciembre de 2026, a las 14:05/).test(alt) && alt.includes(C._codigoFmt(DADOS.codigo)), alt);
+    const alt = C._textoAlt(DADOS); ok(l + ": certificado no idioma, mesmo nome e mesmo código", (l === "en" ? /This certifies that Ana Júlia completed .*learning path.*95\.8%.*December 27, 2026 at 14:05/ : /Certificamos que Ana Júlia completó .*95,8%.*27 de diciembre de 2026, a las 14:05/).test(alt) && alt.includes(C._codigoFmt(DADOS.codigo)), alt);
     ok(l + ": o código confere", A._conferir({ nome: "Ana Júlia", data: "2026-12-27", hora: "14:05", nota: "95,8", codigo: C._codigoFmt(DADOS.codigo), ajudaIA: false }).ok === true);
     ok(l + ": certificado do Top da semana fica em português", C._quando(Object.assign({ topSemana: "x" }, DADOS), DADOS.concluidoEm) === A._dataBR(DADOS.concluidoEm));
   }
