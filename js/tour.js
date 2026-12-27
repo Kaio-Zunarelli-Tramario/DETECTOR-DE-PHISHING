@@ -13,7 +13,7 @@
   const go = v => { const b = $('#nav [data-view="' + v + '"]'); if (b && !b.classList.contains("active")) b.click(); };
 
   /* Cada passo: tela (view), alvo (sel: um seletor, ou vários em ordem de preferência) e a fala (1 ou 2 frases curtas).
-     toque: fala usada no celular. demo: precisa de um resultado na tela. mostra: quadro escondido que o passo revela.
+     toque: fala usada no celular. demo: precisa de um resultado na tela. mostra: partes escondidas que o passo revela enquanto dura.
      aba: aba das Configurações que o passo abre. */
   const STEPS = [
     { view: "analyze", sel: "#btn-privacy", title: "Oi! Eu sou a Concha", text: "Vou te mostrar o ISCA em poucos passos. Tudo roda no seu aparelho e nada é salvo: clique neste selo quando quiser saber mais.", pular: true },
@@ -23,7 +23,7 @@
     { view: "analyze", sel: "#email-form button[type=submit]", title: "4. Escaneie", text: "Clique em Escanear mensagem. Em segundos o resultado aparece na tela." },
     { view: "analyze", sel: ["#verdict .gauge", "#verdict"], demo: true, title: "5. Leia o resultado", text: "Aqui está a chance de ser golpe. Quanto mais perto de 100%, mais perigoso. Os motivos aparecem logo abaixo.",
       textDemo: "Usei um exemplo de banco falso. Aqui está a chance de ser golpe: quanto mais perto de 100%, mais perigoso." },
-    { view: "analyze", sel: "#link-escondido", mostra: "#link-escondido", demo: true, title: "6. Confira o botão", text: "A foto não mostra para onde um botão leva. Quando este quadro aparecer, copie o link do botão, sem abrir, e cole aqui." },
+    { view: "analyze", sel: "#link-escondido", mostra: ["#link-escondido", "#link-pega-certo"], demo: true, title: "6. Confira o botão", text: "A foto não mostra para onde um botão leva. Quando este quadro aparecer, copie o link do botão, sem abrir, e cole aqui." },
     { view: "analyze", sel: "#btn-vovo", demo: true, title: "7. Explica pra minha avó", text: "O resultado em três frases, com letra grande e lido em voz alta." },
     { view: "analyze", sel: "#btn-jacliquei", demo: true, title: "8. Já clicou ou pagou?", text: "Calma. Clique aqui e veja o que fazer primeiro. Agir rápido ajuda muito." },
     { view: "links", sel: "#ld-form", title: "Detector de links", text: "Recebeu só um link? Cole aqui. O ISCA confere o endereço sem abrir a página." },
@@ -43,7 +43,7 @@
     ] },
     { nome: "Links e Biblioteca", icone: "link-2", passos: [
       { view: "links", sel: "#ld-presets", title: "Testar com exemplos", text: "Sem link agora? Clique num exemplo e veja como o Doutor Siba desmascara um endereço falso." },
-      { view: "links", sel: "#ld-out", title: "Quem é o dono do site", text: "A resposta aparece aqui. Depois, o botão Ver a página sem abrir mostra uma foto do site e precisa de internet." },
+      { view: "links", sel: ["#rt-ver", "#ld-out .ld-olha", "#ld-out"], title: "Quem é o dono do site", text: "A resposta aparece aqui. Depois, o botão Ver a página sem abrir mostra uma foto do site e precisa de internet." },
       { view: "library", sel: "#lib-filtros", title: "Filtre os golpes", text: "Veja só os golpes de e-mail, WhatsApp, ligação ou outro canal." }
     ] },
     { nome: "Certificado e Top", icone: "award", passos: [
@@ -60,7 +60,7 @@
   ];
 
   const FIM = STEPS.length - 1;
-  let lista = STEPS, i = 0, root, crab, bubble, spot, lastX = null, prevFocus = null, antes = null, demo = "", revelado = null;
+  let lista = STEPS, i = 0, root, crab, bubble, spot, lastX = null, prevFocus = null, antes = null, demo = "", revelados = [];
   const layout = () => $("#view-analyze .layout");
   const reduce = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const aberto = id => { const e = $("#" + id); return !!e && !e.classList.contains("hidden"); };
@@ -84,7 +84,7 @@
     const h = $("#btn-clear-history"), t = $("#toast"); if (h && !antes.historico) { h.click(); if (t) t.classList.add("hidden"); }
     demo = "";
   }
-  const esconderRevelado = () => { if (revelado) { revelado.classList.add("hidden"); revelado = null; } };
+  const esconderRevelado = () => { revelados.forEach(e => e.classList.add("hidden")); revelados = []; };
   const abrirAba = nome => {
     const m = $("#settings-menu"); if (!m) return;
     if (nome) { const a = $('.st-tabs [data-st="' + nome + '"]'); if (a && !a.classList.contains("on")) a.click(); m.scrollTop = 0; }
@@ -142,7 +142,7 @@
       r = el.getBoundingClientRect();
       const x0 = Math.max(4, r.left - pad), x1 = Math.min(W - 4, r.right + pad); // o contorno fica sempre dentro da tela
       spot.style.cssText = `opacity:1;left:${x0}px;top:${r.top - pad}px;width:${x1 - x0}px;height:${r.height + pad * 2}px`;
-    } else spot.style.cssText = "opacity:1;left:50%;top:50%;width:0;height:0;border-width:0"; // só escurece o fundo
+    } else spot.style.cssText = "opacity:1;left:50%;top:-60px;width:0;height:0"; // só escurece o fundo
     // celular: o balão fica embaixo e a Concha senta em cima dele. Se o alvo mora lá embaixo, o balão sobe
     if (mobile) {
       const bh = bubble.offsetHeight || 180, emCima = !!r && r.bottom + pad > H - bh - 10 && r.top - pad > bh + CH + 10;
@@ -150,6 +150,7 @@
       cx = W - CW - 14; cy = Math.max(8, H - bh - 10 - CH + 6);
       if (emCima) { cx = 14; cy = 10 + bh - 6; }
       else if (r && r.right > cx - 4 && r.bottom + pad > cy && r.left - pad > CW + 18) cx = 14; // o alvo está nesse canto: senta no outro
+      if (!emCima && r && r.bottom + pad > cy && r.top < H - bh - 10) cy = Math.min(r.bottom + pad, H - bh - 24); // sem lugar: espia por trás do balão
     } else {
       const bh = bubble.offsetHeight || 170, LARG = CW + 16 + BW, ALT = Math.max(CH, bh);
       let bloco;
@@ -196,12 +197,12 @@
     clearTimeout(showT);
     esconderRevelado(); go(st.view); abrirAba(st.aba);
     if (st.demo && mostrarResultado()) { showT = setTimeout(() => root && !closing && show(n), 650); return; }
-    if (st.mostra && aberto("result")) { const m = $(st.mostra); if (m && m.classList.contains("hidden")) { m.classList.remove("hidden"); revelado = m; } }
+    if (st.mostra && aberto("result") && !vis(st.mostra[0])) { revelados = st.mostra.map($).filter(e => e && e.classList.contains("hidden")); revelados.forEach(e => e.classList.remove("hidden")); }
     // se a entrada foi recolhida depois de uma análise, abre de novo para a Concha ter o que mostrar
     const alvo = st.sel && $([].concat(st.sel)[0]);
     if (alvo && alvo.closest(".layout.recolhida .input-col")) { const b = $("#btn-expandir"); if (b) b.click(); }
     // o texto entra antes da rolagem: a altura do balão decide onde o alvo para
-    const t = $("#btn-tela"), toque = !vis(".dz-mouse") && !!vis(".dz-toque") || (st.sel === "#captura-acoes" && t && t.hidden), menu = !!st.menu, cap = lista !== STEPS;
+    const t = $("#btn-tela"), toque = st.sel === "#captura-acoes" ? !!t && t.hidden : !vis(".dz-mouse") && !!vis(".dz-toque"), menu = !!st.menu, cap = lista !== STEPS;
     root.querySelector(".tour-title").textContent = st.title;
     root.querySelector(".tour-text").textContent = (st.demo && demo === "exemplo" && st.textDemo) || (toque && st.toque) || st.text;
     root.querySelector(".tour-count").textContent = (i + 1) + " de " + lista.length;

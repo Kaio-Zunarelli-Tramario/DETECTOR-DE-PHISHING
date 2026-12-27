@@ -1238,3 +1238,12 @@ html:not([lang^="pt"]) .idioma-nota { display: block; }
 .btn.seguir-in .i { color: inherit; }
 .btn.seguir-in:hover { background: linear-gradient(180deg, #ffb392, #ff946c); color: #2b1000; }
 .btn.seguir-in:focus-visible { outline: 3px solid var(--text-strong); outline-offset: 2px; }
+/* Configurações: um pouco mais larga e com botões fáceis de tocar */
+.settings-menu { width: 340px; max-width: calc(100vw - 24px); max-height: calc(100vh - 90px); overflow-y: auto; }
+.settings-menu .btn, .settings-menu .switch { min-height: 44px; }
+.settings-menu .seg button { min-height: 36px; }
+.settings-menu .item.col-item + .col-item { border-top: 1px solid var(--border); border-radius: 0; padding-top: 14px; margin-top: 4px; }
+.settings-menu .menu-help { font-size: 13px; }
+@media (max-width: 700px) { .settings-menu .seg button { min-height: 44px; } }
+.settings-menu a.btn { text-decoration: none; }
+.settings-menu .switch { font-size: inherit; }
