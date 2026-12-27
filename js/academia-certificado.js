@@ -295,6 +295,24 @@
     let x = (C.W - larg.reduce((a, b) => a + b, 0)) / 2; g.textAlign = "left";
     partes.forEach(([t, p, cor], i) => { fonte(g, p, px2); g.fillStyle = T(cor); g.fillText(t, x, y2); x += larg[i]; });
   }
+  /* Apaga um texto que vem na arte: cada coluna vai da cor logo acima para a cor logo abaixo dele, sem emenda à vista */
+  function apagarTexto(g, x, y, w, h) {
+    const im = g.getImageData(x, y, w, h), a = im.data, R = 14;
+    const linha = y0 => Array.from({ length: w }, (_, c) => { const s = [0, 0, 0]; let n = 0; for (let k = Math.max(0, c - R); k <= Math.min(w - 1, c + R); k++) for (let l = 0; l < 3; l++) { const i = ((y0 + l) * w + k) * 4; s[0] += a[i]; s[1] += a[i + 1]; s[2] += a[i + 2]; n++; } return s.map(v => v / n); });
+    const cima = linha(0), baixo = linha(h - 3);
+    for (let l = 0; l < h; l++) for (let c = 0; c < w; c++) {
+      const i = (l * w + c) * 4, t = l / (h - 1), borda = Math.min(1, Math.min(c, w - 1 - c) / R);
+      for (let k = 0; k < 3; k++) a[i + k] += (cima[c][k] + (baixo[c][k] - cima[c][k]) * t - a[i + k]) * borda;
+    }
+    g.putImageData(im, x, y);
+  }
+  /* Certificado do 1º lugar (só pela ferramenta do dono): o título da arte dá lugar ao "Top 1 da semana" */
+  function tituloTop1(g, d, T) {
+    apagarTexto(g, 96, 236, 1160, 112); apagarTexto(g, 440, 842, 1120, 62);
+    g.textAlign = "left"; g.fillStyle = "#fff"; fonte(g, 700, 92); g.fillText("Top 1 da semana", 108, 319);
+    fonte(g, 600, 38); g.fillStyle = T("#8fe0ff"); g.fillText("· " + d.topSemana, 424, 404);
+    g.fillStyle = T("#0b2237"); fonte(g, 600, 37); centro(g, "ficou em 1º lugar no Top da semana da Academia ISCA", 883);
+  }
   /* 2ª via: as notas dos módulos não são conhecidas. Um cartão largo cobre os três da arte e leva data e código. */
   function painelSegundaVia(g, d, T) {
     const x = 270, y = 928, w = 1460, h = 164, meio = 1036;
@@ -309,8 +327,8 @@
     col("CONCLUÍDA EM", C._dataBR(d.concluidoEm), (x + meio) / 2, 36);
     col("CÓDIGO DE CONFERÊNCIA" + (d.ajudaIA ? " · COM DICA DA LUMI" : ""), C._codigoFmt(d.codigo), (meio + x + w) / 2, 42);
     if (d.topSemana) { // só pela ferramenta do dono: d.topSemana = "21 a 27 de dezembro de 2026"
-      g.fillStyle = T("#0b2237"); fonte(g, 700, 38); centro(g, "Top 1 da semana", 1156);
-      g.fillStyle = T("#44545e"); fonte(g, 600, 27); centro(g, d.topSemana, 1196);
+      g.fillStyle = T("#0b2237"); fonte(g, 700, 40); centro(g, "Parabéns pelo seu esforço!", 1158);
+      g.fillStyle = T("#44545e"); fonte(g, 600, 28); centro(g, "Agradecemos por você fazer parte do ISCA.", 1203);
       return;
     }
     g.fillStyle = T("#0b2237"); fonte(g, 700, 28); centro(g, "2ª via", 1152);
@@ -476,6 +494,7 @@
 
     g.restore();
     if ((d.modulos || []).length) dataCodigo(g, d, T, 1165, 31.25, 1210, 27); else painelSegundaVia(g, d, T);
+    if (d.topSemana) tituloTop1(g, d, T);
     return canvas;
   };
 

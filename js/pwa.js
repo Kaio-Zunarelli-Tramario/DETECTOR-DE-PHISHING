@@ -8,7 +8,7 @@
   /* ------------------------------ Uma versão só na tela ------------------------------
      Logo depois de uma publicação, a hospedagem pode entregar a página de uma versão com o visual ou o código de outra.
      PAGINA é a versão do index.html (o "?v=" que ele pediu); VERSAO é a deste arquivo; cada css traz a sua na primeira linha. */
-  const VERSAO = "155"; // escrito por tools/versao.js
+  const VERSAO = "156"; // escrito por tools/versao.js
   const PAGINA = (/[?&]v=(\w+)/.exec((document.currentScript || {}).src || "") || [])[1] || ""; // vazia: página de antes da versão 155, sempre velha
   const misturada = () => VERSAO !== PAGINA || [...document.querySelectorAll('link[rel="stylesheet"][href*="?v="]')].some(l =>
     getComputedStyle(document.documentElement).getPropertyValue("--versao-" + l.getAttribute("href").match(/([\w-]+)\.css/)[1]).trim() !== PAGINA);

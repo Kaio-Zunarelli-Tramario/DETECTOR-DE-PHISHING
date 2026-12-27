@@ -1,5 +1,41 @@
 # Mudanças do ISCA
 
+## 26/12/2026 — Top da semana com foto, Entrada mais equilibrada
+
+**Top da semana**
+
+- Cada pessoa aparece com a foto que ela deixou publicar, e o número da posição fica ao lado. Sem foto, aparecem as iniciais.
+- Primeiro lugar em dourado, segundo e terceiro com medalha.
+- O certificado do primeiro lugar diz “Top 1 da semana”, com parabéns e agradecimento.
+- `tools/foto-top.py` recorta, reduz e tira os dados escondidos da foto.
+
+**Entrada**
+
+- O painel fica no meio da altura, “Escanear mensagem” ficou mais longo, e Tico e Doutor Siba ficaram mais baixos.
+
+**Lumi**
+
+- Peça uma imagem com as suas palavras: “gere uma imagem pra minha avó sobre phishing”. São 75 assuntos, 4 modelos, letra grande para os mais velhos e formato para o status. Tudo é montado no aparelho.
+- Dá para mudar a imagem conversando: letra maior, outra cor, outro público.
+- Recusa imitar banco, comprovante ou aviso oficial e oferece uma imagem de alerta.
+- Corrigido: pedir uma imagem mostrava a linha do CVV e a resposta errada sobre phishing de imagem.
+
+**Resultado**
+
+- Conferir o botão de uma imagem agora é uma faixa baixa, logo abaixo do veredito. “Como copiar?” abre os três passos lado a lado.
+- Numa tela comum, o veredito, a faixa e os botões aparecem sem rolar.
+- “Explica pra minha avó” avisa quando ainda falta conferir o botão. No celular, a escolha de voz não passa mais da borda.
+
+**Passo a passo**
+
+- Mais curto e atualizado: mostra como conferir o link de um botão e o que fazer se você já clicou ou pagou.
+- No fim, dá para escolher um assunto: resultado e laudo, links e Biblioteca, certificado e Top da semana, app e ajustes.
+- Não apaga mais o texto que você já tinha escrito e, ao sair, a tela volta para onde estava.
+
+**Configurações**
+
+- Botão “Seguir no LinkedIn” em destaque, na cor coral. Botões maiores, mais fáceis de tocar no celular.
+
 ## 26/12/2026 — Atualização sem tela quebrada, link da imagem sempre explicado e 60 golpes
 
 **Atualização do site**

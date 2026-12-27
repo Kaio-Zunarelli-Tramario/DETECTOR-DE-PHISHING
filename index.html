@@ -27,17 +27,17 @@
   <link rel="icon" href="assets/favicon-32.png" type="image/png" sizes="32x32" />
   <link rel="apple-touch-icon" href="assets/isca-app-192.png" />
   <link rel="stylesheet" href="vendor/fonts.css" />
-  <link rel="stylesheet" href="assets/styles.css?v=155" />
-  <link rel="stylesheet" href="assets/oceano.css?v=155" />
-  <link rel="stylesheet" href="assets/personagens.css?v=155" />
-  <link rel="stylesheet" href="assets/painel-tela.css?v=155" />
-  <link rel="stylesheet" href="assets/intro.css?v=155" />
-  <link rel="stylesheet" href="assets/academia.css?v=155" />
+  <link rel="stylesheet" href="assets/styles.css?v=156" />
+  <link rel="stylesheet" href="assets/oceano.css?v=156" />
+  <link rel="stylesheet" href="assets/personagens.css?v=156" />
+  <link rel="stylesheet" href="assets/painel-tela.css?v=156" />
+  <link rel="stylesheet" href="assets/intro.css?v=156" />
+  <link rel="stylesheet" href="assets/academia.css?v=156" />
   <script src="vendor/lucide.min.js"></script>
   <script src="vendor/tesseract/tesseract.min.js"></script>
   <script src="vendor/jsQR.min.js"></script>
   <script src="vendor/jspdf.umd.min.js"></script>
-  <script src="js/abertura.js?v=155"></script>
+  <script src="js/abertura.js?v=156"></script>
 </head>
 <body>
   <!-- Abertura (decorativa): o site se monta a partir de um anel de bolhas; clique ou tecla pulam -->
@@ -145,7 +145,7 @@
               </div>
               <div class="item col-item">
                 <span class="menu-help">Quer acompanhar as novidades do ISCA? Siga o autor no LinkedIn:</span>
-                <a class="btn sm" href="https://www.linkedin.com/in/kaio-zunarelli-tramario/" target="_blank" rel="noopener noreferrer"><i data-lucide="user-plus" class="i"></i>Seguir no LinkedIn</a>
+                <a class="btn sm seguir-in" href="https://www.linkedin.com/in/kaio-zunarelli-tramario/" target="_blank" rel="noopener noreferrer"><i data-lucide="user-plus" class="i"></i>Seguir no LinkedIn</a>
               </div>
             </div>
           </div>
@@ -323,16 +323,6 @@
                 <h2 id="verdict-title" tabindex="-1">—</h2>
                 <div class="headline" id="verdict-sub"></div>
                 <p class="nao-li hidden" id="nao-li"></p>
-                <div class="link-pega hidden" id="link-escondido">
-                  <p role="status"><span id="link-pega-certo"><b>Falta conferir o botão.</b> A foto mostra o botão, mas não mostra para onde ele leva. Para eu conferir:</span><span class="hidden" id="link-pega-talvez"><b>A mensagem tem botão ou link?</b> A imagem não mostra para onde ele leva. Se tiver, eu confiro com você:</span></p>
-                  <ol>
-                    <li>Na mensagem, clique no botão ou link com o <b>lado direito</b> do mouse. No celular, toque e segure.</li>
-                    <li>Escolha <b>Copiar link</b> ou <b>Copiar endereço do link</b>. Isso não abre a página.</li>
-                    <li>Cole aqui embaixo:</li>
-                  </ol>
-                  <form id="link-pega-form" novalidate><input class="input mono" id="link-pega-url" type="text" autocomplete="off" spellcheck="false" aria-label="Endereço do botão" placeholder="https://" /><button class="btn primary sm" type="submit">Conferir junto</button></form>
-                  <p class="link-pega-erro hidden" id="link-pega-erro" role="alert">Isso não parece um link. Ele costuma começar com https:// ou www.</p>
-                </div>
                 <p class="idioma-nota">Algumas explicações continuam em português.</p>
                 <div class="scale" id="scale">
                   <div style="border-color:var(--low)">BAIXO<br><span class="mono">0–24</span></div>
@@ -341,6 +331,21 @@
                   <div style="border-color:var(--extreme)">EXTREMO<br><span class="mono">75–100</span></div>
                 </div>
                 <div class="meta-chips" id="meta-chips"></div>
+              </div>
+              <!-- A imagem não mostra o destino do botão: uma faixa para colar o link, com os passos dobrados -->
+              <div class="link-pega hidden" id="link-escondido">
+                <i data-lucide="link" class="i"></i>
+                <div class="link-pega-txt">
+                  <p role="status"><b id="link-pega-certo">Falta conferir o botão.</b><b class="hidden" id="link-pega-talvez">A mensagem tem botão ou link?</b></p>
+                  <p><span>Copie o link dele e cole aqui.</span> <button class="link-pega-como" id="link-pega-como" type="button" aria-expanded="false" aria-controls="link-pega-passos">Como copiar?</button></p>
+                </div>
+                <form id="link-pega-form" novalidate><input class="input mono" id="link-pega-url" type="text" autocomplete="off" spellcheck="false" aria-label="Endereço do botão" aria-describedby="link-pega-erro" placeholder="https://" /><button class="btn primary sm" type="submit">Conferir junto</button></form>
+                <p class="link-pega-erro hidden" id="link-pega-erro" role="alert">Isso não parece um link. Ele costuma começar com https:// ou www.</p>
+                <ol class="link-pega-passos hidden" id="link-pega-passos">
+                  <li>Na mensagem, clique no botão ou link com o <b>lado direito</b> do mouse. No celular, toque e segure.</li>
+                  <li>Escolha <b>Copiar link</b> ou <b>Copiar endereço do link</b>. Isso não abre a página.</li>
+                  <li>Cole no campo e toque em <b>Conferir junto</b>.</li>
+                </ol>
               </div>
               <div class="verdict-btns">
               <div class="verdict-actions">
@@ -701,37 +706,37 @@
 
   <div class="toast hidden" id="toast" role="status"><i data-lucide="check-circle-2" class="i"></i><span id="toast-msg"></span></div>
 
-  <script src="js/knowledge.js?v=155"></script>
-  <script src="js/datasets.js?v=155"></script>
-  <script src="js/corpus-br.js?v=155"></script>
-  <script src="js/engine.js?v=155"></script>
-  <script src="js/parsers.js?v=155"></script>
-  <script src="js/cabecalho.js?v=155"></script>
-  <script src="js/feedback.js?v=155"></script>
-  <script src="js/lumi-kb.js?v=155"></script>
-  <script src="js/lumi-passos.js?v=155"></script>
-  <script src="js/lumi-imagem.js?v=155"></script>
-  <script src="js/vovo.js?v=155"></script>
-  <script src="js/boleto.js?v=155"></script>
-  <script src="js/rolagem.js?v=155"></script>
-  <script src="js/capturar.js?v=155"></script>
-  <script src="js/i18n.js?v=155"></script>
-  <script src="js/chat.js?v=155"></script>
-  <script src="js/pdf.js?v=155"></script>
-  <script src="js/intro.js?v=155"></script>
-  <script src="js/app.js?v=155"></script>
-  <script src="js/links.js?v=155"></script>
-  <script src="js/biblioteca.js?v=155"></script>
-  <script src="js/academia.js?v=155"></script>
-  <script src="js/academia-email.js?v=155"></script>
-  <script src="js/academia-celular.js?v=155"></script>
-  <script src="js/academia-redes.js?v=155"></script>
-  <script src="js/academia-extra.js?v=155"></script>
-  <script src="js/academia-certificado.js?v=155"></script>
-  <script src="js/top-semana.js?v=155"></script>
-  <script src="js/quiz-casos.js?v=155"></script>
-  <script src="js/quiz.js?v=155"></script>
-  <script src="js/tour.js?v=155"></script>
-  <script src="js/pwa.js?v=155"></script>
+  <script src="js/knowledge.js?v=156"></script>
+  <script src="js/datasets.js?v=156"></script>
+  <script src="js/corpus-br.js?v=156"></script>
+  <script src="js/engine.js?v=156"></script>
+  <script src="js/parsers.js?v=156"></script>
+  <script src="js/cabecalho.js?v=156"></script>
+  <script src="js/feedback.js?v=156"></script>
+  <script src="js/lumi-kb.js?v=156"></script>
+  <script src="js/lumi-passos.js?v=156"></script>
+  <script src="js/lumi-imagem.js?v=156"></script>
+  <script src="js/vovo.js?v=156"></script>
+  <script src="js/boleto.js?v=156"></script>
+  <script src="js/rolagem.js?v=156"></script>
+  <script src="js/capturar.js?v=156"></script>
+  <script src="js/i18n.js?v=156"></script>
+  <script src="js/chat.js?v=156"></script>
+  <script src="js/pdf.js?v=156"></script>
+  <script src="js/intro.js?v=156"></script>
+  <script src="js/app.js?v=156"></script>
+  <script src="js/links.js?v=156"></script>
+  <script src="js/biblioteca.js?v=156"></script>
+  <script src="js/academia.js?v=156"></script>
+  <script src="js/academia-email.js?v=156"></script>
+  <script src="js/academia-celular.js?v=156"></script>
+  <script src="js/academia-redes.js?v=156"></script>
+  <script src="js/academia-extra.js?v=156"></script>
+  <script src="js/academia-certificado.js?v=156"></script>
+  <script src="js/top-semana.js?v=156"></script>
+  <script src="js/quiz-casos.js?v=156"></script>
+  <script src="js/quiz.js?v=156"></script>
+  <script src="js/tour.js?v=156"></script>
+  <script src="js/pwa.js?v=156"></script>
 </body>
 </html>

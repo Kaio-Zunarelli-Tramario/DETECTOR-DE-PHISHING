@@ -7,7 +7,7 @@
   const $ = id => document.getElementById(id);
   const icons = () => { if (window.lucide) window.lucide.createIcons(); };
 
-  const VERSAO = "155"; // a mesma do sw.js (tests/seg-tela.js confere)
+  const VERSAO = "156"; // a mesma do sw.js (tests/seg-tela.js confere)
   const state = { ocrText: "", source: "texto", incompleto: [], porque: [], analisado: "", partes: null, vez: 0, lendo: null, qrUrls: [], anchors: [], last: null, history: [], thumbUrl: null, chat: [], ollamaModel: "" };
 
   /* ------------------------------ Presets ------------------------------ */
@@ -422,10 +422,13 @@
   }
 
   // O print mostra o botão, mas não o endereço: a pessoa cola o link copiado e a mensagem é analisada de novo com ele
+  function passosDoLink(abre) { $("link-pega-passos").classList.toggle("hidden", !abre); $("link-pega-como").setAttribute("aria-expanded", String(abre)); }
+  function linkRuim(ruim) { $("link-pega-erro").classList.toggle("hidden", !ruim); $("link-pega-url").setAttribute("aria-invalid", String(ruim)); }
+  $("link-pega-como").addEventListener("click", () => passosDoLink($("link-pega-passos").classList.contains("hidden")));
   $("link-pega-form").addEventListener("submit", e => {
     e.preventDefault();
     const u = $("link-pega-url").value.trim(), ok = /^(?:https?:\/\/|www\.)?[^\s\/.]+\.[^\s]{2,}$/i.test(u);
-    $("link-pega-erro").classList.toggle("hidden", ok);
+    linkRuim(!ok);
     if (!ok) { $("link-pega-url").focus(); return; }
     state.anchors = state.anchors.concat({ text: "", href: /^(?:https?:\/\/|www\.)/i.test(u) ? u : "https://" + u });
     $("link-pega-url").value = "";
@@ -459,7 +462,7 @@
     $("nao-li").classList.toggle("hidden", !falta.length);
     // A imagem mostra o botão, mas não o destino dele: o caminho para conferir aparece sempre que falta um endereço
     const pend = semConferir(r), pega = $("link-escondido"); pega.classList.toggle("hidden", !pend); pega.classList.toggle("talvez", pend === "talvez");
-    $("link-pega-certo").classList.toggle("hidden", pend !== "certo"); $("link-pega-talvez").classList.toggle("hidden", pend !== "talvez"); $("link-pega-erro").classList.add("hidden");
+    $("link-pega-certo").classList.toggle("hidden", pend !== "certo"); $("link-pega-talvez").classList.toggle("hidden", pend !== "talvez"); linkRuim(false); passosDoLink(false);
     $("nao-li").innerHTML = (linhas.length ? linhas : falta.length ? ["erro"] : []).map(k => `<span>${esc(NAO_LI[k])}</span>`).join(" ");
     $("verdict").style.setProperty("--lv", lc);
     $("lv-badge").style.setProperty("--lv", lc);
@@ -479,7 +482,7 @@
     const chips = [
       ["mail", "Plataforma", r.platform.name + (r.platform.confidence && r.platform.confidence < 1 ? ` · ${Math.round(r.platform.confidence * 100)}%` : "")],
       ["user", "Remetente", r.sender.provider.name + (r.signals.some(x => x.id === "auth_fail") ? " — mas a autenticação FALHOU" : "")]
-    ].filter(c => c[2] && c[2] !== "Não identificada");
+    ].filter(c => c[2] && c[2] !== "—" && c[2] !== "Não identificada");
     $("meta-chips").innerHTML = chips.map(([ic, k, v]) => `<span class="mchip"><i data-lucide="${ic}" class="i" style="width:13px;height:13px"></i>${k}: <b>${esc(v)}</b></span>`).join("");
 
     // Gatilhos de engenharia social (só explica; não muda a %)
@@ -813,7 +816,7 @@
   K.analisarArquivo = (f, extra) => abrirArquivo(f, extra);
   K.tirarResultado = () => esconderResultado();
   // Da análise técnica (05 · Links) direto para o Detector de links
-  $("links").addEventListener("click", e => { if (!e.target.closest("[data-ir-pega]")) return; $("link-escondido").scrollIntoView({ block: "center", behavior: calmo() ? "auto" : "smooth" }); $("link-pega-url").focus({ preventScroll: true }); });
+  $("links").addEventListener("click", e => { if (!e.target.closest("[data-ir-pega]")) return; passosDoLink(true); $("link-escondido").scrollIntoView({ block: "center", behavior: calmo() ? "auto" : "smooth" }); $("link-pega-url").focus({ preventScroll: true }); });
   $("links").addEventListener("click", e => { const b = e.target.closest("[data-ir-link]"); if (b && K.links && K.links.abrir) K.links.abrir(b.dataset.irLink); });
   K.toast = toast;
   $("btn-tela").addEventListener("click", () => K.capturar && K.capturar.tela());
@@ -1151,9 +1154,9 @@
     </details>`;
 
   /* ------------------------------ Chat ------------------------------ */
-  const SUGS = ["Por que deu esse resultado?", "Posso clicar no link?", "Caí num golpe do Pix", "Clonaram meu WhatsApp", "Como sei se um e-mail é golpe?", "Já cliquei, e agora?", "O que é passkey?", "Como denuncio?"];
-  $("chat-sugs").innerHTML = SUGS.map(s => `<button class="chip" type="button">${esc(s)}</button>`).join("");
-  $("chat-sugs").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) ask(b.textContent); });
+  const SUGS = ["Por que deu esse resultado?", "Posso clicar no link?", "Caí num golpe do Pix", "Clonaram meu WhatsApp", "Como sei se um e-mail é golpe?", "Já cliquei, e agora?", "Faça uma imagem sobre phishing", "O que é passkey?", "Como denuncio?"];
+  $("chat-sugs").innerHTML = SUGS.map(s => `<button class="chip" type="button" data-q="${esc(s)}">${esc(s)}</button>`).join("");
+  $("chat-sugs").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) ask(b.dataset.q); });
   $("chat-body").addEventListener("click", e => { const b = e.target.closest("[data-q]"); if (b) ask(b.dataset.q); });
   // Telinhas da Lumi: um passo por vez, com Voltar e Avançar (o recado final aparece no último passo)
   $("chat-body").addEventListener("click", e => {
@@ -1262,8 +1265,13 @@
   // Imagens que a Lumi desenha (mapa do ataque e aviso para o grupo), sem internet
   const IMGS = [];
   const MUDOU = "<p>Você trocou de mensagem enquanto eu desenhava. Peça de novo para eu fazer com a nova.</p>";
-  async function respImagemLumi(tipo) {
+  async function respImagemLumi(tipo, q) {
     const I = K.lumiImg; if (!I) return null;
+    // Cartaz sobre um golpe, pedido com as palavras da pessoa. Sem assunto, vale a mensagem que ela está analisando
+    if (tipo === "cartaz") {
+      const d = I.pedido(q), semTema = d && d.tipo === "perguntar" && !(d.isso && K.chat.topico()) && !I.ajuste(q);
+      if (!semTema || !I.fonteAtual()) return I.responder(q, K.chat.topico());
+    } else if (tipo === "aviso" && !I.fonteAtual() && I.pedido(q)) return I.respTexto(q) || I.responder(q, K.chat.topico());
     if (tipo === "mapa") {
       if (!state.last) return "<p>Para desenhar o <b>mapa do ataque</b>, analise uma mensagem primeiro (aba Análise). Aí eu mostro, em 6 passos, do golpista até você.</p>";
       const r = state.last, url = await I.mapaAtaque(r);
@@ -1277,7 +1285,7 @@
     const url = await I.avisoGrupo(f, opts);
     if (I.fonteAtual() !== f) return MUDOU;
     IMGS.push({ url, nome: "isca-aviso-para-o-grupo.png", txt: I.textoAviso(f, opts), fonte: f, opts, tom });
-    return `<p>Pronto! Um <b>aviso para mandar no grupo</b> ${f.tipo === "link" ? "sobre o link que você conferiu" : "sobre a mensagem que você analisou"}. O link vai desarmado (hxxp e [.]), então ninguém abre sem querer. Toque em <b>Personalizar</b> para mudar o título, o recado ou para quem é.</p>${imgHtml(IMGS.length - 1)}<p class="faint">Sem nomes nem dados seus na imagem. Confira antes de mandar.</p>`;
+    return `<p>Pronto! Um <b>aviso para mandar no grupo</b> ${f.tipo === "link" ? "sobre o link que você conferiu" : "sobre a mensagem que você analisou"}. O link vai desarmado (hxxp e [.]), então ninguém abre sem querer. Toque em <b>Personalizar</b> para mudar o título, o recado ou para quem é.</p>${imgHtml(IMGS.length - 1)}<p class="faint">Sem nomes nem dados seus na imagem. Confira antes de mandar.</p>${tipo === "cartaz" ? "<p class=\"faint\">Quer sobre outro assunto? Peça, por exemplo: “imagem sobre phishing para minha avó”.</p>" : ""}`;
   }
   const imgHtml = i => { const it = IMGS[i], P = K.lumiImg.PUBLICOS; return `<figure class="lumi-img"><img src="${it.url}" alt="Imagem feita pela Lumi" data-img="${i}" title="Clique para ampliar" /></figure><div class="lumi-img-acoes"><a class="btn sm" href="${it.url}" download="${it.nome}" data-img-dl="${i}"><i data-lucide="download" class="i"></i>Baixar</a><button class="btn sm" type="button" data-img-share="${i}"><i data-lucide="share-2" class="i"></i>Compartilhar</button>${it.txt ? `<button class="btn sm" type="button" data-img-txt="${i}"><i data-lucide="copy" class="i"></i>Copiar texto</button>` : ""}${it.opts ? `<button class="btn sm" type="button" data-img-edit="${i}" aria-expanded="false"><i data-lucide="pencil" class="i"></i>Personalizar</button>` : ""}</div>${it.opts ? `<form class="lumi-img-form hidden" data-img-form="${i}">
       <label>Para quem<select name="publico">${Object.entries(P).map(([k, v]) => `<option value="${k}"${k === it.opts.publico ? " selected" : ""}>${esc(v.nome)}</option>`).join("")}</select></label>
@@ -1324,12 +1332,16 @@
     try { urgente = K.chat.urgente?.(q, state.last); } catch (err) { console.error(err); conferido = false; }
     addMsg("user", esc(q));
     $("chat-sugs").classList.toggle("hidden", !!urgente); // numa crise, só o apoio na tela
-    if (urgente) { const m = botMsg(urgente), c = $("chat-body"); icons(); c.scrollTop += (m.closest(".msg") || m).getBoundingClientRect().top - c.getBoundingClientRect().top - 8; return; }
+    const linha = urgente && K.chat.soLinha ? K.chat.soLinha(urgente) : ""; // só a linha do 188: ela fica em cima do desenho pedido
+    const tipoImg = (!urgente || linha) && K.lumiImg ? K.lumiImg.intencao(q) : null;
+    if (urgente && tipoImg) $("chat-sugs").classList.remove("hidden");
+    if (urgente && !tipoImg) { const m = botMsg(urgente), c = $("chat-body"); icons(); c.scrollTop += (m.closest(".msg") || m).getBoundingClientRect().top - c.getBoundingClientRect().top - 8; return; }
     state.chat.push({ role: "user", content: q });
     const typing = botMsg(`<span class="typing"><span></span><span></span><span></span></span>`);
-    const tipoImg = K.lumiImg && K.lumiImg.intencao(q);
     if (tipoImg) {
-      respImagemLumi(tipoImg).then(html => { typing.innerHTML = html; state.chat.push({ role: "assistant", content: typing.textContent }); icons(); const im = typing.querySelector("img"); const desce = () => { $("chat-body").scrollTop = 1e9; }; desce(); if (im) im.addEventListener("load", desce, { once: true }); }).catch(err => { console.error(err); typing.innerHTML = SEM_RESPOSTA; });
+      respImagemLumi(tipoImg, q).then(html => { typing.innerHTML = linha + html; state.chat.push({ role: "assistant", content: typing.textContent }); icons(); const im = typing.querySelector("img"), cz = typing.querySelector("figure.lumi-img"), c = $("chat-body");
+        if (cz) $("chat-sugs").classList.add("hidden"); // com a imagem na conversa, o espaço é dela (as sugestões voltam na próxima pergunta)
+        const desce = () => { if (cz) c.scrollTop += typing.getBoundingClientRect().top - c.getBoundingClientRect().top - 8; else c.scrollTop = 1e9; }; desce(); if (im) im.addEventListener("load", desce, { once: true }); }).catch(err => { console.error(err); typing.innerHTML = SEM_RESPOSTA; });
       return;
     }
     if (state.ollamaModel && conferido) {

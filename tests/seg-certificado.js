@@ -14,7 +14,7 @@ class No {
   set innerHTML(v) { throw new Error("innerHTML usado"); }
   appendChild(x) { this.filhos.push(x); return x; }
   setAttribute(k, v) { this.attrs[k] = v; }
-  remove() {} focus() {} select() {} scrollIntoView() {}
+  remove() {} focus() {} select() {} addEventListener() {} scrollIntoView() {}
   todos(tag) { return this.filhos.flatMap(f => [...(f.tag === tag ? [f] : []), ...f.todos(tag)]); }
 }
 const NOME = "Marina D'Ávila Souza", QUANDO = new Date(2026, 11, 16, 14, 32);
@@ -197,6 +197,11 @@ async function tela({ celular = false, copia = "ok", share = "ok", canShare = tr
   confere("tudo igual: mesma posição", lug([P("B", "10:00", false), P("A", "10:00", false)]) === "1A,1B");
   confere("a tela explica o desempate só quando ele existe", /vem antes quem não usou dica/.test(monta({ linkedin: "", pessoas: [P("A", "08:00", true), P("B", "10:00", false)] }).textContent) && !/vem antes/.test(monta({ linkedin: "", pessoas: [P("A"), P("B")] }).textContent));
 
+  // Foto do Top: só arquivo do próprio site; sem foto, iniciais
+  for (const x of ["https://exemplo.example/a.webp", "assets/top/../x.webp", "assets/top/a.svg", "assets/top/Ana.webp", "javascript:alert(1)", "//x.example/a.webp", 5]) confere("foto recusada: " + x, T._foto(x) === "");
+  a = monta({ linkedin: "", pessoas: [{ nome: "Ana Maria de Teste", percentual: 90, data: DIA, foto: "assets/top/ana-teste.webp" }, { nome: "Zé", percentual: 80, data: DIA, foto: "https://exemplo.example/a.webp" }] });
+  confere("foto do próprio site aparece; de fora, ficam as iniciais", a.todos("img").length === 1 && a.todos("img")[0].src === "assets/top/ana-teste.webp" && a.textContent.includes("AT") && a.textContent.includes("Z"));
+
   // Ferramenta do dono (só nomes inventados)
   const F = require("../tools/top-semana.js"), cAC = (nome, data, hora, nota, dicaLumi = false) => ({ nome, data, hora, nota, dicaLumi, codigo: AC._codigo(nome, AC._dataBR(new Date(data + "T" + hora + ":00")), nota, dicaLumi) });
   const bom = cAC("Caso Bom", DIA, "10:00", "91,7"), agora = new Date(2026, 11, 26, 12), apura = l => F.apurar(l, { semana: hoje, agora }), motivo = o => (apura([o]).recusados[0] || {}).motivo || "aceito";
@@ -209,7 +214,7 @@ async function tela({ celular = false, copia = "ok", share = "ok", canShare = tr
   const pag = F.paginaDourada({ ...asp, nome: "</script><b>Caso" }, "21 a 27 de dezembro de 2026");
   confere("página dourada: usa o tema dourado e o nome não vira HTML", pag.includes('"dourado"') && pag.includes("21 a 27 de dezembro de 2026") && !pag.includes("</script><b>"));
   t = await tela({ d: Object.assign({}, v2, { topSemana: "21 a 27 de dezembro de 2026" }) });
-  confere("certificado do Top 1 escreve o título no lugar da 2ª via", (l => l.includes("Top 1 da semana") && l.includes("21 a 27 de dezembro de 2026") && !l.includes("2ª via"))(t.blobs[0].textos.map(x => x[0])));
+  confere("certificado do Top 1 escreve o título no lugar da 2ª via", (l => l.includes("Top 1 da semana") && l.some(x => x.includes("21 a 27 de dezembro de 2026")) && l.includes("Parabéns pelo seu esforço!") && !l.includes("2ª via"))(t.blobs[0].textos.map(x => x[0])));
 
   // Página: arquivos, traduções e prévia do link
   const html = ler("index.html"), sw = ler("sw.js"), i18n = ler("js/i18n.js");

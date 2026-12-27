@@ -1,4 +1,4 @@
-:root { --versao-personagens: 155; } /* escrito por tools/versao.js */
+:root { --versao-personagens: 156; } /* escrito por tools/versao.js */
 /* =====================================================================
    ISCA — Turma do fundo do mar (personagens originais do ISCA)
    Tico (guia) · Concha (privacidade) · Doutor Siba (disfarces) · Lumi (assistente)
@@ -182,7 +182,7 @@
 .tour-title { display: block; font-size: 16px; color: #8a4b00; margin-bottom: 4px; }
 .tour-text { margin: 0 0 12px; font-size: 14.5px; line-height: 1.5; font-weight: 500; }
 .tour-foot { display: flex; align-items: center; gap: 6px; }
-.tour-count { margin-right: auto; font-size: 12px; font-weight: 700; color: #5f7ea3; }
+.tour-count { margin-right: auto; font-size: 12px; font-weight: 700; color: #4d6a8d; }
 .tour-bubble .btn { color: #05244f; border-color: rgba(6, 74, 145, .3); background: #fff; }
 .tour-bubble .btn.primary { color: #fff; background: #0b62bf; border-color: #0b62bf; }
 .tour-bubble .btn.ghost { background: transparent; }
@@ -624,13 +624,13 @@ body.lm-open { overflow: hidden; }
   /* Tico: em cima à esquerda, olhando para o painel */
   .cena-tico { z-index: 3; width: calc(var(--pw) * .8); left: auto; right: calc(100% + var(--vao)); top: 34px; bottom: auto; }
   /* Doutor Siba: no meio da lateral direita, virado para o painel */
-  .cena-siba { z-index: 3; width: calc(var(--pw) * .84); right: auto; left: calc(100% + var(--vao)); top: 44%; }
+  .cena-siba { z-index: 3; width: calc(var(--pw) * .84); right: auto; left: calc(100% + var(--vao)); top: 54%; }
   .cena-siba .mascot { scale: -1 1; }
   /* balões ao lado de cada um, virados para o centro */
   .cena-fala { bottom: auto; top: auto; max-width: 330px; }
   .fala-tico { left: calc(var(--pw) * -1 - 12px); right: auto; width: max-content; max-width: calc(var(--pw) + 4px); top: calc(44px + var(--pw) * .75); transform-origin: 0 0; font-size: 14px; }
   .fala-tico::after { left: 22px; bottom: auto; top: -9px; border: 0; border-left: 2px solid #22c58b; border-top: 2px solid #22c58b; transform: rotate(45deg); border-radius: 3px 0 0 0; }
-  .fala-siba { right: calc(var(--pw) * -.02); left: auto; top: calc(44% + var(--pw) * .28); transform-origin: 100% 50%; }
+  .fala-siba { right: calc(var(--pw) * -.02); left: auto; top: calc(54% + var(--pw) * .28); transform-origin: 100% 50%; }
 }
 @media (min-width: 1180px) and (max-height: 820px) {
   .layout:not(.tem-resultado) { --pw: clamp(130px, 10vw, 180px); }
@@ -780,6 +780,13 @@ details.tecnico[open] > summary { margin-bottom: 16px; }
 .lumi-img { margin: 8px 0 6px; }
 .lumi-img img { display: block; width: 100%; border-radius: 12px; border: 1px solid var(--border); cursor: zoom-in; box-shadow: 0 6px 18px rgba(0, 12, 40, .35); }
 .lumi-img-acoes { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+/* Cartaz que a Lumi monta: ocupa a largura da conversa, na proporção certa, com os botões em duas colunas */
+.lumi-cartaz .lumi-img img { height: auto; }
+.lumi-cartaz .lumi-img.em-pe img { max-width: 250px; margin-inline: auto; }
+.lumi-cartaz .lumi-img-acoes { display: grid; grid-template-columns: 1fr 1fr; }
+.lumi-cartaz .lumi-img-acoes .btn { justify-content: center; padding-inline: 6px; min-width: 0; min-height: 40px; }
+.msg.bot:has(.lumi-cartaz) { max-width: 100%; }
+@media (max-width: 420px) { .lumi-cartaz .lumi-img-acoes .btn { font-size: 12.5px; white-space: nowrap; } .lumi-cartaz .lumi-img-acoes .btn .i { display: none; } }
 .lumi-img-acoes .btn { text-decoration: none; }
 .lumi-img-form { display: grid; gap: 8px; margin: 4px 0 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); }
 .lumi-img-form.hidden { display: none; }
@@ -860,8 +867,8 @@ details.tecnico[open] > summary { margin-bottom: 16px; }
 [data-theme="light"] .boleto-h, [data-theme="light"] .boleto-card dd { color: #062044; }
 [data-theme="light"] .boleto-card dt, [data-theme="light"] .boleto-dica { color: #2f5a80; }
 [data-theme="light"] .boleto-aviso { color: #8a1830; }
-.vovo-voz { display: inline-flex; align-items: center; gap: 10px; margin-left: auto; font-size: 18px; font-weight: 600; color: #2f5a80; }
-.vovo-voz select { font: inherit; font-size: 18px; padding: 10px 14px; border-radius: 12px; border: 2px solid #9db8d4; background: #fff; color: #062044; }
+.vovo-voz { max-width: 100%; display: inline-flex; align-items: center; gap: 10px; margin-left: auto; font-size: 18px; font-weight: 600; color: #2f5a80; }
+.vovo-voz select { min-width: 0; max-width: 100%; font: inherit; font-size: 18px; padding: 10px 14px; border-radius: 12px; border: 2px solid #9db8d4; background: #fff; color: #062044; }
 .vovo-online { margin: 12px 0 0; font-size: 15px; color: #2f5a80; }
 
 /* Ler da tela e câmera: dois botões largos que dividem a linha, no mesmo estilo dos campos */
@@ -1019,6 +1026,15 @@ details.tecnico[open] > summary { margin-bottom: 16px; }
 .vid-caps small { opacity: .8; font-variant-numeric: tabular-nums; }
 .vid-erro { margin: 10px 0 0; }
 .tour-video { margin: 0 0 10px; }
+.tour-assuntos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 8px; }
+.tour-assuntos .btn { justify-content: flex-start; min-height: 44px; padding: 6px 10px; text-align: left; white-space: normal; line-height: 1.25; }
+.tour-assuntos .btn .i { flex: none; color: #0b62bf; }
+.tour-video { width: 100%; min-height: 44px; justify-content: center; }
+.tour-pular { display: block; min-height: 32px; margin: -4px 0 8px; padding: 0; border: 0; background: none; color: #0b57a8; font: inherit; font-size: 13.5px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.tour-assuntos.hidden, .tour-video.hidden, .tour-pular.hidden { display: none; }
+.tour-bubble button:focus-visible { outline: 3px solid #b5650a; outline-offset: 2px; box-shadow: none; }
+.tour-bubble.alto { left: 10px; right: 10px; top: 10px; width: auto; transform: none !important; }
+.tour-bubble.alto::before { display: none; }
 
 /* =====================================================================
    v149: leitura, foco e toque
@@ -1138,11 +1154,11 @@ html:not([lang^="pt"]) .idioma-nota { display: block; }
 .layout:not(.tem-resultado) .msg-caixa { grid-area: caixa; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 18px; margin-top: 16px; padding: 4px 18px 18px; border: 1px solid var(--border); border-radius: 16px; background: rgba(141, 235, 255, .04); }
 .layout:not(.tem-resultado) .msg-caixa .field { grid-area: auto !important; }
 .layout:not(.tem-resultado) .msg-caixa .field:has(#body) { grid-column: 1 / -1 !important; }
-.layout:not(.tem-resultado) .entrada-card #body { flex: none; height: clamp(88px, 16vh, 170px); min-height: 0; }
+.layout:not(.tem-resultado) .entrada-card #body { flex: none; height: clamp(88px, 16vh, 190px); min-height: 0; }
 @media (min-width: 761px) {
   .layout:not(.tem-resultado) .input-col { min-height: 0; }
   .layout:not(.tem-resultado) .entrada-card {
-    flex: none; grid-template-columns: minmax(0, 28fr) minmax(0, 5.33fr) minmax(0, 33.34fr) minmax(0, 5.33fr) minmax(0, 28fr); grid-template-rows: none; column-gap: 0; padding: 20px 26px 26px;
+    flex: none; grid-template-columns: minmax(0, 25fr) minmax(0, 5fr) minmax(0, 40fr) minmax(0, 5fr) minmax(0, 25fr); grid-template-rows: none; column-gap: 0; padding: 20px 26px 26px;
     grid-template-areas: "head head head head head" "drop drop capt capt capt" "oerr oerr oerr oerr oerr" "caixa caixa caixa caixa caixa" "ex ex ex ex ex" "ferr ferr ferr ferr ferr" "mais scan scan scan caiu";
   }
   .layout:not(.tem-resultado) .entrada-card:has(#mais-opcoes[open]) { grid-template-areas: "head head head head head" "drop drop capt capt capt" "oerr oerr oerr oerr oerr" "caixa caixa caixa caixa caixa" "ex ex ex ex ex" "mais mais mais mais mais" "ferr ferr ferr ferr ferr" ". scan scan scan caiu"; }
@@ -1167,11 +1183,12 @@ html:not([lang^="pt"]) .idioma-nota { display: block; }
   .layout:not(.tem-resultado) .msg-caixa .field:has(#body) { order: -1; }
 }
 @media (min-width: 761px) and (max-width: 1500px) {
+  .layout:not(.tem-resultado) .entrada-card .btn-ja-cai { max-width: calc(100% - 10px); padding: 8px 10px; font-size: 13px; }
   .layout:not(.tem-resultado) .entrada-card > .exemplos { gap: 10px; }
   .layout:not(.tem-resultado) .entrada-card > .exemplos .chip { padding-left: 7px; padding-right: 7px; font-size: 12px; }
 }
 @media (min-width: 761px) and (max-width: 1340px) {
-  .layout:not(.tem-resultado) .entrada-card .btn-ja-cai { max-width: calc(100% - 12px); padding: 8px 11px; font-size: 13px; white-space: normal; }
+  .layout:not(.tem-resultado) .entrada-card .btn-ja-cai { white-space: normal; }
   .layout:not(.tem-resultado) .entrada-card > .exemplos .sub-h { width: 100%; }
 }
 @media (min-width: 761px) and (max-height: 740px) {
@@ -1180,11 +1197,14 @@ html:not([lang^="pt"]) .idioma-nota { display: block; }
   .layout:not(.tem-resultado) .entrada-card #body { height: 80px; }
   .layout:not(.tem-resultado) .entrada-card .scan { min-height: 58px; margin-top: 12px !important; }
 }
-/* Tico: o balão sai do lado dele, para a frente, como o do Doutor Siba. Fica na altura do título, sem cobrir os cartões. */
+/* Computador: a sobra de altura fica dividida em cima e embaixo do painel. Tico na altura dos cartões, com o balão em cima dele. */
 @media (min-width: 1180px) {
-  .cena-tico { top: -14px; }
-  .fala-tico { left: 4px; right: auto; top: -24px; width: max-content; max-width: 460px; transform-origin: 0 50%; }
-  .fala-tico::after { left: -9px; top: 50%; bottom: auto; margin-top: -7px; border: 0; border-left: 2px solid #22c58b; border-bottom: 2px solid #22c58b; transform: rotate(45deg); border-radius: 0 0 0 3px; }
+  main:has(#view-analyze:not(.hidden) .layout:not(.tem-resultado)) { padding-top: 22px; padding-bottom: 22px; }
+  #view-analyze:not(.hidden):has(.layout:not(.tem-resultado)) { display: grid; align-content: center; min-height: calc(100dvh - var(--topo-h, 77px) - 44px); }
+  #view-analyze > .layout:not(.tem-resultado) { width: 100%; padding-top: 0; }
+  .cena-tico { top: 11%; }
+  .fala-tico { left: calc(var(--vao) * -1 - var(--pw) * .42); right: auto; top: calc(11% - 68px); width: max-content; max-width: 460px; transform-origin: 30px 100%; }
+  .fala-tico::after { left: 26px; top: auto; bottom: -9px; margin: 0; border: 0; border-right: 2px solid #22c58b; border-bottom: 2px solid #22c58b; transform: rotate(45deg); border-radius: 0 0 3px 0; }
 }
 
 /* Detector de links: os dois quadros têm a mesma altura e os exemplos formam uma grade alinhada */
@@ -1206,16 +1226,29 @@ html:not([lang^="pt"]) .idioma-nota { display: block; }
 .ld-olha span { font-size: 14px; line-height: 1.4; }
 @media (max-width: 640px) { .ld-olha { grid-template-columns: 1fr; } }
 
-/* Botão no print: como copiar o endereço dele e conferir junto */
-.link-pega { margin-top: 12px; padding: 14px 16px; border: 1px solid var(--med); border-radius: 14px; font-size: 14.5px; line-height: 1.5; }
-.link-pega { text-align: left; }
-.link-pega.talvez { border-color: var(--border); }
+/* Botão no print: uma faixa da largura dos botões de ação; os passos abrem embaixo, lado a lado */
+.link-pega { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; gap: 0 12px; width: 100%; max-width: 848px; padding: 8px 10px 8px 14px; border: 1px solid var(--med); border-radius: 14px; font-size: 14px; line-height: 20px; text-align: left; }
+.link-pega.talvez { border-color: var(--border-strong); }
+.link-pega > .i { width: 20px; height: 20px; color: var(--med); }
+.link-pega.talvez > .i { color: var(--accent-2); }
 .link-pega p { margin: 0; }
-.link-pega ol { margin: 8px 0 12px; padding-left: 22px; }
-.link-pega li + li { margin-top: 4px; }
-.link-pega form { display: flex; gap: 8px; }
-.link-pega .input { flex: 1; min-width: 0; }
-.link-pega .link-pega-erro { margin-top: 8px; color: var(--med); }
+.link-pega b { color: var(--text-strong); }
+.link-pega-como { position: relative; padding: 2px 0; border: 0; background: none; color: var(--accent-2); font: inherit; line-height: 20px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.link-pega-como::after { content: ""; position: absolute; inset: -10px -10px -4px; }
+.link-pega form { display: flex; gap: 8px; min-width: 0; }
+.link-pega .input { flex: 1; min-width: 0; min-height: 44px; }
+.link-pega form .btn { min-height: 44px; white-space: nowrap; }
+.link-pega .link-pega-erro { grid-column: 1 / -1; margin-top: 8px; color: var(--med); }
+.link-pega-passos { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 20px; margin: 8px 0 4px; padding: 10px 0 0; border-top: 1px solid var(--border); list-style: none; counter-reset: passo; }
+.link-pega-passos li { position: relative; padding-left: 32px; counter-increment: passo; }
+.link-pega-passos li::before { content: counter(passo); position: absolute; left: 0; top: 0; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--accent-2); color: var(--accent-2); font-size: 12px; font-weight: 700; line-height: 20px; text-align: center; }
+@media (max-width: 760px) {
+  .link-pega { grid-template-columns: minmax(0, 1fr); padding: 9px 8px; }
+  .link-pega > .i { display: none; }
+  .link-pega form { grid-column: 1 / -1; margin-top: 6px; }
+  .link-pega-passos { grid-template-columns: 1fr; }
+}
+#meta-chips:empty { display: none; }
 /* Autor do projeto, na página Sobre */
 .autor { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; margin-bottom: 20px; }
 .autor small { display: block; margin-bottom: 10px; color: var(--accent-2); font-size: 14px; }
@@ -1223,3 +1256,19 @@ html:not([lang^="pt"]) .idioma-nota { display: block; }
 .autor p { margin: 8px 0 0; color: var(--muted); }
 .top-rodape small { display: block; margin-top: 6px; font-size: 13px; }
 .autor .btn { text-decoration: none; }
+
+/* Configurações > Apoiar: seguir o autor (coral, para não se confundir com os botões azuis) */
+.btn.seguir-in { min-height: 44px; background: linear-gradient(180deg, #ffa37a, #ff8357); border-color: #b8461c; color: #2b1000; font-weight: 700; box-shadow: none; }
+.btn.seguir-in .i { color: inherit; }
+.btn.seguir-in:hover { background: linear-gradient(180deg, #ffb392, #ff946c); color: #2b1000; }
+.btn.seguir-in:focus-visible { outline: 3px solid var(--text-strong); outline-offset: 2px; }
+/* Configurações: um pouco mais larga e com botões fáceis de tocar */
+.settings-menu { width: 340px; max-width: calc(100vw - 24px); max-height: calc(100vh - 90px); overflow-y: auto; }
+.settings-menu .btn, .settings-menu .switch { min-height: 44px; }
+.settings-menu .seg button { min-height: 36px; }
+.settings-menu .item.col-item + .col-item { border-top: 1px solid var(--border); border-radius: 0; padding-top: 14px; margin-top: 4px; }
+.settings-menu .menu-help { font-size: 13px; }
+@media (max-width: 700px) { .settings-menu .seg button { min-height: 44px; } }
+.settings-menu a.btn { text-decoration: none; }
+.settings-menu .switch { font-size: inherit; }
+@media (max-width: 700px) { body:has(.settings-menu:not(.hidden)) .chat-fab { visibility: hidden; } } /* a Lumi não fica por cima dos botões do menu */
