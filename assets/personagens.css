@@ -1247,3 +1247,4 @@ html:not([lang^="pt"]) .idioma-nota { display: block; }
 @media (max-width: 700px) { .settings-menu .seg button { min-height: 44px; } }
 .settings-menu a.btn { text-decoration: none; }
 .settings-menu .switch { font-size: inherit; }
+@media (max-width: 700px) { body:has(.settings-menu:not(.hidden)) .chat-fab { visibility: hidden; } } /* a Lumi não fica por cima dos botões do menu */
