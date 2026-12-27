@@ -3,8 +3,9 @@
    (resultado, passo a passo, janelas). O texto que você cola e as mensagens analisadas
    nunca são traduzidos. Nada é salvo: a escolha vale enquanto a página está aberta
    (no começo, o ISCA usa o idioma do navegador).
-   Continuam em português: o trecho citado de cada mensagem, os nomes de campanhas conhecidas,
-   as respostas da Lumi e as perguntas da Academia (a tela avisa). */
+   Continuam em português: o trecho citado de cada mensagem e os nomes de campanhas conhecidas.
+   Os textos grandes (Academia, quiz, laudo em PDF, resumo e certificado) ficam em arquivos à parte,
+   js/academia-idiomas.js e js/laudo-idiomas.js, baixados só quando alguém escolhe inglês ou espanhol. */
 (function (K) {
   "use strict";
   // [português, inglês, espanhol]
@@ -685,7 +686,7 @@
     ["Analisar agora", "Analyze now", "Analizar ahora"],
     ["Tirar foto e ler", "Take photo and read", "Tomar foto y leer"],
     ["Cancelar", "Cancel", "Cancelar"],
-    ["Ouvir em voz alta", "Read aloud (Portuguese)", "Escuchar (en portugués)"],
+    ["Ouvir em voz alta", "Read aloud", "Escuchar en voz alta"],
     ["Parar", "Stop", "Detener"],
     ["Entendi", "Got it", "Entendido"],
     ["Voz", "Voice", "Voz"],
@@ -840,7 +841,7 @@
     ["Hmm, tem algo estranho aqui. Não use o telefone nem o link da mensagem: ligue para o número do verso do cartão ou abra o app.", "Hmm, something's odd here. Don't use the phone number or link in the message: call the number on the back of your card or open the app.", "Mmm, hay algo raro aquí. No uses el teléfono ni el enlace del mensaje: llama al número del reverso de la tarjeta o abre la app."],
     ["Mensagem recebida pelo Compartilhar. Não foi você? Toque em Limpar tudo.", "Message received through Share. Wasn't you? Tap Clear all.", "Mensaje recibido por Compartir. ¿No fuiste tú? Toca Limpiar todo."],
     ["Voz online: o texto destas três frases sai do computador pelo serviço de voz do navegador. A mensagem que você analisou não vai junto. Toque em Ouvir se concordar.", "Online voice: the text of these three sentences leaves your computer through the browser's voice service. The message you analyzed does not go with it. Tap Listen if you agree.", "Voz en línea: el texto de estas tres frases sale de la computadora por el servicio de voz del navegador. El mensaje que analizaste no va incluido. Toca Escuchar si estás de acuerdo."],
-    ["Este aparelho não tem voz em português instalada. Dá para instalar nas configurações de fala do sistema.", "This device has no Portuguese voice installed. You can install one in the system's speech settings.", "Este dispositivo no tiene voz en portugués instalada. Puedes instalarla en la configuración de voz del sistema."],
+    ["Este aparelho não tem voz em português instalada. Dá para instalar nas configurações de fala do sistema.", "This device has no English voice installed. You can install one in the system's speech settings.", "Este dispositivo no tiene voz en español instalada. Puedes instalarla en la configuración de voz del sistema."],
     ["Se preferir, escolha uma voz online ali em cima.", "If you prefer, pick an online voice above.", "Si prefieres, elige una voz en línea arriba."],
     ["Escolha uma voz", "Choose a voice", "Elige una voz"],
     ["Tirei o remetente e os dados da mensagem anterior", "I removed the sender and data from the previous message", "Quité el remitente y los datos del mensaje anterior"],
@@ -1962,7 +1963,7 @@
     ["· marcas, nomes e endereços inventados para estudo", "· made-up brands, names and addresses, for study (in Portuguese)", "· marcas, nombres y direcciones inventados para estudio (en portugués)"],
     ["Anterior", "Previous", "Anterior"],
     ["Próximo golpe", "Next scam", "Siguiente estafa"],
-    ["Você vira o investigador: recebe e-mails, mensagens, ligações, redes Wi-Fi e pedidos de apps na tela, examina cada um como num laboratório e decide o que fazer. Depois de cada resposta, a turma explica o que estava certo, por quê, e a dica para levar para a vida real.", "You become the investigator: you get emails, messages, calls, Wi-Fi networks and app requests on screen, examine each one like in a lab and decide what to do. After each answer, the gang explains what was right, why, and the tip to take into real life. The activities themselves are in Portuguese.", "Tú eres el investigador: recibes correos, mensajes, llamadas, redes Wi-Fi y pedidos de apps en la pantalla, examinas cada uno como en un laboratorio y decides qué hacer. Después de cada respuesta, el equipo explica qué era lo correcto, por qué, y el consejo para la vida real. Las actividades están en portugués."],
+    ["Você vira o investigador: recebe e-mails, mensagens, ligações, redes Wi-Fi e pedidos de apps na tela, examina cada um como num laboratório e decide o que fazer. Depois de cada resposta, a turma explica o que estava certo, por quê, e a dica para levar para a vida real.", "You become the investigator: you get emails, messages, calls, Wi-Fi networks and app requests on screen, examine each one like in a lab and decide what to do. After each answer, the gang explains what was right, why, and the tip to take into real life.", "Tú eres el investigador: recibes correos, mensajes, llamadas, redes Wi-Fi y pedidos de apps en la pantalla, examinas cada uno como en un laboratorio y decides qué hacer. Después de cada respuesta, el equipo explica qué era lo correcto, por qué, y el consejo para la vida real."],
     ["Clique nos trechos que fazem você desconfiar. Marcar o que é inocente tira pontos.", "Click the parts that make you suspicious. Marking innocent ones costs points.", "Haz clic en las partes que te hacen desconfiar. Marcar lo inocente quita puntos."],
     ["Passe o mouse (ou toque) no link, na rede ou no pedido do app e veja o que ele esconde.", "Hover over (or tap) the link, the network or the app request and see what it hides.", "Pasa el mouse (o toca) sobre el enlace, la red o el pedido de la app y mira qué esconde."],
     ["Escolha o que você faria agora, dentro da situação.", "Choose what you would do now, in that situation.", "Elige lo que harías ahora, en esa situación."],
@@ -2743,7 +2744,7 @@
     ["#1 de #2 golpes", "#1 of #2 scams", "#1 de #2 estafas"],
     ["@1: ver exemplo explicado", "@1: see an explained example", "@1: ver ejemplo explicado"],
     ["#1 fontes", "#1 sources", "#1 fuentes"],
-    ["Golpe ou legítimo? #1 mensagens por rodada, sorteadas entre #2. Jogar de novo traz sempre mensagens novas. Sem nome, sem nota salva.", "Scam or legitimate? #1 messages per round, drawn from #2. Playing again always brings new ones. No name, no saved score. The messages are in Portuguese.", "¿Estafa o legítimo? #1 mensajes por ronda, sorteados entre #2. Jugar de nuevo siempre trae mensajes nuevos. Sin nombre, sin nota guardada. Los mensajes están en portugués."],
+    ["Golpe ou legítimo? #1 mensagens por rodada, sorteadas entre #2. Jogar de novo traz sempre mensagens novas. Sem nome, sem nota salva.", "Scam or legitimate? #1 messages per round, drawn from #2. Playing again always brings new ones. No name, no saved score.", "¿Estafa o legítimo? #1 mensajes por ronda, sorteados entre #2. Jugar de nuevo siempre trae mensajes nuevos. Sin nombre, sin nota guardada."],
     ["Você acertou #1 de #2", "You got #1 of #2 right", "Acertaste #1 de #2"],
     ["A nota final é a média das #1 atividades. Com", "The final score is the average of the #1 activities. With", "La nota final es el promedio de las #1 actividades. Con"],
     [", fazendo os #1 módulos na mesma tentativa, você libera o", ", completing the #1 modules in the same attempt, you unlock the", ", haciendo los #1 módulos en el mismo intento, desbloqueas el"],
@@ -2814,7 +2815,7 @@
   let lang = /^en/.test(nav) ? "en" : /^es/.test(nav) ? "es" : "pt";
   const ATTRS = ["placeholder", "title", "aria-label", "alt"];
   // Texto da pessoa, mensagens analisadas e exemplos de golpe: nunca são traduzidos
-  const PESSOA = "#chat-body .msg.user,.mono.raw,#ld-txt,.sig .m,.terms,.camp .sm,q,#sender-info dt:first-child + dd,.lm-ex .lm-mail b,.lm-ex .lm-text,.lm-ex .lm-web,.lm-ex .lm-phone,.olho-msg p,.olho-de b,.ac-corpo,.ac-caixa,[data-trecho]";
+  const PESSOA = "#chat-body .msg.user,.mono.raw,#ld-txt,.sig .m,.terms,.camp .sm,q,#sender-info dt:first-child + dd,.lm-ex .lm-mail b,.lm-ex .lm-text,.lm-ex .lm-web,.lm-ex .lm-phone,.olho-msg p,.olho-de b,.ac-corpo,[data-trecho]";
   const PULAR = "script,style,textarea,svg,#text-hl,#text-raw," + PESSOA;
   const PULAR_ATTR = "#text-hl,#text-raw," + PESSOA; // o placeholder do campo é traduzido; o texto digitado, nunca
 
@@ -2824,10 +2825,11 @@
   function preparar() {
     if (PADROES) return;
     D.forEach(l => { for (const k of ["en", "es"]) { const t = l[IDX[k]]; if (!t) continue; MAPA[k].set(norm(l[0]), t); REVERSO.set(norm(t), norm(l[0])); } });
-    PADROES = M.map(l => {
-      const vars = [], re = l[0].replace(/[.*+?^{}()|[\]\\]/g, "\\$&").replace(MARCA, (_, t, n) => { vars.push(t + n); return t === "#" ? "(\\d+(?:[.,]\\d+)*)" : "(.+?)"; }).replace(/\$(?!$|\d)/g, "\\$");
-      return { l, vars, re: new RegExp("^" + re + "$"), ini: l[0].split(/[#$@]\d/)[0].slice(0, 4) };
-    });
+    PADROES = M.map(modelo);
+  }
+  function modelo(l) {
+    const vars = [], re = l[0].replace(/[.*+?^{}()|[\]\\]/g, "\\$&").replace(MARCA, (_, t, n) => { vars.push(t + n); return t === "#" ? "(\\d+(?:[.,]\\d+)*)" : "(.+?)"; }).replace(/\$(?!$|\d)/g, "\\$");
+    return { l, vars, re: new RegExp("^" + re + "$"), ini: l[0].split(/[#$@]\d/)[0].slice(0, 4) };
   }
   const POR_INI = new Map(); // só testa os modelos que começam como o texto
   const modelosDe = n => {
@@ -2947,11 +2949,34 @@
     mo.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
   }
   let trocou = false; // em português desde o começo não há nada para trocar
+  /* Arquivos de texto que só o inglês e o espanhol usam. Vêm do próprio site, com a mesma versão deste arquivo;
+     o service worker guarda na primeira vez, então depois funcionam sem internet. */
+  const AQUI = document.currentScript && document.currentScript.src || "", EXTRAS = ["academia-idiomas.js", "laudo-idiomas.js"];
+  const CONTEUDO = new Map(), ouvintes = [];
+  let carga = null, completo = false;
+  function pronto() {
+    if (lang === "pt" || completo) return Promise.resolve();
+    if (carga) return carga;
+    if (!/i18n\.js/.test(AQUI)) return Promise.resolve();
+    return (carga = Promise.all(EXTRAS.map(n => new Promise((ok, falha) => {
+      const s = document.createElement("script"); s.src = AQUI.replace("i18n.js", n); s.onload = ok; s.onerror = falha; document.head.appendChild(s);
+    }))).then(chegou, () => { carga = null; })); // sem rede: fica em português e tenta de novo na próxima
+  }
+  function chegou() { completo = true; if (lang !== "pt") aplicar(document.body); }
+  const avisar = () => ouvintes.forEach(f => { try { f(lang); } catch (e) { console.error(e); } });
+  // Linhas a mais para as tabelas acima (as que já existem continuam valendo)
+  function somar(d, m) {
+    preparar();
+    d.forEach(l => { for (const k of ["en", "es"]) { const p = norm(l[0]), t = l[IDX[k]]; if (!MAPA[k].has(p)) { MAPA[k].set(p, t); if (!REVERSO.has(norm(t))) REVERSO.set(norm(t), p); } } });
+    (m || []).forEach(l => PADROES.push(modelo(l))); POR_INI.clear();
+  }
   function definir(l) {
     lang = IDX[l] || l === "pt" ? l : "pt"; if (lang !== "pt") preparar();
     document.documentElement.lang = lang === "pt" ? "pt-BR" : lang;
     if (lang !== "pt" || trocou) { trocou = true; aplicar(document.body); }
     document.querySelectorAll("#lang-seg [data-l]").forEach(b => b.classList.toggle("on", b.dataset.l === lang));
+    if (lang === "pt") { if (completo) avisar(); return; }
+    const este = lang; pronto().then(() => { if (completo && lang === este) avisar(); });
   }
   function iniciar() {
     const seg = document.getElementById("lang-seg");
@@ -2959,6 +2984,12 @@
     vigiar();
     definir(lang);
   }
-  K.i18n = { definir, idioma: () => lang, traduz: t => (lang === "pt" ? t : (preparar(), MAPA[lang].get(norm(t)) || t)), total: D.length };
+  K.i18n = { definir, idioma: () => lang, traduz: t => (lang === "pt" ? t : (preparar(), MAPA[lang].get(norm(t)) || t)), total: D.length,
+    pronto, completo: () => completo && lang !== "pt", somar,
+    aoMudar: f => { ouvintes.push(f); }, // chamada quando o idioma muda e os textos já chegaram
+    conteudo: linhas => linhas.forEach(l => CONTEUDO.set(l[0], l)), // texto dos casos de treino: só traduz o que é pedido por texto()
+    texto: t => { const l = lang !== "pt" && CONTEUDO.get(t); return l ? l[IDX[lang]] : t; },
+    /* Frase montada pelo próprio ISCA (laudo, resumo, certificado). Nunca chame com texto da mensagem analisada */
+    frase: t => { if (lang === "pt" || !completo || !t) return t; const v = versao(String(t)); return v === null ? t : v; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar); else iniciar();
 })(window.ISCA = window.ISCA || {});

@@ -56,6 +56,10 @@
   function lerp(a, b, t) { return a.map((v, i) => Math.round(v + (b[i] - v) * t)); }
   const SEV = { critical: ["CRÍTICO", "#ff3d6e"], high: ["ALTO", "#fb7a3c"], med: ["MÉDIO", "#d99a06"], low: ["BAIXO", "#0c9a6c"] };
 
+  // Inglês e espanhol: só o texto do ISCA é traduzido (js/laudo-idiomas.js). Assunto, remetente, corpo e evidências saem como vieram
+  const T = s => (K.i18n && K.i18n.frase ? K.i18n.frase(s) : s);
+  const lingua = () => (K.i18n && K.i18n.completo && K.i18n.completo() ? K.i18n.idioma() : "pt");
+
   function generate(r, extra) {
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF({ unit: "mm", format: "a4" });
@@ -93,8 +97,8 @@
         else water(0, 0, W, 16, [26, 140, 220], [8, 60, 140]);
         doc.setFillColor(...lv); doc.rect(0, 16, W, 0.9, "F");
         if (IMG.escudo) drawImg("escudo", M, 3.6, 7.6);
-        font(9, "bold", C.white); text("ISCA  |  Laudo de Phishing", M + (IMG.escudo ? 10 : 0), 9.6);
-        font(8, "normal", [215, 238, 255]); text(id + "   |   Risco " + r.level.label + " " + r.percent + "%", W - M, 9.6, { align: "right" });
+        font(9, "bold", C.white); text("ISCA  |  " + T("Laudo de Phishing"), M + (IMG.escudo ? 10 : 0), 9.6);
+        font(8, "normal", [215, 238, 255]); text(id + "   |   " + T("Risco") + " " + T(r.level.label) + " " + r.percent + "%", W - M, 9.6, { align: "right" });
         y = 26;
       }
     }
@@ -106,8 +110,8 @@
         doc.setFillColor(...C.neon); doc.roundedRect(4, H - 8.5, 22, 6.5, 3, 3, "F");
         font(7.5, "bold", C.ink); text("ISCA", 15, H - 4, { align: "center" });
         font(7, "normal", [190, 225, 250]);
-        text("Processado localmente no navegador - nenhum dado foi enviado ou armazenado", 32, H - 3.8);
-        text(`PÁG ${String(i).padStart(2, "0")}/${String(n).padStart(2, "0")}`, W - M, H - 3.8, { align: "right" });
+        text(T("Processado localmente no navegador - nenhum dado foi enviado ou armazenado"), 32, H - 3.8);
+        text(`${T("PÁG")} ${String(i).padStart(2, "0")}/${String(n).padStart(2, "0")}`, W - M, H - 3.8, { align: "right" });
       }
     }
     function ensure(h) { if (y + h > H - 16) { doc.addPage(); pageChrome(false); } }
@@ -124,32 +128,33 @@
       bubbles([[W - M - 12, y + 3.4, 1.2], [W - M - 7, y + 6.6, 0.75], [W - M - 18, y + 7.2, 0.55], [W - M - 24, y + 3, 0.45]]);
       doc.setFillColor(...C.neon); doc.circle(M + 6.5, y + h / 2, 3.7, "F");
       font(8.5, "bold", C.ink); text(num, M + 6.5, y + h / 2 + 1.1, { align: "center" });
-      font(10.5, "bold", C.white); text(title.toUpperCase(), M + 13.5, y + h / 2 + 1.3);
+      font(10.5, "bold", C.white); text(T(title).toUpperCase(), M + 13.5, y + h / 2 + 1.3);
       y += h + 6;
     }
     // Personagem com balão de fala (mesmo estilo do recado do Tico na capa)
     function tip(who, label, msg, col = C.cyan) {
       font(8.8, "normal", C.text);
-      const bx = M + 27, bw = CW - 27, ml = lines(msg, bw - 10), bh = 10 + ml.length * 4, hh = Math.max(bh, 21);
+      const bx = M + 27, bw = CW - 27, ml = lines(T(msg), bw - 10), bh = 10 + ml.length * 4, hh = Math.max(bh, 21);
       ensure(hh + 4);
       const by = y + (hh - bh) / 2, fill = lerp(col, [255, 255, 255], 0.9);
       drawImg(mood(who), M, y + hh / 2 - 11, 23);
       doc.setFillColor(...fill); doc.setDrawColor(...col); doc.setLineWidth(0.45); doc.roundedRect(bx, by, bw, bh, 3.5, 3.5, "FD");
       doc.setFillColor(...fill); doc.triangle(bx + 0.3, by + bh / 2 - 2.2, bx - 3.6, by + bh / 2, bx + 0.3, by + bh / 2 + 2.2, "F");
-      font(7.5, "bold", col); text(label.toUpperCase(), bx + 5, by + 5.6);
+      font(7.5, "bold", col); text(T(label).toUpperCase(), bx + 5, by + 5.6);
       font(8.8, "normal", C.text); ml.forEach((l, i) => text(l, bx + 5, by + 10.2 + i * 4));
       y += hh + 5;
     }
     // Cabeçalho de tabela (faixa escura com rótulos neon)
     function thead(cols) {
       doc.setFillColor(...C.ink); doc.roundedRect(M, y, CW, 7, 2, 2, "F"); doc.rect(M, y + 4, CW, 3, "F");
-      font(7, "bold", C.neon); cols.forEach(([l, x, a]) => text(l, x, y + 4.7, a ? { align: a } : undefined));
+      font(7, "bold", C.neon); cols.forEach(([l, x, a]) => text(T(l), x, y + 4.7, a ? { align: a } : undefined));
       y += 7;
     }
     function tend() { doc.setDrawColor(...C.line); doc.setLineWidth(0.4); doc.line(M, y, W - M, y); y += 7; }
     // Quadro colorido com título em pílula e itens com marcador
     function boxH(items) { font(8.8, "normal", C.text); return 13 + items.reduce((a, s) => a + lines(s, CW - 15).length * 4 + 1.3, 0); }
     function box(title, items, col) {
+      title = T(title);
       font(8.8, "normal", C.text);
       const ls = items.map(s => lines(s, CW - 15));
       const h = boxH(items);
@@ -179,19 +184,19 @@
     // marca
     if (IMG.escudo) drawImg("escudo", M, 9, 11);
     font(16, "bold", C.white); text("ISCA", M + 15, 16.5);
-    font(7.5, "bold", C.neon); text("DETECTOR LOCAL DE PHISHING", M + 15, 21.5);
+    font(7.5, "bold", C.neon); text(T("DETECTOR LOCAL DE PHISHING"), M + 15, 21.5);
 
-    font(8, "bold", C.neon); text("RELATÓRIO DE ANÁLISE", M, 38);
-    font(24, "bold", C.white); text("Laudo de Phishing", M, 48);
+    font(8, "bold", C.neon); text(T("RELATÓRIO DE ANÁLISE"), M, 38);
+    font(24, "bold", C.white); text(T("Laudo de Phishing"), M, 48);
     doc.setFillColor(...C.neon); doc.rect(M, 52, 16, 0.8, "F");
     const meta = [
       ["ID", id],
-      ["DATA", date.toLocaleString("pt-BR")],
-      ["ORIGEM", campo(r.meta.source).slice(0, 60) + "   |   confiança " + r.confidence],
-      ["MOTOR", "Heurística + IA local (" + K.engine.AI_INFO.docs + " amostras)"]
+      ["DATA", date.toLocaleString({ pt: "pt-BR", en: "en-US", es: "es-419" }[lingua()]).replace(/\u202f/g, " ")],
+      ["ORIGEM", campo(T(r.meta.source)).slice(0, 60) + "   |   " + T("confiança") + " " + T(r.confidence)],
+      ["MOTOR", T("Heurística + IA local (" + K.engine.AI_INFO.docs + " amostras)")]
     ];
     meta.forEach(([k, v], i) => {
-      font(7, "bold", C.neon); text(k, M, 60 + i * 6);
+      font(7, "bold", C.neon); text(T(k), M, 60 + i * 6);
       font(9, "normal", C.white); text(v, M + 20, 60 + i * 6);
     });
 
@@ -199,7 +204,7 @@
     const cx0 = W - M - 66, cy0 = 22, cw0 = 66, ch0 = 64, gx = cx0 + cw0 / 2, gy = cy0 + 34, gr = 19;
     alpha(0.78); doc.setFillColor(3, 27, 67); doc.roundedRect(cx0, cy0, cw0, ch0, 5, 5, "F"); alpha(1);
     doc.setDrawColor(...C.neon); doc.setLineWidth(0.3); doc.roundedRect(cx0, cy0, cw0, ch0, 5, 5, "S");
-    font(7, "bold", C.neon); text("CHANCE DE GOLPE", gx, cy0 + 8, { align: "center" });
+    font(7, "bold", C.neon); text(T("CHANCE DE GOLPE"), gx, cy0 + 8, { align: "center" });
     doc.setLineCap && doc.setLineCap("butt");
     [["#0c9a6c", 180, 135], ["#d99a06", 135, 90], ["#fb7a3c", 90, 45], ["#ff3d6e", 45, 0]].forEach(([c, a0, a1]) => {
       doc.setDrawColor(...hex(c)); doc.setLineWidth(3.4);
@@ -215,7 +220,7 @@
     font(9, "normal", [190, 225, 250]); text("0", gx - gr, gy + 5, { align: "center" }); text("100", gx + gr, gy + 5, { align: "center" });
     font(22, "bold", C.white); text(r.percent + "%", gx, gy + 13, { align: "center" });
     doc.setFillColor(...lv); doc.roundedRect(gx - 20, gy + 17, 40, 7.5, 3.7, 3.7, "F");
-    font(8.5, "bold", C.white); text("RISCO " + r.level.label.toUpperCase(), gx, gy + 22, { align: "center" });
+    font(8.5, "bold", C.white); text((T("Risco") + " " + T(r.level.label)).toUpperCase(), gx, gy + 22, { align: "center" });
 
     wave(HH - 3, lv, 1.4);
     wave(HH - 1.4, C.white, 1.4);
@@ -223,10 +228,10 @@
     y = HH + 6;
     // Veredito
     doc.setFillColor(...C.soft); doc.setDrawColor(...lv); doc.setLineWidth(0.6);
-    const vLines = lines(r.level.id === "low" && r.meta && r.meta.numeroNovo ? r.headline : r.level.summary, CW - 12);
+    const vLines = lines(r.level.id === "low" && r.meta && r.meta.numeroNovo ? T(r.headline) : T(r.level.summary), CW - 12);
     const vh = 12 + vLines.length * 4.4;
     doc.rect(M, y, CW, vh, "F"); doc.setFillColor(...lv); doc.rect(M, y, 2, vh, "F");
-    font(8, "bold", lv); text("VEREDITO", M + 7, y + 6);
+    font(8, "bold", lv); text(T("VEREDITO"), M + 7, y + 6);
     font(10.5, "bold", C.text); vLines.forEach((l, i) => text(l, M + 7, y + 11.5 + i * 4.4));
     y += vh + 6;
     // Recado do Tico (reação conforme o resultado)
@@ -237,28 +242,28 @@
         : nn ? "Quem diz que trocou de número pode ser golpista. Ligue para o número antigo e ouça a voz da pessoa antes de responder."
         : "Tudo tranquilo por aqui! Mesmo assim, nunca passe senha ou código por e-mail.";
       const bc = ph ? C.bad : med || nn ? [200, 130, 0] : C.ok, bx = M + 36, bw = CW - 36;
-      font(9.5, "normal", C.text); const ml = lines(msg, bw - 10); const bh = 10 + ml.length * 4.3;
+      font(9.5, "normal", C.text); const ml = lines(T(msg), bw - 10); const bh = 10 + ml.length * 4.3;
       drawImg(nm, M, y - 3, 32);
       doc.setFillColor(...lerp(bc, [255, 255, 255], 0.9)); doc.setDrawColor(...bc); doc.setLineWidth(0.5); doc.roundedRect(bx, y + 2, bw, bh, 4, 4, "FD");
       doc.triangle(bx, y + 9, bx - 4, y + 11, bx, y + 13, "F");
-      font(8, "bold", bc); text(ph ? "TICO ESTÁ EM ALERTA" : med ? "TICO FICOU DESCONFIADO" : "TICO APROVOU", bx + 5, y + 7.5);
+      font(8, "bold", bc); text(T(ph ? "TICO ESTÁ EM ALERTA" : med ? "TICO FICOU DESCONFIADO" : "TICO APROVOU"), bx + 5, y + 7.5);
       font(9.5, "normal", C.text); ml.forEach((l, i) => text(l, bx + 5, y + 12.3 + i * 4.3));
       y += Math.max(bh + 6, 28);
     }
 
     // Cards de métricas
     const cards = [
-      ["SINAIS", String(r.signals.length), r.signals.filter(s => s.sev === "critical").length + " críticos"],
-      ["LINKS", String(r.urls.length), r.urls.filter(u => u.flags.length).length + " com alerta"],
-      ["IA LOCAL", Math.round(r.parts.ml * 100) + "%", r.useML ? "LR + Naive Bayes" : "desativada"],
-      ["PLATAFORMA", r.platform.id === "unknown" ? "?" : r.platform.name.split(" ")[0], r.platform.id === "unknown" ? "não identificada" : "detectada"]
+      ["SINAIS", String(r.signals.length), r.signals.filter(s => s.sev === "critical").length + " " + T("críticos")],
+      ["LINKS", String(r.urls.length), r.urls.filter(u => u.flags.length).length + " " + T("com alerta")],
+      ["IA LOCAL", Math.round(r.parts.ml * 100) + "%", r.useML ? "LR + Naive Bayes" : T("desativada")],
+      ["PLATAFORMA", r.platform.id === "unknown" ? "?" : r.platform.name.split(" ")[0], T(r.platform.id === "unknown" ? "não identificada" : "detectada")]
     ];
     const cw = (CW - 9) / 4;
     cards.forEach((c, i) => {
       const x = M + i * (cw + 3);
       doc.setFillColor(...C.ink); doc.roundedRect(x, y, cw, 20, 3, 3, "F");
       doc.setFillColor(...(i === 0 ? lv : C.neon)); doc.roundedRect(x + 3, y + 0.8, cw - 6, 0.9, 0.4, 0.4, "F");
-      font(6.5, "bold", C.neon); text(c[0], x + 3, y + 5.5);
+      font(6.5, "bold", C.neon); text(T(c[0]), x + 3, y + 5.5);
       font(c[1].length > 6 ? 12 : 15, "bold", C.white); text(c[1].slice(0, 12), x + 3, y + 13.2);
       font(6.5, "normal", [190, 225, 250]); text(c[2], x + 3, y + 17.5);
     });
@@ -266,23 +271,23 @@
 
     /* ------------------- RESUMO: o que preocupa x o que está ok ------------------- */
     {
-      const bad = r.signals.slice(0, 7).map(sg => campo(sg.label));
-      const good = (r.trust || []).map(campo);
-      r.msChecklist.filter(c => c.status === "clear").forEach(c => good.push("Sem sinal de: " + c.text.charAt(0).toLowerCase() + c.text.slice(1)));
-      if (r.headers.present) ["spf", "dkim", "dmarc"].forEach(k => { if (/pass/.test(r.headers.auth[k] || "")) good.push(k.toUpperCase() + " confere (remetente autenticado)"); });
-      if (!r.urls.some(u => u.flags.length) && r.urls.length) good.push("Links sem alertas extras");
-      if (!bad.length) bad.push("Nenhum sinal suspeito encontrado pelas regras");
+      const bad = r.signals.slice(0, 7).map(sg => campo(T(sg.label)));
+      const good = (r.trust || []).map(t => campo(T(t)));
+      r.msChecklist.filter(c => c.status === "clear").forEach(c => good.push(T("Sem sinal de: " + c.text.charAt(0).toLowerCase() + c.text.slice(1))));
+      if (r.headers.present) ["spf", "dkim", "dmarc"].forEach(k => { if (/pass/.test(r.headers.auth[k] || "")) good.push(k.toUpperCase() + " " + T("confere (remetente autenticado)")); });
+      if (!r.urls.some(u => u.flags.length) && r.urls.length) good.push(T("Links sem alertas extras"));
+      if (!bad.length) bad.push(T("Nenhum sinal suspeito encontrado pelas regras"));
       const half = (CW - 4) / 2;
       font(8, "normal", C.text); // mede as linhas com a mesma fonte usada para escrever
       const colH = list => list.slice(0, 7).reduce((h, t) => h + lines(t, half - 12).length * 3.8 + 1.2, 0);
       const goodL = good.slice(0, 7);
       const bh = Math.max(colH(bad), colH(goodL.length ? goodL : ["-"])) + 19;
       ensure(bh + 4);
-      [[M, "O QUE PREOCUPA (A MELHORAR)", bad, C.bad, "X"], [M + half + 4, "O QUE ESTÁ OK", goodL.length ? goodL : ["Nada a favor encontrado: trate com cautela"], C.ok, "OK"]].forEach(([x, title, list, col, mark]) => {
+      [[M, "O QUE PREOCUPA (A MELHORAR)", bad, C.bad, "X"], [M + half + 4, "O QUE ESTÁ OK", goodL.length ? goodL : [T("Nada a favor encontrado: trate com cautela")], C.ok, "OK"]].forEach(([x, title, list, col, mark]) => {
         doc.setFillColor(...lerp(col, [255, 255, 255], 0.9)); doc.setDrawColor(...col); doc.setLineWidth(0.5);
         doc.roundedRect(x, y, half, bh, 3, 3, "FD");
         doc.setFillColor(...col); doc.roundedRect(x + 3, y + 3, half - 6, 6.5, 3, 3, "F");
-        font(8, "bold", C.white); text(title + "  (" + list.length + ")", x + 6, y + 7.5);
+        font(8, "bold", C.white); text(T(title) + "  (" + list.length + ")", x + 6, y + 7.5);
         let yy = y + 15;
         list.slice(0, 7).forEach(t => {
           // ícone centralizado na altura da 1ª linha (centro óptico de letra 8pt = base - 1mm)
@@ -299,11 +304,11 @@
       y += bh + 5;
       // O que fazer agora (3 passos)
       const now = r.recommendations.now.slice(0, 3);
-      const nl = now.map(t => lines(t, CW - 40)); // espaço à direita para a Lumi
+      const nl = now.map(t => lines(T(t), CW - 40)); // espaço à direita para a Lumi
       const nh = 10 + nl.reduce((h, l) => h + l.length * 3.9 + 1, 0);
       ensure(nh + 3);
       doc.setFillColor(...lerp(C.coral, [255, 255, 255], 0.88)); doc.setDrawColor(...C.coral); doc.roundedRect(M, y, CW, nh, 3, 3, "FD");
-      font(8, "bold", C.coral); text("O QUE FAZER AGORA", M + 5, y + 6);
+      font(8, "bold", C.coral); text(T("O QUE FAZER AGORA"), M + 5, y + 6);
       drawImg(r.percent >= 50 ? "lumi-alerta" : "lumi-feliz", M + CW - 26, y - 8, 22);
       let yy = y + 11;
       nl.forEach((ls, i) => { font(8.5, "bold", C.coral); text(String(i + 1) + ".", M + 5, yy); font(8.5, "normal", C.text); ls.forEach(l => { text(l, M + 11, yy); yy += 3.9; }); yy += 1; });
@@ -316,12 +321,12 @@
       ? `O nome que aparece no "De:" pode ser qualquer um. Quem manda de verdade é o domínio real: ${campo(r.sender.reg)}. Compare com o site oficial da empresa.`
       : "Não veio remetente. Então olhe com ainda mais cuidado para o link e para o que a mensagem pede.", C.cyan);
     const kv = [
-      ["Remetente", campo(r.sender.raw) || "(não informado)"],
-      ["Domínio real", (campo(r.sender.reg) || "-") + "  (" + r.sender.provider.name + ")"],
-      ["Assunto", campo(r.subject) || "(não informado)"],
-      ["Plataforma", r.platform.name + (r.platform.evidence.length ? "  - " + campo(r.platform.evidence.slice(0, 2).join("; ")) : "")],
+      ["Remetente", campo(r.sender.raw) || T("(não informado)")],
+      ["Domínio real", (campo(r.sender.reg) || "-") + "  (" + T(r.sender.provider.name) + ")"],
+      ["Assunto", campo(r.subject) || T("(não informado)")],
+      ["Plataforma", T(r.platform.name) + (r.platform.evidence.length ? "  - " + campo(r.platform.evidence.slice(0, 2).map(T).join("; ")) : "")],
       ["Marcas citadas", r.brandsMentioned.join(", ") || "-"],
-      ["Autenticação", r.headers.present ? campo(`SPF=${r.headers.auth.spf || "?"}  DKIM=${r.headers.auth.dkim || "?"}  DMARC=${r.headers.auth.dmarc || "?"}`) : "cabeçalhos não fornecidos"]
+      ["Autenticação", r.headers.present ? campo(`SPF=${r.headers.auth.spf || "?"}  DKIM=${r.headers.auth.dkim || "?"}  DMARC=${r.headers.auth.dmarc || "?"}`) : T("cabeçalhos não fornecidos")]
     ];
     if (r.headers.replyTo) kv.push(["Reply-To", campo(r.headers.replyTo)]);
     thead([["CAMPO", M + 4], ["O QUE O ISCA VIU", M + 44]]);
@@ -329,7 +334,7 @@
       font(9, "normal", C.text); const vl = lines(v, CW - 48), h = vl.length * 4.2 + 4.4;
       ensure(h);
       doc.setFillColor(...(i % 2 ? C.white : C.soft)); doc.rect(M, y, CW, h, "F");
-      font(7.3, "bold", C.muted); text(k.toUpperCase(), M + 4, y + 5.2);
+      font(7.3, "bold", C.muted); text(T(k).toUpperCase(), M + 4, y + 5.2);
       font(9, k === "Domínio real" ? "bold" : "normal", C.text); vl.forEach((l, j) => text(l, M + 44, y + 5.2 + j * 4.2));
       y += h;
     });
@@ -338,33 +343,33 @@
     if (cab.present) {
       y += 5; ensure(30);
       thead([["CABEÇALHO", M + 4], ["O QUE O ISCA LEU", M + 44]]);
-      const cl = cab.linhas.map(l => [l.campo, (l.ok === true ? "[ok] " : l.ok === false ? "[atenção] " : "") + desarma(l.valor) + (l.porque ? "  -  " + l.porque : ""), l.ok === false]);
-      cab.auth.forEach(a => cl.push([a.nome, (desarma(a.valor) || "não informado") + (a.dominio ? "  (avaliou " + desarma(a.dominio) + ")" : ""), false]));
-      if (cab.alinhado) cl.push(["Alinhamento", cab.alinhado === "autenticação falhou" ? cab.alinhado : cab.alinhado + " com o remetente", false]);
-      if (cab.nota) cl.push(["Nota", desarma(cab.nota), false]);
+      const cl = cab.linhas.map(l => [l.campo, (l.ok === true ? "[ok] " : l.ok === false ? "[" + T("atenção") + "] " : "") + desarma(l.valor) + (l.porque ? "  -  " + T(l.porque) : ""), l.ok === false]);
+      cab.auth.forEach(a => cl.push([a.nome, (desarma(a.valor) || T("não informado")) + (a.dominio ? "  (" + T("avaliou") + " " + desarma(a.dominio) + ")" : ""), false]));
+      if (cab.alinhado) cl.push(["Alinhamento", cab.alinhado === "autenticação falhou" ? T(cab.alinhado) : T(cab.alinhado) + " " + T("com o remetente"), false]);
+      if (cab.nota) cl.push(["Nota", desarma(T(cab.nota)), false]);
       cl.forEach(([k, v, aviso], i) => {
         font(9, "normal", C.text); const vl = lines(v, CW - 48), h = vl.length * 4.2 + 4.4;
         ensure(h);
         doc.setFillColor(...(i % 2 ? C.white : C.soft)); doc.rect(M, y, CW, h, "F");
-        font(7.3, "bold", C.muted); text(k.toUpperCase(), M + 4, y + 5.2);
+        font(7.3, "bold", C.muted); text(T(k).toUpperCase(), M + 4, y + 5.2);
         font(9, aviso ? "bold" : "normal", aviso ? C.coral : C.text); vl.forEach((l, j) => text(l, M + 44, y + 5.2 + j * 4.2));
         y += h;
       });
       if (cab.caminho.length) {
         y += 4; ensure(20);
         thead([["CAMINHO DA MENSAGEM (mais recente primeiro)", M + 4]]);
-        font(8, "normal", C.muted); lines(cab.leitura, CW - 8).forEach(l => { ensure(4.5); text(l, M + 4, y + 4); y += 4; });
+        font(8, "normal", C.muted); lines(T(cab.leitura), CW - 8).forEach(l => { ensure(4.5); text(l, M + 4, y + 4); y += 4; });
         y += 2;
         cab.caminho.forEach((c, i) => {
-          const t = (i + 1) + ". " + desarma(c.de) + (c.ip ? " [" + desarma(c.ip) + "]" : "") + "  ->  " + desarma(c.por) + (c.entregou ? "   << chegou de fora aqui" : "");
+          const t = (i + 1) + ". " + desarma(c.de) + (c.ip ? " [" + desarma(c.ip) + "]" : "") + "  ->  " + desarma(c.por) + (c.entregou ? "   << " + T("chegou de fora aqui") : "");
           font(9, c.entregou ? "bold" : "normal", C.text); const vl = lines(t, CW - 12), h = vl.length * 4.2 + 3;
           ensure(h); vl.forEach((l, j) => text(l, M + 6, y + 4 + j * 4.2)); y += h;
         });
-        if (cab.omitidos) { font(8, "normal", C.muted); ensure(5); text(`Mais ${cab.omitidos} passagens antigas não mostradas.`, M + 6, y + 4); y += 5; }
+        if (cab.omitidos) { font(8, "normal", C.muted); ensure(5); text(T(`Mais ${cab.omitidos} passagens antigas não mostradas.`), M + 6, y + 4); y += 5; }
       }
-      y += 2; font(8.5, "bold", C.text); lines(cab.frase, CW - 8).forEach(l => { ensure(4.5); text(l, M + 4, y + 4); y += 4.4; });
+      y += 2; font(8.5, "bold", C.text); lines(T(cab.frase), CW - 8).forEach(l => { ensure(4.5); text(l, M + 4, y + 4); y += 4.4; });
     }
-    if (r.simulation) { y += 3; font(8.5, "bold", C.text); lines("Cabeçalho " + r.simulation.cabecalho + ": tem a marca de uma ferramenta de teste de conscientização. Se a sua empresa faz esses testes, provavelmente é um. Mesmo assim, trate como golpe: não clique e denuncie pelo botão de phishing. A porcentagem não muda.", CW - 8).forEach(l => { ensure(4.5); text(l, M + 4, y + 4); y += 4.4; }); }
+    if (r.simulation) { y += 3; font(8.5, "bold", C.text); lines(T("Cabeçalho " + r.simulation.cabecalho + ": tem a marca de uma ferramenta de teste de conscientização. Se a sua empresa faz esses testes, provavelmente é um. Mesmo assim, trate como golpe: não clique e denuncie pelo botão de phishing. A porcentagem não muda."), CW - 8).forEach(l => { ensure(4.5); text(l, M + 4, y + 4); y += 4.4; }); }
     tend();
 
     /* ------------------------------ 02 MOTOR ------------------------------ */
@@ -372,20 +377,20 @@
     tip("lumi", "Lumi: como cheguei nesse número", "Eu junto três opiniões: as regras de segurança (55%), a IA treinada aqui mesmo no navegador (30%) e a semelhança com golpes conhecidos (15%).", [120, 80, 220]);
     {
       const bars = [
-        ["Heurística (regras) - peso 55%", r.parts.heuristic, r.parts.heuristicPoints + " pontos de sinais"],
-        ["IA local (TF-IDF + LR + NB) - peso 30%", r.useML ? r.parts.ml : 0, r.useML ? `LR ${Math.round(r.parts.lr * 100)}% | NB ${Math.round(r.parts.nb * 100)}%` : "desativada"],
-        ["Similaridade com campanhas - peso 15%", r.parts.similarity, r.campaigns[0] ? r.campaigns[0].campaign : "-"],
-        ["RESULTADO FINAL", r.percent / 100, "nível " + r.level.label]
+        ["Heurística (regras) - peso 55%", r.parts.heuristic, T(r.parts.heuristicPoints + " pontos de sinais")],
+        ["IA local (TF-IDF + LR + NB) - peso 30%", r.useML ? r.parts.ml : 0, r.useML ? `LR ${Math.round(r.parts.lr * 100)}% | NB ${Math.round(r.parts.nb * 100)}%` : T("desativada")],
+        ["Similaridade com campanhas - peso 15%", r.parts.similarity, r.campaigns[0] ? T(r.campaigns[0].campaign) : "-"],
+        ["RESULTADO FINAL", r.percent / 100, T("nível") + " " + T(r.level.label)]
       ];
       font(8, "normal", C.muted);
-      const terms = r.aiTerms.length && r.useML ? lines("Termos que mais pesaram para a IA: " + campo(r.aiTerms.slice(0, 8).join(", ")), CW - 10) : [];
+      const terms = r.aiTerms.length && r.useML ? lines(T("Termos que mais pesaram para a IA:") + " " + campo(r.aiTerms.slice(0, 8).join(", ")), CW - 10) : [];
       const ch = 7 + 3 * 13 + 15 + (terms.length ? terms.length * 3.5 + 2 : 0);
       ensure(ch + 3);
       doc.setFillColor(...C.soft); doc.setDrawColor(...C.line); doc.setLineWidth(0.3); doc.roundedRect(M, y, CW, ch, 3, 3, "FD");
       let yy = y + 7; const bx = M + 5, bw = CW - 10;
       bars.forEach(([lab, v, sub], i) => {
         const fin = i === 3, bh = fin ? 4.2 : 2.6;
-        font(fin ? 9 : 8.5, fin ? "bold" : "normal", C.text); text(lab, bx, yy);
+        font(fin ? 9 : 8.5, fin ? "bold" : "normal", C.text); text(T(lab), bx, yy);
         font(fin ? 10 : 8.5, "bold", fin ? lv : C.text); text(Math.round(v * 100) + "%", bx + bw, yy, { align: "right" });
         yy += 2.2;
         doc.setFillColor(...C.line); doc.roundedRect(bx, yy, bw, bh, bh / 2, bh / 2, "F");
@@ -398,36 +403,36 @@
 
     /* ------------------------------ 03 VETORES ------------------------------ */
     section("03", "Vetores de ataque identificados");
-    if (!r.attackTypes.length) para("Nenhum vetor de ataque dominante identificado.", 9, C.muted);
+    if (!r.attackTypes.length) para(T("Nenhum vetor de ataque dominante identificado."), 9, C.muted);
     r.attackTypes.forEach(t => {
-      font(8.3, "normal", C.muted); const dl = lines(t.desc, CW - 12);
+      font(8.3, "normal", C.muted); const dl = lines(T(t.desc), CW - 12);
       const srcY = 14 + dl.length * 3.8 + 0.6, h = srcY + 3.4;
       ensure(h + 3);
       doc.setFillColor(...C.soft); doc.setDrawColor(...C.line); doc.setLineWidth(0.3); doc.roundedRect(M, y, CW, h, 2.5, 2.5, "FD");
       doc.setFillColor(...C.cyan); doc.roundedRect(M, y, 1.6, h, 0.8, 0.8, "F");
-      font(9.5, "bold", C.text); text(t.name, M + 5, y + 6.2);
+      font(9.5, "bold", C.text); text(T(t.name), M + 5, y + 6.2);
       doc.setFillColor(...C.cyan); doc.roundedRect(W - M - 18, y + 2.6, 14, 5.2, 2.6, 2.6, "F");
       font(7.8, "bold", C.white); text(Math.round(t.share * 100) + "%", W - M - 11, y + 6.1, { align: "center" });
       doc.setFillColor(...C.line); doc.roundedRect(M + 5, y + 8.8, CW - 27, 1.3, 0.6, 0.6, "F");
       doc.setFillColor(...C.cyan); doc.roundedRect(M + 5, y + 8.8, Math.max(1.3, (CW - 27) * t.share), 1.3, 0.6, 0.6, "F");
       font(8.3, "normal", C.muted); dl.forEach((l, i) => text(l, M + 5, y + 14 + i * 3.8));
-      font(7, "normal", C.cyan); text("Fontes: " + t.sources.map(s => K.SOURCES[s].name.split(" ")[0]).join(", "), M + 5, y + srcY);
+      font(7, "normal", C.cyan); text(T("Fontes:") + " " + t.sources.map(s => K.SOURCES[s].name.split(" ")[0]).join(", "), M + 5, y + srcY);
       y += h + 3;
     });
     // Gatilhos de engenharia social: só explica, a porcentagem não muda
     {
       const gat = r.gatilhos || [], on = gat.filter(g => g.ativo);
-      font(9.5, "bold", C.text); ensure(12); text("Gatilhos usados", M, y + 4); y += 7;
-      para(on.length ? on.map(g => g.nome).join(", ") + "." : "Nenhum dos seis gatilhos de engenharia social (urgência, autoridade, medo, sigilo, rotina de trabalho, curiosidade ou recompensa) apareceu no texto.", 9, C.text);
-      on.forEach(g => para("- " + g.nome + (g.frases.length ? ': "' + campo(g.frases[0]) + '"' : "") + " - " + g.explica, 8.3, C.muted, 3));
-      if (on.length && r.level.id === "low") para("Poucos sinais - isso é comum em e-mail legítimo. Se algo pedir pressa, sigilo ou dinheiro, confira por outro canal.", 8.3, C.muted);
-      else if (on.length >= 2) para("Golpes costumam juntar 2 ou mais gatilhos. Se sentir pressa, medo ou sigilo, pare e confira por outro canal.", 8.3, C.muted);
+      font(9.5, "bold", C.text); ensure(12); text(T("Gatilhos usados"), M, y + 4); y += 7;
+      para(on.length ? on.map(g => T(g.nome)).join(", ") + "." : T("Nenhum dos seis gatilhos de engenharia social (urgência, autoridade, medo, sigilo, rotina de trabalho, curiosidade ou recompensa) apareceu no texto."), 9, C.text);
+      on.forEach(g => para("- " + T(g.nome) + (g.frases.length ? ': "' + campo(g.frases[0]) + '"' : "") + " - " + T(g.explica), 8.3, C.muted, 3));
+      if (on.length && r.level.id === "low") para(T("Poucos sinais - isso é comum em e-mail legítimo. Se algo pedir pressa, sigilo ou dinheiro, confira por outro canal."), 8.3, C.muted);
+      else if (on.length >= 2) para(T("Golpes costumam juntar 2 ou mais gatilhos. Se sentir pressa, medo ou sigilo, pare e confira por outro canal."), 8.3, C.muted);
     }
     y += 2;
 
     /* ------------------------------ 04 SINAIS ------------------------------ */
     section("04", `Sinais encontrados (${r.signals.length})`);
-    if (!r.signals.length) para("Nenhum padrão suspeito específico identificado pelas regras.", 9, C.muted);
+    if (!r.signals.length) para(T("Nenhum padrão suspeito específico identificado pelas regras."), 9, C.muted);
     else {
       const crit = r.signals.filter(s => s.sev === "critical").length, alto = r.signals.filter(s => s.sev === "high").length;
       tip("tico", "Tico explica os sinais", crit || alto
@@ -437,15 +442,15 @@
       ensure(24); head();
       r.signals.forEach((s, i) => {
         const [lab, c0] = SEV[s.sev] || SEV.low, col = hex(c0);
-        font(9, "bold", C.text); const tl = lines(campo(s.label), CW - 48);
-        font(7.5, "normal", C.muted, "courier"); const ml = s.matches.length ? lines("evidência: " + campo(s.matches.slice(0, 4).join(" | ")), CW - 48) : [];
+        font(9, "bold", C.text); const tl = lines(campo(T(s.label)), CW - 48);
+        font(7.5, "normal", C.muted, "courier"); const ml = s.matches.length ? lines(T("evidência:") + " " + campo(s.matches.slice(0, 4).join(" | ")), CW - 48) : [];
         const h = 6.9 + (tl.length - 1) * 4.3 + (ml.length ? 5 + (ml.length - 1) * 3.5 : 0) + 3.6;
         if (y + h > H - 16) { doc.addPage(); pageChrome(false); head(); }
         doc.setFillColor(...(i % 2 ? C.white : C.soft)); doc.rect(M, y, CW, h, "F");
         doc.setFillColor(...col); doc.rect(M, y, 1.2, h, "F");
         const b0 = y + 6.9;
         doc.roundedRect(M + 4, b0 - 3.8, 20, 5.3, 2.65, 2.65, "F");
-        font(6.8, "bold", C.white); text(lab, M + 14, b0 - 0.3, { align: "center" });
+        font(6.8, "bold", C.white); text(T(lab), M + 14, b0 - 0.3, { align: "center" });
         font(9, "bold", C.text); tl.forEach((l, j) => text(l, M + 29, b0 + j * 4.3));
         const e0 = b0 + (tl.length - 1) * 4.3 + 5;
         font(7.5, "normal", C.muted, "courier"); ml.forEach((l, j) => text(l, M + 29, e0 + j * 3.5));
@@ -457,12 +462,12 @@
 
     /* ------------------------------ 05 LINKS ------------------------------ */
     section("05", `Links identificados (${r.urls.length}) - desarmados`);
-    if (r.meta.linkEscondido || r.meta.linkTalvez) para("A análise foi feita por uma imagem, e a imagem não mostra para onde um botão leva. " + (r.meta.linkEscondido ? "O botão desta mensagem ainda não foi conferido." : "Se a mensagem tiver botão ou link, ele ainda não foi conferido.") + (r.urls.length ? " Abaixo, só os endereços que estavam escritos na imagem, desarmados." : ""), 9, C.muted), y += 2;
-    else if (!r.urls.length) para(/OCR|câmera/i.test(r.meta.source) ? "Nenhum endereço escrito foi lido na imagem." : "Nenhum link encontrado no conteúdo.", 9, C.muted);
-    else para("Os links abaixo foram desarmados (hxxp e [.]) para ninguém clicar sem querer.", 8, C.muted), y += 2;
+    if (r.meta.linkEscondido || r.meta.linkTalvez) para(T("A análise foi feita por uma imagem, e a imagem não mostra para onde um botão leva.") + " " + T(r.meta.linkEscondido ? "O botão desta mensagem ainda não foi conferido." : "Se a mensagem tiver botão ou link, ele ainda não foi conferido.") + (r.urls.length ? " " + T("Abaixo, só os endereços que estavam escritos na imagem, desarmados.") : ""), 9, C.muted), y += 2;
+    else if (!r.urls.length) para(T(/OCR|câmera/i.test(r.meta.source) ? "Nenhum endereço escrito foi lido na imagem." : "Nenhum link encontrado no conteúdo."), 9, C.muted);
+    else para(T("Os links abaixo foram desarmados (hxxp e [.]) para ninguém clicar sem querer."), 8, C.muted), y += 2;
     r.urls.slice(0, 14).forEach(u => {
       font(7.8, "normal", C.neon, "courier"); const ul = lines(campo(u.defanged), CW - 8);
-      font(7.8, "normal", C.text); const fl = u.flags.length ? lines(campo(u.flags.map(f => f.label).join(" | ")), CW - 8) : ["sem alertas extras na URL"];
+      font(7.8, "normal", C.text); const fl = u.flags.length ? lines(campo(u.flags.map(f => T(f.label)).join(" | ")), CW - 8) : [T("sem alertas extras na URL")];
       const h = 5 + ul.length * 3.6 + 3 + fl.length * 3.7 + 2.5;
       ensure(h + 3);
       const bad = u.flags.length, col = bad ? hex("#e0335f") : C.ok;
@@ -488,22 +493,22 @@
         r.campaigns.forEach((c, i) => {
           // cor própria (não o azul do número da seção): quanto mais parecido, mais quente
           const sim = Math.round(c.similarity * 100), sc = hex(sim >= 60 ? "#e0335f" : sim >= 35 ? "#e0761f" : "#6b7a90");
-          font(7.8, "normal", C.muted); const sl = lines("Exemplo do golpe: " + c.sample, CW - 35).slice(0, 2);
+          font(7.8, "normal", C.muted); const sl = lines(T("Exemplo do golpe:") + " " + c.sample, CW - 35).slice(0, 2);
           const h = 6.6 + 4.6 + sl.length * 3.6 + 2;
           if (y + h > H - 16) { doc.addPage(); pageChrome(false); head(); }
           doc.setFillColor(...(i % 2 ? C.white : C.soft)); doc.rect(M, y, CW, h, "F");
           const b0 = y + 6.6;
           doc.setFillColor(...lerp(sc, [255, 255, 255], 0.88)); doc.setDrawColor(...sc); doc.setLineWidth(0.35); doc.roundedRect(M + 3, b0 - 4.1, 23, 5.6, 2.8, 2.8, "FD");
-          font(8, "bold", sc); text(sim + "% igual", M + 14.5, b0 - 0.2, { align: "center" });
-          font(9, "bold", C.text); text(c.campaign, M + 31, b0);
+          font(8, "bold", sc); text(sim + "% " + T("igual"), M + 14.5, b0 - 0.2, { align: "center" });
+          font(9, "bold", C.text); text(T(c.campaign), M + 31, b0);
           font(7.8, "normal", C.muted); sl.forEach((l, j) => text(l, M + 31, b0 + 4.6 + j * 3.6));
           y += h;
         });
         tend();
       }
     }
-    if (r.trust && r.trust.length) box("Evidências a favor da legitimidade", r.trust.map(campo), C.ok);
-    (r.facts || []).slice(0, 3).forEach(fx => box("Oficialmente - " + fx.brand, fx.facts.concat(fx.source ? ["Fonte: " + fx.source.name + " - " + fx.source.url] : []), C.cyan));
+    if (r.trust && r.trust.length) box("Evidências a favor da legitimidade", r.trust.map(t => campo(T(t))), C.ok);
+    (r.facts || []).slice(0, 3).forEach(fx => box("Oficialmente - " + fx.brand, fx.facts.map(T).concat(fx.source ? [T("Fonte:") + " " + fx.source.name + " - " + fx.source.url] : []), C.cyan));
 
     /* ------------------------------ 07 CHECKLIST ------------------------------ */
     section("07", "Checklist Microsoft - 10 sinais de phishing");
@@ -513,8 +518,8 @@
       const head = () => thead([["#", M + 4], ["SINAL DE PHISHING", M + 12], ["SITUAÇÃO", W - M - 4, "right"]]);
       ensure(20); head();
       r.msChecklist.forEach((c, i) => {
-        const st = c.status === "found" ? ["PRESENTE", hex("#ff3d6e")] : c.status === "clear" ? ["AUSENTE", hex("#0c9a6c")] : ["DEPENDE", C.muted];
-        font(8.6, c.status === "found" ? "bold" : "normal", C.text); const tl = lines(c.text, CW - 44);
+        const st = c.status === "found" ? [T("PRESENTE"), hex("#ff3d6e")] : c.status === "clear" ? [T("AUSENTE"), hex("#0c9a6c")] : [T("DEPENDE"), C.muted];
+        font(8.6, c.status === "found" ? "bold" : "normal", C.text); const tl = lines(T(c.text), CW - 44);
         const h = 6.4 + (tl.length - 1) * 4 + 2.6;
         if (y + h > H - 16) { doc.addPage(); pageChrome(false); head(); }
         doc.setFillColor(...(i % 2 ? C.white : C.soft)); doc.rect(M, y, CW, h, "F");
@@ -530,24 +535,24 @@
 
     /* ------------------------------ 08 PLANO ------------------------------ */
     {
-      const rec = r.recommendations, ph = r.percent >= 50;
+      const rec = { now: r.recommendations.now.map(T), safe: r.recommendations.safe.map(T), ifClicked: r.recommendations.ifClicked.map(T), report: r.recommendations.report }, ph = r.percent >= 50;
       section("08", "Plano de ação", 52 + boxH(rec.now));
       tip("lumi", "Lumi monta o seu plano", ph ? "Siga na ordem: primeiro não clique, depois denuncie. Se você já clicou ou passou algum dado, vá direto para o último quadro." : "Mesmo parecendo tranquilo, o caminho mais seguro é sempre o oficial: app ou endereço digitado por você.", [120, 80, 220]);
       box("Agora", rec.now, C.coral);
-      box("Como denunciar - " + rec.report.platform, rec.report.steps.concat(rec.report.channels.map(c => c.name + ": " + c.how + (c.url ? " (" + c.url + ")" : ""))), C.cyan);
+      box("Como denunciar - " + rec.report.platform, rec.report.steps.map(T).concat(rec.report.channels.map(c => T(c.name) + ": " + T(c.how) + (c.url ? " (" + c.url + ")" : ""))), C.cyan);
       box("Acessar com segurança", rec.safe, C.ok);
       box("Se você já clicou ou informou dados", rec.ifClicked, C.bad);
     }
 
     /* ------------------------------ 09 CONTEUDO ------------------------------ */
     section("09", "Conteúdo analisado (trecho)");
-    const content = (r.subject ? "Assunto: " + String(r.subject).slice(0, MAX_CAMPO) + "\n\n" : "") + (r.body || "(vazio)");
+    const content = (r.subject ? T("Assunto") + ": " + String(r.subject).slice(0, MAX_CAMPO) + "\n\n" : "") + (r.body || T("(vazio)"));
     font(7.8, "normal", C.text, "courier");
-    const cl = lines(desarma(content.slice(0, 2600)) + (content.length > 2600 ? "\n[... truncado ...]" : ""), CW - 8);
+    const cl = lines(desarma(content.slice(0, 2600)) + (content.length > 2600 ? "\n[... " + T("truncado") + " ...]" : ""), CW - 8);
     ensure(20);
     doc.setFillColor(...C.ink); doc.roundedRect(M, y, CW, 8, 2.5, 2.5, "F"); doc.rect(M, y + 4, CW, 4, "F");
     doc.setFillColor(...C.coral); doc.circle(M + 5, y + 4, 1.1, "F"); doc.setFillColor(...C.sand); doc.circle(M + 9, y + 4, 1.1, "F"); doc.setFillColor(...C.neon); doc.circle(M + 13, y + 4, 1.1, "F");
-    font(7, "bold", C.neon); text("MENSAGEM ANALISADA  |  SÓ LEITURA, LINKS NÃO CLICÁVEIS", M + 18, y + 5.1);
+    font(7, "bold", C.neon); text(T("MENSAGEM ANALISADA  |  SÓ LEITURA, LINKS NÃO CLICÁVEIS"), M + 18, y + 5.1);
     y += 8 + 4.5;
     let i0 = 0;
     while (i0 < cl.length) {
@@ -591,15 +596,15 @@
       alpha(1);
       doc.setDrawColor(...C.neon); doc.setLineWidth(0.4); doc.roundedRect(M, py, CW, ph, 3, 3, "S");
       bubbles([[M + 88, py + 9, 1.3], [M + 93, py + 15, 0.8], [M + 84, py + 20, 0.6]]);
-      font(7.5, "bold", C.neon); text("A TURMA DO ISCA LEMBRA", M + 7, py + 12);
-      font(15, "bold", C.white); text("Na dúvida, não clique.", M + 7, py + 21);
-      font(9, "normal", [215, 238, 255]); lines("Abra o app ou digite você mesmo o endereço oficial. E conte para alguém: golpe que a gente conhece não pega.", 74).forEach((l, i) => text(l, M + 7, py + 28 + i * 4.2));
+      font(7.5, "bold", C.neon); text(T("A TURMA DO ISCA LEMBRA"), M + 7, py + 12);
+      font(15, "bold", C.white); text(T("Na dúvida, não clique."), M + 7, py + 21);
+      font(9, "normal", [215, 238, 255]); lines(T("Abra o app ou digite você mesmo o endereço oficial. E conte para alguém: golpe que a gente conhece não pega."), 74).forEach((l, i) => text(l, M + 7, py + 28 + i * 4.2));
       [["siba", 24], ["concha", 22], ["lumi", 22], ["tico", 26]].forEach(([n, w], i) => drawImg(mood(n), M + 89 + i * 22, py + ph - 5 - w * 0.95, w));
     }
 
     footer();
     const stamp = local.replace(/[:T]/g, "-");
-    doc.save(`laudo-phishing-${r.level.label.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()}-${stamp}.pdf`);
+    doc.save(`${T("laudo-phishing")}-${T(r.level.label).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()}-${stamp}.pdf`);
     return id;
   }
 
