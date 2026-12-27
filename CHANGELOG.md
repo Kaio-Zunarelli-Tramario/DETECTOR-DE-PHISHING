@@ -1,5 +1,18 @@
 # Mudanças do ISCA
 
+## 26/12/2026 — Top da semana com foto, Entrada mais equilibrada
+
+**Top da semana**
+
+- Cada pessoa aparece com a foto que ela deixou publicar, e o número da posição fica ao lado. Sem foto, aparecem as iniciais.
+- Primeiro lugar em dourado, segundo e terceiro com medalha.
+- O certificado do primeiro lugar diz “Top 1 da semana”, com parabéns e agradecimento.
+- `tools/foto-top.py` recorta, reduz e tira os dados escondidos da foto.
+
+**Entrada**
+
+- O painel fica no meio da altura, “Escanear mensagem” ficou mais longo, e Tico e Doutor Siba ficaram mais baixos.
+
 ## 26/12/2026 — Atualização sem tela quebrada, link da imagem sempre explicado e 60 golpes
 
 **Atualização do site**
