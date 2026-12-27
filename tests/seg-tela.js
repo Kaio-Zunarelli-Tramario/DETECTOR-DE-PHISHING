@@ -257,6 +257,10 @@ teste("Imagem com botão: mostra como conferir, não diz que está tudo certo e 
   print("Uma novidade para quem gosta de música.\nOuvir agora\nAté logo."); certo(t.visivel("link-escondido") && t.visivel("link-pega-certo") && !t.visivel("link-pega-talvez"), "não mostrou o caminho do botão");
   certo(/falta conferir o botão/.test(t.get("verdict-title").textContent), "título: " + t.get("verdict-title").textContent); certo(!/Nenhum link encontrado/.test(t.get("links").innerHTML), "disse que não havia link");
   await t.get("btn-copy").ev.click[0](); await espera(5); certo(/falta conferir o botão/.test(t.ctx.copiado) && !/- nenhum\n/.test(t.ctx.copiado), "resumo não fala do botão");
+  const envia = () => t.get("link-pega-form").ev.submit[0]({ preventDefault() {} }), como = t.get("link-pega-como"), aberto = () => t.visivel("link-pega-passos") && como.getAttribute("aria-expanded") === "true";
+  certo(!t.visivel("link-pega-passos"), "os passos já vieram abertos"); como.ev.click[0](); certo(aberto(), "Como copiar? não abriu os passos"); como.ev.click[0](); certo(!t.visivel("link-pega-passos") && como.getAttribute("aria-expanded") === "false", "não fechou os passos");
+  t.get("links").ev.click.forEach(f => f({ target: { closest: s => s === "[data-ir-pega]" ? {} : null } })); certo(aberto() && t.ctx.document.activeElement.id === "link-pega-url", "Mostrar como conferir não abriu os passos no campo");
+  t.get("link-pega-url").value = "isso não é link"; envia(); certo(t.visivel("link-pega-erro") && t.get("link-pega-url").getAttribute("aria-invalid") === "true", "aceitou um link ruim");
   const pct = t.get("pct").textContent; t.get("link-pega-url").value = "https://musica.example/ouvir"; t.get("link-pega-form").ev.submit[0]({ preventDefault() {} });
   certo(!t.visivel("link-escondido"), "o quadro ficou depois do link"); certo(/musica/.test(t.get("links").innerHTML), "o link colado não entrou na análise"); certo(pct !== "", "sem porcentagem");
   print("Uma novidade para quem gosta de música.\nAté logo, equipe da rádio."); certo(t.visivel("link-escondido") && t.visivel("link-pega-talvez") && !t.visivel("link-pega-certo"), "não mostrou o aviso leve");
