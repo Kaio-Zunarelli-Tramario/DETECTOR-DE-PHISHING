@@ -266,7 +266,7 @@
 
   /* ---------- Cena da tela inicial: Tico e Doutor Siba falam ao passar o mouse, focar ou tocar ---------- */
   const FALAS = {
-    tico: ["Oi! Cola o e-mail aqui que a gente confere juntos.", "Dica: copie o print da mensagem e cole aqui mesmo.", "Golpista tem pressa. A gente não: lê com calma.", "Sem e-mail agora? Clica num exemplo ali embaixo!"],
+    tico: ["Oi, eu sou o Tico! Recebeu uma mensagem estranha? Cole aqui e eu digo se parece golpe.", "Vale e-mail, WhatsApp, SMS ou print. Nada sai do seu aparelho.", "Golpista tem pressa. A gente não: lê com calma.", "Sem mensagem agora? Toque num exemplo ali embaixo e veja como funciona."],
     siba: ["Eu sou o Doutor Siba: mostro cada disfarce do golpista.", "Nome de banco no remetente não prova nada. Eu confiro o domínio.", "Link bonito engana. Eu olho para onde ele leva de verdade.", "Pedido de PIX urgente do “chefe”? Confirme por outro canal."]
   };
   const cenaVez = { tico: 0, siba: 0 }, cenaT = {};
@@ -297,10 +297,10 @@
   // (espera a abertura terminar; só não fala por cima de quem está com o mouse ou o foco num personagem)
   const inicioFalas = document.getElementById("intro") ? 3000 : 1100;
   const podeFalar = () => !document.querySelector("#view-analyze .layout.tem-resultado") && !document.querySelector(".cena-pers:hover, .cena-pers:focus-visible");
-  setTimeout(() => { if (podeFalar()) falar("tico", 3500); }, inicioFalas);
+  setTimeout(() => { if (podeFalar()) falar("tico", 6000); }, inicioFalas);
   // tenta de novo a cada segundo (até 6 s) se o mouse estiver num personagem na hora
   const sibaFala = (tentativas) => { if (podeFalar()) falar("siba", 4200); else if (tentativas > 0) setTimeout(() => sibaFala(tentativas - 1), 1000); };
-  setTimeout(() => sibaFala(6), inicioFalas + 6000);
+  setTimeout(() => sibaFala(6), inicioFalas + 8000);
 
   /* ---------- Entrada recolhível: depois de analisar, o resultado ganha a tela ---------- */
   const layoutEl = document.querySelector("#view-analyze .layout");

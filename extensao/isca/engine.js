@@ -1756,6 +1756,8 @@
     if (F.casaComum && crit === 0 && high === 0 && (!F.useML || F.ml < 0.7)) raw = Math.min(raw, P.tetoFraco);
     // Aviso comum: as palavras do assunto não sobem a nota sozinhas. Com a IA achando a história suspeita, fica no máximo em Médio
     if (F.avisoComum && crit === 0) raw = Math.min(raw, !F.useML ? 0.3 : F.ml < (F.avisoComum === "casa" ? 0.7 : 0.6) ? 0.24 : 0.36);
+    // Propaganda de loja: desconto comum e lista de formas de pagamento, tudo no próprio site de quem escreve
+    if (F.loja && crit === 0 && high === 0) raw = Math.min(raw, 0.22);
     // Aviso automático que não leva para fora: Baixo. Com a IA desconfiando muito, ou mandando clicar num botão sem endereço à vista, no máximo Médio
     if (F.avisoAuto && crit === 0 && high === 0) raw = Math.min(raw, (F.avisoAuto === "porta" || F.avisoAuto === "alerta" && F.ml >= 0.5) || F.useML && F.ml >= 0.9 ? 0.32 : 0.2);
     // SMS de compra com telefone, igual ao que o banco manda: dúvida, com o conselho de ligar para o número do verso do cartão
@@ -2391,7 +2393,7 @@
         // "Me passa a chave Pix que eu te mando": o dinheiro vai para você
         if (rule.id === "personal_data" && f.slice(start, end) === "chave pix" && /\b(?:que|pra|para) eu (?:ja |te |lhe )*(?:mand|pag|transfir|deposit|faz|faco|devolv)\w*/.test(fraseDe(start, end).t.slice(0, 400)) && !/https?:|www\./.test(f)) continue;
         // "Até 40% de desconto" em sofá é liquidação; só fala de dívida se a mensagem falar de dívida
-        if (rule.id === "debt_deal" && /% de desconto/.test(f.slice(start, end)) && !umaVez("temDivida", () => /\b(?:divid\w*|debit\w*|negativ\w*|renegoci\w*|quit(?:e|ar|acao)|acordo|serasa|spc|protest\w*|cobranca|fatura|boleto|ipva|iptu|multas?|licenciamento|em atraso|atrasad\w*|pendencias?|limp\w+ (?:o )?(?:seu )?nome)\b/.test(f))) continue;
+        if (rule.id === "debt_deal" && /% de desconto/.test(f.slice(start, end)) && !umaVez("temDivida", () => /\b(?:divid\w*|debit\w*|negativ\w*|renegoci\w*|quit(?:e|ar|acao)|acordo|serasa|spc|protest\w*|cobranca|fatura|boleto|ipva|iptu|multas?|licenciamento|em atraso|atrasad\w*|pendencias?|limp\w+ (?:o )?(?:seu )?nome)\b/.test(f.replace(/\b(?:(?:pix|cartao(?: de credito)?)(?:,| e| ou)+ boletos?|boletos?(?:,| e| ou)+ (?:o |no )?(?:pix|cartao))\b/g, " ")))) continue;
         if (rule.id === "prize" && !(/^gratis$|^gratuit[ao]$/.test(f.slice(start, end)) && /\b(?:frete|entrega|envio|troca|devolucao|estacionamento|cancelamento)\s+$/.test(f.slice(Math.max(0, start - 20), start)))) premioDeVerdade = true;
         matches.push(content.slice(start, end));
         ranges.push({ start, end, sev: rule.sev, id: rule.id });
@@ -3356,7 +3358,15 @@
     // Há por onde o dinheiro ou o segredo sair: link de fora, telefone, outra pessoa, chave, segredo. "Pague até sexta, segunda via no app" não tem
     const temDestino = linkDeFora || urls.some(u => !u.official && !mesmaOrg(u.host)) || !!phone || pix.length > 0 || pedeSegredo(foraDoAviso) || pedidos(foraDoAviso).includes("codigo") || ["terceiro", "paraMim", "recebedorNovo", "chavePix", "contaSegura", "foraDoCanal", "segredo", "pedeAjuda", "dizCodigo", "reserva", "primeiroPaga", "laranjaUso", "trocaConta"].some(pc) || pc("valor") && (pc("investe") || pc("pagar") && ["desculpa", "parente", "apuro"].some(pc))
       || signals.some(s => s.sev === "critical" || HIST_IDS.has(s.id) || s.sev === "high" && ["secrecy", "crypto", "pedido_no_ar", "personal_data", "reply_bait", "relato_pedido", "install", "bank_change", "thread_hijack", "callback"].includes(s.id));
-    const feat = { avisoComum, smsBanco: has("callback_banco") && signals.every(s => ["callback_banco", "financial", "format"].includes(s.id)), avisoAuto: avisoAuto && !(trechoGolpe && pedidos(foraDoAviso).includes("dinheiro")) ? (autoSemEndereco ? "porta" : avisoAuto) : "", temDestino, guiaOficial: trustKind === "official" && semPorta && urls.length > 0 && !destinosLinks.length && signals.every(x => ["tax_doc", "financial", "format"].includes(x.id)) && !pedeSegredo(f) && !/\b(?:pix|chave|conta|transf\w+|deposit\w+|codigo|senha|whatsapp|zap|instal\w+|baix(?:e|ar))\b/.test(f.replace(/https?:\/\/\S+/g, " ")),
+    // "Frete grátis. Pague com cartão, boleto ou Pix": dizer como dá para pagar não é cobrar. Só vale para propaganda completa (com o
+    // "cancelar inscrição"), com todo link no próprio site, sem marca famosa, preço de isca, pressa, só Pix, chave ou pedido de dado
+    const loja = naCasa && !brandsMentioned.length && !pix.length && !phone && !(input.attachments || []).length && !(input.qrUrls || []).length && !faltou.size
+      && signals.every(s => ["financial", "too_good", "prize", "format", "seasonal", "cta"].includes(s.id) && s.sev !== "critical" && s.sev !== "high")
+      && /\b(?:cancel\w+ (?:a )?(?:sua )?(?:inscricao|assinatura d[aeo]s? (?:e-?mails?|novidades))|descadastr\w*|sair d[ae] (?:nossa )?lista|(?:nao (?:quer|deseja|quiser) mais|parar de) receber|para nao receber mais|unsubscribe)\b/.test(f)
+      && /\b(?:loja|colecao|compras?|carrinho|ofertas?|desconto|frete|produtos?|livros?|novidades)\b/.test(f)
+      && !/\b(?:so hoje|somente hoje|ultimas? (?:unidades|horas|chance)|acaba (?:hoje|em \d)|(?:so|somente|apenas|exclusiv\w+) (?:no|por|pelo|via|com|em) pix|(?:somente|so|apenas) pix|pagamento (?:unico|antecipado|pendente|recusado|em aberto|nao)|pendent\w+|pendencias?|em aberto|em atraso|vagas?|emprego|trabalh\w+|renda|receba|ganh(?:e|ar)|lucr\w+|invest\w+|invist\w+|emprestimo|credito (?:pre|liberado|aprovado)|divida|nome limpo|liber\w+|retid\w+|cobranca|debitos?|seu (?:pedido|envio|pacote)|sua (?:compra|entrega|encomenda)|pague (?:o|a|agora|hoje|ja)|taxa|tarifa|chave|fatura|2a via|segunda via|vencid\w+|venc\w+ (?:hoje|em)|bloque\w+|suspens\w+|cpf|rg|senha|codigo de (?:seguranca|verificacao)|premio|ganhou|ganhador\w*|sorte\w*|contemplad\w*|resgat\w*|cashback|leilao|apreendid\w*|receita federal|estoque da|iphone|ipad|macbook|galaxy|playstation|ps5|xbox|notebook|geladeira|smart ?tv|tv \d\d|air ?fryer|whats\w*|zap|telegram|deposit\w*|transf\w*|instal\w*|baix(?:e|ar))\b/.test(f.replace(/https?:\/\/\S+/g, " "))
+      && !/\b(?:[4-9]\d|100) ?%/.test(f);
+    const feat = { avisoComum, loja, smsBanco: has("callback_banco") && signals.every(s => ["callback_banco", "financial", "format"].includes(s.id)), avisoAuto: avisoAuto && !(trechoGolpe && pedidos(foraDoAviso).includes("dinheiro")) ? (autoSemEndereco ? "porta" : avisoAuto) : "", temDestino, guiaOficial: trustKind === "official" && semPorta && urls.length > 0 && !destinosLinks.length && signals.every(x => ["tax_doc", "financial", "format"].includes(x.id)) && !pedeSegredo(f) && !/\b(?:pix|chave|conta|transf\w+|deposit\w+|codigo|senha|whatsapp|zap|instal\w+|baix(?:e|ar))\b/.test(f.replace(/https?:\/\/\S+/g, " ")),
       soConvite: useML && signals.length === 1 && signals[0].id === "cta" && !urls.length && semPorta && !pedeForte && !pedeAmplo,
       soCanalProprio: (pc("noApp") || new RegExp(LIGUE_VERSO.source).test(foraDoAviso)) && semPorta && !urls.length && !pedeForte && !pedeAmplo && !temHistoria && signals.every(x => ["threat", "financial", "account_alert", "urgency", "cta", "format", "generic_greeting", "emotional", "authority"].includes(x.id)),
       historia: signals.some(s => HIST_IDS.has(s.id) && s.pts >= 26) && !baseConfiavel && !naCasa && !oferece, oficialSemPorta: trustKind === "official" && semPorta && !urls.length && !pedeForte && !pedidos(foraDoAviso).includes("dados") && !has("reply_bait") && !["valor", "foraDoCanal", "telaDividida"].some(pc),
@@ -3521,6 +3531,7 @@
       return `Suspeito (${top}). Confirme pelo app ou site oficial antes de agir.`;
     }
     if (r.meta && r.meta.numeroNovo) return "Pode ser verdade, mas o golpe do falso parente começa assim. Ligue para o número antigo antes de responder.";
+    if (r.feat.loja) return "Parece propaganda de loja. Se você não conhece a loja, pesquise o nome dela antes de comprar.";
     return "Sem sinais fortes de golpe" + (r.trust && r.trust.length ? `: ${r.trust[0].charAt(0).toLowerCase() + r.trust[0].slice(1)}.` : ".") + " Na dúvida, acesse pelo app oficial em vez do link.";
   }
 
@@ -3541,6 +3552,7 @@
       now.push(r.meta.incompleto.length ? "Uma parte desta mensagem não foi lida. Não clique nem pague antes de confirmar com quem mandou." : "Não achei sinal forte de golpe. Mesmo assim, confira quem mandou antes de clicar ou pagar.");
       if (r.feat.avisoAuto === "codigo") now.push("Esse código é só seu: digite apenas no site ou app em que você está entrando e não passe para ninguém.");
       else if (["acesso", "alerta", "mudanca", "redefinir"].includes(r.feat.avisoAuto)) now.push("Foi você? Então está tudo certo. Se não foi, abra o app oficial e troque a senha por lá, sem usar o link da mensagem.");
+      if (r.feat.loja) now.push("Não conhece a loja? Procure o nome dela com a palavra “reclamação” e prefira pagar com cartão, que dá para contestar.");
       now.push("Se o pedido for incomum, confirme por outro canal: mensagem escrita por IA pode vir sem nenhum erro.");
     }
     // Troca de conta sozinha (sem link nem anexo): o primeiro passo é confirmar com quem você conhece, antes de denunciar/apagar
