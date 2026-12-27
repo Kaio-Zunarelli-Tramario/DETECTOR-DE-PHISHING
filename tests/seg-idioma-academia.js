@@ -89,7 +89,7 @@ const resumo = async r => { c.state.last = r; await H2["btn-copy"](); return c.c
 
     // Trilha começada neste idioma: guarda, recarrega e continua igual
     const s = A._sortear(mods, null, A._rng(3)), certa = at => at.tipo === "grifar" ? at.trechos.filter(x => x.suspeito).map(x => x.id) : at.tipo === "ordenar" ? at.passos.map(p => p.id) : at.opcoes.find(o => o.certa).id;
-    A._naLingua(s); const g = vai({ v: 1, fim: 0, i: 2, rev: true, resp: null, resps: s.itens.slice(0, 3).map(x => certa(x.at)), notas: [1, 1, 1], ajudas: [], itens: A._resumir(s) }), volta = A._retratoOk(g, mods);
+    A._naLingua(s); const g = vai({ v: 1, em: Date.now(), fim: 0, i: 2, rev: true, resp: null, resps: s.itens.slice(0, 3).map(x => certa(x.at)), notas: [1, 1, 1], ajudas: [], itens: A._resumir(s) }), volta = A._retratoOk(g, mods);
     ok(l + ": a trilha continua depois de recarregar", volta && volta.i === 2 && volta.notas.every(x => x === 1) && J(A._remontar(mods, g.itens).itens) === J(s.itens));
 
     // Laudo

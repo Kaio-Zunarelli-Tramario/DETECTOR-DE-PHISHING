@@ -1093,7 +1093,7 @@
   $("lib-filtros").innerHTML = CANAIS.map(c => `<button type="button" class="chip lib-filtro" data-canal="${c.id}" aria-pressed="${c.id === canal}">${esc(c.nome)} <span class="n">${porCanal(c.id).length}</span></button>`).join("");
   // Busca como a pessoa fala: palavras em qualquer ordem, sem "golpe do/da", "falso" acha "falsa", e nomes que a ficha escreve de outro jeito
   const LIB_VAZIAS = new Set("golpe golpes de do da dos das no na nos nas em o a os as um uma e ou por pelo pela com para que meu minha".split(" "));
-  const LIB_IGUAL = { correio: ["entrega"], correios: ["entrega"], encomenda: ["entrega"], pacote: ["entrega"], emprego: ["vaga", "tarefa"], clonado: ["clonad", "sequestr", "rouba"], clonaram: ["sequestr", "rouba"], mae: ["parente", "filho"], pai: ["parente", "filho"], filha: ["parente", "filho"], namoro: ["romance"], namorado: ["romance"], leilao: ["lojas falsas"], chip: ["codigo"], pedagio: ["pedagio"], presidente: ["famoso"] };
+  const LIB_IGUAL = { correio: ["entrega"], correios: ["entrega"], encomenda: ["entrega"], pacote: ["entrega"], emprego: ["vaga", "tarefa"], clonado: ["clonad", "sequestr", "rouba"], clonaram: ["sequestr", "rouba"], mae: ["parente"], pai: ["parente"], filha: ["parente"], neto: ["parente"], troquei: ["numero novo"], namoro: ["romance"], namorado: ["romance"], leilao: ["lojas falsas"], chip: ["codigo"], pedagio: ["pedagio"], presidente: ["famoso"] };
   function buscarGolpes(lista, texto) {
     const f = E.fold(texto).trim(); if (!f) return { list: lista, perto: false };
     const fichas = lista.map(t => [t, E.fold([t.name, t.desc, t.channel, ...t.indicators].join(" "))]);
