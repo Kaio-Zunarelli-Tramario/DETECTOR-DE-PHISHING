@@ -860,8 +860,8 @@ details.tecnico[open] > summary { margin-bottom: 16px; }
 [data-theme="light"] .boleto-h, [data-theme="light"] .boleto-card dd { color: #062044; }
 [data-theme="light"] .boleto-card dt, [data-theme="light"] .boleto-dica { color: #2f5a80; }
 [data-theme="light"] .boleto-aviso { color: #8a1830; }
-.vovo-voz { display: inline-flex; align-items: center; gap: 10px; margin-left: auto; font-size: 18px; font-weight: 600; color: #2f5a80; }
-.vovo-voz select { font: inherit; font-size: 18px; padding: 10px 14px; border-radius: 12px; border: 2px solid #9db8d4; background: #fff; color: #062044; }
+.vovo-voz { max-width: 100%; display: inline-flex; align-items: center; gap: 10px; margin-left: auto; font-size: 18px; font-weight: 600; color: #2f5a80; }
+.vovo-voz select { min-width: 0; max-width: 100%; font: inherit; font-size: 18px; padding: 10px 14px; border-radius: 12px; border: 2px solid #9db8d4; background: #fff; color: #062044; }
 .vovo-online { margin: 12px 0 0; font-size: 15px; color: #2f5a80; }
 
 /* Ler da tela e câmera: dois botões largos que dividem a linha, no mesmo estilo dos campos */
