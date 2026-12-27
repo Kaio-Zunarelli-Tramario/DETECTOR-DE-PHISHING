@@ -252,6 +252,30 @@
     return { itens, ids: itens.map(x => x.at.id) };
   };
 
+  /* Resumo do sorteio (só ids, na ordem mostrada) e o caminho de volta. Módulo ou caso que não existe mais: null */
+  A._resumir = s => s.itens.map(x => { const r = { m: x.moduloId, p: x.pos, id: x.at.id }; if (x.at.opcoes) r.o = x.at.opcoes.map(o => o.id); if (x.at.inicial) r.ini = x.at.inicial.slice(); if (x.at.tipo === "grifar") r.t = x.at.trechos.map(t => t.texto); return r; });
+  A._remontar = (modulos, resumo) => {
+    const itens = [], mesmos = (a, b) => Array.isArray(a) && a.length === b.length && new Set(a).size === a.length && b.every(k => a.includes(k));
+    if (!Array.isArray(resumo) || resumo.length !== (modulos || []).reduce((n, m) => n + m.posicoes.length, 0)) return null;
+    for (const m of modulos) for (let pi = 0; pi < m.posicoes.length; pi++) {
+      const r = resumo[itens.length], v = r && r.m === m.id && r.p === pi && m.posicoes[pi].find(x => x.id === r.id); if (!v) return null;
+      const at = clone(v);
+      if (at.opcoes) { if (!mesmos(r.o, at.opcoes.map(o => o.id))) return null; at.opcoes = r.o.map(id => at.opcoes.find(o => o.id === id)); }
+      if (at.tipo === "ordenar") { if (!mesmos(r.ini, at.passos.map(p => p.id))) return null; at.inicial = r.ini.slice(); }
+      if (at.tipo === "grifar") { if (!Array.isArray(r.t) || r.t.length !== at.trechos.length) return null; for (let k = 0; k < r.t.length; k++) { const t = at.trechos[k], op = Array.isArray(t.texto) ? t.texto : [t.texto]; if (!op.includes(r.t[k])) return null; t.texto = r.t[k]; } }
+      itens.push({ moduloId: m.id, moduloNome: m.nome, moduloIdx: modulos.indexOf(m), pos: pi, at });
+    }
+    return { itens, ids: itens.map(x => x.at.id) };
+  };
+  /* Confere o retrato guardado na aba e refaz as notas pelas respostas (o número guardado não vale sozinho) */
+  A._retratoOk = (g, modulos) => {
+    if (!g || g.v !== 1 || !Array.isArray(g.resps) || !Array.isArray(g.ajudas) || !(g.i >= 0)) return null;
+    const s = A._remontar(modulos, g.itens); if (!s || !Number.isInteger(g.i) || g.i >= s.itens.length) return null;
+    const feitas = g.fim ? s.itens.length : g.i + (g.rev ? 1 : 0); if (g.resps.length < feitas) return null;
+    const resps = g.resps.slice(0, feitas), fim = g.fim ? +g.fim : 0; if (g.fim && !(fim > 0 && fim <= Date.now() + 6e4)) return null;
+    return { v: 1, fim, i: g.i, rev: !!g.rev, resp: g.rev ? resps[g.i] : g.resp, resps, notas: resps.map((x, k) => A._pontuar(s.itens[k].at, x)), ajudas: g.ajudas.slice(0, s.itens.length).map(Boolean), itens: g.itens };
+  };
+
   /* Ids já usados nesta página. Quando os casos de uma posição acabam, ela recomeça só com o da última vez marcado. */
   A._vistos = (modulos, antes, s) => {
     const v = new Set(Array.isArray(antes) ? antes : []); s.ids.forEach(id => v.add(id));
@@ -573,7 +597,7 @@
     celular: "SMS de entrega e de banco falsos, falso parente no WhatsApp, pedido de código de verificação, ligação de falsa central e Pix por QR Code.",
     redes: "Wi-Fi gêmea e portal que pede senha, app que pede permissão demais, perfil falso de suporte, anúncio de investimento milagroso e vendedor que quer pagamento por fora."
   };
-  H.inicio = (mods, nome, erro, e) => {
+  H.inicio = (mods, nome, erro, e, parada) => {
     e = e || esc;
     const prontos = A.PLANEJADOS.filter(p => mods.some(m => m.id === p.id)).length + mods.filter(m => ordemPlan(m.id) === 99).length;
     const todos = A.PLANEJADOS.map(p => mods.find(m => m.id === p.id) ? Object.assign({ pronto: true }, mods.find(m => m.id === p.id)) : p).concat(mods.filter(m => ordemPlan(m.id) === 99).map(m => Object.assign({ pronto: true }, m)));
@@ -611,7 +635,9 @@
             <p class="ac-form-ajuda" id="ac-nome-ajuda">Ele aparece só no certificado, do jeito que você escrever.</p>
             <input class="input" id="ac-nome" name="ac-nome" type="text" maxlength="60" autocomplete="off" spellcheck="false" value="${e(nome || "")}" aria-describedby="ac-nome-ajuda ac-nome-erro" aria-invalid="${erro ? "true" : "false"}" required />
             <p class="ac-erro" id="ac-nome-erro" role="alert">${e(erro || "")}</p>
-            <button type="submit" class="btn primary ac-comecar"><i data-lucide="play" class="i" aria-hidden="true"></i>Começar trilha</button>
+            ${parada ? `<div class="ac-parada" role="group" aria-labelledby="ac-parada-t"><p id="ac-parada-t"><b>Você tem uma trilha parada.</b> <span>${parada.fim ? "Ela já está completa." : `Você parou na atividade ${parada.i + 1} de ${parada.itens.length}.`}</span>${nome ? "" : " <span>Escreva seu nome de novo: ele não fica guardado.</span>"}</p>
+              <button type="submit" class="btn primary ac-comecar"><i data-lucide="play" class="i" aria-hidden="true"></i>${parada.fim ? "Ver meu resultado" : "Continuar de onde parei"}</button>
+              <button type="button" class="btn ghost sm" data-ac="recomecar-sim">Começar outra trilha</button></div>` : `<button type="submit" class="btn primary ac-comecar"><i data-lucide="play" class="i" aria-hidden="true"></i>Começar trilha</button>`}
           </form>
           <div class="ac-cert-info">
             <h4 class="ac-sub">O certificado traz</h4>
@@ -622,7 +648,7 @@
             </ul>
             <p class="ac-cert-aviso">É um certificado do ISCA: comprova que você concluiu a trilha. Não é certificação profissional de nenhuma empresa ou instituição.</p>
           </div>
-          <p class="ac-nada-mini"><i data-lucide="shield-check" class="i" aria-hidden="true"></i><span><b>Nada é salvo.</b> Nome e nota ficam só nesta página e somem quando você a fecha.</span></p>
+          <p class="ac-nada-mini"><i data-lucide="shield-check" class="i" aria-hidden="true"></i><span><b>Nada é salvo.</b> Nome e nota ficam só nesta aba e somem quando você a fecha.</span></p>
         </div>
       </div>
       <h3 class="ac-sub ac-mods-tit">Os módulos</h3>
@@ -659,10 +685,40 @@
   const palco = () => $("academia-palco");
   const placar = t => { const p = $("ac-placar"); if (p) { p.textContent = ""; setTimeout(() => { p.textContent = t; }, 30); } };
   const topo = () => { const v = $("view-academia"); if (v && v.getBoundingClientRect().top < 0) G.scrollTo({ top: 0, left: 0, behavior: "instant" }); };
+  /* Próxima atividade: encosta o começo dela logo abaixo da barra, em vez de voltar ao topo da página */
+  const naAtividade = () => {
+    const p = palco(), a = p && p.firstElementChild; if (!a || !a.getBoundingClientRect) return;
+    const b = document.querySelector(".topbar"), fixa = b && G.getComputedStyle(b).position === "sticky" ? b.offsetHeight : 0, y = a.getBoundingClientRect().top - fixa - 12;
+    if (Math.abs(y) > 8) G.scrollBy({ top: y, left: 0, behavior: "instant" });
+  };
+
+  /* Voltar ou recarregar no meio da trilha: o andamento fica na própria aba (history.state), sem o nome, e some com ela.
+     Guarda só ids e notas; ao voltar, os casos são remontados e tudo o que não bater é descartado. */
+  let guardado = null;
+  const mostrarParada = () => { const c = document.querySelector(".ac-parada"); if (c) c.scrollIntoView({ block: "center", behavior: "instant" }); };
+  const retrato = () => sorteio && fase !== "inicio" ? { v: 1, fim: fase === "resultado" && fim ? fim.getTime() : 0, i, resp: st && st.resp, rev: !!(st && st.revelado), notas: notas.slice(), resps: resps.slice(), ajudas: Array.from(ajudas, x => !!x), itens: A._resumir(sorteio) } : null;
+  const comEstado = (metodo, r) => { try { const s = Object.assign({}, G.history.state); if (r) s.academia = r; else delete s.academia; G.history[metodo](s, ""); } catch { /* sem histórico: a trilha segue só na memória */ } };
+  const guardar = () => { if (fase !== "inicio") comEstado("replaceState", retrato()); };
+  function continuar() {
+    const g = guardado, s = g && A._remontar(A.modulos(), g.itens); if (!s) { guardado = null; return false; }
+    sorteio = s; ultimo = A._vistos(A.modulos(), ultimo, s); notas = g.notas.slice(); resps = g.resps.slice(); ajudas = g.ajudas.slice(); i = g.i;
+    if (g.fim) { fase = "resultado"; fim = new Date(g.fim); st = null; }
+    else { fase = "atividade"; novoEstado(); if (g.resp != null) st.resp = Array.isArray(g.resp) ? g.resp.slice() : g.resp; if (g.rev) { st.revelado = true; st.nota = notas[i]; clearTimeout(timerDica); } }
+    guardado = null; return true;
+  }
+  // Botão Voltar do navegador: sai da trilha para o começo da Academia, com o convite para continuar; Avançar volta para ela
+  if (G.addEventListener) G.addEventListener("popstate", e => {
+    const r = A._retratoOk(e.state && e.state.academia, A.modulos());
+    if (r) { guardado = r; if (nome) continuar(); else { fase = "inicio"; clearTimeout(timerDica); } }
+    else if (fase !== "inicio") { guardado = retrato(); clearTimeout(timerDica); if (typeof A.limparCertificado === "function") A.limparCertificado(); fase = "inicio"; }
+    else return;
+    desenhar(false); if (K.abrirAcademia && document.body.dataset.view !== "academia") K.abrirAcademia();
+    if (fase === "inicio") setTimeout(mostrarParada, 0); else naAtividade();
+  });
 
   function desenhar(foco) {
     const p = palco(); if (!p) return;
-    if (fase === "inicio") { p.innerHTML = H.inicio(A.modulos(), nome, erroNome, esc); icones(); if (foco) (foco === "nome" ? $("ac-nome") : $("ac-inicio-t")).focus(); return; }
+    if (fase === "inicio") { p.innerHTML = H.inicio(A.modulos(), nome, erroNome, esc, guardado); icones(); if (foco) (foco === "nome" ? $("ac-nome") : $("ac-inicio-t")).focus(); return; }
     if (fase === "resultado") {
       H._ajudas = ajudas; p.innerHTML = H.resultado(nome, sorteio, notas, resps, esc, fim); icones(); if (foco) $("ac-res-t").focus();
       const d = A._dados(nome, fim, sorteio, notas, ajudas);
@@ -677,7 +733,8 @@
     if (!A.modulos().length) return;
     if (typeof A.limparCertificado === "function") A.limparCertificado();
     sorteio = A._sortear(A.modulos(), ultimo, Math.random); ultimo = A._vistos(A.modulos(), ultimo, sorteio);
-    i = 0; notas = []; resps = []; ajudas = []; novoEstado(); fase = "atividade"; travar();
+    const jaTem = !!(G.history && G.history.state && G.history.state.academia); guardado = null;
+    i = 0; notas = []; resps = []; ajudas = []; novoEstado(); fase = "atividade"; travar(); comEstado(jaTem ? "replaceState" : "pushState", retrato());
     desenhar(true); topo();
   }
   function novoEstado() { const at = sorteio.itens[i].at; st = { resp: at.tipo === "grifar" ? [] : at.tipo === "ordenar" ? at.inicial.slice() : null, revelado: false, nota: 0, aviso: "", dica: null }; agendarDica(); }
@@ -698,7 +755,7 @@
     if ((at.tipo === "decidir" || at.tipo === "inspecionar") && !st.resp) { st.aviso = "Escolha uma opção antes de conferir."; const a = $("ac-aviso"); if (a) a.textContent = st.aviso; return; }
     clearTimeout(timerDica);
     st.nota = A._pontuar(at, st.resp); st.revelado = true; notas[i] = st.nota; resps[i] = Array.isArray(st.resp) ? st.resp.slice() : st.resp;
-    travar();
+    travar(); guardar();
     desenhar("fb");
     placar(`${H.titulo(st.nota)} Nota desta atividade: ${A._fmt(Math.round(st.nota * 1000) / 10)}%. Média até agora: ${A._fmt(A._percent(notas))}%.`);
   }
@@ -707,7 +764,7 @@
     travar();
     if (i >= sorteio.itens.length - 1) { fase = "resultado"; fim = new Date(); desenhar(true); const d = A._dados(nome, fim, sorteio, notas, ajudas), pc = d.percent; placar(`Trilha concluída: ${A._fmt(pc)}%. ${A._libera(d) ? "Certificado liberado." : !A._passou(pc) ? "Abaixo de " + A.LIMIAR + "%: dá para tentar de novo." : "O certificado pede os " + A.PLANEJADOS.length + " módulos na mesma tentativa."}`); }
     else { i++; novoEstado(); desenhar(true); }
-    topo();
+    guardar(); naAtividade();
   }
   function aoClicar(e) {
     clique = e.detail > 0 ? { x: e.clientX, y: e.clientY } : { x: -99, y: -99 };
@@ -743,7 +800,8 @@
     else if (a === "proxima") proxima();
     else if (a === "recomecar") { const c = $("ac-confirma"); if (c) { c.innerHTML = H.confirma(); c.querySelector('[data-ac="recomecar-nao"]').focus(); } }
     else if (a === "recomecar-nao") { const c = $("ac-confirma"); if (c) c.innerHTML = ""; const h = $("ac-q") || $("ac-res-t"); if (h) h.focus(); }
-    else if (a === "recomecar-sim") { clearTimeout(timerDica); if (typeof A.limparCertificado === "function") A.limparCertificado(); fase = "inicio"; sorteio = null; st = null; erroNome = ""; travar(); desenhar("nome"); topo(); }
+    else if (a === "continuar") { const r = A._nome($("ac-nome").value); if (!r.ok) { nome = $("ac-nome").value; erroNome = r.erro; desenhar("nome"); return; } nome = r.nome; erroNome = ""; if (!continuar()) { desenhar(true); return; } travar(); if (G.history.state && G.history.state.academia) guardar(); else comEstado("pushState", retrato()); desenhar(true); naAtividade(); }
+    else if (a === "recomecar-sim") { guardado = null; comEstado("replaceState", null); clearTimeout(timerDica); if (typeof A.limparCertificado === "function") A.limparCertificado(); fase = "inicio"; sorteio = null; st = null; erroNome = ""; travar(); desenhar("nome"); topo(); }
     else if (a === "tentar") comecar();
     else if (a === "dica-sim" && st && !st.revelado) { st.dica = "aceita"; ajudas[i] = true; pintarDica(); const b = $("ac-dica"); if (b) { b.setAttribute("tabindex", "-1"); b.focus(); } }
     else if (a === "dica-nao" && st) { st.dica = "recusada"; pintarDica(); const h = $("ac-q"); if (h) h.focus(); }
@@ -785,6 +843,7 @@
     }
     if (e.target.id !== "ac-form") return;
     e.preventDefault();
+    if (guardado) { acao("continuar"); return; } // Enter no nome: com trilha parada, o botão principal é Continuar
     const r = A._nome($("ac-nome").value);
     if (!r.ok) { nome = $("ac-nome").value; erroNome = r.erro; desenhar("nome"); return; }
     nome = r.nome; erroNome = ""; comecar();
@@ -792,6 +851,8 @@
   function montar() {
     const p = palco(); if (!p || p.dataset.pronto) return;
     p.dataset.pronto = "1";
+    guardado = A._retratoOk(G.history && G.history.state && G.history.state.academia, A.modulos());
+    if (guardado) setTimeout(() => { if (guardado && fase === "inicio" && K.abrirAcademia) { K.abrirAcademia(); mostrarParada(); addEventListener("load", () => setTimeout(() => { if (guardado && fase === "inicio") mostrarParada(); }, 60)); } }, 0);
     p.addEventListener("click", aoClicar);
     p.addEventListener("submit", aoEnviar); p.addEventListener("input", aoDigitar);
     // trechos são <span role="button"> (para quebrar a linha como texto): Enter e Espaço também marcam

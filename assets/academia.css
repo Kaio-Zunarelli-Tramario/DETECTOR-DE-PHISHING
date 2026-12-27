@@ -473,3 +473,8 @@
   .top-lista li[data-lugar="1"] .top-nome { font-size: 17px; }
   .top-lista li[data-lugar="1"] .top-nota { font-size: 18px; }
 }
+/* Trilha parada: voltou ou recarregou no meio */
+.ac-parada { margin-top: 10px; padding: 12px 14px; border-radius: 14px; border: 1.5px solid var(--accent); background: var(--accent-soft); display: grid; gap: 8px; }
+.ac-parada p { margin: 0; line-height: 1.5; color: var(--text); }
+.ac-parada .ac-comecar { margin-top: 0; }
+.ac-parada .btn.ghost { justify-self: center; min-height: 40px; }
