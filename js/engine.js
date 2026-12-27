@@ -651,7 +651,16 @@
   // Terminações que o Registro.br só entrega a quem prova o que é: governo, Justiça, Legislativo, Ministério Público, Defensoria, Forças Armadas e bancos
   const SO_ORGAO = /\.(?:gov|jus|leg|mp|def|mil|b)\.br$/;
   OFFICIAL.add("banco.bradesco"); // ".bradesco" é terminação só do banco
+  /* O .br e outras terminações aceitam acento: "pãoquente.com.br" é um nome comum. Disfarce é letra de outro alfabeto (а cirílico, ı sem pingo)
+     ou acento que, tirado, dá no endereço de uma marca. */
+  const temAcento = h => !!h && (h.includes("xn--") || nonAscii(h));
+  const acentoComum = h => /^[a-z0-9.\-áàâãéêíóôõúüçñ]*$/i.test(unicodeHost(h));
+  const imitaMarca = h => { const s = skeleton(h); return K.BRANDS.some(b => b.domains.some(d => d !== "gov.br" && (s === d || s.endsWith("." + d)))); }; // prefeitura com acento embaixo de gov.br é prefeitura
+  // "nâubnk.com": as mesmas letras de uma marca, embaralhadas, e com acento
+  const ordena = s => [...s].sort().join(""), MARCAS_EMBARALHADAS = new Set(K.BRANDS.flatMap(b => b.domains.map(d => d.split(".")[0])).filter(x => x.length >= 4).map(ordena));
+  const marcaEmbaralhada = h => MARCAS_EMBARALHADAS.has(ordena(registeredDomain(skeleton(h)).split(".")[0]));
   function isKnownOfficial(host) {
+    if (temAcento(host) && (!acentoComum(host) || imitaMarca(host))) return false; // "сaixa.gov.br" com "с" cirílico não é a Caixa
     const reg = registeredDomain(host);
     return OFFICIAL.has(reg) || OFFICIAL.has(host) || reg === "gov.br" || SO_ORGAO.test(reg);
   }
@@ -676,9 +685,9 @@
     // Domínio com letras de outros alfabetos/acentos que, "limpo", vira um domínio oficial
     if (sk !== host && nonAscii(uni)) {
       const skReg = registeredDomain(sk);
-      const hitBrand = K.BRANDS.find(b => b.domains.some(d => skReg === d || sk.endsWith("." + d) || registeredDomain(sk).split(".")[0] === d.split(".")[0]));
+      const soAcento = acentoComum(host), hitBrand = K.BRANDS.find(b => b.domains.some(d => !(soAcento && d === "gov.br") && (skReg === d || sk.endsWith("." + d) || registeredDomain(sk).split(".")[0] === d.split(".")[0])));
       if (hitBrand) return { brand: hitBrand, official: hitBrand.domains[0], reason: `“${uni}” usa letras disfarçadas (acentos/outros alfabetos) para imitar “${hitBrand.domains[0]}”` };
-      if (topRank(skReg) && !topRank(registeredDomain(host))) return { brand: { name: skReg, site: skReg, domains: [skReg] }, official: skReg, reason: `“${uni}” usa letras disfarçadas para imitar “${skReg}”` };
+      if ((topRank(skReg) || isKnownOfficial(sk)) && !topRank(registeredDomain(host)) && !(soAcento && SO_ORGAO.test(skReg))) return { brand: { name: skReg, site: skReg, domains: [skReg] }, official: skReg, reason: `“${uni}” usa letras disfarçadas para imitar “${skReg}”` };
       host = sk;
     }
     if (isKnownOfficial(host)) return null;
@@ -811,7 +820,8 @@
       .replace(/(^|[\s(])\/\/(?=[a-z0-9-]+(?:\.[a-z0-9-]+)+)/gi, "$1https://")
       .replace(/\[:\]/g, ":")
       .replace(/\b(https?):\/(?=[a-z0-9])/gi, "$1://") // o navegador conserta "https:/site"
-      .replace(/(https?):\s*\/\s*\//gi, "$1://");
+      .replace(/(https?):\s*\/\s*\//gi, "$1://")
+      .replace(/\b(https?):(?=[a-z0-9-]{1,63}\.[a-z0-9-]{2,63}\b)/gi, "$1://"); // e também "https:site.com"
   }
 
   /* ---- Pix copia e cola (texto do QR Code): lê quem recebe, valor e chave. Formato público do Banco Central (EMV):
@@ -878,7 +888,7 @@
       for (let i = 0; i < p.length - 1; i++) { const k = p.slice(i).join("."), l = porSite.get(k); if (!l) porSite.set(k, [u]); else if (l.length < 40) l.push(u); }
     });
     found.forEach(indexar);
-    const bare = new RegExp(`(^|[\\s(\\[:;,])((?:[a-z0-9-]{1,63}\\.)+(?:${BARE_TLDS})(?:\\.[a-z]{2})?(?:\\/[^\\s<>"']*)?)`, "gi");
+    const bare = new RegExp(`(^|[\\s(\\[:;,\\u2190-\\u2bff\\ufe0f\\udc00-\\udfff])((?:[a-z0-9-]{1,63}\\.)+(?:${BARE_TLDS})(?:\\.[a-z]{2})?(?:\\/[^\\s<>"']*)?)`, "gi");
     while ((m = bare.exec(t))) {
       const cand = m[2];
       const mesmos = porSite.get(cand.split("/")[0].toLowerCase());
@@ -1136,10 +1146,15 @@
     const flags = [];
     const add = (label, sev, pts, type) => flags.push({ label, sev, pts, type });
 
-    if (/^\d+\.\d+\.\d+\.\d+$/.test(host) || (host.includes(":") && /^[0-9a-f:.]+$/i.test(host))) add("Endereço IP no lugar de domínio", "critical", 25, "website_spoofing");
+    // http://192.168.0.1/ é o aparelho de internet da própria casa. Só escrito assim e sem página: com caminho ou número disfarçado, segue como IP
+    const redeDeCasa = /^http:\/\/(?:192\.168|10\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}\/?$/i.test(raw);
+    if (redeDeCasa) add("Endereço da rede da sua casa ou do trabalho (roteador, impressora)", "low", 5, "website_spoofing");
+    else if (/^\d+\.\d+\.\d+\.\d+$/.test(host) || (host.includes(":") && /^[0-9a-f:.]+$/i.test(host))) add("Endereço IP no lugar de domínio", "critical", 25, "website_spoofing");
     // Lista pública de golpes baixada pela extensão (K.AMEACAS); no site ela não existe e nada muda
     if (host && naListaDeGolpes(raw, host)) add(`Endereço está numa lista pública de golpes já denunciados (${K.AMEACAS.fonte})`, "critical", 30, "website_spoofing");
-    if (host.split(".").some(p => p.startsWith("xn--"))) add("Domínio Punycode (caracteres disfarçados)", "critical", 25, "domain_spoofing");
+    // Nome comum em português com acento: segue a leitura normal, sem o acento. Só letra de fora ou marca imitada é disfarce
+    const comAcento = host.includes("xn--"), soAcento = comAcento && acentoComum(host) && !lookalike(host) && !marcaEmbaralhada(host), lido = soAcento ? skeleton(host) : host, regLido = soAcento ? registeredDomain(lido) : reg;
+    if (comAcento && !soAcento) add("Domínio Punycode (caracteres disfarçados)", "critical", 25, "domain_spoofing");
     // maps.app.goo.gl só leva ao Google Maps: não esconde o destino. wa.me/?text=… sem número é o botão "compartilhar no WhatsApp"
     if (!opaco && (K.SHORTENERS.has(host) || K.SHORTENERS.has(reg)) && host !== "maps.app.goo.gl" && !(host === "goo.gl" && path.startsWith("/maps/")) && !(host === "wa.me" && /^\/?$/.test(path))) add("Encurtador de URL (esconde o destino)", "high", 16, "smishing");
     // canva.site e notion.site: o ".site" é do serviço de hospedagem, não de quem fez a página (a hospedagem já é avisada abaixo)
@@ -1151,7 +1166,7 @@
     const ehIP = /^\d+\.\d+\.\d+\.\d+$/.test(host) || (host.includes(":") && /^[0-9a-f:.]+$/i.test(host));
     const ofIni = !lk && host && !ehIP ? oficialNoComeco(host, reg) : "";
     if (ofIni) add(`Começa com ${ofIni}, mas o site real é ${reg}`, "critical", 28, "domain_spoofing");
-    const nl = !lk && !ofIni && host ? nomeNoLink(host, path + search) : null;
+    const nl = !lk && !ofIni && host && !redeDeCasa ? nomeNoLink(lido, path + search) : null;
     if (nl) add(nl.onde === "endereço" ? `Usa o nome “${nl.chave}” (${nl.nome}) no endereço, mas não é o site oficial (${nl.oficial})` : `Usa o nome “${nl.chave}” (${nl.nome}) num link de hospedagem gratuita, encurtador ou IP — o site oficial é ${nl.oficial}`, "critical", 24, "website_spoofing");
     if (/@/.test(raw.replace(/^https?:\/\//i, "").split("/")[0])) add("Caractere @ antes do domínio (ofuscação do destino)", "critical", 22, "website_spoofing");
     const redir = /[?&](url|u|redirect|redirect_uri|redir|next|target|dest|destination|goto|link|continue|returnurl|r)=(https?%3a|https?:|%2f%2f|\/\/)/i.test(search);
@@ -1163,7 +1178,7 @@
     const destinoRuim = vistos.some(x => x.flags.some(fl => !FLAG_LEVE.test(fl.label)));
     if (redir && !opaco && (destinoRuim || sobrou || !vistos.length && !ocultos.length && !mesmoDono(forParse, reg))) add(LABEL_REDIR, "high", 16, "open_redirect");
     // No site oficial da própria empresa, /account ou ?token= é normal (descadastro, minha conta)
-    if (!(host && isKnownOfficial(host)) && (/login|signin|sign-in|verify|verifica|secure|seguranca|update|atualiza|account|conta|auth|confirm|valida|acesso|recadastr|desbloq|token|senha|password|wallet|boleto|fatura|pagamento|webscr/i.test(path + search) || /login|secure|verify|verifica|seguranca|conta|account|auth|update|atualiza/i.test(host.replace(reg, "")))) add("Termos de login/validação na URL", "med", 8, "credential_harvest");
+    if (!(host && isKnownOfficial(host)) && (/login|signin|sign-in|verify|verifica|secure|seguranca|update|atualiza|account|conta|auth|confirm|valida|acesso|recadastr|desbloq|token|senha|password|wallet|boleto|fatura|pagamento|webscr/i.test(path + search) || /login|secure|verify|verifica|seguranca|conta|account|auth|update|atualiza/i.test(lido.replace(regLido, "")))) add("Termos de login/validação na URL", "med", 8, "credential_harvest");
     // Em site comum, página .htm/.html é normal; em armazenamento/hospedagem gratuita (storage.googleapis, r2.dev, ipfs…) é truque clássico
     if (K.RISKY_EXT.test(host && freeHosting(host, path) ? path.toLowerCase() : path.toLowerCase().replace(/\.(html?|shtml)\b/g, ""))) {
       // Instalador no próprio site de quem faz o programa (python.org): baixar programa ali é normal. Não vale onde qualquer um publica arquivo.
@@ -1171,7 +1186,7 @@
       if (sitePopular) add("Baixa um programa ou arquivo (site conhecido)", "low", 6, "attachment");
       else add("Link baixa arquivo de tipo perigoso", "critical", 22, "attachment");
     }
-    const tema = !lk && !nl && !ehIP && host ? temaDeGolpe(host, reg) : null;
+    const tema = !lk && !nl && !ehIP && host ? temaDeGolpe(lido, regLido) : null;
     if (tema) add(`Endereço montado com assunto de golpe (${tema.palavras.map(w => "“" + w + "”").join(" + ")})`, tema.br ? "med" : "high", tema.br ? 10 : 18, "website_spoofing");
     const plantada = ehIP ? "" : paginaPlantada(host, reg, path);
     if (plantada) add("Página plantada: " + plantada, "critical", 24, "website_spoofing");
@@ -1184,7 +1199,7 @@
     if (tunel) add(`Link por túnel temporário (${tunel}) — usado por kits de phishing, sai do ar em horas`, "high", 18, "website_spoofing");
     if (opaco) add(`Link reescrito por ${un.via}: o destino real não dá para conferir sem abrir`, "low", 3, "deceptive");
     if (inteiro > 120 && !opaco) add("URL muito longa (pode esconder o destino)", "low", 4, "open_redirect");
-    if (!ehIP && !reg.startsWith("xn--") && /-{2,}|\d{4,}/.test(reg.split(".")[0]) || (reg.split(".")[0].match(/-/g) || []).length >= 2) add("Domínio com hífens/números em excesso", "med", 8, "domain_spoofing");
+    if (!ehIP && !regLido.startsWith("xn--") && /-{2,}|\d{4,}/.test(regLido.split(".")[0]) || (regLido.split(".")[0].match(/-/g) || []).length >= 2) add("Domínio com hífens/números em excesso", "med", 8, "domain_spoofing");
     if (protocol === "http:") add("Sem HTTPS (conexão não cifrada)", "low", 5, "https_phishing");
     if (fromQr) add("Link escondido em QR Code", "high", 14, "quishing");
     if (!host) add("Endereço inválido ou malformado", "med", 6, "website_spoofing");
@@ -1203,14 +1218,19 @@
 
     const score = flags.reduce((s, f) => s + f.pts, 0);
     const rank = host ? topRank(reg) : 0;
-    return { url: raw, host, display: host ? unicodeHost(host) : "", reg, protocol, flags, score, defanged: defang(raw), nomeLink: nl, tunel, tema, contaFalsa: falsa, lookalike: lk, marks: domainMarks(host, lk), fromQr: !!fromQr, official: host ? isKnownOfficial(host) : false, rank, freeHosting: fh, reescrito: opacoQualquer ? { via: un.via, original: raw, opaco: true } : null, destinoOculto, destinos: ocultos.slice(0, vistos.length), destinosSobraram: sobrou, deTerceiros: DE_TERCEIROS.test(host) || !!fh, gigante };
+    return { url: raw, host, display: host ? unicodeHost(host) : "", reg, protocol, flags, score, defanged: defang(raw), nomeLink: nl, tunel, tema, contaFalsa: falsa, lookalike: lk, marks: domainMarks(host, lk), fromQr: !!fromQr, redeDeCasa, soAcento, official: host ? isKnownOfficial(host) : false, rank, freeHosting: fh, reescrito: opacoQualquer ? { via: un.via, original: raw, opaco: true } : null, destinoOculto, destinos: ocultos.slice(0, vistos.length), destinosSobraram: sobrou, deTerceiros: DE_TERCEIROS.test(host) || !!fh, gigante };
   }
 
   // Procura um domínio oficial conhecido inteiro antes do domínio real (nunca o próprio domínio real: google.com.br não conta).
   // CDNs conhecidas (www.apple.com.edgekey.net) ficam de fora.
   function oficialNoComeco(host, reg) {
     const lab = host.split("."), ini = lab.length - reg.split(".").length;
-    if (ini < 2 || host.length > 253 || topRank(reg)) return "";
+    if (ini < 1 || host.length > 253 || topRank(reg) || isKnownOfficial(host)) return "";
+    // "bb.com.br.top", "inter.co.top": o fim do domínio oficial virou o nome do domínio de quem fez a página
+    for (let i = 0; i < ini; i++) { const c = lab.slice(i, ini + 1).join("."); if (c.split(".").length > 1 && OFFICIAL.has(registeredDomain(c)) && registeredDomain(c).includes(".")) return c; }
+    // "bb-com-br.top": o mesmo, com hífen
+    const h = /^(?:www-)?([a-z0-9-]{1,40})-com-br$/.exec(lab[ini]); if (h && OFFICIAL.has(h[1] + ".com.br")) return h[1] + ".com.br";
+    if (ini < 2) return "";
     for (let i = 0; i < ini - 1; i++) for (let j = ini; j >= i + 2; j--) {
       const c = lab.slice(i, j).join(".");
       if (isKnownOfficial(c) && registeredDomain(c).includes(".")) return c;
@@ -1261,6 +1281,8 @@
   // só contam sozinhos no endereço e junto de um assunto de cobrança ou prêmio
   const NOME_COMUM = new Set(["tim", "gol", "azul", "latam", "renner", "neon", "vivo", "claro", "unimed", "uber", "booking", "temu", "bmg", "enem", "tiktok", "spotify", "playstation", "americanas", "havan", "openai", "chatgpt", "fortnite", "roblox", "kabum", "airbnb"]);
   const ISCA_FORTE = /^(fatura|faturas|boleto|boletos|via|2via|segundavia|segunda|recarga|bonus|premio|premios|promo|promocao|desconto|cashback|milhas|pontos|resgate|resgatar|cartao|limite|pagamento|pagar|pague|gratis|gratuito|oferta|ofertas|liquida|liquidacao|vaga|vagas|assinatura|renovar|renovacao|sorteio|brinde|cupom|pix|saque|login|suporte|acesso|seguranca|verificar|atualizar|atualizacao|desbloqueio|inscricao|liberado|beneficio|cliente|atendimento)$/;
+  const NOME_CURTO = Object.assign(Object.create(null), { inter: ["Banco Inter", "inter.co"], c6: ["C6 Bank", "c6bank.com.br"], next: ["Banco Next", "next.me"], bb: ["Banco do Brasil", "bb.com.br"] });
+  const ISCA_CURTA = /^(?:atendimento|suporte|seguranca|central|sac|antifraude|fatura|boleto|desbloqueio|token|gerente)$/;
   const ISCA_TOKEN = /^(gov|br|tem|fgts|saque|pix|login|conta|contas|acesso|atualiza|atualizacao|beneficio|beneficios|libera|liberacao|seguro|segura|cliente|clientes|app|online|oficial|suporte|digital|federal|cpf|regulariza|regularizar|consulta|desbloqueio|verifica|id|senha|banco)$/;
   // "caixa", "outlook"… são também palavras comuns: só contam como marca se houver isca no endereço
   function temIsca(host) {
@@ -1285,6 +1307,8 @@
       // "arnericanas", "netf1ix": a marca escrita com letra parecida ("rn" no lugar de "m") vale como a marca
       for (const t of toks) { const h = deHomoglyph(t); if (h !== t && h.length >= 7 && NOMES_EM_LINK.some(n => n[2].includes(h))) { const n = NOMES_EM_LINK.find(x => x[2].includes(h)); return { nome: n[0], oficial: n[1], chave: h, onde: "endereço" }; } }
       if (/(^|[.-])gov[.-]br([.-]|$)/.test(host) && !/\.gov\.br$/.test(host)) cand.add("govbr");
+      // "inter-atendimento", "c6-suporte": nome curto de banco colado numa palavra de atendimento. Sozinhos, "inter" e "next" são palavras comuns
+      for (let i = 0; i < toks.length - 1; i++) { const a = NOME_CURTO[toks[i]], b = NOME_CURTO[toks[i + 1]], x = a && ISCA_CURTA.test(toks[i + 1]) ? [a, toks[i]] : b && toks[i] !== "central" && ISCA_CURTA.test(toks[i]) ? [b, toks[i + 1]] : null; if (x) return { nome: x[0][0], oficial: x[0][1], chave: x[1], onde: "endereço" }; }
       const comIsca = toks.some(t => ISCA_TOKEN.test(t)) || toks.some(t => limpaAfixos(t) !== t) || !!fh || K.SUSPICIOUS_TLDS.some(t => host.endsWith(t));
       for (const [nome, oficial, chaves] of NOMES_EM_LINK) {
         const hit = chaves.find(k => NOME_SERVICO.has(k) ? toks.includes(k) && toks.some(t => ISCA_SERVICO.test(t)) : NOME_COMUM.has(k) ? toks.includes(k) && (toks.some(t => ISCA_FORTE.test(t)) || (k.length > 5 && comIsca)) : cand.has(k) && (!NOME_AMBIGUO.has(k) || comIsca));
@@ -2464,14 +2488,15 @@
       senderInfo.notes.push("Domínio imitando " + senderLook.brand.name);
     }
     // jusbrasil-processos.example, sanepar.example: o nome do serviço está no endereço, mas o domínio é de outro dono
-    const nomeRem = senderDomain && !senderLook && !provider.free ? nomeNoLink(senderDomain, "") : null;
+    const remAcento = temAcento(senderDomain) && acentoComum(senderDomain) && !marcaEmbaralhada(senderDomain); // contato@pãoquente.com.br: acento comum, sem imitar ninguém
+    const nomeRem = senderDomain && !senderLook && !provider.free ? nomeNoLink(remAcento ? skeleton(senderDomain) : senderDomain, "") : null;
     if (nomeRem) addSignal({ id: "sender_nome", label: `O endereço do remetente usa o nome “${nomeRem.chave}” (${nomeRem.nome}), mas o oficial é ${nomeRem.oficial}`, pts: 20, sev: "high", types: ["domain_spoofing", "deceptive"], ms: 3, matches: [senderDomain + " ≠ " + nomeRem.oficial] });
     if (senderEmail) {
       const local = senderEmail.split("@")[0];
       if (/\d{4,}/.test(local) || /[a-z]\d{3,}[a-z]?$/.test(local)) {
         addSignal({ id: "sender_digits", label: "Endereço do remetente com sequência de números", pts: 5, sev: "low", types: ["domain_spoofing"], ms: 3, matches: [local] });
       }
-      if (nonAscii(senderDomain) && !senderLook) {
+      if (nonAscii(senderDomain) && !senderLook && !remAcento) {
         addSignal({ id: "sender_idn", label: "Domínio do remetente com acentos ou letras de outro alfabeto", pts: 18, sev: "high", types: ["domain_spoofing"], ms: 3, matches: [senderDomain + " → " + skeleton(senderDomain)] });
       }
       if (K.SUSPICIOUS_TLDS.some(t => senderDomain.endsWith(t))) {
