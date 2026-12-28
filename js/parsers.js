@@ -364,7 +364,7 @@
       // Como no navegador, vale o último valor escrito
       const v = p => (r[p] || valorCss(css.split(";").reverse().join(";"), p)).toLowerCase(), num = x => /^\s*\+?(?:\d+(?:\.\d+)?|\.\d+)(?:px|pt)?\s*(?:!|$)/.test(x) ? parseFloat(x) : NaN, fecha = /^\s*(?:hidden|clip)/.test(v("overflow"));
       const op = v("opacity"), opac = parseFloat(op) / (/%/.test(op) ? 100 : 1);
-      return opac < 0.2 || (fecha && [v("height"), v("max-height"), v("width"), v("max-width")].some(x => num(x) <= 4)) || /scale[xy]?\(\s*0?(?:\.0\d*)?\s*[,)]/.test(v("transform"))
+      return opac < 0.2 || (fecha && [v("height"), v("max-height"), v("width"), v("max-width")].some(x => num(x) <= 4)) || /scale[xy]?\(\s*(?:0(?:\.0\d*)?|\.0\d*)\s*[,)]/.test(v("transform"))
         || /inset\(\s*(?:[5-9]\d|\d{3,})(?:\.\d+)?%|circle\(\s*0/.test(v("clip-path")) || /rect\(\s*0(?:px)?[\s,]+0(?:px)?[\s,]+0(?:px)?[\s,]+0(?:px)?\s*\)/.test(v("clip")) || /opacity\(\s*(?:0?\.[01]\d*|0|1?\d(?:\.\d+)?%)\s*\)/.test(v("filter")) || FORA_DA_TELA.test(css);
     };
     cada(comEstilo, ({ n, css, r }) => {
