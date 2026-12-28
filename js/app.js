@@ -343,6 +343,7 @@
     bad: ["Tico está em alerta", "Opa! Isso tem cara de golpe. Não clique, não responda e não pague."]
   };
 
+  document.addEventListener("isca-idioma-falhou", () => toast({ en: "Part of the translation didn't load. Check your connection and choose the language again.", es: "Parte de la traducción no se cargó. Revisa tu conexión y elige el idioma otra vez." }[K.i18n.idioma()] || "Parte da tradução não carregou. Confira a internet e escolha o idioma de novo.", 7000));
   $("email-form").addEventListener("submit", e => { e.preventDefault(); run(); });
   // Chegou algo pelo "Compartilhar" do celular (app instalado): lê, apaga e analisa na hora
   async function receberCompartilhado() {
@@ -604,7 +605,7 @@
       pos = x.end;
     });
     out += esc(text.slice(pos));
-    if (r.subject) out = out.replace(esc(r.subject), m => `<b>Assunto:</b> ${m}`);
+    if (r.subject) out = out.replace(esc(r.subject), m => `<b>${K.i18n ? K.i18n.traduz("Assunto:") : "Assunto:"}</b> ${m}`);
     return out;
   }
 
@@ -1413,7 +1414,9 @@
       try { html = K.chat.localAnswer(p, state.last); } catch (err) { console.error(err); html = SEM_RESPOSTA; }
       if (typing.querySelector(".typing")) typing.innerHTML = html; else botMsg(html);
       state.chat.push({ role: "assistant", content: typing.textContent });
-      $("chat-body").scrollTop = 1e9;
+      // Resposta maior que a janela: mostra o começo dela, que é onde está o primeiro passo
+      const cb = $("chat-body"), m = typing.closest(".msg") || typing; cb.scrollTop = 1e9;
+      const sobe = m.getBoundingClientRect().top - cb.getBoundingClientRect().top - 8; if (sobe < 0) cb.scrollTop += sobe;
     }, 380);
   }
 

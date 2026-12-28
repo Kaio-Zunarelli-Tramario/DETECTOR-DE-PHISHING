@@ -901,7 +901,8 @@
     return null;
   }
   const ASSUNTO = /\b(?:contar para|golp\w+|pix|banco|boleto|link|cartao|senha|codigo|whatsapp|e ?mail|sms|emprestimo|inss|aplicativo|instalei|cliquei|paguei|transferi|cpf|dividas?|serasa)\b/;
-  const cartaoIntima = montagem => (montagem ? kbAnswer(KBI.get("foto_intima")).replace("<ul>", "<p><b>Mesmo sendo falsa, é crime.</b> Vale tudo o que está abaixo.</p><ul>") : kbAnswer(KBI.get("foto_intima")));
+  const MONTAGEM = "<p><b>Mesmo sendo falsa, é crime.</b> Vale tudo o que está abaixo.</p>";
+  const cartaoIntima = montagem => (montagem ? kbAnswer(KBI.get("foto_intima")).replace("<ul>", MONTAGEM + "<ul>") : kbAnswer(KBI.get("foto_intima")));
 
   // Pedidos que não podem cair no assunto errado: passam na frente da busca por palavras
   const URGENTES = [
@@ -1498,5 +1499,5 @@
   const ligarLimpar = () => { const b = document.getElementById("chat-clear"); if (b && b.addEventListener) b.addEventListener("click", limpar); };
   if (typeof document !== "undefined" && document.getElementById) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ligarLimpar); else ligarLimpar(); }
 
-  K.chat = { localAnswer, limpar, urgente, urgenteLingua, soLinha, topico: () => memo.topico && memo.topico.id || "", respImagem, certificadoNaImagem, probeOllama, avisoOllama, ollamaAnswer, mdLite, _agora: null, _limparCuidado: limparCuidado, _tracos: tracos, _notas: notas, _normalizar: q => corrigir(normalizar(q)) };
+  K.chat = { localAnswer, limpar, urgente, urgenteLingua, soLinha, topico: () => memo.topico && memo.topico.id || "", respImagem, certificadoNaImagem, probeOllama, avisoOllama, ollamaAnswer, mdLite, _agora: null, _crise: { ouvir: OUVIR, montagem: MONTAGEM }, _limparCuidado: limparCuidado, _tracos: tracos, _notas: notas, _normalizar: q => corrigir(normalizar(q)) };
 })();

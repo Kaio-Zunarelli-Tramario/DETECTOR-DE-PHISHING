@@ -1117,7 +1117,7 @@ for (const q of [
 ]) { const h = C.localAnswer(q, null); certo(/188/.test(h) && !/lumi-golpe/.test(h), "alerta de golpe para quem está sofrendo: " + q); }
 for (const g of ["crise", "outro", "acolhe", "triste"]) { const l = FRASES[g].filter(q => /lumi-golpe/.test(C.localAnswer(q, null))); certo(!l.length, "alerta de golpe em fala de sofrimento (" + g + "): " + l.slice(0, 4).join(" | ")); }
 { const D = eval(require("fs").readFileSync(require("path").join(__dirname, "../js/i18n.js"), "utf8").replace(/\r/g, "").match(/const D = (\[[\s\S]*?\n  \]);/)[1]);
-  for (const m of K.LUMI_CUIDADO.podeSerGolpe.matchAll(/>([^<]{4,})</g)) { const l = D.find(x => x[0] === m[1]); certo(l && l[1] && l[2], "sem tradução: " + m[1]); } }
+  for (const m of K.LUMI_CUIDADO.podeSerGolpe.matchAll(/>([^<]{4,})</g)) { certo(!D.some(x => x[0] === m[1]), "tradução solta de texto de crise em js/i18n.js: " + m[1]); } } // a tradução aprovada vem inteira, em js/lumi-en.js e js/lumi-es.js (tests/seg-lumi-idiomas.js): solta aqui, misturaria dois idiomas no cartão
 
 // Quem escreve algo que a Lumi não entende sempre vê o 188, sem cartão
 for (const q of ["xablau zuzu", "sla", "qwert poiuy lkjh"]) { const h = C.localAnswer(q, null); if (/Não tenho certeza se entendi/.test(h)) certo(/188/.test(h) && !cartao(h), `"${q}" sem a linha do 188`); }
