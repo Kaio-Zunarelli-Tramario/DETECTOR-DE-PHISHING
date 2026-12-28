@@ -147,6 +147,10 @@ const COLADAS = {
   es: ["Su cuenta ha sido suspendida. Verifique su contraseña en 24 horas para evitar el cierre definitivo.", "Tu paquete está retenido. Paga la tasa de aduana hoy o será devuelto. ¿Es real?"]
 };
 
+{ // Letra quebrada: todo arquivo de texto do site e das traduções é UTF-8 válido e não tem o losango "\uFFFD"
+  const anda = d => fs.readdirSync(path.join(raiz, d), { withFileTypes: true }).flatMap(e => e.isDirectory() ? (e.name === "vendor" ? [] : anda(d + "/" + e.name)) : /\.(?:js|txt|md|css|html|json|py)$/.test(e.name) ? [d + "/" + e.name] : []);
+  for (const f of ["index.html", ...anda("js"), ...anda("assets"), ...anda("tools")]) { let ok = true; try { ok = !new TextDecoder("utf-8", { fatal: true }).decode(fs.readFileSync(path.join(raiz, f))).includes("\uFFFD"); } catch { ok = false; } certo(ok, "letra quebrada em " + f); }
+}
 { // Quem usa em português não baixa nada
   const t = abre("pt"), { K } = t; K.i18n.definir("pt"); certo(!t.pedidos.length && !K.lumiIdiomas, "em português baixou " + t.pedidos);
 }
