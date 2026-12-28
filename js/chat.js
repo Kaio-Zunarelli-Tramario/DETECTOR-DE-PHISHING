@@ -904,6 +904,15 @@
   const MONTAGEM = "<p><b>Mesmo sendo falsa, é crime.</b> Vale tudo o que está abaixo.</p>";
   const cartaoIntima = montagem => (montagem ? kbAnswer(KBI.get("foto_intima")).replace("<ul>", MONTAGEM + "<ul>") : kbAnswer(KBI.get("foto_intima")));
 
+  /* Com o site em inglês ou espanhol (só a tela chama), todo cartão de apoio termina com a linha de emergência de quem está fora do
+     Brasil, uma vez só. O texto dos cartões não muda: a linha é a mesma criseLingua de sempre, no fim. */
+  function comLocal(h) {
+    const L = CUIDADO.criseLingua; if (!h || !L || h.includes(L)) return h;
+    for (const re1 of [/<div class="lumi-cuidado" data-cartao="(?:crise|crise-outro|menor)">[\s\S]*?(?=<\/div>)/, /<p class="lumi-cuidado" data-cartao="(?:acolhe|aviso)">[\s\S]*?<\/p>/]) if (re1.test(h)) return h.replace(re1, m => m + L);
+    const f = KBI.get("foto_intima"), fim = f ? f.a.slice(f.a.lastIndexOf("<p>")) : "";
+    return fim && h.includes(fim) ? h.replace(fim, m => m + L) : h;
+  }
+
   // Pedidos que não podem cair no assunto errado: passam na frente da busca por palavras
   const URGENTES = [
     ["boleto_pago", /\bpag(?:uei|ou|amos)\b.*\bboleto\b.*\b(?:falso|golpe|errado|fraude)\b/],
@@ -1499,5 +1508,5 @@
   const ligarLimpar = () => { const b = document.getElementById("chat-clear"); if (b && b.addEventListener) b.addEventListener("click", limpar); };
   if (typeof document !== "undefined" && document.getElementById) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ligarLimpar); else ligarLimpar(); }
 
-  K.chat = { localAnswer, limpar, urgente, urgenteLingua, soLinha, topico: () => memo.topico && memo.topico.id || "", respImagem, certificadoNaImagem, probeOllama, avisoOllama, ollamaAnswer, mdLite, _agora: null, _crise: { ouvir: OUVIR, montagem: MONTAGEM }, _limparCuidado: limparCuidado, _tracos: tracos, _notas: notas, _normalizar: q => corrigir(normalizar(q)) };
+  K.chat = { localAnswer, limpar, urgente, urgenteLingua, comLocal, soLinha, topico: () => memo.topico && memo.topico.id || "", respImagem, certificadoNaImagem, probeOllama, avisoOllama, ollamaAnswer, mdLite, _agora: null, _crise: { ouvir: OUVIR, montagem: MONTAGEM }, _limparCuidado: limparCuidado, _tracos: tracos, _notas: notas, _normalizar: q => corrigir(normalizar(q)) };
 })();

@@ -1384,12 +1384,13 @@
     const fora = !doBotao && !!K.i18n && K.i18n.idioma() !== "pt";
     if (fora && K.lumiIdiomas) try { p = K.lumiIdiomas.entender(q) || q; } catch (err) { console.error(err); }
     try { urgente = fora && K.chat.urgenteLingua ? K.chat.urgenteLingua(q, p, state.last) : K.chat.urgente?.(q, state.last); } catch (err) { console.error(err); conferido = false; }
+    const local = h => K.i18n && K.i18n.idioma() !== "pt" && K.chat.comLocal ? K.chat.comLocal(h) : h; // fora do Brasil, o 188 e o 192 não atendem
     addMsg(doBotao ? "user botao" : "user", esc(q));
     $("chat-sugs").classList.toggle("hidden", !!urgente); // numa crise, só o apoio na tela
     const linha = urgente && K.chat.soLinha ? K.chat.soLinha(urgente) : ""; // só a linha do 188: ela fica em cima do desenho pedido
     const tipoImg = (!urgente || linha) && K.lumiImg ? K.lumiImg.intencao(p) : null;
     if (urgente && tipoImg) $("chat-sugs").classList.remove("hidden");
-    if (urgente && !tipoImg) { const m = botMsg(urgente), c = $("chat-body"); icons(); c.scrollTop += (m.closest(".msg") || m).getBoundingClientRect().top - c.getBoundingClientRect().top - 8; return; }
+    if (urgente && !tipoImg) { const m = botMsg(local(urgente)), c = $("chat-body"); icons(); c.scrollTop += (m.closest(".msg") || m).getBoundingClientRect().top - c.getBoundingClientRect().top - 8; return; }
     state.chat.push({ role: "user", content: q });
     const typing = botMsg(`<span class="typing"><span></span><span></span><span></span></span>`);
     if (tipoImg) {
@@ -1410,7 +1411,7 @@
     }
     setTimeout(() => {
       let html;
-      try { html = K.chat.localAnswer(p, state.last); } catch (err) { console.error(err); html = SEM_RESPOSTA; }
+      try { html = local(K.chat.localAnswer(p, state.last)); } catch (err) { console.error(err); html = SEM_RESPOSTA; }
       if (typing.querySelector(".typing")) typing.innerHTML = html; else botMsg(html);
       state.chat.push({ role: "assistant", content: typing.textContent });
       $("chat-body").scrollTop = 1e9;

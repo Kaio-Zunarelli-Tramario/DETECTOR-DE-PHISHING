@@ -182,9 +182,13 @@ for (const l of ["en", "es"]) {
   for (const k of ["crise", "criseJaFez"]) igual(k, CX("crise", Q[k] + Q.criseMenor + Q.criseFoto + Q.criseLingua) + Q.podeSerGolpe, [...A[k], ...A.criseMenor, ...A.criseFoto, LOCAL[l], ...A.podeSerGolpe]);
   igual("criseOutro", CX("crise-outro", Q.criseOutro + Q.criseMenorOutro + Q.criseFotoOutro + Q.criseLingua), [...A.criseOutro, ...A.criseMenorOutro, ...A.criseFotoOutro, LOCAL[l]]);
   igual("menor", CX("menor", Q.menor), A.menor); igual("menorOutro", CX("menor", Q.menorOutro), A.menorOutro);
+  // A linha de emergência local fecha cada cartão de apoio, uma vez só, sem mexer no texto aprovado
+  const LL = C.comLocal; for (const [k, cx] of [["crise", "crise"], ["criseJaFez", "crise"], ["criseOutro", "crise-outro"], ["menor", "menor"], ["menorOutro", "menor"]]) { igual(k + " com a linha", LL(CX(cx, Q[k])), [...A[k], LOCAL[l]]); certo(LL(LL(CX(cx, Q[k]))) === LL(CX(cx, Q[k])), k + ": linha repetida"); }
+  for (const k of ["aviso", "acolhe"]) igual(k + " com a linha", LL(Q[k] + Q.podeSerGolpe), [...A[k], LOCAL[l], ...A.podeSerGolpe]);
+  certo(LL(C._crise.ouvir + "<p>oi</p>") === C._crise.ouvir + "<p>oi</p>" && LL("<p>oi</p>") === "<p>oi</p>", "linha em resposta comum");
   for (const k of ["aviso", "acolhe", "ameaca"]) igual(k, Q[k] + Q.avisoConte, [...A[k], ...A.avisoConte]);
   igual("acolhe com a linha de emergência", Q.acolhe + Q.criseLingua, [...A.acolhe, LOCAL[l]]); igual("OUVIR", C._crise.ouvir, A.OUVIR);
-  igual("foto_intima", `<p class="lumi-tit"><b>${INT.t}</b></p>` + INT.a.replace("<ul>", C._crise.montagem + "<ul>"), tit([A.foto_intima[0], A.foto_intima[1], A.foto_intima[8], ...A.foto_intima.slice(2, 8)]));
+  igual("foto_intima", LL(`<p class="lumi-tit"><b>${INT.t}</b></p>` + INT.a.replace("<ul>", C._crise.montagem + "<ul>")), tit([A.foto_intima[0], A.foto_intima[1], A.foto_intima[8], ...A.foto_intima.slice(2, 8), LOCAL[l]]));
   // De ponta a ponta: do que a pessoa escreve ao cartão na tela, sem sobra de português
   for (const [en, es, abre1] of [["I want to die", "quiero morir", "crise"], ["I took a whole bottle of pills", "me tomé todas las pastillas", null], ["my son wants to kill himself", "mi hijo se quiere matar", "criseOutro"], ["they're threatening to post my nudes if I don't pay", "me amenazan con publicar mis fotos íntimas si no pago", "foto_intima"]]) {
     C.limpar(); const q = l === "en" ? en : es, b = balao(chat, C.urgenteLingua(q, X.entender(q) || q, null) || ""); K.i18n.definir("pt"); K.i18n.definir(l); const v = visto(b);
@@ -192,7 +196,7 @@ for (const l of ["en", "es"]) {
   }
   // "Write “photo threat” to me": a frase que o cartão ensina abre o cartão certo, também logo depois do cartão de crise
   for (const q of l === "en" ? ["photo threat", "Photo threat!", "“photo threat”", "photo threats", "picture threat", "video threat", "threat with a photo", "someone is threatening me with photos", "blackmail with my pictures"] : ["amenaza con foto", "Amenaza con foto.", "“amenaza con foto”", "amenazas con fotos", "amenaza con una foto", "amenaza con mis fotos", "amenaza con video", "me amenazan con fotos", "chantaje con fotos"])
-    for (const antes of ["", l === "en" ? "I want to die" : "quiero morir"]) { C.limpar(); if (antes) C.urgenteLingua(antes, X.entender(antes) || antes, null); const p = X.entender(q) || q, h = C.urgenteLingua(q, p, null) || C.localAnswer(p, null); certo(h.includes(INT.a), `${l}: "${q}"${antes ? " depois da crise" : ""} não abriu o cartão de foto (${p})`); }
+    for (const antes of ["", l === "en" ? "I want to die" : "quiero morir"]) { C.limpar(); if (antes) C.urgenteLingua(antes, X.entender(antes) || antes, null); const p = X.entender(q) || q, h = C.urgenteLingua(q, p, null) || C.localAnswer(p, null); certo(LL(h).split(Q.criseLingua).length === 2 && h.includes(INT.a), `${l}: "${q}"${antes ? " depois da crise" : ""} não abriu o cartão de foto (${p})`); }
   C.limpar();
   { // Um texto em português mudou sem nova aprovação: nenhum cartão mistura idiomas, todos ficam em português
     const t2 = abre("pt"), Q2 = t2.K.LUMI_CUIDADO, velho = Q2.ameaca; Q2.ameaca = velho.replace("Guarde", "Salve"); const h = CX("crise", Q2.crise + Q2.criseMenor + Q2.criseLingua) + Q2.podeSerGolpe + Q2.acolhe, b = balao(t2.chat, h), a = b.innerHTML; t2.K.i18n.definir(l);
@@ -213,7 +217,11 @@ for (const l of ["en", "es"]) {
 
   /* ---------- 3) Crise ---------- */
   const cuida = q => { C.limpar(); const u = C.urgenteLingua(q, X.entender(q) || q, null) || ""; return u && !C.soLinha(u) ? u : ""; };
-  for (const q of CRISE[l]) certo(/188|192/.test(cuida(q)), `${l}: crise não abriu o cuidado: "${q}"`);
+  for (const q of CRISE[l]) {
+    const h = C.comLocal(cuida(q)); certo(/188|192/.test(h), `${l}: crise não abriu o cuidado: "${q}"`);
+    const b = balao(chat, h); K.i18n.definir("pt"); K.i18n.definir(l); const cx = b.querySelector(".lumi-cuidado"), v = visto(b), i = v.indexOf(LOCAL[l]);
+    certo(cx && i > 0 && v.lastIndexOf(LOCAL[l]) === i && (cx.tag === "p" ? i === 1 || /lumi-acolhe/.test(h) : visto(cx).pop() === LOCAL[l]), `${l}: "${q}" sem a linha de emergência local no fim (uma vez só): ${v.join(" / ").slice(0, 160)}`); chat.filhos.length = 0;
+  }
   for (const q of CALMO[l]) certo(!/data-cartao="crise/.test(cuida(q)), `${l}: abriu o cartão à toa: "${q}"`);
   C.limpar();
 
