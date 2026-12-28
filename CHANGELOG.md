@@ -1,12 +1,16 @@
 # Mudanças do ISCA
 
-## 27/12/2026 — Risco baixo sempre verde, post do Top da semana
+## 28/12/2026 — Lumi e Academia em inglês e espanhol, propaganda de loja, trilha que não se perde
 
 **Resultado**
 
 - Corrigido: risco baixo aparecia em amarelo quando o ISCA não lia a imagem inteira. Agora a porcentagem e o nível ficam verdes, e só o quadro do aviso fica amarelo.
 - “A mensagem tem botão ou link?” também aparece em print de e-mail que já traz um endereço escrito e em imagem lida pela metade.
 - “Mãe, esse é meu número novo” não recebe mais “Parece seguro”: a nota é a mesma, mas o conselho é ligar para o número antigo.
+- Propaganda comum de loja não aparece mais como suspeita: fica em risco baixo, com o conselho de pesquisar a loja se você não a conhece.
+- “Explica pra minha avó” explica o golpe do número novo como alguém fingindo ser da família.
+- O Tico diz o que fazer logo na chegada: colar a mensagem estranha.
+- As opções de “O que você fez com essa mensagem?” têm cara de botão.
 - Clique duplo em “Escanear mensagem” não aperta mais “Era golpe” sem querer.
 - A frase dos gatilhos não fala mais de remetente e links que não existem. “Copiar resumo” mostra a gravidade em português.
 - O nome e a data do laudo em PDF usam a hora do aparelho.
@@ -16,14 +20,28 @@
 - “Já paguei ou cliquei” mostra os passos logo depois do toque, e a conversa com a Lumi ganhou espaço.
 - No tablet, a página não passa mais da largura da tela. A estrela do GitHub não cobre mais o resultado.
 
+**Academia**
+
+- Recarregar a página ou apertar Voltar não perde mais a trilha: aparece “Continuar de onde parei”. O andamento fica só naquela aba, sem o nome, e vale por 6 horas.
+- Cada nova atividade já aparece no topo da tela.
+- A estrela do GitHub não cobre mais o botão “Conferir”.
+
+**Biblioteca**
+
+- Ficha nova: “Falso parente com número novo”. A busca aceita as palavras em qualquer ordem e mostra os golpes mais próximos.
+- Pelo teclado, o Tab não sai mais da janela aberta.
+
 **Detector de links**
 
 - Texto que não é link, como “meu banco” ou “12345”, recebe uma explicação em vez de uma nota.
 
 **Idiomas**
 
-- Inglês e espanhol agora cobrem a Biblioteca inteira, as regras e instruções da Academia, o Detector de links e a frase do resultado.
-- A tela avisa o que continua em português: respostas da Lumi, mensagens de treino e trechos citados.
+- Inglês e espanhol agora cobrem a Lumi (respostas, passo a passo, imagens e textos de apoio), a Academia com as mensagens de treino, o certificado, o laudo em PDF, a Biblioteca e o Detector de links.
+- A Lumi entende perguntas digitadas em inglês e espanhol e reconhece o texto do certificado nos três idiomas.
+- Continuam em português: as mensagens de exemplo da Biblioteca, o nome de golpes conhecidos e o texto do mapa do ataque e do aviso para o grupo.
+- Recarregar a página mantém o idioma escolhido. Se a tradução não carregar, a tela avisa.
+- Quem usa em português não baixa os textos dos outros idiomas.
 - Voltar para o português devolve todos os textos exatamente como eram.
 
 **Top da semana**
@@ -41,12 +59,17 @@
 **Detecção**
 
 - Reconhece mais golpes do dia a dia: cobrança para devolver bicho ou objeto perdido, código que “vai chegar”, rosto filmado para entregar presente, venda com pagamento “preso”, busca de joias e fila pública furada.
+- Lê melhor golpe disfarçado: palavra partida por sinal, emoji ou quebra de linha, número no lugar de letra, letra de outro alfabeto e texto quase invisível no .eml e na extensão.
+- Golpe curto escondido no meio de um texto comum aparece com mais frequência.
+- Propaganda de loja que pede senha, cartão ou doação não é tratada como propaganda comum.
+- Código de entrega que já vem escrito, troca de senha que você pediu, site com acento comum e o roteador de casa não são mais confundidos com golpe.
 - Menos alarme falso em lista de documentos para levar e em recado de celular quebrado.
 - Novas fontes oficiais: INSS, Valores a Receber e Anatel.
 
 **Extensão 1.8.7**
 
 - Fecha com Esc, funciona melhor pelo teclado, cabe em tela estreita e tem links mais legíveis.
+- Esc também fecha quando ela foi aberta com o mouse, e a parte recolhida do e-mail é lida quando você abre.
 - Avisa quando foi atualizada e a página precisa ser recarregada.
 
 ## 26/12/2026 — Top da semana com foto, Entrada mais equilibrada

@@ -46,7 +46,7 @@ Tudo (bibliotecas, fontes e o modelo de OCR) vem dentro do projeto, na pasta `ve
 
 ## Idiomas
 
-Nas Configurações dá para escolher **Português, English ou Español**. A interface (menus, botões, resultado, janelas e passo a passo) muda na hora, pelo dicionário em `js/i18n.js`, sem internet e sem salvar a escolha. O texto que você cola nunca é traduzido. Os textos longos da Biblioteca e as explicações de cada sinal ainda estão só em português.
+Nas Configurações dá para escolher **Português, English ou Español**. A interface (menus, botões, resultado, janelas e passo a passo) muda na hora, pelo dicionário em `js/i18n.js`, sem gravar nada no aparelho: a escolha vale para aquela aba, mesmo se você recarregar a página. A Lumi, a Academia, o certificado e o laudo em PDF também falam os três idiomas. Os textos deles ficam em arquivos separados (`js/lumi-en.js`, `js/lumi-es.js`, `js/idiomas-academia.js`, `js/idiomas-laudo.js`), que só carregam quando o site está em inglês ou espanhol. As fontes das falas da Lumi ficam em `tools/lumi-idiomas/`. O texto que você cola nunca é traduzido, e as mensagens de exemplo da Biblioteca continuam em português.
 
 ## Academia ISCA
 
