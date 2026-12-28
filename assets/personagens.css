@@ -1061,6 +1061,11 @@ h1.brand-name { margin: 0; }
 /* O que fazer: letra e botões maiores, porque é o que a pessoa assustada precisa ler */
 #plan .steps li { font-size: 15px; line-height: 1.5; }
 #plan .seg { flex-wrap: wrap; }
+/* "O que você fez?": cada opção tem borda, para parecer botão */
+.seg button[data-interacao] { border: 1px solid var(--border-2, var(--border)); background: rgba(255, 255, 255, .06); color: var(--text); }
+.seg button[data-interacao].on { background: #0a62c9; border-color: #6fc3ff; color: #fff; }
+/* Voltando com Shift+Tab, o botão em foco para abaixo da barra do topo, não atrás dela */
+main :is(button, a, input, select, textarea, summary, [tabindex]):focus-visible { scroll-margin-top: 92px; }
 #plan .seg button { min-height: 44px; font-size: 15px; padding: 8px 14px; }
 #plan-tabs { flex-wrap: wrap; }
 .idioma-nota { display: none; margin: 8px 0 0; font-size: 12.5px; color: var(--muted); }
@@ -1073,6 +1078,7 @@ html:not([lang^="pt"]) .idioma-nota { display: block; }
 @media (min-width: 761px) and (max-width: 1199px) { .nav { overflow-x: auto; scrollbar-width: none; } .nav::-webkit-scrollbar { display: none; } }
 /* Com o resultado aberto, a estrela cobria o texto em telas comuns */
 @media (max-width: 1599px) { body:has(.layout.tem-resultado) .estrela-gh { display: none; } }
+body[data-view="academia"] .estrela-gh { display: none; } /* cobria o botão Conferir das atividades */
 @media (max-width: 760px) {
   .estrela-gh { display: none; } /* continua em Configurações > Apoiar */
   /* Conversa da Lumi: as sugestões ficam em uma linha que rola para o lado e deixam espaço para a resposta */

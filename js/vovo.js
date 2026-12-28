@@ -28,7 +28,7 @@
     const naoLeuTudo = !!((r.meta && r.meta.incompleto) || []).length;
     const p = r.percent, ids = new Set((r.signals || []).map(s => s.id));
     const imp = (r.impersonated || [])[0];
-    const quer = (QUER.find(([lista]) => lista.some(id => ids.has(id))) || [])[1];
+    const quer = r.meta && r.meta.numeroNovo ? QUER[3][1] : (QUER.find(([lista]) => lista.some(id => ids.has(id))) || [])[1];
     const pressa = (r.signals || []).some(s => /urg|prazo|bloque|expira|hoje/i.test(s.id + " " + s.label));
     let um, dois, tres, tom;
     if (p >= 50) {

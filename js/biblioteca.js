@@ -240,13 +240,14 @@
         <button class="lm-btn primario" type="button" data-lm="next"${idx < list.length - 1 ? "" : " disabled"}>Próximo golpe</button></footer>`;
     root.querySelector(".lm-scroll").scrollTop = 0;
   }
+  let fora = null; // o resto da página fica parado enquanto a ficha está aberta: o Tab não escapa para trás dela
   function open(id) {
     list = K.ATTACK_TYPES.filter(t => document.querySelector(`.lib-card[data-id="${t.id}"]`));
     idx = Math.max(0, list.findIndex(t => t.id === id));
     prevFocus = document.activeElement;
     root = document.createElement("div"); root.className = "lib-modal"; root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true"); root.setAttribute("aria-labelledby", "lm-title");
     root.innerHTML = `<div class="lm-card">${MAR}<div class="lm-scroll"></div></div>`;
-    document.body.appendChild(root); document.body.classList.add("lm-open");
+    fora = [...document.body.children].filter(x => !x.inert && x.id !== "toast"); document.body.appendChild(root); fora.forEach(x => { x.inert = true; }); document.body.classList.add("lm-open");
     render(); root.querySelector('[data-lm="close"]').focus();
     root.addEventListener("click", e => { const b = e.target.closest("[data-lm]"); if (e.target === root) return close(); if (!b) return;
       const a = b.dataset.lm; if (a === "close") close(); else if (a === "next" && idx < list.length - 1) { idx++; render(); } else if (a === "prev" && idx) { idx--; render(); } });
@@ -260,7 +261,7 @@
   }
   function close() {
     if (!root) return; document.removeEventListener("keydown", onKey);
-    root.remove(); root = null; document.body.classList.remove("lm-open"); prevFocus && prevFocus.focus && prevFocus.focus();
+    (fora || []).forEach(x => { x.inert = false; }); fora = null; root.remove(); root = null; document.body.classList.remove("lm-open"); prevFocus && prevFocus.focus && prevFocus.focus();
   }
 
   const grid = $("#lib-grid");

@@ -859,7 +859,7 @@
       e.preventDefault();
       const f = e.target, v = k => f.elements[k].value, r = A._conferir({ nome: v("nome"), data: v("data"), hora: v("hora"), nota: v("nota"), codigo: v("codigo"), ajuda: f.elements.ajuda.checked }), out = $("ac-conferir-res");
       out.className = "ac-conferir-res " + (r.erro ? "erro" : r.ok ? "ok" : "nao");
-      out.textContent = r.erro || (r.ok ? "✓ Confere: o código bate com este nome, esta data e esta nota." : "✗ Não confere: o código não bate com estes dados. Confira se digitou tudo como está na imagem (nome com acentos, hora e nota). Se estiver tudo certo, a imagem pode ter sido alterada.");
+      out.textContent = r.erro || (r.ok ? "✓ Confere: o código bate com este nome, esta data e esta nota." : "✗ Não confere: o código não bate com estes dados. Confira se digitou tudo como está na imagem (nome com acentos e maiúsculas, hora e nota). Se estiver tudo certo, a imagem pode ter sido alterada.");
       segundaVia(r.dados);
       const T = K.topSemana, url = T ? T._linkedin(T.DADOS.linkedin) : "";
       $("ac-top").hidden = !(r.dados && url && T._naSemana(v("data")));
