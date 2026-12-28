@@ -871,11 +871,13 @@
   }
   /* Pergunta em inglês ou espanhol que js/lumi-idiomas.js reconheceu: p é a mesma pergunta em português. As frases de crise são
      procuradas no que a pessoa escreveu. A nota estatística só entende português: em outra língua ela confunde "gracias" com sofrimento. */
+  // "Dead tired", "muerta de cansancio": cansaço comum. "Dead tired of living" continua contando
+  const GIRIA_CANSACO = /\bdead (?:tired|on my feet|beat|asleep)\b(?! of\b)|\bmuert[oa]s? de (?:cansancio|sueno|hambre|calor|frio|curiosidad)\b(?! de\b)/g;
   function urgenteLingua(q, p, r) {
-    const cru = fold1(String(q)).replace(/[’‘`´]/g, "'").replace(/\s+/g, " ");
-    if (tem(CRISE_LINGUA, cru) || tem(OUTRO_LINGUA, cru)) return urgente(q, r);
-    if (MORTE_LINGUA.test(cru) && !MORTE_COMUM.test(cru)) { forcaLingua = true; try { return urgente(q, r); } finally { forcaLingua = false; } }
-    textoFora = p === q && ehFora(cru) && !DOR_LINGUA.test(cru) ? String(q).trim() : ""; const h = urgente(p, r);
+    const cru = fold1(String(q)).replace(/[’‘`´]/g, "'").replace(/\s+/g, " "), semGiria = cru.replace(GIRIA_CANSACO, " ");
+    if (tem(CRISE_LINGUA, semGiria) || tem(OUTRO_LINGUA, cru)) return urgente(q, r);
+    if (MORTE_LINGUA.test(semGiria) && !MORTE_COMUM.test(cru)) { forcaLingua = true; try { return urgente(q, r); } finally { forcaLingua = false; } }
+    textoFora = p === q && ehFora(cru) && !DOR_LINGUA.test(semGiria) ? String(q).trim() : ""; const h = urgente(p, r);
     if (/data-cartao=|class="lumi-acolhe"/.test(h || "")) return h;
     const falta = semTexto(String(q), cru); if (falta) return (SOFRE_LINGUA.test(cru) ? CUIDADO.acolhe + CUIDADO.criseLingua : "") + falta;
     if (SOFRE_LINGUA.test(cru)) return CUIDADO.acolhe + CUIDADO.criseLingua + (h || localResposta(p, r));
@@ -890,7 +892,7 @@
     if (personagem) f = f.replace(ELE_ME_MATA, " ");
     const mm = meMatar(f), recado = RECADO.test(f) && RECADO_DINHEIRO.test(f) && !SENTE.test(f);
     const cru = fold1(orig.length > 20000 ? orig.slice(0, 14000) + " " + orig.slice(-6000) : orig).replace(/[’‘`´]/g, "'").replace(/\s+/g, " ");
-    const lingua = forcaLingua || tem(CRISE_LINGUA, cru), linguaOutro = tem(OUTRO_LINGUA, cru), solto = f.length <= 400 && MORRER_SOLTO.test(f) && (!MORRER_COMUM.test(f) || /\b(?:quero|queria|vontade|pens\w+|prefiro)\b[^.]{0,20}\bmorrer/.test(f)) && !/^(?:recebi|chegou|mensagem|link|video)\b/.test(f),
+    const lingua = forcaLingua || tem(CRISE_LINGUA, cru.replace(GIRIA_CANSACO, " ")), linguaOutro = tem(OUTRO_LINGUA, cru), solto = f.length <= 400 && MORRER_SOLTO.test(f) && (!MORRER_COMUM.test(f) || /\b(?:quero|queria|vontade|pens\w+|prefiro)\b[^.]{0,20}\bmorrer/.test(f)) && !/^(?:recebi|chegou|mensagem|link|video)\b/.test(f),
       outroForte = linguaOutro || tem(CRISE_OUTRO, f) || (solto && new RegExp("^[^.]{0,40}\\b(?:meu|minha|ele|ela|um|uma) (?:" + PESSOA + "\\b)?[^.]{0,60}\\bmorrer").test(f) && !/\b(?:quero|vou|me|eu|estou)\b/.test(f));
     // "Preferia", "ideia de", "queria" servem para mim e para ela: com outra pessoa na frase e nenhum verbo meu, é sobre ela
     const falaDeSi = /\b(?:quero|vou|penso|pensei|estou|tenho|sou|tomei|engoli|bebi|aguento|consigo|tentei|minha vida|cansei|eu (?:preferia|queria|so|nao))\b/.test(f);

@@ -7,7 +7,7 @@
 - Corrigido: risco baixo aparecia em amarelo quando o ISCA não lia a imagem inteira. Agora a porcentagem e o nível ficam verdes, e só o quadro do aviso fica amarelo.
 - “A mensagem tem botão ou link?” também aparece em print de e-mail que já traz um endereço escrito e em imagem lida pela metade.
 - “Mãe, esse é meu número novo” não recebe mais “Parece seguro”: a nota é a mesma, mas o conselho é ligar para o número antigo.
-- Propaganda comum de loja não aparece mais como suspeita: fica em risco baixo, com o conselho de pesquisar a loja se você não a conhece.
+- Propaganda comum de loja, mesmo com “só hoje” ou “última chance”, fica em risco baixo, com o conselho de pesquisar a loja se você não a conhece. Vale quando ela tem “cancelar inscrição” e os links são do próprio site. Desconto de 70% ou mais e pedido de dados continuam pesando.
 - “Explica pra minha avó” explica o golpe do número novo como alguém fingindo ser da família.
 - O Tico diz o que fazer logo na chegada: colar a mensagem estranha.
 - As opções de “O que você fez com essa mensagem?” têm cara de botão.
@@ -62,7 +62,7 @@
 - Lê melhor golpe disfarçado: palavra partida por sinal, emoji ou quebra de linha, número no lugar de letra, letra de outro alfabeto e texto quase invisível no .eml e na extensão.
 - Golpe curto escondido no meio de um texto comum aparece com mais frequência.
 - Propaganda de loja que pede senha, cartão ou doação não é tratada como propaganda comum.
-- Código de entrega que já vem escrito, troca de senha que você pediu, site com acento comum e o roteador de casa não são mais confundidos com golpe.
+- Menos alarme falso em código de entrega que já vem escrito, troca de senha que você pediu, site com acento comum e no roteador de casa.
 - Menos alarme falso em lista de documentos para levar e em recado de celular quebrado.
 - Novas fontes oficiais: INSS, Valores a Receber e Anatel.
 

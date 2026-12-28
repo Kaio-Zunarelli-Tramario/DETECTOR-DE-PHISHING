@@ -1719,7 +1719,7 @@
     ["promete dinheiro fácil", "promises easy money", "promete dinero fácil"],
     ["mensagem muito parecida com golpes conhecidos", "message very similar to known scams", "mensaje muy parecido a estafas conocidas"],
     ["Não pague nem transfira: confirme por telefone com quem você já conhece.", "Don't pay or transfer: confirm by phone with someone you already know.", "No pagues ni transfieras: confirma por teléfono con quien ya conoces."],
-    ["Não ligue para o número do e-mail.", "Don't call the number in the email.", "No llames al número del correo."],
+    ["Não ligue para o número da mensagem.", "Don't call the number in the message.", "No llames al número del mensaje."],
     ["Não abra o anexo nem clique em links.", "Don't open the attachment or click links.", "No abras el adjunto ni hagas clic en enlaces."],
     ["Não clique, não pague e não informe dados.", "Don't click, don't pay and don't give out data.", "No hagas clic, no pagues y no des datos."],
     ["Parece com golpes conhecidos, mas não achei uma prova clara.", "It looks like known scams, but I found no clear proof.", "Se parece a estafas conocidas, pero no encontré una prueba clara."],
@@ -3013,9 +3013,11 @@
     d.forEach(l => { for (const k of ["en", "es"]) { const p = norm(l[0]), t = l[IDX[k]]; if (!MAPA[k].has(p)) { MAPA[k].set(p, t); if (!REVERSO.has(norm(t))) REVERSO.set(norm(t), p); } } });
     (m || []).forEach(l => PADROES.push(modelo(l))); POR_INI.clear();
   }
+  const TITULO = document.title;
   function definir(l) {
     lang = IDX[l] || l === "pt" ? l : "pt"; if (lang !== "pt") { preparar(); trazerLumi(lang); }
     document.documentElement.lang = lang === "pt" ? "pt-BR" : lang;
+    if (TITULO) document.title = lang === "pt" ? TITULO : MAPA[lang].get(norm(TITULO)) || TITULO;
     if (lang !== "pt" || trocou) { trocou = true; aplicar(document.body); }
     document.querySelectorAll("#lang-seg [data-l]").forEach(b => b.classList.toggle("on", b.dataset.l === lang));
     if (lang === "pt") { if (completo) avisar(); return; }

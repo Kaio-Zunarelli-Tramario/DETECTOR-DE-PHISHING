@@ -55,7 +55,7 @@ Uma trilha prática para aprender a reconhecer golpes digitais, para quem quer a
 - **Cada tentativa sorteia casos diferentes**, entre 66, e não repete os que você já viu enquanto houver casos novos naquela etapa, então não dá para decorar as respostas.
 - **Com 70% ou mais**, fazendo os 3 módulos na mesma tentativa, você baixa o **certificado do ISCA em PNG** (nome, nota de cada módulo, data e código de conferência) e pode **compartilhar no LinkedIn**: escolha o título, e o ISCA baixa a imagem na cor escolhida e mostra na tela os passos do post, com um botão que abre o LinkedIn já com o texto e o link. Ele comprova a conclusão da trilha; não é certificação profissional de nenhuma empresa ou instituição. São cinco cores para escolher; a dourada é reservada para quem fica em primeiro no Top da semana.
 - **Dica da Lumi:** se você passar 2 minutos numa atividade sem conferir, a Lumi oferece uma dica que mostra o caminho sem dar a resposta. Aceitar é opcional; quem aceita tem “com dica da Lumi” escrito no certificado, ao lado do código.
-- **Nada é salvo:** nome e nota só existem enquanto a página está aberta.
+- **Nada é salvo no aparelho:** seu nome não é guardado. As respostas ficam só naquela aba, por até 6 horas, para você poder continuar se recarregar a página.
 
 **Conferir um certificado:** na tela inicial da Academia, em "Conferir um certificado", digite o nome, a data, a hora, a nota e o código como estão na imagem. Se a imagem diz “com dica da Lumi”, marque essa opção também. Se baterem, a imagem não foi editada depois de gerada. É uma conferência local, não uma certificação oficial. Se os dados baterem, dá para baixar a imagem de novo (2ª via): ela não traz as notas por módulo, porque o ISCA não guarda nada.
 

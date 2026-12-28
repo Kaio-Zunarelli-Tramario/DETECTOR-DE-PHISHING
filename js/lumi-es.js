@@ -1003,7 +1003,7 @@
     ["O que é phishing?","¿Qué es el phishing?"],
     ["Falso parente","Falso familiar"],
     ["Golpe do Pix","Estafa del Pix"],
-    ["Boleto falso","Boleto falso"],
+    ["Boleto falso","Boleto bancario falso"],
     ["WhatsApp roubado","WhatsApp robado"],
     ["Falsa central do banco","Falsa central del banco"],
     ["Pronto, mudei o idioma da imagem.","Listo, cambié el idioma de la imagen."],
