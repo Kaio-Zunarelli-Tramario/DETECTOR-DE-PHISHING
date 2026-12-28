@@ -573,7 +573,7 @@
     ["<b>Nada é salvo e nada é enviado.</b>","<b>Nothing is saved and nothing is sent.</b>"],
     ["Texto, prints e .eml são processados no seu navegador.","Text, screenshots and .eml files are processed in your browser."],
     ["Sem cookies, sem localStorage, sem banco de dados — o histórico some ao fechar a aba.","No cookies, no localStorage, no database: the history disappears when you close the tab."],
-    ["A página tem uma política de segurança (CSP) que bloqueia envio de dados para qualquer site.","The page has a security policy (CSP) that blocks sending data to any site."],
+    ["A página tem uma política de segurança (CSP) que só libera a prévia de link, se você confirmar, e o Ollama do seu computador.","The page has a security policy (CSP) that only allows the link preview, if you confirm it, and Ollama on your own computer."],
     ["Bibliotecas, fontes e o modelo de OCR já vêm dentro do ISCA: nenhum site externo é chamado.","Libraries, fonts and the OCR model come inside ISCA: no outside site is called."],
     ["O que você marca para treinar a IA fica só na memória da aba, a menos que você exporte.","What you mark to train the AI stays only in the tab's memory, unless you export it."],
     ["A nota combina três motores locais:","The score combines three local engines:"],

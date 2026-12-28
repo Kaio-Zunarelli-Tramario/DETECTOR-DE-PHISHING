@@ -516,7 +516,7 @@
     $("sig-count").textContent = "(" + r.signals.length + ")";
     $("signals").innerHTML = r.signals.length ? r.signals.map(s => {
       const [lab, c] = SEVC[s.sev] || SEVC.low;
-      return `<li class="sig"><span class="sev" style="--c:${c}">${lab}</span><div><div class="t">${esc(s.label)}</div>${s.matches.length ? `<div class="m">${s.matches.slice(0, 5).map(m => `<code>${esc(m)}</code>`).join("")}</div>` : ""}</div><span class="pts">+${s.pts}</span></li>`;
+      return `<li class="sig"><span class="sev" style="--c:${c}">${lab}</span><div><div class="t">${esc(s.label)}</div>${s.matches.length ? `<div class="m">${s.matches.slice(0, s.id === "sender_lookalike" ? 1 : 5).map(m => `<code>${esc(m)}</code>`).join("")}</div>` : ""}${s.id === "sender_lookalike" && s.matches[1] ? `<div class="faint">${esc(s.matches[1])}</div>` : ""}</div><span class="pts">+${s.pts}</span></li>`;
     }).join("") : `<li class="ok-box"><i data-lucide="check-circle-2" class="i"></i>Nenhum padrão suspeito específico nas regras heurísticas.</li>`;
     if (r.trust && r.trust.length) $("signals").innerHTML += r.trust.map(t => `<li class="sig trust"><span class="sev" style="--c:var(--low)">A FAVOR</span><div><div class="t">${esc(t)}</div></div><span class="pts">−</span></li>`).join("");
 

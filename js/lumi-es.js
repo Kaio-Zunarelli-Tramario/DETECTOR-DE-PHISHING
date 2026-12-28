@@ -573,7 +573,7 @@
     ["<b>Nada é salvo e nada é enviado.</b>","<b>No se guarda nada y no se envía nada.</b>"],
     ["Texto, prints e .eml são processados no seu navegador.","El texto, las capturas y los .eml se procesan en tu navegador."],
     ["Sem cookies, sem localStorage, sem banco de dados — o histórico some ao fechar a aba.","Sin cookies, sin localStorage, sin base de datos: el historial desaparece al cerrar la pestaña."],
-    ["A página tem uma política de segurança (CSP) que bloqueia envio de dados para qualquer site.","La página tiene una política de seguridad (CSP) que bloquea el envío de datos a cualquier sitio."],
+    ["A página tem uma política de segurança (CSP) que só libera a prévia de link, se você confirmar, e o Ollama do seu computador.","La página tiene una política de seguridad (CSP) que solo permite la vista previa del enlace, si la confirmas, y Ollama en tu computadora."],
     ["Bibliotecas, fontes e o modelo de OCR já vêm dentro do ISCA: nenhum site externo é chamado.","Las bibliotecas, las fuentes y el modelo de OCR ya vienen dentro de ISCA: no se llama a ningún sitio externo."],
     ["O que você marca para treinar a IA fica só na memória da aba, a menos que você exporte.","Lo que marcas para entrenar a la IA queda solo en la memoria de la pestaña, a menos que lo exportes."],
     ["A nota combina três motores locais:","La nota combina tres motores locales:"],
