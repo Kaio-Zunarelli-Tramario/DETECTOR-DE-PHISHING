@@ -14,7 +14,7 @@
 
   const WORDS = ["login", "signin", "logon", "secure", "seguro", "seguranca", "update", "atualiz", "verify", "verific", "valida", "bank", "banco", "account", "conta", "confirm", "senha", "password", "desbloq", "recadastr", "token", "wallet", "premio", "resgat", "regulariz", "desbloqueio", "liberac", "saque", "pix", "multa", "taxa", "rastreio", "cadastr", "estorno", "devoluc", "reembols", "cashback", "gratis", "bonus", "sorteio", "brinde", "indeniza", "boleto", "fatura", "divida", "cpf"];
   // Itens do motor que já viram checagem clássica (não repetir)
-  const DUP = /^(Endereço IP|Termos de login|Sem HTTPS|URL muito longa)/;
+  const DUP = /^(Endereço IP|Endereço da rede|Termos de login|Sem HTTPS|URL muito longa)/;
 
   // Pedaços de palavra que parecem isca e não são: conta(to), pix(el), cpf(l), de(senha)r, des(cadastr)o
   const INOCUAS = /descadastr|contat[oe]s?|contabil|contador|contagem|pixel|pixar|cpfl|desenha|accounting/g;
@@ -93,11 +93,12 @@
     else add("bad", "Tamanho do link", `${len} caracteres: links muito longos costumam esconder o destino real.`, 10);
 
     // 2) IP no lugar do nome
-    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(u.host) || /^[0-9a-f:]+$/i.test(u.host) && u.host.includes(":")) add("bad", "Endereço IP no lugar do nome", `O link usa ${u.host} em vez de um nome de site. Empresas sérias não fazem isso.`, 20);
+    if (u.redeDeCasa) add("warn", "Endereço da sua própria rede", `${u.host} é um aparelho da rede onde você está, como o roteador. Abra só se foi você quem procurou.`, 5);
+    else if (/^\d{1,3}(\.\d{1,3}){3}$/.test(u.host) || /^[0-9a-f:]+$/i.test(u.host) && u.host.includes(":")) add("bad", "Endereço IP no lugar do nome", `O link usa ${u.host} em vez de um nome de site. Empresas sérias não fazem isso.`, 20);
     else add("ok", "Usa nome de site (não IP)", `Domínio: ${u.display || u.host}`);
 
     // 3) Palavras suspeitas
-    const low = limpo.toLowerCase().replace(INOCUAS, "");
+    const low = (E.fold(limpo) + (u.soAcento ? " " + E.fold(u.display) : "")).replace(INOCUAS, "");
     const hits = [...new Set(WORDS.filter(w => low.includes(w)))];
     if (!hits.length) add("ok", "Sem palavras de isca", "Nada de “login”, “verificar”, “senha”, “conta”… no endereço.");
     else if (oficialDeVerdade(u)) add("ok", "Palavras de login em site oficial", `Tem ${hits.map(w => "“" + w + "”").join(", ")}, mas o domínio é oficial: normal para páginas de acesso.`);
@@ -371,7 +372,7 @@
     else if (u.rank && !u.lookalike) score = Math.round(score * 0.6);
     if (fundo) score = Math.max(score, 30);
     // Sinais críticos (marca imitada, IP, Punycode, arquivo perigoso…) puxam o risco para cima
-    const crit = u.flags.filter(fl => fl.sev === "critical").length + (/^\d{1,3}(\.\d{1,3}){3}$/.test(u.host) ? 1 : 0);
+    const crit = u.flags.filter(fl => fl.sev === "critical").length + (/^\d{1,3}(\.\d{1,3}){3}$/.test(u.host) && !u.redeDeCasa ? 1 : 0);
     if (!oficialDeVerdade(u)) { if (u.lookalike) score = Math.max(score, 80); if (crit >= 2) score = Math.max(score, 80); else if (crit === 1) score = Math.max(score, 60); }
     if (repasse || u.flags.some(fl => /^Encurtador/.test(fl.label))) score = Math.max(score, 35); // destino escondido
     // Página de login/pagamento num site gratuito ou temporário (workers.dev, ngrok, netlify…): quase sempre golpe

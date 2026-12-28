@@ -72,7 +72,7 @@ Nota (24/12/2026, versão 1.8.2): endereços como `google.zip` não passam mais 
 
 Nota (26/12/2026, versão 1.8.4): os links ganham as conferências novas do site: “gov” falso, apelido de banco, login verdadeiro usado como ponte, código para conectar outro aparelho e link que abre aplicativo.
 
-Nota (27/12/2026, versão 1.8.7): reconhece quem cobra para devolver um bicho ou objeto perdido, pede o código que vai chegar, quer filmar o seu rosto para entregar presente, diz que o pagamento da sua venda está preso, manda buscar joias ou cobra para furar fila. Avisos de documento para levar e de celular quebrado dão menos alarme falso. O painel fecha com Esc, funciona melhor só com o teclado, cabe em tela estreita e tem links mais legíveis.
+Nota (28/12/2026, versão 1.8.7): reconhece quem cobra para devolver um bicho ou objeto perdido, pede o código que vai chegar, quer filmar o seu rosto para entregar presente, diz que o pagamento da sua venda está preso, manda buscar joias ou cobra para furar fila. Avisos de documento para levar e de celular quebrado dão menos alarme falso. Também lê golpe disfarçado com letra trocada, emoji no meio da palavra ou texto quase invisível, e deixa propaganda comum de loja em risco baixo. A parte recolhida do e-mail é lida quando você abre. O painel fecha com Esc, funciona melhor só com o teclado, cabe em tela estreita e tem links mais legíveis.
 
 Nota (26/12/2026, versão 1.8.6): mesmo motor da versão 155 do site. Reconhece melhor o pedágio falso e a tarefa paga, e promoção de loja com frete grátis não conta mais como cobrança de taxa.
 

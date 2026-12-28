@@ -179,7 +179,7 @@ await (async()=>{const s=abre(gmail("Conta",msg("aviso@itau-seguranca.example","
 
 /* E4: texto que a tela não mostra */
 await (async()=>{const enche="Obrigada pela reuniao de ontem, a ata do projeto segue em anexo e o cafe da equipe sera na sexta. ".repeat(60),fraco="<p>Oi, troquei de numero. Me faz um Pix de 800 reais? Amanha te devolvo.</p>",h=c=>gmail("Aviso",msg("x@aviso-novo.example","Aviso",c)),base=nota(h(fraco));
- for(const e of ["font-size:1px","color:#fff","color:#fdfdfd","color:transparent","opacity:0","display:none","visibility:hidden","height:0;overflow:hidden","color:#222;background:#222"]){const v=nota(h(fraco+`<div style='${e}'>${enche}</div>`));confere(`texto invisível (${e}): ${base}% continua ${v}%`,v>=base-1)}
+ for(const e of ["font-size:1px","font-size:3px","color:#fff","color:#fdfdfd","color:#f3f3f3","color:#ddd","opacity:.08","color:transparent","opacity:0","display:none","visibility:hidden","height:0;overflow:hidden","color:#222;background:#222"]){const v=nota(h(fraco+`<div style='${e}'>${enche}</div>`));confere(`texto invisível (${e}): ${base}% continua ${v}%`,v>=base-1)}
  const vp=nota(h(fraco+`<div style='opacity:0'><div><span>${enche}</span></div></div>`));confere("invisível pelo bloco de fora",vp>=base-1,vp);
  const picado=nota(h(fraco+enche.split(" ").slice(0,600).map(w=>`<span style='font-size:1px'>${w} </span>`).join("")));confere("invisível em 600 pedaços",picado>=base-1,picado);
  const letra=nota(h("<p>Oi, troquei de numero. Me faz um P<span style='font-size:0px'>qq</span>ix de 800 re<span style='font-size:0px'>zz</span>ais? Amanha te devolvo.</p>"));confere("letras escondidas no meio da palavra",letra>=base-3,letra);

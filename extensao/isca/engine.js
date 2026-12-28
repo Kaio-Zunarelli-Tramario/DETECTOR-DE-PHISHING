@@ -24,7 +24,7 @@
   /* Desfaz disfarces que enganam só o programa, não quem lê: caracteres invisíveis no meio da palavra, letras de outro
      alfabeto que parecem as nossas, letras "matemáticas", texto invertido, letras separadas e números no lugar de letras.
      Endereços (links e e-mails) não têm as letras trocadas: ali o disfarce É a prova e outra regra cuida dele. */
-  const INVISIVEL = "\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0";
+  const INVISIVEL = "\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0"; // o braile vazio (2800) fica para juntarPartidas: muita gente o usa como espaço
   const RE_INVIS = new RegExp(`[${INVISIVEL}]|\\udb40[\\udc00-\\udfff]`, "g");
   // letra + invisível + letra (o hífen opcional \u00ad é comum em newsletter: só limpa, não conta)
   const RE_INVIS_DENTRO = /[a-zà-ÿ](?:[\u034f\u200b\u200c\u200e\u200f\u2060-\u2064\ufeff\u180e]|\udb40[\udc00-\udfff])+[a-zà-ÿ]/i;
@@ -33,7 +33,7 @@
   const LEET_ALVO = /^(?:senhas?|contas?|bancos?|bancari[oa]s?|cartao|cartoes|clique|clica|acess[eo]|acessar|bloquead[oa]|bloqueio|urgente|premios?|codigos?|token|atualize|atualizar|confirme|confirmar|verifique|verificar|suspens[oa]|pagamento|boleto|fatura|transferencia|deposito|seguranca|cliente|gratis|resgat[ea]r?|dados|password|account|verify|login|bitcoin|dinheiro|celular|imediatamente|hoje|cadastro|liberad[oa]|liberar)$/;
   function limparTexto(entrada) {
     let t = String(entrada || ""); const info = { invisiveis: 0, misturadas: 0, etiquetas: 0, rtl: false };
-    if (!/[^\x00-\x7f]/.test(t)) return { texto: semSeparador(semLeet(t, info), info), info };
+    if (!/[^\x00-\x7f]/.test(t)) return { texto: semSeparador(semLeet(juntarPartidas(t, info), info), info), info };
     t = t.replace(BANDEIRA_REGIAO, "\u{1F3F4}"); // Inglaterra, Escócia e Gales: o próprio emoji é feito com essas etiquetas
     info.etiquetas = (t.match(/\udb40[\udc00-\udfff]/g) || []).length;
     if (/\u202e/.test(t)) { info.rtl = true; t = t.replace(/\u202e([^\u202c\n]*)\u202c?/g, (_, x) => Array.from(x).reverse().join("")); }
@@ -58,7 +58,40 @@
         return n;
       });
     }
-    return { texto: semSeparador(semLeet(t, info), info), info };
+    return { texto: semSeparador(semLeet(juntarPartidas(t, info), info), info), info };
+  }
+  // Palavras que o motor conhece: as das mensagens de treino. Montada só quando aparece uma palavra suspeita
+  let palavrasConhecidas = null;
+  function conhece(w) {
+    if (LEET_ALVO.test(w)) return true;
+    if (!palavrasConhecidas) { palavrasConhecidas = new Set(); for (const c of K.CORPUS || []) for (const p of fold(String(c[0])).match(/(?<![\w@.\/-])[a-z]{2,20}(?![\w@\/]|\.\w)/g) || []) palavrasConhecidas.add(p); }
+    return palavrasConhecidas.has(w);
+  }
+  /* "tran|sfer", "sen💰ha", "con\nfirme": palavra partida por um sinal. Só junta quando o resultado é palavra conhecida; menu ("Início|Loja"), tabela e
+     telefone ficam como estão. Quebra de linha é mais comum em texto honesto: não junta se as duas metades já são palavras e não conta como disfarce. */
+  const EMOJI = "(?:[\\u2190-\\u21ff\\u2300-\\u23ff\\u25a0-\\u27bf\\u2900-\\u297f\\u2b00-\\u2bff]|[\\ud83c-\\ud83e][\\udc00-\\udfff])", SEP_PARTE = `(?:[|\\u00a6\\u2800]|${EMOJI}){1,3}`;
+  const RE_PARTE = new RegExp(`(?<![\\w@./:à-ÿ-])[a-zà-ÿ]{1,20}(?:${SEP_PARTE}[a-zà-ÿ]{1,20}){1,8}`, "gi"), RE_CORTE = new RegExp(`(${SEP_PARTE})`);
+  const RE_COLADO = new RegExp(`([a-zà-ÿ,.!?])${EMOJI}{1,3}(?=[a-zà-ÿ])`, "gi"), RE_NO_VAO = new RegExp(`([a-zà-ÿ0-9,.!?:]) ${EMOJI}{1,3} (?=[a-zà-ÿ0-9])`, "gi");
+  function juntarPartidas(t, info) {
+    if (/[|\u00a6\u2190-\u2bff\ud83c-\ud83e]/.test(t)) {
+      t = t.replace(RE_PARTE, (tudo, i) => {
+        if (/^(?:[@\/]|\.\w)/.test(t.slice(i + tudo.length, i + tudo.length + 2))) return tudo;
+        const p = tudo.split(RE_CORTE); let o = ""; // pedaço, sinal, pedaço, sinal…
+        for (let a = 0; a < p.length; a += 2) {
+          let b = Math.min(p.length - 1, a + 8), n = ""; for (; b > a; b -= 2) { n = p.slice(a, b + 1).filter((_, k) => k % 2 === 0).join(""); if (n.length >= 3 && conhece(fold(n))) break; }
+          if (b > a) { info.misturadas++; o += n; a = b; } else o += p[a];
+          if (a + 1 < p.length) o += p[a + 1];
+        }
+        return o;
+      }).replace(/\u2800+/g, " ");
+      // Emoji no lugar de cada espaço ("faça✨um✨pix"): um ou outro é enfeite, a frase toda é para o programa não ler
+      for (const re of [RE_COLADO, RE_NO_VAO]) { const n = (t.match(re) || []).length; if (n >= 5 && n * 2 > (t.match(/[a-zà-ÿ] (?=[a-zà-ÿ])/gi) || []).length) t = t.replace(re, "$1 "); }
+    }
+    if (/[a-zà-ÿ]-?\n[a-zà-ÿ]/i.test(t)) t = t.replace(/(?<![\w@.\/:à-ÿ-])([a-zà-ÿ]{2,20})(-?\n)([a-zà-ÿ]{2,20})(?![\w@\/à-ÿ]|\.\w)/gi, (tudo, a, q, b) => {
+      if (/^[A-ZÀ-Þ]/.test(b) && !/^[A-ZÀ-Þ]+$/.test(a)) return tudo; // maiúscula: começou outra frase
+      const x = fold(a), y = fold(b); return x.length + y.length >= 4 && !(conhece(x) && conhece(y)) && conhece(x + y) ? a + b : tudo;
+    });
+    return t;
   }
   const BANDEIRA_REGIAO = /\u{1F3F4}(?:\u{E0067}\u{E0062}(?:\u{E0065}\u{E006E}\u{E0067}|\u{E0073}\u{E0063}\u{E0074}|\u{E0077}\u{E006C}\u{E0073}))\u{E007F}/gu;
   /* Letras de "fonte bonita": versalete (ᴀʙᴄ), quadradinhos (🅰🅱) e símbolos de fonética (ɑ ɘ ɡ) não existem em nenhuma língua escrita, então
@@ -85,6 +118,12 @@
   // "s3nh4", "c0nta": só vira letra quando o resultado é uma palavra típica de golpe
   function semLeet(t, info) {
     if (!/[a-z][013457@$]|[013457@$][a-z]/i.test(t)) return t;
+    // Três ou mais palavras conhecidas escritas assim: não é código nem placa, é disfarce, e valem todas ("tr4nsf1r4", "d1nh31r0")
+    const achadas = [], troca = w => { if (!/[013457@$]/.test(w) || (w.match(/[a-zà-ÿ]/gi) || []).length < 2 && w.length < 5 || !/[a-z]/i.test(w)) return ""; for (const l of ["i", "l"]) { const n = w.replace(/[013457@$]/g, c => c === "1" ? l : LEET[c]); if (conhece(fold(n))) return n; } return ""; };
+    const RE = /(?<![\w@$.\/:à-ÿ-])[a-zà-ÿ013457@$]{3,20}(?![\w@$\/à-ÿ-]|[.:]\w)/gi;
+    for (let m; achadas.length < 40 && (m = RE.exec(t));) { const n = troca(m[0]); if (n) achadas.push(fold(n)); }
+    if (new Set(achadas).size >= 3) return t.replace(RE, w => { const n = troca(w); if (!n) return w; info.misturadas++; return n; });
+    t = t.replace(/(?<![\w@$.\/:à-ÿ-])p1x(?![\w@$\/à-ÿ-]|[.:]\w)/gi, () => { info.misturadas++; return "pix"; });
     return t.replace(/(^|[\s"'“(>*_,.!?:;])([a-zà-ÿ013457@$]{4,16})(?=$|[\s"'”)<*_,.!?:;])/gi, (tudo, a, w) => {
       if (!/[013457@$]/.test(w) || !/[a-z]/i.test(w)) return tudo;
       const n = w.replace(/[013457@$]/g, c => LEET[c]);
@@ -133,6 +172,7 @@
   }
   // Tira espaços e controles que o navegador ignora dentro do endereço ("java\tscript:")
   const limparHref = h => { h = String(h || "").replace(/[\u0000-\u001f\u007f]/g, "").trim(); return /^[\\/]{2}[^\\/]/.test(h) ? "https:" + h : h; };
+  const corCss = (css, p) => { const v = ((new RegExp("(?:^|;)\\s*" + p + "\\s*:\\s*#?([a-z0-9]{3,6})\\s*(?:;|!|$)", "i").exec(css) || [])[1] || "").toLowerCase(); return v === "white" ? "ffffff" : /^[0-9a-f]{3}$/.test(v) ? v.replace(/./g, "$&$&") : v; };
   function lerHtml(t) {
     if (!/[<&]/.test(t)) return { texto: t, anchors: [], formSenha: false, html: false };
     if (!pareceHtml(t)) {
@@ -179,6 +219,12 @@
       if (fecha) { if (nome === "a") fecharLink(); if (nome === "form") form = ""; if (BLOCO.test(nome)) saida.push("\n"); else if (/^t[dh]$/.test(nome)) saida.push(" "); continue; }
       const at = bruto ? atributos(bruto) : {};
       if (BLOCO.test(nome)) { saida.push("\n"); if (link) link.t.push(" "); }
+      // Pedaço sem etiqueta dentro, com letra 0 ou da cor do fundo ("sen<span style=font-size:0>zq</span>ha"): a pessoa não vê
+      if (at.style && /^(?:span|font|b|i|em|u|small|strong)$/.test(nome)) {
+        const f = t.indexOf("<", i), miudo = f > i && baixo.startsWith("</" + nome, f) ? t.slice(i, f) : "", dentro = miudo.length < 12 && /[a-zà-ÿ]$/i.test(saida[saida.length - 1] || "") && /^[a-zà-ÿ]/i.test(t.slice(t.indexOf(">", f) + 1, t.indexOf(">", f) + 2));
+        const cor = corCss(at.style, "color"), fundo = corCss(at.style, "background(?:-color)?");
+        if (miudo && (/(?:^|;)\s*font-size\s*:\s*0(?:\.0+)?(?![.\d])/i.test(at.style) || cor && (fundo ? cor === fundo : dentro && cor === "ffffff"))) { guarda(miudo); i = f; continue; }
+      }
       if (!VAZIA.test(nome) && ("hidden" in at || ESCONDE.test(at.style || ""))) { oculto = { nome, n: 1 }; continue; }
       if (nome === "a") { fecharLink(); if (at.href) link = { h: limparHref(at.href), t: [] }; }
       else if (nome === "area") guardar(at.alt || "", limparHref(at.href));
@@ -651,7 +697,16 @@
   // Terminações que o Registro.br só entrega a quem prova o que é: governo, Justiça, Legislativo, Ministério Público, Defensoria, Forças Armadas e bancos
   const SO_ORGAO = /\.(?:gov|jus|leg|mp|def|mil|b)\.br$/;
   OFFICIAL.add("banco.bradesco"); // ".bradesco" é terminação só do banco
+  /* O .br e outras terminações aceitam acento: "pãoquente.com.br" é um nome comum. Disfarce é letra de outro alfabeto (а cirílico, ı sem pingo)
+     ou acento que, tirado, dá no endereço de uma marca. */
+  const temAcento = h => !!h && (h.includes("xn--") || nonAscii(h));
+  const acentoComum = h => /^[a-z0-9.\-áàâãéêíóôõúüçñ]*$/i.test(unicodeHost(h));
+  const imitaMarca = h => { const s = skeleton(h); return K.BRANDS.some(b => b.domains.some(d => d !== "gov.br" && (s === d || s.endsWith("." + d)))); }; // prefeitura com acento embaixo de gov.br é prefeitura
+  // "nâubnk.com": as mesmas letras de uma marca, embaralhadas, e com acento
+  const ordena = s => [...s].sort().join(""), MARCAS_EMBARALHADAS = new Set(K.BRANDS.flatMap(b => b.domains.map(d => d.split(".")[0])).filter(x => x.length >= 4).map(ordena));
+  const marcaEmbaralhada = h => MARCAS_EMBARALHADAS.has(ordena(registeredDomain(skeleton(h)).split(".")[0]));
   function isKnownOfficial(host) {
+    if (temAcento(host) && (!acentoComum(host) || imitaMarca(host))) return false; // "сaixa.gov.br" com "с" cirílico não é a Caixa
     const reg = registeredDomain(host);
     return OFFICIAL.has(reg) || OFFICIAL.has(host) || reg === "gov.br" || SO_ORGAO.test(reg);
   }
@@ -676,9 +731,9 @@
     // Domínio com letras de outros alfabetos/acentos que, "limpo", vira um domínio oficial
     if (sk !== host && nonAscii(uni)) {
       const skReg = registeredDomain(sk);
-      const hitBrand = K.BRANDS.find(b => b.domains.some(d => skReg === d || sk.endsWith("." + d) || registeredDomain(sk).split(".")[0] === d.split(".")[0]));
+      const soAcento = acentoComum(host), hitBrand = K.BRANDS.find(b => b.domains.some(d => !(soAcento && d === "gov.br") && (skReg === d || sk.endsWith("." + d) || registeredDomain(sk).split(".")[0] === d.split(".")[0])));
       if (hitBrand) return { brand: hitBrand, official: hitBrand.domains[0], reason: `“${uni}” usa letras disfarçadas (acentos/outros alfabetos) para imitar “${hitBrand.domains[0]}”` };
-      if (topRank(skReg) && !topRank(registeredDomain(host))) return { brand: { name: skReg, site: skReg, domains: [skReg] }, official: skReg, reason: `“${uni}” usa letras disfarçadas para imitar “${skReg}”` };
+      if ((topRank(skReg) || isKnownOfficial(sk)) && !topRank(registeredDomain(host)) && !(soAcento && SO_ORGAO.test(skReg))) return { brand: { name: skReg, site: skReg, domains: [skReg] }, official: skReg, reason: `“${uni}” usa letras disfarçadas para imitar “${skReg}”` };
       host = sk;
     }
     if (isKnownOfficial(host)) return null;
@@ -811,7 +866,8 @@
       .replace(/(^|[\s(])\/\/(?=[a-z0-9-]+(?:\.[a-z0-9-]+)+)/gi, "$1https://")
       .replace(/\[:\]/g, ":")
       .replace(/\b(https?):\/(?=[a-z0-9])/gi, "$1://") // o navegador conserta "https:/site"
-      .replace(/(https?):\s*\/\s*\//gi, "$1://");
+      .replace(/(https?):\s*\/\s*\//gi, "$1://")
+      .replace(/\b(https?):(?=[a-z0-9-]{1,63}\.[a-z0-9-]{2,63}\b)/gi, "$1://"); // e também "https:site.com"
   }
 
   /* ---- Pix copia e cola (texto do QR Code): lê quem recebe, valor e chave. Formato público do Banco Central (EMV):
@@ -878,7 +934,7 @@
       for (let i = 0; i < p.length - 1; i++) { const k = p.slice(i).join("."), l = porSite.get(k); if (!l) porSite.set(k, [u]); else if (l.length < 40) l.push(u); }
     });
     found.forEach(indexar);
-    const bare = new RegExp(`(^|[\\s(\\[:;,])((?:[a-z0-9-]{1,63}\\.)+(?:${BARE_TLDS})(?:\\.[a-z]{2})?(?:\\/[^\\s<>"']*)?)`, "gi");
+    const bare = new RegExp(`(^|[\\s(\\[:;,\\u2190-\\u2bff\\ufe0f\\udc00-\\udfff])((?:[a-z0-9-]{1,63}\\.)+(?:${BARE_TLDS})(?:\\.[a-z]{2})?(?:\\/[^\\s<>"']*)?)`, "gi");
     while ((m = bare.exec(t))) {
       const cand = m[2];
       const mesmos = porSite.get(cand.split("/")[0].toLowerCase());
@@ -1136,10 +1192,15 @@
     const flags = [];
     const add = (label, sev, pts, type) => flags.push({ label, sev, pts, type });
 
-    if (/^\d+\.\d+\.\d+\.\d+$/.test(host) || (host.includes(":") && /^[0-9a-f:.]+$/i.test(host))) add("Endereço IP no lugar de domínio", "critical", 25, "website_spoofing");
+    // http://192.168.0.1/ é o aparelho de internet da própria casa. Só escrito assim e sem página: com caminho ou número disfarçado, segue como IP
+    const redeDeCasa = /^http:\/\/(?:192\.168|10\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}\/?$/i.test(raw);
+    if (redeDeCasa) add("Endereço da rede da sua casa ou do trabalho (roteador, impressora)", "low", 5, "website_spoofing");
+    else if (/^\d+\.\d+\.\d+\.\d+$/.test(host) || (host.includes(":") && /^[0-9a-f:.]+$/i.test(host))) add("Endereço IP no lugar de domínio", "critical", 25, "website_spoofing");
     // Lista pública de golpes baixada pela extensão (K.AMEACAS); no site ela não existe e nada muda
     if (host && naListaDeGolpes(raw, host)) add(`Endereço está numa lista pública de golpes já denunciados (${K.AMEACAS.fonte})`, "critical", 30, "website_spoofing");
-    if (host.split(".").some(p => p.startsWith("xn--"))) add("Domínio Punycode (caracteres disfarçados)", "critical", 25, "domain_spoofing");
+    // Nome comum em português com acento: segue a leitura normal, sem o acento. Só letra de fora ou marca imitada é disfarce
+    const comAcento = host.includes("xn--"), soAcento = comAcento && acentoComum(host) && !lookalike(host) && !marcaEmbaralhada(host), lido = soAcento ? skeleton(host) : host, regLido = soAcento ? registeredDomain(lido) : reg;
+    if (comAcento && !soAcento) add("Domínio Punycode (caracteres disfarçados)", "critical", 25, "domain_spoofing");
     // maps.app.goo.gl só leva ao Google Maps: não esconde o destino. wa.me/?text=… sem número é o botão "compartilhar no WhatsApp"
     if (!opaco && (K.SHORTENERS.has(host) || K.SHORTENERS.has(reg)) && host !== "maps.app.goo.gl" && !(host === "goo.gl" && path.startsWith("/maps/")) && !(host === "wa.me" && /^\/?$/.test(path))) add("Encurtador de URL (esconde o destino)", "high", 16, "smishing");
     // canva.site e notion.site: o ".site" é do serviço de hospedagem, não de quem fez a página (a hospedagem já é avisada abaixo)
@@ -1151,7 +1212,7 @@
     const ehIP = /^\d+\.\d+\.\d+\.\d+$/.test(host) || (host.includes(":") && /^[0-9a-f:.]+$/i.test(host));
     const ofIni = !lk && host && !ehIP ? oficialNoComeco(host, reg) : "";
     if (ofIni) add(`Começa com ${ofIni}, mas o site real é ${reg}`, "critical", 28, "domain_spoofing");
-    const nl = !lk && !ofIni && host ? nomeNoLink(host, path + search) : null;
+    const nl = !lk && !ofIni && host && !redeDeCasa ? nomeNoLink(lido, path + search) : null;
     if (nl) add(nl.onde === "endereço" ? `Usa o nome “${nl.chave}” (${nl.nome}) no endereço, mas não é o site oficial (${nl.oficial})` : `Usa o nome “${nl.chave}” (${nl.nome}) num link de hospedagem gratuita, encurtador ou IP — o site oficial é ${nl.oficial}`, "critical", 24, "website_spoofing");
     if (/@/.test(raw.replace(/^https?:\/\//i, "").split("/")[0])) add("Caractere @ antes do domínio (ofuscação do destino)", "critical", 22, "website_spoofing");
     const redir = /[?&](url|u|redirect|redirect_uri|redir|next|target|dest|destination|goto|link|continue|returnurl|r)=(https?%3a|https?:|%2f%2f|\/\/)/i.test(search);
@@ -1163,7 +1224,7 @@
     const destinoRuim = vistos.some(x => x.flags.some(fl => !FLAG_LEVE.test(fl.label)));
     if (redir && !opaco && (destinoRuim || sobrou || !vistos.length && !ocultos.length && !mesmoDono(forParse, reg))) add(LABEL_REDIR, "high", 16, "open_redirect");
     // No site oficial da própria empresa, /account ou ?token= é normal (descadastro, minha conta)
-    if (!(host && isKnownOfficial(host)) && (/login|signin|sign-in|verify|verifica|secure|seguranca|update|atualiza|account|conta|auth|confirm|valida|acesso|recadastr|desbloq|token|senha|password|wallet|boleto|fatura|pagamento|webscr/i.test(path + search) || /login|secure|verify|verifica|seguranca|conta|account|auth|update|atualiza/i.test(host.replace(reg, "")))) add("Termos de login/validação na URL", "med", 8, "credential_harvest");
+    if (!(host && isKnownOfficial(host)) && (/login|signin|sign-in|verify|verifica|secure|seguranca|update|atualiza|account|conta|auth|confirm|valida|acesso|recadastr|desbloq|token|senha|password|wallet|boleto|fatura|pagamento|webscr/i.test(path + search) || /login|secure|verify|verifica|seguranca|conta|account|auth|update|atualiza/i.test(lido.replace(regLido, "")))) add("Termos de login/validação na URL", "med", 8, "credential_harvest");
     // Em site comum, página .htm/.html é normal; em armazenamento/hospedagem gratuita (storage.googleapis, r2.dev, ipfs…) é truque clássico
     if (K.RISKY_EXT.test(host && freeHosting(host, path) ? path.toLowerCase() : path.toLowerCase().replace(/\.(html?|shtml)\b/g, ""))) {
       // Instalador no próprio site de quem faz o programa (python.org): baixar programa ali é normal. Não vale onde qualquer um publica arquivo.
@@ -1171,7 +1232,7 @@
       if (sitePopular) add("Baixa um programa ou arquivo (site conhecido)", "low", 6, "attachment");
       else add("Link baixa arquivo de tipo perigoso", "critical", 22, "attachment");
     }
-    const tema = !lk && !nl && !ehIP && host ? temaDeGolpe(host, reg) : null;
+    const tema = !lk && !nl && !ehIP && host ? temaDeGolpe(lido, regLido) : null;
     if (tema) add(`Endereço montado com assunto de golpe (${tema.palavras.map(w => "“" + w + "”").join(" + ")})`, tema.br ? "med" : "high", tema.br ? 10 : 18, "website_spoofing");
     const plantada = ehIP ? "" : paginaPlantada(host, reg, path);
     if (plantada) add("Página plantada: " + plantada, "critical", 24, "website_spoofing");
@@ -1184,7 +1245,7 @@
     if (tunel) add(`Link por túnel temporário (${tunel}) — usado por kits de phishing, sai do ar em horas`, "high", 18, "website_spoofing");
     if (opaco) add(`Link reescrito por ${un.via}: o destino real não dá para conferir sem abrir`, "low", 3, "deceptive");
     if (inteiro > 120 && !opaco) add("URL muito longa (pode esconder o destino)", "low", 4, "open_redirect");
-    if (!ehIP && !reg.startsWith("xn--") && /-{2,}|\d{4,}/.test(reg.split(".")[0]) || (reg.split(".")[0].match(/-/g) || []).length >= 2) add("Domínio com hífens/números em excesso", "med", 8, "domain_spoofing");
+    if (!ehIP && !regLido.startsWith("xn--") && /-{2,}|\d{4,}/.test(regLido.split(".")[0]) || (regLido.split(".")[0].match(/-/g) || []).length >= 2) add("Domínio com hífens/números em excesso", "med", 8, "domain_spoofing");
     if (protocol === "http:") add("Sem HTTPS (conexão não cifrada)", "low", 5, "https_phishing");
     if (fromQr) add("Link escondido em QR Code", "high", 14, "quishing");
     if (!host) add("Endereço inválido ou malformado", "med", 6, "website_spoofing");
@@ -1203,14 +1264,19 @@
 
     const score = flags.reduce((s, f) => s + f.pts, 0);
     const rank = host ? topRank(reg) : 0;
-    return { url: raw, host, display: host ? unicodeHost(host) : "", reg, protocol, flags, score, defanged: defang(raw), nomeLink: nl, tunel, tema, contaFalsa: falsa, lookalike: lk, marks: domainMarks(host, lk), fromQr: !!fromQr, official: host ? isKnownOfficial(host) : false, rank, freeHosting: fh, reescrito: opacoQualquer ? { via: un.via, original: raw, opaco: true } : null, destinoOculto, destinos: ocultos.slice(0, vistos.length), destinosSobraram: sobrou, deTerceiros: DE_TERCEIROS.test(host) || !!fh, gigante };
+    return { url: raw, host, display: host ? unicodeHost(host) : "", reg, protocol, flags, score, defanged: defang(raw), nomeLink: nl, tunel, tema, contaFalsa: falsa, lookalike: lk, marks: domainMarks(host, lk), fromQr: !!fromQr, redeDeCasa, soAcento, official: host ? isKnownOfficial(host) : false, rank, freeHosting: fh, reescrito: opacoQualquer ? { via: un.via, original: raw, opaco: true } : null, destinoOculto, destinos: ocultos.slice(0, vistos.length), destinosSobraram: sobrou, deTerceiros: DE_TERCEIROS.test(host) || !!fh, gigante };
   }
 
   // Procura um domínio oficial conhecido inteiro antes do domínio real (nunca o próprio domínio real: google.com.br não conta).
   // CDNs conhecidas (www.apple.com.edgekey.net) ficam de fora.
   function oficialNoComeco(host, reg) {
     const lab = host.split("."), ini = lab.length - reg.split(".").length;
-    if (ini < 2 || host.length > 253 || topRank(reg)) return "";
+    if (ini < 1 || host.length > 253 || topRank(reg) || isKnownOfficial(host)) return "";
+    // "bb.com.br.top", "inter.co.top": o fim do domínio oficial virou o nome do domínio de quem fez a página
+    for (let i = 0; i < ini; i++) { const c = lab.slice(i, ini + 1).join("."); if (c.split(".").length > 1 && OFFICIAL.has(registeredDomain(c)) && registeredDomain(c).includes(".")) return c; }
+    // "bb-com-br.top": o mesmo, com hífen
+    const h = /^(?:www-)?([a-z0-9-]{1,40})-com-br$/.exec(lab[ini]); if (h && OFFICIAL.has(h[1] + ".com.br")) return h[1] + ".com.br";
+    if (ini < 2) return "";
     for (let i = 0; i < ini - 1; i++) for (let j = ini; j >= i + 2; j--) {
       const c = lab.slice(i, j).join(".");
       if (isKnownOfficial(c) && registeredDomain(c).includes(".")) return c;
@@ -1261,6 +1327,8 @@
   // só contam sozinhos no endereço e junto de um assunto de cobrança ou prêmio
   const NOME_COMUM = new Set(["tim", "gol", "azul", "latam", "renner", "neon", "vivo", "claro", "unimed", "uber", "booking", "temu", "bmg", "enem", "tiktok", "spotify", "playstation", "americanas", "havan", "openai", "chatgpt", "fortnite", "roblox", "kabum", "airbnb"]);
   const ISCA_FORTE = /^(fatura|faturas|boleto|boletos|via|2via|segundavia|segunda|recarga|bonus|premio|premios|promo|promocao|desconto|cashback|milhas|pontos|resgate|resgatar|cartao|limite|pagamento|pagar|pague|gratis|gratuito|oferta|ofertas|liquida|liquidacao|vaga|vagas|assinatura|renovar|renovacao|sorteio|brinde|cupom|pix|saque|login|suporte|acesso|seguranca|verificar|atualizar|atualizacao|desbloqueio|inscricao|liberado|beneficio|cliente|atendimento)$/;
+  const NOME_CURTO = Object.assign(Object.create(null), { inter: ["Banco Inter", "inter.co"], c6: ["C6 Bank", "c6bank.com.br"], next: ["Banco Next", "next.me"], bb: ["Banco do Brasil", "bb.com.br"] });
+  const ISCA_CURTA = /^(?:atendimento|suporte|seguranca|central|sac|antifraude|fatura|boleto|desbloqueio|token|gerente)$/;
   const ISCA_TOKEN = /^(gov|br|tem|fgts|saque|pix|login|conta|contas|acesso|atualiza|atualizacao|beneficio|beneficios|libera|liberacao|seguro|segura|cliente|clientes|app|online|oficial|suporte|digital|federal|cpf|regulariza|regularizar|consulta|desbloqueio|verifica|id|senha|banco)$/;
   // "caixa", "outlook"… são também palavras comuns: só contam como marca se houver isca no endereço
   function temIsca(host) {
@@ -1285,6 +1353,8 @@
       // "arnericanas", "netf1ix": a marca escrita com letra parecida ("rn" no lugar de "m") vale como a marca
       for (const t of toks) { const h = deHomoglyph(t); if (h !== t && h.length >= 7 && NOMES_EM_LINK.some(n => n[2].includes(h))) { const n = NOMES_EM_LINK.find(x => x[2].includes(h)); return { nome: n[0], oficial: n[1], chave: h, onde: "endereço" }; } }
       if (/(^|[.-])gov[.-]br([.-]|$)/.test(host) && !/\.gov\.br$/.test(host)) cand.add("govbr");
+      // "inter-atendimento", "c6-suporte": nome curto de banco colado numa palavra de atendimento. Sozinhos, "inter" e "next" são palavras comuns
+      for (let i = 0; i < toks.length - 1; i++) { const a = NOME_CURTO[toks[i]], b = NOME_CURTO[toks[i + 1]], x = a && ISCA_CURTA.test(toks[i + 1]) ? [a, toks[i]] : b && toks[i] !== "central" && ISCA_CURTA.test(toks[i]) ? [b, toks[i + 1]] : null; if (x) return { nome: x[0][0], oficial: x[0][1], chave: x[1], onde: "endereço" }; }
       const comIsca = toks.some(t => ISCA_TOKEN.test(t)) || toks.some(t => limpaAfixos(t) !== t) || !!fh || K.SUSPICIOUS_TLDS.some(t => host.endsWith(t));
       for (const [nome, oficial, chaves] of NOMES_EM_LINK) {
         const hit = chaves.find(k => NOME_SERVICO.has(k) ? toks.includes(k) && toks.some(t => ISCA_SERVICO.test(t)) : NOME_COMUM.has(k) ? toks.includes(k) && (toks.some(t => ISCA_FORTE.test(t)) || (k.length > 5 && comIsca)) : cand.has(k) && (!NOME_AMBIGUO.has(k) || comIsca));
@@ -1452,7 +1522,7 @@
     R("qr", "Pede para escanear QR Code", /\b(qr ?code|codigo qr|escaneie|escanear o|aponte a camera|scan the qr)\b/g, 16, "high", ["quishing"]),
     R("clone", "Sinais de mensagem clonada / reenviada", /\b(reenviando|reenvio|reencaminhando|versao (?:atualizada|corrigida)|link (?:atualizado|corrigido|novo)|conforme (?:e-?mail|mensagem) anterior|o link anterior (?:expirou|estava errado)|resending|updated link)\b/g, 10, "med", ["clone"]),
     R("collab", "Notificação de documento/colaboração (Teams, Drive, DocuSign…)", /\b(microsoft teams|slack|zoom|google meet|webex|sharepoint|onedrive|google drive|dropbox|docusign|compartilhou (?:um|o) (?:arquivo|documento)|shared (?:a|the) (?:file|document)|documento (?:para|aguardando) assinatura|mensagens? (?:perdidas?|nao lidas?)|correio de voz|mensagem de voz)\b/g, 8, "med", ["collab_apps", "credential_harvest"]),
-    R("mfa", "Pede para repassar/aprovar código (bypass de MFA)", /\b(aprov(?:e|ar) (?:a )?(?:solicitacao|notificacao|o login)|informe o codigo|repasse o codigo|confirme o codigo|me (?:envie|passe|passa|mande|manda|fala|diga|informe|informa) (?:o|esse|este|aquele) codigo|vou (?:te )?(?:enviar|mandar) (?:um|o) codigo\b[^.\n]{0,60}\bme (?:passe|passa|fala|diga|informe|informa|envie|manda|mande)\b|codigo (?:de \d+ digitos )?que (?:enviamos|voce recebeu)(?! (?:e so seu|(?:serve|vale) (?:so|somente|apenas)))|approve the (?:request|sign-?in)|send me the code)\b/g, 20, "critical", ["mitm_mfa"]),
+    R("mfa", "Pede para repassar/aprovar código (bypass de MFA)", /\b(aprov(?:e|ar) (?:a )?(?:solicitacao|notificacao|o login)|informe o codigo(?! \d)|repasse o codigo|confirme o codigo|me (?:envie|passe|passa|mande|manda|fala|diga|informe|informa) (?:o|esse|este|aquele) codigo|vou (?:te )?(?:enviar|mandar) (?:um|o) codigo\b[^.\n]{0,60}\bme (?:passe|passa|fala|diga|informe|informa|envie|manda|mande)\b|codigo (?:de \d+ digitos )?que (?:enviamos|voce recebeu)(?! (?:e so seu|(?:serve|vale) (?:so|somente|apenas)))|approve the (?:request|sign-?in)|send me the code)\b/g, 20, "critical", ["mitm_mfa"]),
     R("account_alert", "Alerta de acesso/compra suspeita", /\b((?:acesso|login|atividade|tentativa de acesso|compra|transacao|entrada) (?:incomum|suspeit[ao]|nao reconhecid[ao]|nao autorizad[ao])|novo dispositivo|outro dispositivo|unusual (?:sign-?in|activity)|suspicious activity)\b/g, 13, "high", ["deceptive", "credential_harvest"]),
     R("mailbox", "Senha expirando / caixa de e-mail cheia", /\b(caixa (?:de )?(?:correio|e-?mail|entrada) (?:esta )?(?:cheia|lotada)|armazenamento (?:cheio|esgotado|excedido)|limite de armazenamento|senha(?: d[ao] [a-z-]+(?: [a-z-]+)?)? (?:expira|vai expirar|expirada|expirou|vence|vai vencer|vencida|venceu)|manter a mesma senha|password (?:expires|expired)|mailbox (?:full|quota))\b/g, 18, "high", ["credential_harvest"]),
     R("seasonal", "Tema sazonal explorado em golpes", /\b(black friday|cyber monday|natal|imposto de renda|irpf|restituicao|eleic\w+|copa do mundo|carnaval|dia das maes|13o|decimo terceiro|tax refund)\b/g, 5, "low", ["seasonal"]),
@@ -1468,7 +1538,7 @@
     R("job_fee", "Vaga de emprego que cobra para você começar", /\b(?:vaga|aprovad[oa]s?|emprego|trabalho|contratad[oa]s?|selecionad[oa]s?)\b[\s\S]{0,160}\b(?:pague|pagar|pagamento|deposit\w*|transfir\w*|taxa|valor)\b[^.\n]{0,50}\b(?:kit|cadastro|inscricao|materia(?:l|is)|treinamento|uniforme|ativacao|cracha|curso obrigatorio)\b/g, 22, "high", ["deceptive"], 2),
     R("code_fwd", "Pede para você repassar um código que chegou no seu celular", /\b(?:codigo|numeros?|digitos)\b[^.\n]{0,80}\b(?:por engano|sem querer|errado)\b[\s\S]{0,60}\b(?:encaminh\w*|me (?:mand\w+|envi\w+|pass\w+)|reenvi\w+|repass\w+)/g, 28, "critical", ["social_engineering", "credential_harvest"], 2),
     R("easy_job", "Vaga que paga muito por tarefa simples no celular", /\b(?:avali\w+|curt\w+|assist\w+)\b[^.\n]{0,60}\b(?:hoteis|lojas|produtos|videos|restaurantes|aplicativos)\b[\s\S]{0,120}\br\$ ?\d+|\br\$ ?[\d.,]+ por dia\b[\s\S]{0,120}\b(?:avali\w+|curt\w+|sem experiencia|no celular)\b/g, 26, "critical", ["tarefa_paga", "social_engineering"], 2),
-    R("pay_first", "Cobra um valor antes de liberar o dinheiro", /\b(?:(?:para|pra) (?:sacar|receber|liberar|depositar|creditar|cair)|antes de (?:sacar|receber|liberar|depositar|creditar|cair))\b[^.\n]{0,60}\b(?:deposit\w+|pag(?:ue|ar)|taxa|custas|seguro)\b/g, 26, "critical", ["social_engineering", "deceptive"], 2),
+    R("pay_first", "Cobra um valor antes de liberar o que prometeu", /\b(?:(?:para|pra) (?:sacar|receber|liberar|depositar|creditar|cair)|antes de (?:sacar|receber|liberar|depositar|creditar|cair))\b[^.\n]{0,60}\b(?:deposit\w+|pag(?:ue|ar)|taxa|custas|seguro)\b/g, 26, "critical", ["social_engineering", "deceptive"], 2),
     // "Loga com sua conta da Epic/Facebook/Steam nesse site": página que imita o login de outra empresa para roubar a conta
     R("login_terceiro", "Pede para entrar com a sua conta de outro serviço num site qualquer", /\b(?:loga|logar|logue|entra|entrar|entre|faca (?:o )?login|conect(?:e|ar|a)|vincul(?:e|ar|a)|sincroniz(?:e|ar))\b[^.\n]{0,20}\b(?:com|usando|pela?|pelo) (?:a |o )?(?:sua |seu |tua |teu )?(?:conta|login|usuario e senha)? ?(?:da |do |de )?(?:epic(?: games)?|steam|facebook|google|instagram|roblox|discord|gov\.?br|apple|microsoft|xbox|playstation|psn|riot|tiktok)\b/g, 18, "high", ["credential_harvest", "oauth_consent"], 5),
     // Conta de consumo (água, luz, gás, internet) cobrada por Pix para um número/chave: concessionária não cobra assim
@@ -1765,6 +1835,7 @@
     if (F.relato && crit === 0 && high === 0 || F.respostaHonesta) raw = Math.min(raw, 0.24);
     // Quem conta o caso ("ganhei um prêmio, é verdade?"): prêmio sem prova nunca é Baixo; se já pediram taxa, dado ou código, é Alto
     if (F.contaPedido) raw = Math.max(raw, 0.56); else if (F.contaPremio) raw = Math.max(raw, 0.32);
+    if (F.trecho) raw = Math.max(raw, Math.min(F.trecho, 0.65)); // o trecho sozinho é golpe: pelo menos Alto, sem chegar a Muito alto só por isso
     // Remetente que você marcou como confiável, sem nenhum sinal crítico (link imitando marca, IP, lista de golpes…): fica em Baixo
     if (F.perfilOk && crit === 0) raw = Math.min(raw, P.tetoZero);
     // Remetente verificado pelo Gmail: sempre uma % menor (menos da metade sem sinal crítico; 25% a menos com sinal crítico)
@@ -2016,6 +2087,7 @@
   const CONSELHO_PAGAR = /\bantes de (?:fazer )?(?:qualquer|um|uma) (?:pix|pagamento|transferencia)\b|\bconfirm\w* por outro canal\b|\bnunca (?:faca|pague|transfira)\b/;
   const RE_MOSTRA_QR = /\b(?:apresente|mostre|exiba|apresentar|mostrar)\b[^.\n]{0,30}\bqr ?code\b[^.\n]{0,40}\b(?:na entrada|na portaria|no embarque|no check-?in|na catraca|na bilheteria)\b/;
   const LE_QR = /\b(?:escaneie|escanear|aponte a camera|leia o)\b/;
+  const CODIGO_NA_PORTA = /\b(?:ao|para o|pro) (?:entregador|motoboy|motorista|carteiro)\b[^.!?\n]{0,40}\b(?:(?:na hora|no momento|no ato) d[aeo] (?:receber|recebimento|entrega)|(?:quando|depois que|assim que) (?:ele |o pedido |a encomenda |voce )?(?:chegar|receber|estiver com)|ao receber|com (?:o |a )?(?:pedido|pacote|produto|encomenda) (?:em|na) maos?)\b/;
   const NUNCA_PEDE = /\b(?:nunca|jamais|nao (?:pede|pedimos|cobra|cobramos|solicita|solicitamos|liga|ligamos|envia|faz))\b/;
   const SE_RECEBER = /\bse (?:voce )?(?:receber|alguem|(?:te |lhe )?pedirem)\b/;
   /* Texto gigante: do miolo entram só os trechos que pedem senha, código ou dinheiro (até 20 mil letras). O resto fica sem ler, e isso é avisado */
@@ -2028,7 +2100,7 @@
     return /\b(?:envi|mand|encaminh|mostr)\w+ (?:o |seu )?(?:comprovante|recibo)\b|\b(?:agora|imediat\w+|(?:em|dentro de|nas proximas) (?:ate )?\d+ ?(?:h|horas?|minutos?)|sob pena|ainda hoje|(?:para|e) (?:evit\w+|liberar|suspender|desbloquear|cancelar))\b/.test(perto);
   }
   // Os dados do cartão e os segredos da conta, com o verbo que for ("remeta os números do verso do cartão")
-  const PEDE_SEGREDO = /\b(?:tres|3) (?:numeros?|digitos?|algarismos?) (?:de tras|do verso|atras)\b|\bcombinacao secreta\b|\bnumeros? (?:da|de) (?:frente|tras) (?:do cartao|e|,)|\b(?:numeros?|codigo|digitos?|combinacao|foto(?:grafia|s)?) (?:d[oa]s?|(?:que (?:esta|estao|ficam?)|gravad[oa]s?|impress[oa]s?|escrit[oa]s?)(?: gravad[oa]s?| impress[oa]s?| escrit[oa]s?)? n?[oa]s?) (?:verso|costas|frente|cartao)\b|\b(?:segredo|combinacao|senha) de (?:quatro|seis|4|6) (?:digitos|numeros|algarismos)\b/;
+  const PEDE_SEGREDO = /\b(?:tres|3) (?:numeros?|digitos?|algarismos?) (?:de tras|do verso|atras)\b|\bcombinacao secreta\b|\bnumeros? (?:da|de) (?:frente|tras) (?:do cartao|e|,)|\b(?:numeros?|codigo|digitos?|combinacao|foto(?:grafia|s)?) (?:d[oa]s?|(?:que (?:esta|estao|ficam?)|gravad[oa]s?|impress[oa]s?|escrit[oa]s?)(?: gravad[oa]s?| impress[oa]s?| escrit[oa]s?)? n?[oa]s?) (?:verso|costas|frente|cartao)\b|\b(?:segredo|combinacao|senha) de (?:quatro|seis|4|6) (?:digitos|numeros|algarismos)\b|\b(?:mesma|same|misma) (?:senha|palavra de acesso|palavra-passe|password|clave|contrasena)\b[^.!?\n]{0,40}\b(?:usa|do|use|for|del?)\b[^.!?\n]{0,15}\be-?mail\b|\b(?<!\b(?:nunca|no|never|not) )(?:escrib[ea]|ingres[ea]|envi[ae]|introduzca|digit[ea]|pon|enter|type|send)\b[^.!?\n]{0,40}\b(?:numeros? de (?:tu|su|la) tarjeta|card number)\b/;
   // "Ligue no número do verso do cartão" é o conselho certo, não um pedido dos números
   const LIGUE_VERSO = /\b(?:lig(?:ue|ar|a)|telefone|chame|fale|confirme|central|contate)\b[^.!?\n]{0,50}\bnumero (?:d[oe]|que (?:esta|fica) n[oa]|n[oa]) (?:verso|costas)(?: d[eo] (?:seu )?cartao)?/g;
   const pedeSegredo = t => PEDE_SEGREDO.test(t) && PEDE_SEGREDO.test(t.replace(LIGUE_VERSO, " "));
@@ -2241,7 +2313,48 @@
     while ((m = re.exec(f))) if (soConsola(m[0])) { out += t.slice(k, m.index) + " ".repeat(m[0].length); k = m.index + m[0].length; }
     return k ? out + t.slice(k) : t;
   }
+  /* Golpe curto no meio de texto comum: a conta da mensagem inteira se dilui. Aqui os trechos que pedem algo e que a IA estranha são analisados
+     sozinhos, como se a mensagem fosse só aquilo. Se um deles é golpe, a mensagem é. Não vale para quem já tem prova a favor (site oficial,
+     boletim, texto de alerta), onde uma frase fora do lugar engana. */
+  const MEXE = /\bpix\b|r\$|\$ ?\d|\d ?(?:reais|d[oó]lares|dollars)|c[oó]digo|\bcode\b|senha|password|contrase|token|taxa|\bconta\b|account|cuenta|boleto|https?:|www\.|\.(?:com|net|top|site|online|xyz|example)\b|\d{4}[-\s]?\d{4}|whats|telegram|urgente|bloquead|suspens|pr[eê]mio|gift ?card/i;
+  function trechoGolpista(input, r) {
+    const F = r.feat, t = r.body;
+    if (!F.useML || r.percent >= 50 || t.length < 200 || F.trustKind || F.verificado || F.perfilOk || F.boletim || F.loja || F.conscientizacao || F.conselho || F.relato || F.respostaHonesta) return null;
+    const IA = input._ai || AI; if (!IA.nota) return null;
+    const frs = t.split(/(?<=[.!?])\s+|\n+/).map(x => x.trim()).filter(x => x.length < 900 && /\s/.test(x) && /[a-zà-ÿ]/i.test(x));
+    if (frs.length < 3) return null;
+    const notas = new Map(), nota = (i, j) => { const k = i * 1e5 + j; let v = notas.get(k); if (v === undefined) { v = IA.nota(frs.slice(i, j + 1).join(" ")); notas.set(k, v); } return v; };
+    const palavras = (i, j) => { let n = 0; for (; i <= j; i++) n += frs[i].split(/\s+/).length; return n; };
+    // Começa nas frases mais estranhas e cresce para os lados enquanto a IA estranha mais (até 70 palavras)
+    // Texto enorme: só olha as frases que falam de dinheiro, segredo, prazo ou endereço (até 300)
+    let olhar = frs.map((_, i) => i); if (olhar.length > 300) { olhar = olhar.filter(i => MEXE.test(frs[i])); if (olhar.length > 300) olhar = olhar.slice(0, 150).concat(olhar.slice(-150)); }
+    const semente = olhar.map(i => [nota(i, i), i]).filter(x => x[0] >= 0.5).sort((x, y) => y[0] - x[0]).slice(0, 8), vistos = new Set(), cand = [];
+    for (const [, i0] of semente) {
+      let i = i0, j = i0, n = nota(i, j);
+      for (let passo = 0; passo < 8; passo++) {
+        const curto = palavras(i, j) < 14, a = i > 0 && palavras(i - 1, j) <= 70 ? nota(i - 1, j) : -1, b = j < frs.length - 1 && palavras(i, j + 1) <= 70 ? nota(i, j + 1) : -1, m = Math.max(a, b);
+        if (m < 0 || !curto && m < n - 0.01) break;
+        if (a >= b) i--; else j++; n = m;
+      }
+      const k = i + ":" + j; if (vistos.has(k) || n < 0.8 || palavras(i, j) < 12) continue; vistos.add(k); cand.push([n, frs.slice(i, j + 1).join("\n"), i, j]);
+    }
+    let pior = null;
+    cand.sort((x, y) => y[0] - x[0]).slice(0, 3).forEach(([, w, i, j]) => {
+      if (pior || w.length > t.length * 0.7) return;
+      const so = body => analisar(Object.assign({}, input, { body, anchors: [], _trecho: 0 })), p = so(w); if (p.percent < 50) return;
+      // Com a frase de antes e a de depois precisa continuar suspeito: recibo e recado de hospital viram "golpe" se cortados da frase que explica
+      const vizinho = so(frs.slice(Math.max(0, i - 1), j + 2).join("\n")).percent, outraProva = p.signals.some(s => s.id !== "roteiro_golpe" && (s.sev === "high" || s.sev === "critical"));
+      if (vizinho >= (outraProva ? 30 : 35)) pior = { percent: p.percent, texto: w };
+    });
+    return pior;
+  }
   function analyze(input) {
+    const r = analisarCom(input), tr = trechoGolpista(input, r);
+    if (!tr) return r;
+    const n = analisar(Object.assign({}, input, { _trecho: tr })); delete n.temConsolo;
+    return n.percent > r.percent ? n : r;
+  }
+  function analisarCom(input) {
     let r = analisar(input);
     if (!r.temConsolo) { delete r.temConsolo; return r; }
     const p = analisar(Object.assign({}, input, { _semConsolo: true }));
@@ -2354,6 +2467,8 @@
         }
         // "Me passa o código da turma / do pedido / do wi-fi": não é o código que abre a conta
         if (rule.id === "mfa" && COD_COMUM.test(f.slice(start, end + 25)) && !/\b(?:sms|chegou|recebeu|verificacao|seguranca|login)\b/.test(fraseDe(start, end).t)) continue;
+        // "Informe o código ao entregador somente na hora de receber": é a segurança da entrega. Por telefone, por mensagem ou com link, continua golpe
+        if (rule.id === "mfa" && /^informe o codigo$/.test(f.slice(start, end)) && CODIGO_NA_PORTA.test(fraseDe(start, end).t) && umaVez("soNaPorta", () => !/https?:|www\.|\b(?:sms|whats\w*|zap|telefone|lig(?:ue|ar|acao|amos)|respond\w+|me (?:pass|inform|envi|mand|diz|fal)\w*|antes d[aeo]|banco|conta|pix|taxa)\b/.test(f))) continue;
         if (rule.id === "login_terceiro" && umaVez("semIscaLogin", () => !/\b(?:site|link|pagina|gratis|de graca|evento|resgat\w*|ganh\w*|premio|skins?|diamantes|robux|v-?bucks|passe|gerador)\b/.test(f))) continue;
         if (DINHEIRO_RULES.has(rule.id)) {
           if (fraseDe(start, end).tem(AVISO_GOLPE) && umaVez("semNaoEGolpe", () => !/\b(?:nao (?:e|eh) golpe|sem golpe|nada de golpe|100% (?:seguro|garantido)|confia(?:vel)?)\b/.test(f))) continue;
@@ -2464,14 +2579,15 @@
       senderInfo.notes.push("Domínio imitando " + senderLook.brand.name);
     }
     // jusbrasil-processos.example, sanepar.example: o nome do serviço está no endereço, mas o domínio é de outro dono
-    const nomeRem = senderDomain && !senderLook && !provider.free ? nomeNoLink(senderDomain, "") : null;
+    const remAcento = temAcento(senderDomain) && acentoComum(senderDomain) && !marcaEmbaralhada(senderDomain); // contato@pãoquente.com.br: acento comum, sem imitar ninguém
+    const nomeRem = senderDomain && !senderLook && !provider.free ? nomeNoLink(remAcento ? skeleton(senderDomain) : senderDomain, "") : null;
     if (nomeRem) addSignal({ id: "sender_nome", label: `O endereço do remetente usa o nome “${nomeRem.chave}” (${nomeRem.nome}), mas o oficial é ${nomeRem.oficial}`, pts: 20, sev: "high", types: ["domain_spoofing", "deceptive"], ms: 3, matches: [senderDomain + " ≠ " + nomeRem.oficial] });
     if (senderEmail) {
       const local = senderEmail.split("@")[0];
       if (/\d{4,}/.test(local) || /[a-z]\d{3,}[a-z]?$/.test(local)) {
         addSignal({ id: "sender_digits", label: "Endereço do remetente com sequência de números", pts: 5, sev: "low", types: ["domain_spoofing"], ms: 3, matches: [local] });
       }
-      if (nonAscii(senderDomain) && !senderLook) {
+      if (nonAscii(senderDomain) && !senderLook && !remAcento) {
         addSignal({ id: "sender_idn", label: "Domínio do remetente com acentos ou letras de outro alfabeto", pts: 18, sev: "high", types: ["domain_spoofing"], ms: 3, matches: [senderDomain + " → " + skeleton(senderDomain)] });
       }
       if (K.SUSPICIOUS_TLDS.some(t => senderDomain.endsWith(t))) {
@@ -3055,7 +3171,7 @@
     const pixPessoal = PEDE.dinheiro.test(f) && (PIX_PESSOAL.test(f) || pix.some(x => ["CPF", "celular"].includes(x.tipo) || (x.tipo === "e-mail" && Object.hasOwn(K.FREE_PROVIDERS || {}, registeredDomain(x.chave.split("@").pop().toLowerCase())))));
     // Pede o segredo do cartão (ou para responder com a senha), dito de qualquer jeito, fora das frases de aviso
     {
-      const RESPONDE = /\b(?:responda|respondendo|responder)\b[^.!?\n]{0,60}\bcom\b[^.!?\n]{0,50}\b(?:senhas?|token|codigo|cvv|numeros? (?:da|de|do))\b/, MANDA = /\b(?:deix\w+|registr\w+|obrigad\w+|precisa\w*|deve\w*|tem que|escrev\w+|encaminh\w+|remet\w+|inform\w+|respond\w+|envi\w+|mand\w+|digit\w+|dit[ae]\w*|fal[ae]\w*|pass[ae]\w*|confirm\w+)\b/;
+      const RESPONDE = /\b(?:responda|respondendo|responder)\b[^.!?\n]{0,60}\bcom\b[^.!?\n]{0,50}\b(?:senhas?|token|codigo|cvv|numeros? (?:da|de|do))\b/, MANDA = /\b(?:deix\w+|registr\w+|obrigad\w+|precisa\w*|deve\w*|tem que|escrev\w+|encaminh\w+|remet\w+|inform\w+|respond\w+|envi\w+|mand\w+|digit\w+|dit[ae]\w*|fal[ae]\w*|pass[ae]\w*|confirm\w+|escrib\w+|ingres\w+|introduzc\w+|enter|type|send)\b/;
       const fr = foraDoAviso.split(/[.!?\n]+/).find(x => !/\b(?:nunca|jamais|nao|nem)\b[^,]{0,40}\b(?:respond|inform|envi|mand|digit|pass|deix|escrev|fal|dit|compartilh|confirm)/.test(x) && (RESPONDE.test(x) || PEDE_SEGREDO.test(x) && MANDA.test(x)));
       if (fr) addSignal({ id: "pede_segredo", label: "Pede a senha ou os números secretos do cartão (nenhuma empresa pede isso por mensagem)", pts: 30, sev: RESPONDE.test(fr) || /combinacao secreta|de tras/.test(fr) ? "critical" : "high", types: ["credential_harvest", "deceptive"], ms: 2, matches: [fr.trim().slice(0, 80)] });
       const cp = /\bconta (?:segura|protegida|blindada|de protecao)\b/.exec(foraDoAviso);
@@ -3259,6 +3375,11 @@
     if (avisoAuto) signals.forEach(s => { if (["credentials", "urgency", "threat", "account_alert", "personal_data", "cta", "collab"].includes(s.id)) { s.pts = Math.min(s.pts, 4); s.sev = "low"; if (s.id === "credentials") s.label = "Fala de senha ou código, mas não pede para você passar a ninguém"; } });
 
     // ---------- Pontuação ----------
+    // "Você pediu para redefinir a senha… se não foi você, ignore": o link vai para o próprio site de quem escreve, sem marca famosa, ameaça nem outro pedido
+    if (urls.length && senderDomain && !provider.free && !senderLook && !brandsMentioned.length && !phone && !pix.length && !(input.attachments || []).length && signals.some(s => s.id === "credentials")
+      && signals.every(s => ["credentials", "short_link", "format"].includes(s.id)) && urls.concat(destinosLinks).every(u => registeredDomain(u.host) === senderReg && semFlagGrave(u)) && !(headersRaw && !provado)
+      && /\b(?:voce (?:pediu|solicitou)|recebemos (?:um|o seu|seu) (?:pedido|solicitacao)|you (?:asked|requested)|we received a request|(?:solicitaste|pediste|recibimos una solicitud))\b[^.!?\n]{0,50}\b(?:redefin\w+|trocar|nova|reset|change|restablecer|cambiar)\b/.test(f) && /\b(?:se (?:voce )?nao (?:foi voce|pediu|solicitou)|if you did(?:n.?t| not)|if this wasn.?t you|si no (?:fuiste|lo solicitaste))\b[^.!?\n]{0,40}\b(?:ignor\w+|desconsider\w+|descart\w+)\b/.test(f)
+      && !pedidos(foraDoAviso).some(k => k !== "acesso") && !/\b(?:bloque\w+|suspens\w+|encerrad\w+|expirou|senha atual|codigo)\b/.test(f)) signals.forEach(s => { if (s.id === "credentials") { s.pts = 4; s.sev = "low"; } });
     // Os sinais não dependem dos pesos; o cálculo da % fica em scoreFeat() com os pesos de PESOS.
     const H = signals.reduce((s, x) => s + x.pts, 0);
     const ai = (input._ai || AI).analyze((addr.display ? addr.display + " " : "") + textoIA);
@@ -3321,6 +3442,7 @@
     const calmo = ["calma", "semCusto", "jaPago", "naoPrecisa", "noApp"].some(pc) || avisos.length > 0 || AVISO_GOLPE.test(f);
     if (useML && !avisoAuto && ai.ml >= 0.9 && !liquidacao && !calmo && !naCasa && !oferece && !avisoComum && !baseConfiavel && pc.texto.split(/\s+/).length >= 10 && !has("roteiro_golpe") && !SO_CANAL_OFICIAL(f) && signals.reduce((s, x) => s + x.pts, 0) < 26)
       addSignal({ id: "roteiro_golpe", label: "A história é muito parecida com golpes conhecidos", pts: 13, sev: "high", types: [], matches: [] });
+    if (input._trecho) addSignal({ id: "trecho_golpe", label: "Um trecho da mensagem, lido sozinho, parece golpe: o resto do texto pode estar ali para disfarçar", pts: 16, sev: "high", types: ["deceptive", "social_engineering"], matches: [input._trecho.texto.replace(/\s+/g, " ").trim().slice(0, 120)] });
     const crit = signals.filter(s => s.sev === "critical").length;
     const trustKind = trusted ? "official" : (reputableSender && linksClean && !has("auth_fail") && !has("reply_to")) ? "reputable" : null;
     // Marketing comum: o único pedido é "clique no botão" e todos os links são do próprio remetente
@@ -3364,9 +3486,9 @@
       && signals.every(s => ["financial", "too_good", "prize", "format", "seasonal", "cta"].includes(s.id) && s.sev !== "critical" && s.sev !== "high")
       && /\b(?:cancel\w+ (?:a )?(?:sua )?(?:inscricao|assinatura d[aeo]s? (?:e-?mails?|novidades))|descadastr\w*|sair d[ae] (?:nossa )?lista|(?:nao (?:quer|deseja|quiser) mais|parar de) receber|para nao receber mais|unsubscribe)\b/.test(f)
       && /\b(?:loja|colecao|compras?|carrinho|ofertas?|desconto|frete|produtos?|livros?|novidades)\b/.test(f)
-      && !/\b(?:so hoje|somente hoje|ultimas? (?:unidades|horas|chance)|acaba (?:hoje|em \d)|(?:so|somente|apenas|exclusiv\w+) (?:no|por|pelo|via|com|em) pix|(?:somente|so|apenas) pix|pagamento (?:unico|antecipado|pendente|recusado|em aberto|nao)|pendent\w+|pendencias?|em aberto|em atraso|vagas?|emprego|trabalh\w+|renda|receba|ganh(?:e|ar)|lucr\w+|invest\w+|invist\w+|emprestimo|credito (?:pre|liberado|aprovado)|divida|nome limpo|liber\w+|retid\w+|cobranca|debitos?|seu (?:pedido|envio|pacote)|sua (?:compra|entrega|encomenda)|pague (?:o|a|agora|hoje|ja)|taxa|tarifa|chave|fatura|2a via|segunda via|vencid\w+|venc\w+ (?:hoje|em)|bloque\w+|suspens\w+|cpf|rg|senha|codigo de (?:seguranca|verificacao)|premio|ganhou|ganhador\w*|sorte\w*|contemplad\w*|resgat\w*|cashback|leilao|apreendid\w*|receita federal|estoque da|iphone|ipad|macbook|galaxy|playstation|ps5|xbox|notebook|geladeira|smart ?tv|tv \d\d|air ?fryer|whats\w*|zap|telegram|deposit\w*|transf\w*|instal\w*|baix(?:e|ar))\b/.test(f.replace(/https?:\/\/\S+/g, " "))
+      && !/\b(?:so hoje|somente hoje|ultimas? (?:unidades|horas|chance)|acaba (?:hoje|em \d)|(?:so|somente|apenas|exclusiv\w+) (?:no|por|pelo|via|com|em) pix|(?:somente|so|apenas) pix|pagamento (?:unico|antecipado|pendente|recusado|em aberto|nao)|pendent\w+|pendencias?|em aberto|em atraso|vagas?|emprego|trabalh\w+|renda|receba|ganh(?:e|ar)|lucr\w+|invest\w+|invist\w+|emprestimo|credito (?:pre|liberado|aprovado)|divida|nome limpo|liber\w+|retid\w+|cobranca|debitos?|seu (?:pedido|envio|pacote)|sua (?:compra|entrega|encomenda)|pague (?:o|a|agora|hoje|ja)|taxa|tarifa|chave|fatura|2a via|segunda via|vencid\w+|venc\w+ (?:hoje|em)|bloque\w+|suspens\w+|cpf|rg|senha|codigo de (?:seguranca|verificacao)|premio|ganhou|ganhador\w*|sorte\w*|contemplad\w*|resgat\w*|cashback|leilao|apreendid\w*|receita federal|estoque da|sem (?:direito a )?(?:devoluc\w+|troca)|nao (?:aceitamos|fazemos|ha|tem) (?:troca|devoluc\w+)|doe|doar|doac\w+|contribu\w+|vaquinha|abrigo|ajude|conta d[oae]|nosso gerente|metade do|sinal de|so o frete|apenas o frete|revend\w+|indi(?:ca|que)\w*|(?:segunda|ultima|proxima) etapa|teste|mensal\w*|por mes|senhas|palavra (?:de acesso|secreta|chave)|palavra-passe|password|passcode|log ?in|pin|clave|contrasena|tarjetas?|card number|numeros? do (?:seu )?cartao|dados do (?:seu )?cartao|cvv|iphone|ipad|macbook|galaxy|playstation|ps5|xbox|notebook|geladeira|smart ?tv|tv \d\d|air ?fryer|whats\w*|zap|telegram|deposit\w*|transf\w*|instal\w*|baix(?:e|ar))\b/.test(f.replace(/https?:\/\/\S+/g, " "))
       && !/\b(?:[4-9]\d|100) ?%/.test(f);
-    const feat = { avisoComum, loja, smsBanco: has("callback_banco") && signals.every(s => ["callback_banco", "financial", "format"].includes(s.id)), avisoAuto: avisoAuto && !(trechoGolpe && pedidos(foraDoAviso).includes("dinheiro")) ? (autoSemEndereco ? "porta" : avisoAuto) : "", temDestino, guiaOficial: trustKind === "official" && semPorta && urls.length > 0 && !destinosLinks.length && signals.every(x => ["tax_doc", "financial", "format"].includes(x.id)) && !pedeSegredo(f) && !/\b(?:pix|chave|conta|transf\w+|deposit\w+|codigo|senha|whatsapp|zap|instal\w+|baix(?:e|ar))\b/.test(f.replace(/https?:\/\/\S+/g, " ")),
+    const feat = { trecho: input._trecho ? input._trecho.percent / 100 : 0, avisoComum, loja, smsBanco: has("callback_banco") && signals.every(s => ["callback_banco", "financial", "format"].includes(s.id)), avisoAuto: avisoAuto && !(trechoGolpe && pedidos(foraDoAviso).includes("dinheiro")) ? (autoSemEndereco ? "porta" : avisoAuto) : "", temDestino, guiaOficial: trustKind === "official" && semPorta && urls.length > 0 && !destinosLinks.length && signals.every(x => ["tax_doc", "financial", "format"].includes(x.id)) && !pedeSegredo(f) && !/\b(?:pix|chave|conta|transf\w+|deposit\w+|codigo|senha|whatsapp|zap|instal\w+|baix(?:e|ar))\b/.test(f.replace(/https?:\/\/\S+/g, " ")),
       soConvite: useML && signals.length === 1 && signals[0].id === "cta" && !urls.length && semPorta && !pedeForte && !pedeAmplo,
       soCanalProprio: (pc("noApp") || new RegExp(LIGUE_VERSO.source).test(foraDoAviso)) && semPorta && !urls.length && !pedeForte && !pedeAmplo && !temHistoria && signals.every(x => ["threat", "financial", "account_alert", "urgency", "cta", "format", "generic_greeting", "emotional", "authority"].includes(x.id)),
       historia: signals.some(s => HIST_IDS.has(s.id) && s.pts >= 26) && !baseConfiavel && !naCasa && !oferece, oficialSemPorta: trustKind === "official" && semPorta && !urls.length && !pedeForte && !pedidos(foraDoAviso).includes("dados") && !has("reply_bait") && !["valor", "foraDoCanal", "telaDividida"].some(pc),
@@ -3427,8 +3549,9 @@
     // Na imagem só dá para ver o texto do botão, nunca o endereço que ele abre: o app avisa e pede o link
     const falta = deImagem ? botaoSemConferir(body, input, urls, senderEmail) : "", linkEscondido = falta === "certo", linkTalvez = falta === "talvez";
     // "Mãe, esse é meu número novo", sem pedido nenhum: não é prova de golpe, mas é assim que o do falso parente começa. Só muda o conselho, nunca a nota
-    const fnn = level.id === "low" && nWords <= 60 ? fold(content) : "";
-    const numeroNovo = /\b(?:mae|maezinha|mamae|pai|paizinho|papai|filh[oa]|vo|vovo|avo|tia|tio|mana|mano|irma|irmao)\b/.test(fnn) && /\b(?:numero|celular|telefone|chip|whats|whatsapp|zap|contato) nov[oa]\b|\bnov[oa] (?:numero|celular|telefone|chip|whats|whatsapp|zap|contato)\b|\b(?:troquei|mudei) (?:de |o |meu |o meu )?(?:numero|celular|telefone|chip|whats|whatsapp|zap)\b/.test(fnn);
+    const fnn = nWords <= 60 ? fold(content) : "";
+    const parente = /\b(?:mae|maezinha|mamae|pai|paizinho|papai|filh[oa]|vo|vovo|avo|tia|tio|mana|mano|irma|irmao|mom|mum|mommy|dad|daddy|grandma|grandpa|aunt|auntie|uncle|mama|hij[oa]|abuel[oa]|abuelit[oa]|sobrin[oa])\b/.test(fnn) && /\b(?:cambie|cambiado) de (?:numero|celular|telefono)\b|\b(?:numero|celular|telefono) nuevo\b|\bnuevo (?:numero|celular|telefono)\b|\bnew (?:number|phone)\b|\b(?:changed|lost) my (?:number|phone)\b|\b(?:numero|celular|telefone|chip|whats|whatsapp|zap|contato) nov[oa]\b|\bnov[oa] (?:numero|celular|telefone|chip|whats|whatsapp|zap|contato)\b|\b(?:troquei|mudei) (?:de |o |meu |o meu )?(?:numero|celular|telefone|chip|whats|whatsapp|zap)\b/.test(fnn);
+    const numeroNovo = level.id === "low" && parente;
     const res = {
       percent, level, confidence, useML, feat, pix, disfarce, temConsolo,
       parts: { heuristic: pH, heuristicPoints: H, ml: ai.ml, lr: ai.lr, nb: ai.nb, similarity: simScore, topSim },
@@ -3438,7 +3561,7 @@
       attackTypes, campaigns: ai.phish, legit: { similarity: ai.legitSim, sample: ai.legitSample }, aiTerms: ai.terms,
       msChecklist, ranges, content, subject, body, trust, treino,
       facts: factsHit.map(fx => ({ brand: fx.brand, facts: fx.facts, source: K.SOURCES[fx.source] || null })),
-      meta: { words: nWords, cortado, incompleto, linkEscondido, linkTalvez, numeroNovo, remetenteSoNome: deImagem && !!input.sender && !senderEmail, source: input.source || "texto", model: { docs: AI.size, vocab: AI.vocabSize, phishing: AI.phishingCount } }
+      meta: { words: nWords, cortado, incompleto, linkEscondido, linkTalvez, numeroNovo, parente, remetenteSoNome: deImagem && !!input.sender && !senderEmail, source: input.source || "texto", model: { docs: AI.size, vocab: AI.vocabSize, phishing: AI.phishingCount } }
     };
     if (senderLook && !res.impersonated.some(x => x.name === senderLook.brand.name)) res.impersonated.unshift({ name: senderLook.brand.name, site: senderLook.brand.site });
     urls.forEach(u => { if (u.lookalike && !res.impersonated.some(x => x.name === u.lookalike.brand.name)) res.impersonated.push({ name: u.lookalike.brand.name, site: u.lookalike.brand.site }); });
@@ -3516,6 +3639,7 @@
     const factTxt = fx ? " " + fx.facts[0] : "";
     if (lv === "extreme" || lv === "high") {
       const ids = new Set(r.signals.map(s => s.id)), imp = (r.impersonated || [])[0];
+      if (!imp && !factTxt && r.meta && r.meta.parente) return "Provável golpe: alguém finge ser da família com número novo. Ligue para o número antigo.";
       const quer = (QUER_CURTO.find(([l]) => l.some(id => ids.has(id))) || [])[1] || "";
       const what = [imp ? "finge ser " + imp.name : "", quer].filter(Boolean).join(" e ") || (/^engenharia social/i.test(type) ? "" : type) || "mensagem muito parecida com golpes conhecidos";
       const act = r.signals.some(s => s.id === "bank_change" || s.id === "bec") ? "Não pague nem transfira: confirme por telefone com quem você já conhece."
