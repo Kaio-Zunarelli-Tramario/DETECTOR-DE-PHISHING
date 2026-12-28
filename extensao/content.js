@@ -226,7 +226,9 @@
   const valor = n => String(n.nodeValue ?? n);
   const temTexto = el => [...el.childNodes].some(n => ehTexto(n) && valor(n).trim());
   const canais = c => { const m = /^rgba?\(([^)]+)\)/.exec(c || ""); if (!m) return null; const v = m[1].split(/[\s,/]+/).filter(Boolean).map(parseFloat); return { r: v[0], g: v[1], b: v[2], a: v.length > 3 ? v[3] : 1 }; };
-  // Devolve { fora: elementos invisíveis, porCor: algum saiu só pela cor, faltou: não deu para medir todos }
+  // Quase invisível (letra de 3px, cinza-clarinho no branco, caixa de 3px, recorte, texto empurrado para fora): é dúvida, não certeza
+  const RECORTE = /inset\(\s*(?:[5-9]\d|\d{3,})(?:\.\d+)?%|circle\(\s*0/, CORTE_ANTIGO = /rect\(\s*0(?:px)?[\s,]+0(?:px)?[\s,]+0(?:px)?[\s,]+0(?:px)?\s*\)/, FILTRO_SOME = /opacity\(\s*(?:0?\.[01]\d*|0|1?\d(?:\.\d+)?%)\s*\)/;
+  // Devolve { fora: elementos invisíveis, duvida: algum saiu pela cor ou por estar quase invisível (vale conferir também com ele), faltou: não deu para medir todos }
   function textoInvisivel(raiz) {
     let els = [raiz, ...raiz.querySelectorAll("*")].filter(el => !/^(?:script|style)$/.test(nomeTag(el)) && temTexto(el)
       && (el.getClientRects().length || getComputedStyle(el).display === "contents")); // o que nem é desenhado (resposta recolhida) já fica fora do innerText
@@ -234,15 +236,18 @@
     // Muitos pedaços: mede primeiro os maiores, que são os que mais pesam na análise
     if (faltou) { const peso = new Map(els.map(el => [el, [...el.childNodes].reduce((n, c) => n + (ehTexto(c) ? valor(c).length : 0), 0)])); els = els.sort((a, b) => peso.get(b) - peso.get(a)).slice(0, MAX_MEDIDOS); }
     const estilos = new Map(), estilo = el => { if (!estilos.has(el)) estilos.set(el, getComputedStyle(el)); return estilos.get(el); };
-    const caixas = new Map([[raiz, { op: 1, some: false }]]);
+    const caixas = new Map([[raiz, { op: 1, some: false, talvez: false }]]), rr = raiz.getBoundingClientRect();
     const caixa = el => { // opacidade somada e caixa fechada (altura 0) dos blocos em volta
       if (caixas.has(el)) return caixas.get(el);
       const pilha = []; let x = el;
       while (x && !caixas.has(x)) { pilha.push(x); x = x.parentElement; }
-      let c = x ? caixas.get(x) : { op: 1, some: false };
+      let c = x ? caixas.get(x) : { op: 1, some: false, talvez: false };
       while (pilha.length) {
         const e = pilha.pop(), cs = estilo(e), o = parseFloat(cs.opacity);
-        c = { op: c.op * (Number.isFinite(o) ? o : 1), some: c.some || cs.display === "none" || (/hidden|clip/.test(cs.overflow || "") && e.getBoundingClientRect().height <= 1) };
+        const r = e.getBoundingClientRect(), fecha = /hidden|clip/.test(cs.overflow || "");
+        c = { op: c.op * (Number.isFinite(o) ? o : 1), some: c.some || cs.display === "none" || (fecha && r.height <= 1),
+          talvez: c.talvez || (fecha && (r.height <= 4 || r.width <= 4)) || (cs.transform && cs.transform !== "none" && (r.height < 1 || r.width < 1)) || RECORTE.test(cs.clipPath || "") || CORTE_ANTIGO.test(cs.clip || "")
+            || FILTRO_SOME.test(cs.filter || "") || parseFloat(cs.textIndent) <= -400 || (r.width > 0 && (r.right < rr.left - 100 || r.left < rr.left - 1000 || r.bottom < rr.top - 300)) };
         caixas.set(e, c);
       }
       return c;
@@ -250,22 +255,25 @@
     const fundo = el => { // cor de fundo que aparece atrás do texto; null = não dá para saber (imagem, degradê)
       for (let x = el; x; x = x.parentElement) {
         const cs = estilo(x), c = canais(cs.backgroundColor);
-        if (cs.backgroundImage && cs.backgroundImage !== "none") return null;
+        if (cs.backgroundImage && cs.backgroundImage !== "none") return "figura";
         if (c && c.a > 0.9) return c;
         if (c && c.a > 0) return null;
       }
       return null;
     };
-    const fora = new Set(); let porCor = false;
+    const fora = new Set(); let duvida = false;
     for (const el of els) {
       const cs = estilo(el), c = caixa(el);
       if (c.some || c.op < 0.05 || /hidden|collapse/.test(cs.visibility || "") || parseFloat(cs.fontSize) <= 2) { fora.add(el); continue; }
+      if (c.talvez || c.op < 0.2 || parseFloat(cs.fontSize) < 6) { fora.add(el); duvida = true; continue; }
       const letra = canais(cs.webkitTextFillColor || cs.color);
       if (!letra) continue;
       const f = letra.a < 0.05 ? letra : fundo(el);
-      if (f && (letra.a < 0.05 || Math.max(Math.abs(f.r - letra.r), Math.abs(f.g - letra.g), Math.abs(f.b - letra.b)) <= 10)) { fora.add(el); porCor = true; }
+      // Letra branca em cima de figura ou degradê: não dá para ver a cor de trás, então é dúvida
+      const igual = f === "figura" ? Math.min(letra.r, letra.g, letra.b) >= 235 : f && Math.max(Math.abs(f.r - letra.r), Math.abs(f.g - letra.g), Math.abs(f.b - letra.b)) <= 40;
+      if (letra.a < 0.05 || igual) { fora.add(el); duvida = true; }
     }
-    return { fora, porCor, faltou };
+    return { fora, duvida, faltou };
   }
   const BLOCO = /^(?:address|article|blockquote|center|dd|div|dl|dt|footer|form|h[1-6]|header|hr|li|ol|p|pre|section|table|tbody|td|th|tr|ul)$/;
   // O mesmo que innerText, pulando o texto direto dos elementos invisíveis
@@ -377,15 +385,15 @@
     return l.map(x => ({ text: x.text, href: x.href, around: emVolta(x.a, blocos), oculto: escondido(x.a, corpo) }));
   }
 
-  // Monta o que vai para o motor. Em geral uma entrada; duas quando há texto da cor do fundo (vale a pior nota)
+  // Monta o que vai para o motor. Em geral uma entrada; duas quando há texto quase invisível (vale a pior nota)
   function entradas(d) {
     const incompleto = [...d.incompleto], textos = [];
     let anchors = [], anexos = [];
     if (d.bodyEl) {
       const inteiro = (d.bodyEl.innerText || "").trim(), inv = textoInvisivel(d.bodyEl);
       textos.push(inv.fora.size ? textoSem(d.bodyEl, inv.fora) : inteiro);
-      // Cor igual à do fundo pode ser engano nosso (texto por cima de outra caixa): confere também com ele
-      if (inv.porCor) textos.push(inteiro);
+      // Cor igual à do fundo ou letra miúda pode ser engano nosso (texto por cima de outra caixa): confere também com ele
+      if (inv.duvida) textos.push(inteiro);
       if (inv.faltou && inv.fora.size) incompleto.push("corpo");
       anchors = lerLinks(d.bodyEl, incompleto);
       anexos = anexosDe(d.bodyEl);
