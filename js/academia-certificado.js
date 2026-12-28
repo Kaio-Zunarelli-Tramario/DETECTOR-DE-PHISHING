@@ -102,7 +102,7 @@
     tr("Graças ao ISCA, treinei com casos fictícios de e-mail, SMS, ligação e Wi-Fi e hoje reconheço um golpe mais rápido."),
     tr("Quer testar? O detector de golpes e a Academia rodam no navegador, e nada é salvo:") + " " + C.SITE,
     tr("Projeto criado por") + " " + C.AUTOR,
-    "#SegurançaDigital #Phishing #ISCA #DetectorDePhishing"
+    tr("#SegurançaDigital #Phishing #ISCA #DetectorDePhishing")
   ].join("\n\n").replace(/[<>]/g, "");
   C._urlPost = texto => "https://www.linkedin.com/feed/?shareActive=true&text=" + encodeURIComponent(texto);
   /* O LinkedIn avisa que esses campos podem não vir mais preenchidos: a tela diz o que escrever */

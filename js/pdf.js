@@ -277,7 +277,7 @@
       r.msChecklist.filter(c => c.status === "clear").forEach(c => { const t = T(c.text); good.push(T("Sem sinal de:") + " " + t.charAt(0).toLowerCase() + t.slice(1)); });
       if (r.headers.present) ["spf", "dkim", "dmarc"].forEach(k => { if (/pass/.test(r.headers.auth[k] || "")) good.push(k.toUpperCase() + " " + T("confere (remetente autenticado)")); });
       if (!r.urls.some(u => u.flags.length) && r.urls.length) good.push(T("Links sem alertas extras"));
-      if (!bad.length) bad.push(T("Nenhum sinal suspeito encontrado pelas regras"));
+      const semRuim = !bad.length; if (semRuim) bad.push(T("Nenhum sinal suspeito encontrado pelas regras"));
       const half = (CW - 4) / 2;
       font(8, "normal", C.text); // mede as linhas com a mesma fonte usada para escrever
       const colH = list => list.slice(0, 7).reduce((h, t) => h + lines(t, half - 12).length * 3.8 + 1.2, 0);
@@ -288,13 +288,13 @@
         doc.setFillColor(...lerp(col, [255, 255, 255], 0.9)); doc.setDrawColor(...col); doc.setLineWidth(0.5);
         doc.roundedRect(x, y, half, bh, 3, 3, "FD");
         doc.setFillColor(...col); doc.roundedRect(x + 3, y + 3, half - 6, 6.5, 3, 3, "F");
-        font(8, "bold", C.white); text(T(title) + "  (" + list.length + ")", x + 6, y + 7.5);
+        font(8, "bold", C.white); text(T(title) + "  (" + (semRuim && col === C.bad ? 0 : list.length) + ")", x + 6, y + 7.5);
         let yy = y + 15;
         list.slice(0, 7).forEach(t => {
           // ícone centralizado na altura da 1ª linha (centro óptico de letra 8pt = base - 1mm)
           const cyM = yy - 1.0, fs = mark === "OK" ? 5.2 : 6.5;
           doc.setFillColor(...col); doc.circle(x + 6, cyM, 2.1, "F");
-          font(fs, "bold", C.white); text(mark, x + 6, cyM + fs * 0.3528 * 0.36, { align: "center" });
+          font(fs, "bold", C.white); text(semRuim && col === C.bad ? "OK" : mark, x + 6, cyM + fs * 0.3528 * 0.36, { align: "center" });
           font(8, "normal", C.text); lines(t, half - 12).forEach(l => { text(l, x + 10, yy); yy += 3.8; });
           yy += 1.2;
         });

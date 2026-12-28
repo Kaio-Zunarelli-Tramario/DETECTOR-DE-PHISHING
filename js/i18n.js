@@ -172,7 +172,7 @@
     ["O que é phishing", "What phishing is", "Qué es el phishing"],
     ["Falso parente", "Fake relative", "Falso familiar"],
     ["Golpe do Pix", "Pix scam", "Estafa del Pix"],
-    ["Boleto falso", "Fake bank slip", "Boleto falso"],
+    ["Boleto falso", "Fake bank slip", "Boleto bancario falso (cobro de Brasil)"],
     ["WhatsApp roubado", "Stolen WhatsApp", "WhatsApp robado"],
     ["Falsa central do banco", "Fake bank call center", "Falsa central del banco"],
     ["Fazer o aviso sobre esse golpe", "Make the warning about this scam", "Hacer el aviso sobre esta estafa"],
@@ -425,7 +425,7 @@
     ["Este certificado é desta semana e pode entrar no Top da semana.", "This certificate is from this week and can join the Top of the week.", "Este certificado es de esta semana y puede entrar en el Top de la semana."],
     ["Abra a mensagem e escolha como ler.", "Open the message and choose how to read it.", "Abre el mensaje y elige cómo leerlo."],
     ["Mais opções", "More options", "Más opciones"],
-    ["Já paguei ou cliquei. O que eu faço?", "I already paid or clicked. What do I do?", "Ya pagué o hice clic. ¿Qué hago?"],
+    ["Já paguei ou cliquei. O que eu faço?", "Already paid or clicked? Get help", "Ya pagué o hice clic. ¿Qué hago?"],
     ["corte ou grave a mensagem aberta", "crop or record the open message", "recorta o graba el mensaje abierto"],
     ["print, .eml ou .txt ·", "screenshot, .eml or .txt ·", "captura, .eml o .txt ·"],
     ["Cortar tela", "Crop screen", "Recortar pantalla"],
@@ -451,10 +451,12 @@
     ["Este navegador não deixa ler a tela. Use um print (Ctrl+V).", "This browser does not allow reading the screen. Use a screenshot (Ctrl+V).", "Este navegador no permite leer la pantalla. Usa una captura (Ctrl+V)."],
     ["Sem extensão: em Ler da tela, uma janelinha do ISCA fica por cima do e-mail. Corte só a mensagem ou grave enquanto rola, e a análise começa sozinha. Em Escanear com a câmera, aponte para o boleto ou para a mensagem impressa. Nada é gravado em disco nem enviado.", "No extension needed: in Read from screen, a small ISCA window stays on top of the email. Crop just the message or record while you scroll, and the analysis starts by itself. In Scan with the camera, point at the bank slip or printed message. Nothing is saved to disk or sent.", "Sin extensión: en Leer de la pantalla, una ventanita de ISCA queda encima del correo. Recorta solo el mensaje o graba mientras te desplazas, y el análisis empieza solo. En Escanear con la cámara, apunta al boleto o al mensaje impreso. Nada se guarda en disco ni se envía."],
     ["Escanear com a câmera", "Scan with the camera", "Escanear con la cámara"],
-    ["boleto ou mensagem impressa", "bank slip or printed message", "boleto o mensaje impreso"],
+    ["boleto ou mensagem impressa", "bank slip or printed message", "factura o mensaje impreso"],
     ["Sem extensão · nada é gravado nem enviado", "No extension · nothing is recorded or sent", "Sin extensión · nada se graba ni se envía"],
     ["Remetente", "Sender", "Remitente"],
     ["Assunto", "Subject", "Asunto"],
+    ["Assunto:", "Subject:", "Asunto:"],
+    ["#SegurançaDigital #Phishing #ISCA #DetectorDePhishing", "#CyberSecurity #Phishing #ISCA #PhishingDetector", "#SeguridadDigital #Phishing #ISCA #DetectorDePhishing"],
     ["Texto da mensagem", "Message text", "Texto del mensaje"],
     ["0 caracteres", "0 characters", "0 caracteres"],
     ["Onde você recebeu?", "Where did you get it?", "¿Dónde lo recibiste?"],
@@ -772,7 +774,7 @@
     ["RISCO MÉDIO", "MEDIUM RISK", "RIESGO MEDIO"],
     ["RISCO ALTO", "HIGH RISK", "RIESGO ALTO"],
     ["RISCO EXTREMO", "EXTREME RISK", "RIESGO EXTREMO"],
-    ["Algumas explicações continuam em português.", "Names of known scams and quoted excerpts stay in Portuguese.", "Los nombres de estafas conocidas y los fragmentos citados quedan en portugués."],
+    ["Algumas explicações continuam em português.", "Names of known scams stay in Portuguese.", "Los nombres de estafas conocidas quedan en portugués."],
     ["Copiar indicadores", "Copy indicators", "Copiar indicadores"],
     ["remetente, IPs, links desarmados e autenticação, prontos para planilha ou chamado", "sender, IPs, defanged links and authentication, ready for a spreadsheet or ticket", "remitente, IP, enlaces desarmados y autenticación, listos para hoja de cálculo o ticket"],
     ["Indicadores copiados: cole na planilha ou no chamado", "Indicators copied: paste them into the spreadsheet or ticket", "Indicadores copiados: pégalos en la hoja de cálculo o el ticket"],
@@ -1402,7 +1404,7 @@
     ["Cobra ou pede senha por Prouni, Sisu ou Fies: a inscrição é gratuita e só no portal do governo", "Charges or asks for a password for Prouni, Sisu or Fies: enrollment is free and only on the government portal", "Cobra o pide contraseña por Prouni, Sisu o Fies: la inscripción es gratuita y solo en el portal del gobierno"],
     ["Cobra taxa no cartão para entregar um presente ou brinde (quem dá o presente é que paga a entrega)", "Charges your card to deliver a gift (whoever gives the gift pays for delivery)", "Cobra con tarjeta por entregar un regalo (quien regala es quien paga la entrega)"],
     ["Cobra taxa para liberar benefício do governo (Pé-de-Meia, Minha Casa Minha Vida, INSS…): programa oficial não cobra", "Charges a fee to release a government benefit (Pé-de-Meia, Minha Casa Minha Vida, INSS…): official programs don't charge", "Cobra una tasa para liberar un beneficio del gobierno (Pé-de-Meia, Minha Casa Minha Vida, INSS…): un programa oficial no cobra"],
-    ["Cobra um valor antes de liberar o dinheiro", "Charges an amount before releasing the money", "Cobra un monto antes de liberar el dinero"],
+    ["Cobra um valor antes de liberar o que prometeu", "Charges an amount before delivering what it promised", "Cobra un monto antes de entregar lo que prometió"],
     ["Convite “exclusivo” para segmento/cartão premium", "“Exclusive” invitation for a premium tier/card", "Invitación “exclusiva” para un segmento/tarjeta premium"],
     ["Dinheiro que caiu na sua conta e precisa ser “devolvido” para outra chave", "Money that landed in your account and must be “returned” to another key", "Dinero que cayó en tu cuenta y hay que “devolver” a otra clave"],
     ["Diz para contestar a compra ligando para um celular comum, e não para o banco", "Tells you to dispute the purchase by calling an ordinary cell phone, not the bank", "Dice que impugnes la compra llamando a un celular común, y no al banco"],
@@ -1487,7 +1489,7 @@
     ["Saudação genérica / impessoal", "Generic / impersonal greeting", "Saludo genérico / impersonal"],
     ["Senha expirando / caixa de e-mail cheia", "Password expiring / mailbox full", "Contraseña por vencer / buzón lleno"],
     ["Sinais de mensagem clonada / reenviada", "Signs of a cloned / resent message", "Señales de mensaje clonado / reenviado"],
-    ["Só confirma consulta, reserva ou vaga se você pagar um sinal por Pix", "Only confirms the appointment, booking or place if you pay a deposit by Pix", "Solo confirma la consulta, reserva o vacante si pagas una seña por Pix"],
+    ["Só confirma consulta, reserva ou vaga se você pagar um sinal por Pix", "Only confirms the appointment, booking or place if you pay a deposit by Pix", "Solo confirma la consulta, reserva o vacante si pagas un anticipo por Pix"],
     ["Só mostra o documento, áudio ou convite se você der a senha do seu e-mail", "Only shows the document, audio or invitation if you give your email password", "Solo muestra el documento, audio o invitación si das la contraseña de tu correo"],
     ["Tema sazonal explorado em golpes", "Seasonal topic used in scams", "Tema de temporada usado en estafas"],
     ["Teste de emprego que manda rodar um programa deles no seu computador", "Job test that makes you run their program on your computer", "Prueba de empleo que hace ejecutar un programa de ellos en tu computadora"],
@@ -1985,7 +1987,7 @@
     ["Passe o mouse (ou toque) no link, na rede ou no pedido do app e veja o que ele esconde.", "Hover over (or tap) the link, the network or the app request and see what it hides.", "Pasa el mouse (o toca) sobre el enlace, la red o el pedido de la app y mira qué esconde."],
     ["Escolha o que você faria agora, dentro da situação.", "Choose what you would do now, in that situation.", "Elige lo que harías ahora, en esa situación."],
     ["Coloque os passos de reação na ordem certa, para quando alguém já caiu.", "Put the response steps in the right order, for when someone has already fallen for it.", "Pon los pasos de reacción en el orden correcto, para cuando alguien ya cayó."],
-    ["70% ou mais", "70% or more", "70 % o más"],
+    ["70% ou mais", "70% or more", "70% o más"],
     ["certificado do ISCA", "ISCA certificate", "certificado de ISCA"],
     ["em imagem (PNG).", "as an image (PNG).", "en imagen (PNG)."],
     ["Nem todo caso é golpe: alguns são legítimos, e o certo é perceber isso.", "Not every case is a scam: some are legitimate, and the right answer is to notice that.", "No todos los casos son estafa: algunos son legítimos, y lo correcto es darse cuenta."],
@@ -2003,7 +2005,7 @@
     ["Wi-Fi gêmea e portal que pede senha, app que pede permissão demais, perfil falso de suporte, anúncio de investimento milagroso e vendedor que quer pagamento por fora.", "Twin Wi-Fi and a portal that asks for a password, an app that asks for too many permissions, a fake support profile, a miracle investment ad and a seller who wants payment off the platform.", "Wi-Fi gemelo y portal que pide contraseña, app que pide demasiados permisos, falso perfil de soporte, anuncio de inversión milagrosa y vendedor que quiere el pago por fuera."],
     ["Recebeu um certificado da Academia? Veja se nome, data e nota batem com o código.", "Got an Academy certificate? See if the name, date and score match the code.", "¿Recibiste un certificado de la Academia? Mira si el nombre, la fecha y la nota coinciden con el código."],
     ["Nome, como está no certificado", "Name, as shown on the certificate", "Nombre, como está en el certificado"],
-    ["O certificado diz “com dica da Lumi”", "The certificate says “com dica da Lumi” (with a tip from Lumi)", "El certificado dice “com dica da Lumi” (con consejo de Lumi)"],
+    ["O certificado diz “com dica da Lumi”", "The certificate says “with Lumi's tip”", "El certificado dice “con consejo de Lumi”"],
     ["O código é um resumo do nome, da data e da nota: se alguém editar qualquer um deles na imagem, ele deixa de bater. Como tudo roda no seu navegador e nada fica guardado em servidor, a conferência mostra que a imagem não foi alterada, mas não substitui uma certificação oficial.", "The code is a summary of the name, date and score: if someone edits any of them in the image, it no longer matches. Since everything runs in your browser and nothing is stored on a server, this check shows the image was not altered, but it does not replace an official certification.", "El código es un resumen del nombre, la fecha y la nota: si alguien edita cualquiera de ellos en la imagen, deja de coincidir. Como todo corre en tu navegador y nada se guarda en un servidor, la verificación muestra que la imagen no fue alterada, pero no reemplaza una certificación oficial."],
     ["A trilha em números", "The path in numbers", "La ruta en números"],
     ["Módulos da trilha", "Path modules", "Módulos de la ruta"],
@@ -2016,7 +2018,7 @@
     ["Digite seu nome (pelo menos 2 letras). Ele só aparece no certificado.", "Type your name (at least 2 letters). It only appears on the certificate.", "Escribe tu nombre (al menos 2 letras). Solo aparece en el certificado."],
     ["O nome pode ter até 60 caracteres.", "The name can have up to 60 characters.", "El nombre puede tener hasta 60 caracteres."],
     ["✓ Confere: o código bate com este nome, esta data e esta nota.", "✓ It matches: the code fits this name, date and score.", "✓ Coincide: el código corresponde a este nombre, esta fecha y esta nota."],
-    ["✗ Não confere: o código não bate com estes dados. Confira se digitou tudo como está na imagem (nome com acentos, hora e nota). Se estiver tudo certo, a imagem pode ter sido alterada.", "✗ It doesn't match: the code doesn't fit this information. Check that you typed everything as shown in the image (name with accents, time and score). If it is all correct, the image may have been altered.", "✗ No coincide: el código no corresponde a estos datos. Revisa si escribiste todo como está en la imagen (nombre con acentos, hora y nota). Si todo está bien, la imagen puede haber sido alterada."],
+    ["✗ Não confere: o código não bate com estes dados. Confira se digitou tudo como está na imagem (nome com acentos e maiúsculas, hora e nota). Se estiver tudo certo, a imagem pode ter sido alterada.", "✗ It doesn't match: the code doesn't fit this information. Check that you typed everything as shown in the image (name with accents and capital letters, time and score). If it is all correct, the image may have been altered.", "✗ No coincide: el código no corresponde a estos datos. Revisa si escribiste todo como está en la imagen (nombre con acentos, hora y nota). Si todo está bien, la imagen puede haber sido alterada."],
     ["Não foi dessa vez.", "Not this time.", "Esta vez no."],
     ["Acertou!", "You got it!", "¡Acertaste!"],
     ["Era legítimo.", "It was legitimate.", "Era legítimo."],
@@ -2223,7 +2225,7 @@
     ["Pular para uma parte do vídeo", "Skip to a part of the video", "Saltar a una parte del video"],
     ["Mandar um print para a Lumi ler (a imagem fica no seu computador)", "Send a screenshot for Lumi to read (the image stays on your computer)", "Enviar una captura para que Lumi la lea (la imagen queda en tu computadora)"],
     ["Mandar um print para a Lumi ler", "Send a screenshot for Lumi to read", "Enviar una captura para que Lumi la lea"],
-    ["ISCA · Detector Local de Phishing", "ISCA · Local Phishing Detector", "ISCA · Detector Local de Phishing"],
+    ["ISCA · Detector Local de Phishing", "ISCA · Local Phishing Detector", "ISCA · Detector local de phishing"],
     ["Banco que emitiu", "Issuing bank", "Banco emisor"],
     ["Tipo de conta", "Type of bill", "Tipo de factura"],
     ["Vencimento", "Due date", "Vencimiento"],
@@ -2261,7 +2263,7 @@
     ["Isso é golpe. Não mexa nessa mensagem.", "This is a scam. Don't touch this message.", "Esto es una estafa. No toques ese mensaje."],
     ["Tem muita cara de golpe. Não mexa nessa mensagem.", "This looks a lot like a scam. Don't touch this message.", "Tiene mucha pinta de estafa. No toques ese mensaje."],
     ["E apressam você para você não ter tempo de pensar.", "And they rush you so you have no time to think.", "Y te apuran para que no tengas tiempo de pensar."],
-    ["Não clique, não responda e não faça Pix.", "Don't click, don't reply and don't send a Pix.", "No hagas clic, no respondas y no hagas un Pix."],
+    ["Não clique, não responda e não faça Pix.", "Don't click, don't reply and don't send money.", "No hagas clic, no respondas y no mandes dinero."],
     ["Se ficar na dúvida, pergunte a alguém da família.", "If you're not sure, ask someone in your family.", "Si tienes dudas, pregunta a alguien de la familia."],
     ["Pode ser golpe. Vamos com cuidado.", "It may be a scam. Let's be careful.", "Puede ser una estafa. Vamos con cuidado."],
     ["Não use o telefone nem o link da mensagem. Ligue para o número do verso do cartão ou abra o app. Na dúvida, não faça nada.", "Don't use the phone number or link in the message. Call the number on the back of your card or open the app. If in doubt, do nothing.", "No uses el teléfono ni el enlace del mensaje. Llama al número del reverso de la tarjeta o abre la app. Ante la duda, no hagas nada."],
@@ -2678,7 +2680,7 @@
     ["Domínio do remetente é muito acessado e estabelecido ($1, top $2 do ranking Tranco)", "The sender's domain is widely visited and established ($1, top $2 in the Tranco ranking)", "El dominio del remitente es muy visitado y establecido ($1, top $2 del ranking Tranco)"],
     ["@1: o que fazer, em ordem", "@1: what to do, in order", "@1: qué hacer, en orden"],
     ["Alguém está fingindo ser $1. @2", "Someone is pretending to be $1. @2", "Alguien está fingiendo ser $1. @2"],
-    ["Não clique, não responda e não faça Pix. Se ficar na dúvida, pergunte a alguém da família ou ligue para $1 pelo número que você já conhece.", "Don't click, don't reply and don't send a Pix. If you're not sure, ask someone in your family or call $1 on the number you already know.", "No hagas clic, no respondas y no hagas un Pix. Si tienes dudas, pregunta a alguien de la familia o llama a $1 al número que ya conoces."],
+    ["Não clique, não responda e não faça Pix. Se ficar na dúvida, pergunte a alguém da família ou ligue para $1 pelo número que você já conhece.", "Don't click, don't reply and don't send money. If you're not sure, ask someone in your family or call $1 on the number you already know.", "No hagas clic, no respondas y no mandes dinero. Si tienes dudas, pregunta a alguien de la familia o llama a $1 al número que ya conoces."],
     ["Link do tipo “$1”", "Link of type “$1”", "Enlace de tipo “$1”"],
     ["Link reescrito: $1", "Rewritten link: $1", "Enlace reescrito: $1"],
     ["Não é uma página comum: no Android ele abre um aplicativo ($1) sem passar pela loja. Só abra se você mesmo começou essa ação.", "This isn't an ordinary page: on Android it opens an app ($1) without going through the store. Only open it if you started this yourself.", "No es una página común: en Android abre una aplicación ($1) sin pasar por la tienda. Ábrelo solo si tú mismo iniciaste esa acción."],
@@ -2775,7 +2777,7 @@
     ["posição certa: #1", "right position: #1", "posición correcta: #1"],
     ["Nota: #1%", "Score: #1%", "Nota: #1%"],
     ["nota #1%", "score #1%", "nota #1%"],
-    ["Trilha concluída: #1%. Abaixo de 70%: dá para tentar de novo.", "Path completed: #1%. Below 70%: you can try again.", "Ruta completada: #1%. Por debajo del 70 %: puedes intentarlo de nuevo."],
+    ["Trilha concluída: #1%. Abaixo de 70%: dá para tentar de novo.", "Path completed: #1%. Below 70%: you can try again.", "Ruta completada: #1%. Por debajo del 70%: puedes intentarlo de nuevo."],
     ["$1, você fez #2%", "$1, you scored #2%", "$1, sacaste #2%"],
     ["Você passou! Com #1% você ganhou o certificado do ISCA: ele está logo abaixo, pronto para baixar.", "You passed! With #1% you earned the ISCA certificate: it's right below, ready to download.", "¡Aprobaste! Con #1% ganaste el certificado de ISCA: está justo abajo, listo para descargar."],
     ["Boa nota! O certificado pede os #1 módulos da trilha na mesma tentativa.", "Good score! The certificate requires the path's #1 modules in the same attempt.", "¡Buena nota! El certificado pide los #1 módulos de la ruta en el mismo intento."],
@@ -2830,7 +2832,9 @@
   const REVERSO = new Map(); // tradução -> português, para textos que já nasceram traduzidos
 
   const nav = (navigator.language || "pt").toLowerCase();
-  let lang = /^en/.test(nav) ? "en" : /^es/.test(nav) ? "es" : "pt";
+  // O idioma escolhido fica na própria aba (history.state): recarregar não volta para o português, e nada é gravado no aparelho
+  const daAba = (() => { try { const l = window.history.state && window.history.state.idioma; return IDX[l] || l === "pt" ? l : ""; } catch { return ""; } })();
+  let lang = daAba || (/^en/.test(nav) ? "en" : /^es/.test(nav) ? "es" : "pt");
   const ATTRS = ["placeholder", "title", "aria-label", "alt"];
   // Texto da pessoa, mensagens analisadas e exemplos de golpe: nunca são traduzidos
   const PESSOA = "#chat-body .msg.user:not(.botao),.mono.raw,#ld-txt,.sig .m,.terms,.camp .sm,q,#sender-info dt:first-child + dd,.lm-ex .lm-mail b,.lm-ex .lm-text,.lm-ex .lm-web,.lm-ex .lm-phone,.olho-msg p,.olho-de b,.ac-corpo,[data-trecho]";
@@ -2993,7 +2997,7 @@
     if (!/i18n\.js/.test(AQUI)) return Promise.resolve();
     return (carga = Promise.all(EXTRAS.map(n => new Promise((ok, falha) => {
       const s = document.createElement("script"); s.src = AQUI.replace("i18n.js", n); s.onload = ok; s.onerror = falha; document.head.appendChild(s);
-    }))).then(chegou, () => { carga = null; })); // sem rede: fica em português e tenta de novo na próxima
+    }))).then(chegou, () => { carga = null; if (lang !== "pt" && typeof CustomEvent === "function") document.dispatchEvent(new CustomEvent("isca-idioma-falhou")); })); // sem rede: fica em português e tenta de novo na próxima
   }
   function chegou() { completo = true; if (lang !== "pt") aplicar(document.body); }
   const avisar = () => ouvintes.forEach(f => { try { f(lang); } catch (e) { console.error(e); } });
@@ -3013,7 +3017,7 @@
   }
   function iniciar() {
     const seg = document.getElementById("lang-seg");
-    if (seg) seg.addEventListener("click", e => { const b = e.target.closest("[data-l]"); if (b) definir(b.dataset.l); });
+    if (seg) seg.addEventListener("click", e => { const b = e.target.closest("[data-l]"); if (!b) return; definir(b.dataset.l); try { window.history.replaceState(Object.assign({}, window.history.state, { idioma: lang }), ""); } catch { /* sem histórico: só não lembra ao recarregar */ } });
     vigiar();
     definir(lang);
   }
