@@ -33,7 +33,7 @@ toque_fantasma ## toque_fantasma ## ghost tap\w*|nfc scams? ## toque fantasma|es
 mao_fantasma ## mao_fantasma ## ghost hand|remote access scams? ## mano fantasma|estafa de acceso remoto
 falsa_central ## falsa_central ## fake bank (?:calls?|agents?|employees?|center|support)|bank (?:call|impersonation) scams? ## falsa central(?: del banco)?|falso (?:empleado|asesor|ejecutivo) del banco
 falso_parente ## falso_parente ## (?:fake (?:relative|family|son|daughter)|family emergency|hi mum|hi mom|grandparent) ?(?:scams?)? ## (?:falso (?:familiar|hijo|pariente)|estafa del (?:familiar|hijo|pariente))(?: en apuros)?
-whatsapp_clonado ## whatsapp_clonado ## (?:cloned|stolen|hacked) whatsapp|whatsapp (?:cloning|hack\w*|takeover) ## whatsapp (?:clonado|robado|hackeado)|clonacion de whatsapp
+whatsapp_clonado ## whatsapp_clonado ## (?:cloned|stolen|hacked) whatsapp|whatsapp (?:cloning|hack\w*|takeover|theft)|(?:the )?whatsapp being (?:stolen|cloned|hacked) ## whatsapp (?:clonado|robado|hackeado)|(?:clonacion|robo|hackeo) (?:de|del) whatsapp
 falso_advogado ## falso_advogado ## (?:fake )?lawyer scams?|fake lawyers? ## (?:falso abogado|estafa del (?:falso )?abogado)
 falso_sequestro ## falso_sequestro ## (?:fake|virtual) kidnapp?ing\w* ## (?:falso secuestro|secuestro (?:falso|virtual))
 falsa_autoridade ## falsa_autoridade ## fake (?:police|cops?|arrest|authorit\w+|officers?)(?: \w+)? ## fals[oa] (?:policia|autoridad|orden de arresto|oficial)

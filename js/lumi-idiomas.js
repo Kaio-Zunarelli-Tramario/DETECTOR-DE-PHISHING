@@ -172,7 +172,7 @@
     for (const [nome, pt] of d.familia) {
       const m = rx(d.meu.replace("%", nome)).exec(t); if (!m) continue;
       const resto = t.slice(m.index + m[0].length);
-      for (const [re, fez] of d.fez) { const x = rx(re).exec(resto); if (x && x.index < 45) return pt + " " + fez; }
+      for (const [re, fez] of d.fez) { const x = rx(re).exec(resto); if (x && x.index < 45 && !/\bi(?:'?ve)?(?: \w+){0,2} ?$/.test(resto.slice(0, x.index))) return pt + " " + fez; }
     }
     return "";
   }

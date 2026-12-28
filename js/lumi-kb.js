@@ -340,7 +340,7 @@
     { id: "cadeado", t: "Cadeado / HTTPS significa site seguro?", k: "cadeado https site seguro certificado ssl cadeado verde site com cadeado e confiavel",
       a: "<p><b>Não.</b> O cadeado só diz que a conexão é criptografada. Golpistas tiram certificado grátis em minutos. Confira <b>o nome do site</b>, não o cadeado.</p>", rel: ["link_seguro", "dominio_novo"] },
     { id: "dominio_novo", t: "Domínio recém-criado", k: "dominio novo idade do dominio criado ontem whois rdap quando o site foi criado",
-      a: "<p>Sites de golpe costumam ter dias de vida. No <b>Detector de links</b> do ISCA (e na extensão), o botão <b>Consultar idade</b> pergunta a data de registro ao RDAP. Só o nome do domínio é enviado, e só quando você clica.</p>", rel: ["link_seguro", "loja_falsa"] },
+      a: "<p>Sites de golpe costumam ter dias de vida. Na <b>extensão</b> do ISCA, o botão <b>Consultar idade</b> pergunta a data de registro ao RDAP. Só o nome do domínio é enviado, e só quando você clica. O site do ISCA não faz essa consulta.</p>", rel: ["link_seguro", "loja_falsa"] },
     { id: "remetente", t: "Como saber se o remetente é verdadeiro", k: "remetente verdadeiro email do remetente nome de exibicao dominio do remetente quem mandou email falsificado spoofing",
       a: "<ul><li>Ignore o nome bonito; olhe o endereço depois do <b>@</b>.</li><li>Empresa grande não usa Gmail ou Hotmail para cobrar.</li><li>Nome com outro e-mail dentro (\"Banco &lt;suporte@banco.com&gt;\" &lt;x@golpe.com&gt;) é disfarce.</li><li>Para ter certeza, veja os cabeçalhos: SPF, DKIM e DMARC.</li></ul>", rel: ["spf_dkim", "cabecalhos", "reply_to"] },
     { id: "spf_dkim", t: "SPF, DKIM e DMARC", k: "spf dkim dmarc autenticacao de email pass fail o que e spf o que e dkim o que e dmarc",
@@ -430,7 +430,7 @@
 
     // ---------- Sobre o ISCA ----------
     { id: "isca_privacidade", t: "O ISCA envia meus e-mails?", k: "isca envia dados salva meus emails privacidade servidor nuvem e seguro usar o isca guarda",
-      a: "<p><b>Não.</b> Toda a análise acontece no seu navegador. Não há servidor do ISCA. A internet só é usada para baixar a lista pública de golpes (OpenPhish) e, se você clicar, para consultar a idade de um domínio (vai só o nome do domínio).</p>", rel: ["isca_como", "treino"] },
+      a: "<p><b>Não.</b> Toda a análise acontece no seu navegador. Não há servidor do ISCA, e nada do que você escreve é guardado.</p><ul><li><b>No site:</b> um endereço só sai do seu aparelho se você confirmar a prévia da página (WordPress mShots) ou o navegador isolado (Browserling). Se você usa o Ollama, ele roda no seu próprio computador.</li><li><b>Na extensão:</b> ela baixa sozinha a lista pública de golpes (OpenPhish). E, se você clicar, consulta a idade de um domínio: vai só o nome dele.</li></ul>", rel: ["isca_como", "treino"] },
     { id: "isca_como", t: "Como o ISCA calcula a %", k: "como funciona o isca como calcula porcentagem nota algoritmo modelo heuristica ia",
       a: "<p>Três partes, todas locais: <b>regras</b> (urgência, domínio falso, pedido de senha, cabeçalhos…), <b>IA local</b> (TF-IDF + Regressão Logística + Naive Bayes) e <b>similaridade</b> com campanhas conhecidas. Sinais críticos, como domínio imitando marca, puxam a % para cima; remetente oficial com links limpos puxa para baixo.</p>", rel: ["treino", "isca_privacidade"] },
     { id: "treino", t: "Como ensinar o ISCA (treino pessoal)", k: "treino pessoal ensinar ia era golpe era legitimo errou falso positivo deu alto mas era legitimo marcar remetente confiavel bloquear",

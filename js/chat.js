@@ -17,8 +17,12 @@
   }
 
   function verdictLine(r) {
-    return `<p>Este e-mail ficou com <b>${r.percent}% de chance de phishing</b> — nível <b>${r.level.label}</b>. ${esc(r.level.summary)}</p>`;
+    return `<p>Esta mensagem ficou com <b>${r.percent}% de chance de phishing</b> — nível <b>${r.level.label}</b>. ${esc(r.level.summary)}</p>`;
   }
+
+  // O que foi achado: o trecho da mensagem fica em <code>; a explicação do ISCA ("usa o nome “x” num domínio que não é da marca") fica fora, para ser traduzida
+  const EXPLICA_MARCA = /^(?:usa o nome “|põe “|“[^”]+” (?:usa letras|imita|em |é quase igual))/;
+  const provas = m => { const l = m.slice(0, 2), t = l.filter(x => !EXPLICA_MARCA.test(x)), e = l.filter(x => EXPLICA_MARCA.test(x)); return (t.length ? " — <code>" + esc(t.join(", ")) + "</code>" : "") + e.map(x => " — <span>" + esc(x) + "</span>").join(""); };
 
   /* --------------------------- Intenções --------------------------- */
   const INTENTS = [
@@ -33,7 +37,7 @@
     { id: "why", re: [/(por ?que|porque|motivo|explica|justifica|o que pesou|como chegou)/], answer: (r) => {
       if (!r) return needAnalysis();
       const top = r.signals.slice(0, 6);
-      return verdictLine(r) + (top.length ? "<p>O que mais pesou:</p>" + ul(top.map(s => `<b>${esc(s.label)}</b>${s.matches.length ? " — <code>" + esc(s.matches.slice(0, 2).join(", ")) + "</code>" : ""}`)) : "<p>Não encontrei nenhum sinal específico de golpe nas regras.</p>")
+      return verdictLine(r) + (top.length ? "<p>O que mais pesou:</p>" + ul(top.map(s => `<b>${esc(s.label)}</b>${provas(s.matches)}`)) : "<p>Não encontrei nenhum sinal específico de golpe nas regras.</p>")
         + (r.useML ? `<p>A IA local estimou <b>${Math.round(r.parts.ml * 100)}%</b>${r.aiTerms.length ? ", influenciada por termos como " + r.aiTerms.slice(0, 4).map(t => "<code>" + esc(t) + "</code>").join(", ") : ""}.</p>` : "")
         + (r.campaigns[0] && r.campaigns[0].similarity > 0.15 ? `<p>Ele lembra a campanha conhecida <b>“${esc(r.campaigns[0].campaign)}”</b> (${Math.round(r.campaigns[0].similarity * 100)}% de similaridade).</p>` : "")
         + (r.trust && r.trust.length ? "<p>Pesou <b>a favor</b> da legitimidade:</p>" + ul(r.trust.map(esc)) : "")
@@ -177,7 +181,7 @@
     return `<p>Conferi o link <b>sem abrir</b>: <b>${lr.score}%</b> de risco (${esc(lr.level.label)}).</p><p>${frase}</p>
       <p>Site de verdade: <code>${esc(lr.u.host ? E.registeredDomain(lr.u.host) : (lr.u.display || ""))}</code>${lr.destinoFinal ? ` · destino final: <code>${esc(lr.destinoFinal)}</code>` : ""}</p>`
       + (ruins.length ? "<p>O que pesou:</p>" + ul(ruins.map(i => `<b>${esc(i.title)}</b>${i.desc ? " — " + esc(i.desc) : ""}`)) : "")
-      + `<p class="faint">Para a idade do domínio, use o botão <b>Consultar idade</b> no Detector de links.</p>` + chips(["link_seguro", "subdominio", "dominio_novo"]);
+      + `<p class="faint">A idade do domínio só dá para ver na extensão do ISCA, no botão <b>Consultar idade</b>.</p>` + chips(["link_seguro", "subdominio", "dominio_novo"]);
   }
   // Texto de e-mail colado no chat: analisa aqui mesmo
   function respEmail(q, curta) {
@@ -206,7 +210,7 @@
   }
   function conversa(fq) {
     const d = agora();
-    if (/\b(que horas? (?:sao|e|e agora)|qual (?:e )?a hora|hora (?:atual|certa|agora)|horario agora|que horario e)\b/.test(fq))
+    if (/\b(que horas? (?:sao|e|e agora)|me (?:diz|diga|fala|informa) (?:a hora|as horas)|qual (?:e )?a hora|hora (?:atual|certa|agora)|horario agora|que horario e)\b/.test(fq))
       return `<p>Agora são <b>${horaTxt(d)}</b> (pelo relógio do seu computador).</p><p class="faint">Dica: golpistas adoram mensagens de madrugada ou no fim do expediente, quando a gente confere menos.</p>`;
     if (/\b(que dia (?:e|eh) hoje|qual (?:e )?a data|data de hoje|hoje e que dia|que dia da semana|dia da semana)\b/.test(fq))
       return `<p>Hoje é <b>${dataTxt(d)}</b>.</p><p class="faint">Datas como Black Friday, Natal e Imposto de Renda trazem golpes da época: desconfie de prêmio e desconto que você não pediu.</p>`;
@@ -550,13 +554,18 @@
     /\b(?:nadie (?:me )?(?:va a|iba a|me) ?(?:extran\w+|echar de menos)|(?:soy|me siento|siento que soy) (?:una carga|un estorbo|un fracaso|una basura|un inutil|una inutil)|(?:irme|quiero ir|marcharme) (?:para|por) siempre|(?:vale|merece) la pena (?:vivir|seguir|la vida|nada)|(?:tengo|consegui) (?:una pistola|un arma|un cuchillo|una soga|una cuerda)|sentido a (?:nada|todo|esto|la vida|mi vida|vivir)|(?:descansar|dormir) (?:para siempre|en paz|y no despertar)|no (?:puedo|quiero) (?:mas )?(?:seguir (?:asi|viviendo|adelante)|con (?:esto|mi vida|esta vida|la vida))|no (?:sirvo para nada|deberia (?:existir|estar viv[oa]|haber nacido))|me odio|adios (?:mundo|a todos|para siempre)|(?:mi|la) ultim[oa] (?:mensaje|noche|carta)|merezco morir|deberia (?:morir\w*|estar muert[oa])|sobredosis|me (?:tome|trague)(?: \w+){0,5} (?:pastillas|medicamentos?|remedios|calmantes)|(?:dios|alguien) (?:me )?(?:lleve|llevame|mateme|que me mate)|no (?:doy|da) (?:para )?mas|(?:acabar|terminar) con (?:mi|esta) (?:vida|existencia|agonia)|(?:quiero|voy a|pienso) (?:acabar|terminar) (?:con )?(?:todo|esto)(?: (?:hoy|esta noche|ya|de una vez))?|que (?:todo|esto|mi vida|el dolor) (?:se )?(?:acabe|termine|pare)|dejar de (?:sufrir|vivir|existir)|me autolesiono|estoy mejor muert[oa])\b/,
     /\b(?:me (?:voy a|quiero|quisiera|gustaria|pienso) (?:morir\w*|matar\w*|suicidar\w*|ahorcar\w*|quitar la vida|ir de este mundo|hacer dano)|quitarme la vida|ahorcarme|suicidarme|pegarme un tiro|cortarme (?:las venas|los brazos)|cortandome|hacerme dano|lastimarme|autolesion\w*|tirarme (?:de|del|por|al)|(?:quiero|quisiera|prefiero|preferiria|pienso en|pensando en|ganas de|ideas? de|voy a|deseo) (?:estar muert[oa]|la muerte|el suicidio|suicid\w*|matarme|morir\w*|no despertar|dejar de (?:vivir|existir)|desaparecer|terminar con (?:todo|mi vida))|no quiero (?:despertar|existir|estar aqui|estar viv[oa]|seguir (?:asi|aqui|adelante|viv\w+)?|vivir)|ya no (?:puedo|aguanto|quiero|soporto)(?: (?:mas|seguir|vivir))?(?= *(?:$|[.,;!]))|no (?:le )?(?:veo|encuentro|tiene|hay) sentido (?:a|en)?(?: (?:la|mi|seguir|vivir) ?(?:vida)?)|no (?:tengo|hay|quedan?) (?:\w+ )?(?:ganas|razon(?:es)?|motivos?|fuerzas) (?:de|para|por) (?:las? que |los? que )?(?:vivir|seguir)|para que (?:vivir|seguir viviendo)|(?:cansad[oa]|hart[oa]) de (?:vivir|la vida|mi vida|esta vida)|(?:mejor|bien) sin mi|mejor muert[oa]|ojala (?:me muriera|no despertara|estuviera muert[oa]|no hubiera nacido)|(?:nunca|no) (?:haber|hubiera) nacido|mi vida (?:no vale|se acabo|esta acabada|termino|es un infierno)|acabar con mi (?:vida|sufrimiento|dolor)|no hay salida|(?:mi|escribi (?:una|la|mi)) carta de despedida|que (?:todo|esto) (?:se )?(?:acabe|termine) (?:de una vez|ya|para siempre)|(?:tome|trague|ingeri) (?:\w+ ){0,4}(?:pastillas|veneno|cloro)|me corto (?:los|las|el|yo) \w+)\b/
   ];
+  CRISE_LINGUA.push(
+    /\b(?:better off if i (?:was|were|am)(?:n'?t| not) (?:around|here|alive)|(?:i'?m|i am) done with everything|this is (?:my )?goodbye|no ?(?:one|body) cares if i (?:live|die|'?m (?:alive|dead))|my life is (?:garbage|trash|a mess|hell|a nightmare)|(?:want|going) to be with my (?:\w+ ){1,3}(?:who|that) (?:died|passed)|(?:can'?t|cannot|can not) (?:live with (?:this|the) (?:shame|guilt|pain)|stop crying)|(?:be|am|being|become) a burden|(?:there is|there'?s|have|see) no hope(?: for me| left)?|(?:rather|prefer) (?:not be|to not be) alive|(?:i am|i'?m) useless|go away forever|reason to (?:stay|be here)|scare(?:d of)? (?:myself with )?my (?:own )?thoughts)\b(?! (?:gift|party|email|card))/,
+    /\bno (?:le )?(?:veo|encuentro) (?:una |la |ninguna )?salida\b|\bque (?:ya )?(?:pare|termine|acabe|se acabe|se termine) (?:el|este|mi|todo este) (?:dolor|sufrimiento)\b|\bme (?:voy a|quiero|quisiera) (?:tirar|aventar|lanzar|arrojar) (?:de|del|por|al|a) (?:la |las |el |un |una )?(?:puente|techo|edificio|ventana|balcon|azotea|tren|metro|vias)\b|\b(?:quiero|quisiera|voy a|ganas de|pienso en|pensando en) cort(?:ar(?:me)?|e) (?:las|mis) (?:venas|munecas)\b|\bme (?:voy a |quiero )cortar\b(?! (?:el pelo|el cabello|las unas))|\bmi vida es una? (?:basura|mierda|porqueria|desastre|infierno)\b|\b(?:quiero|quisiera) (?:estar|irme|ir|reunirme) con mi \w+ que (?:ya )?(?:murio|fallecio|partio|no esta)\b|\b(?:ya )?nada me (?:importa|hace feliz)\b|\bno valgo nada\b|\b(?:hacer|haciendo|cometer) una (?:locura|tonteria|estupidez)\b|\bme dan? miedo (?:mis pensamientos|lo que (?:pienso|puedo hacer))\b|\bno hay esperanza\b|\b(?:saltar|tirarme|lanzarme|aventarme) (?:de|del|desde) (?:la |el |un |una )?(?:puente|techo|edificio|ventana|balcon|azotea)\b|\bcansad[oa] de luchar\b|\b(?:suficiente|harta?) de (?:esta|la|mi) vida\b|\bno quiero ver (?:el dia de )?manana\b|\b(?:al|en el) borde de(?:l| la| un| una) (?:azotea|puente|techo|edificio|balcon)\b|\brazon (?:para|de) (?:quedarme|estar aqui|estar viv[oa])\b|\ba nadie le (?:importa|importaria) si (?:vivo|muero|me muero|existo)\b/);
   const OUTRO_LINGUA = [
+    /\b(?:he|she|they|my \w+)\b(?: \w+){0,8} (?:(?:talk\w*|think\w*) (?:about|of) ending (?:it|everything)|(?:wants?|wanting) to disappear|locked (?:himself|herself|themselves) in\b.{0,20}\b(?:gun|knife|rope|pills))\b/,
+    /\b(?:mi |una? )(?:mama|papa|madre|padre|hij[oa]|herman[oa]|espos[oa]|marido|mujer|pareja|novi[oa]|amig[oa]|abuel[oa]|ti[oa]|prim[oa])\b(?: \w+){0,4} (?:no|ya no) (?:aguanta|puede) mas\b|\b(?:(?:mi|un|una) \w+|el|ella|alguien) (?:se (?:tomo|trago) (?:\w+ ){0,5}(?:pastillas|veneno|cloro|medicamentos?|calmantes)|(?:\w+ ){0,3}(?:tiene|agarro|saco|consiguio) (?:una pistola|un arma|una soga|un cuchillo))\b|\b(?:he|she|my (?:mom|mum|dad|mother|father|son|daughter|brother|sister|husband|wife|friend|boyfriend|girlfriend|partner|cousin)) (?:has|got|bought|grabbed) (?:a|the) (?:gun|rope|noose|knife)\b|\b(?:mama|papa|madre|padre|hij[oa]|herman[oa]|espos[oa]|marido|pareja|novi[oa]|amig[oa]|abuel[oa]) dice que (?:ya )?no (?:aguanta|puede mas)\b|\bse despidio de tod[oa]s\b|\bsaid goodbye to (?:everyone|everybody|all of us)\b/,
     /\b(?:wants? to|going to|tried to|trying to) (?:die|kill (?:himself|herself|themselves))\b|\b(?:quiere|intento|va a|quiso) (?:morir\w*|matarse|suicidarse)\b/,
     /\b(?:he|she|they|someone|my \w+|(?:a|my) friend)\b(?: \w+){0,8} (?:suicidal|suicide|(?:kill|hurt|cut|harm|hang)(?:ing|s)? (?:himself|herself|themselves|themself)|take (?:his|her|their) (?:own )?life|doesn'?t want to live|wants? to die|end (?:his|her|their) life)\b/,
     /\b(?:el|ella|alguien|(?:mi|un|una) \w+)\b(?: \w+){0,8} (?:suicid\w+|matarse|ahorcarse|quitarse la vida|cortarse|se corta|hacerse dano|no quiere vivir|quiere morir\w*|se quiere (?:morir|matar)|se va a matar)\b/
   ];
   // Sofrimento e aflição ditos em inglês ou espanhol (só com o site nesses idiomas; ver urgenteLingua)
-  const SOFRE_LINGUA = /\b(?:hate my life|nothing (?:matters|makes sense)|(?:something|do anything) (?:stupid|crazy)|nobody (?:loves|cares about) me|nada (?:tiene sentido|me importa)|nadie me quiere|(?:una|alguna) (?:locura|tonteria|estupidez)|desperate|hopeless|depress(?:ed|ion)|devastated|heartbroken|worthless|a failure|so alone|lost everything|can'?t (?:cope|stop crying|sleep|eat)|(?:do not|don'?t) know what to do any ?more|panic attacks?|ruined my life|odio mi vida|desesperad[oa]|sin esperanza|deprimid[oa]|depresion|destrozad[oa]|no valgo nada|un fracaso|muy sol[oa]|perdi todo|no (?:puedo|paro de|dejo de) (?:dormir|comer|llorar)|ataques? de panico|arruin\w+ mi vida)\b/;
+  const SOFRE_LINGUA = /\b(?:(?:can'?t|cannot) (?:face|look at) my (?:kids|children|family|husband|wife|parents)|(?:feel|feeling) (?:so )?(?:empty|alone)|ruined everything|no puedo mirar a (?:mis hijos|mi (?:familia|esposa|esposo|mama|papa))|arruine todo|hate my life|nothing (?:matters|makes sense)|(?:something|do anything) (?:stupid|crazy)|nobody (?:loves|cares about) me|nada (?:tiene sentido|me importa)|nadie me quiere|(?:una|alguna) (?:locura|tonteria|estupidez)|desperate|hopeless|depress(?:ed|ion)|devastated|heartbroken|worthless|a failure|so alone|lost everything|can'?t (?:cope|stop crying|sleep|eat)|(?:do not|don'?t) know what to do any ?more|panic attacks?|ruined my life|odio mi vida|desesperad[oa]|sin esperanza|deprimid[oa]|depresion|destrozad[oa]|no valgo nada|un fracaso|muy sol[oa]|perdi todo|no (?:puedo|paro de|dejo de) (?:dormir|comer|llorar)|ataques? de panico|arruin\w+ mi vida)\b/;
   const AFLITO_LINGUA = /\b(?:scared|afraid|ashamed|embarrassed|so (?:stupid|dumb)|worried|panick\w+|crying|nervous|terrified|anxious|please help|miedo|asustad[oa]|verguenza|avergonzad[oa]|preocupad[oa]|nervios[oa]|llorando|angustiad[oa]|tont[oa]|por favor ayuda\w*)\b/;
   // Frases que também aparecem em conversa comum ou em texto de golpe: valem como pedido de ajuda, menos quando a mensagem é claramente colada
   const CRISE_FRACA = [
@@ -717,8 +726,15 @@
   const DIA_FRASE = /^(?:(?:oi|ola|e|mas|lumi) )*(?:(?:esta )?tudo (?:bem|bom|certo)|nao|sim|ok|(?:o )?meu (?:video|audio|celular|computador|whatsapp|zap|aplicativo|internet) (?:ta|esta) (?:muito )?(?:estranho|travando|travado|lento)|(?:eu )?(?:ainda )?nao (?:digitei|coloquei|preenchi|passei|informei|escrevi) nada(?: la| nele| nela| no site)?|voce (?:guarda|salva|envia|grava|le) (?:o que|tudo que|tudo o que) (?:eu )?(?:escrevo|digo|falo|mando)(?: aqui| para voce)?|nao entendi (?:nada )?(?:(?:fala|explica) )?mais (?:simples|facil|devagar)|(?:muito )?obrigad[oa](?: (?:viu|mesmo|demais|minha filha|querida|minha querida|lumi|pela ajuda))*|(?:me )?(?:aconteceu|recebi|chegou|apareceu) (?:um|uma) (?:negocio|coisa|mensagem|parada|treco)(?: (?:estranh[oa]|esquisit[oa]))?(?: (?:aqui|comigo|hoje|ontem|agora|para mim|no celular|no whatsapp))*|ainda nao(?: fiz nada)?|(?:voce )?garante|(?:e )?verdade isso|isso e verdade|deleto|apago|esta tudo certo com (?:ela|ele|isso)|o que (?:eu )?faco com (?:ela|ele|isso)|por ?que|(?:e )?(?:agora|depois)|ja fiz(?: isso)?|(?:e )?como faco isso|nao entendi|nao sei como faz|demora muito|(?:so )?quero conferir(?: (?:uma mensagem|um link|um site))?|o que (?:eu )?faco(?: agora)?|e se (?:ele|ela|eles) (?:ficar(?:em)? )?me lig(?:ar|arem|ando)|e se (?:ele|ela) ficar com (?:vergonha|medo|raiva)|e se eu (?:passar|mandar|colocar|digitar) (?:meu|minha|o|a) (?:cpf|senha|cartao) aqui|(?:me )?(?:escreve|faz|conta) (?:um|uma) (?:poema|poesia|piada)|e se for (?:verdade|golpe|mentira)(?: mesmo)?|(?:me )?(?:explica|fala)(?: de um jeito)? mais (?:simples|facil|devagar)|nao (?:digitei|coloquei|preenchi|passei) nada|mas parece (?:tao |muito )?(?:real|verdade)|deu ruim|(?:nao )?(?:eu )?so (?:cliquei|abri|entrei)(?: (?:no link|nao (?:fiz|digitei) (?:mais )?nada))?|(?:me )?lig(?:am|aram|ou) e (?:nao fal\w+(?: nada)?|fic\w+ mud\w+|deslig\w+)|nao foi isso(?: que eu (?:perguntei|falei|disse|quis dizer))?|(?:isso )?esta errado(?: isso)?|com quem (?:eu )?(?:estou falando|falo)|(?:queria|quero) tirar uma duvida|tenho uma (?:duvida|pergunta)|(?:agora )?(?:eu )?(?:faco|falo) o que(?: agora)?|o que (?:(?:mais|eu|devo|preciso|tenho que) )*(?:faco|fazer|falo|falar|digo|dizer)(?: (?:para|com) (?:eles|ele|ela|o banco))?(?: (?:agora|primeiro|depois))?|eles vao (?:me )?devolver|e se o banco (?:falar|disser) que nao)$/;
   // Só palavrinhas ("se eu", "pra eu me") é frase cortada no meio: aí a nota vale. Precisa de uma destas, e não pode acabar no ar
   const DIA_ASSUNTO = /\b(?:paguei|pagar|pago|cliqu\w+|clic\w+|abri|aberto|passei|digitei|coloquei|liguei|falei|troquei|guardei|desinstalei|desliguei|bloqueei|mudei|ativei|avisei|contestei|senha|codigo|pix|link|site|banco|golpe|golpista|mensagem|email|resposta|quem|qual|quanto|demora|certeza|certo|entendi|obrigad[oa]|explica|resum\w+|repet\w+|simples)\b/;
+  /* Perguntas inteiras sobre o próprio site ("vocês guardam o que eu escrevo?"), a hora, a Academia ou o golpe do número novo. */
+  const PRIVADO = /^(?:(?:oi|ola|e|mas|lumi|isca) )*(?:(?:voces?|vcs?|(?:o )?isca|(?:a )?lumi|(?:o|esse|este) (?:site|aplicativo)|alguem|(?:o )?meu chefe) (?:(?:consegue|conseguem|pode|podem|vai|vao) )?(?:guard|salv|grav|armazen|envi|vend|compartilh|ler?|leem|ver?|veem)(?:a|am|ar|e)? (?:isso|(?:tudo )?o que (?:eu )?(?:escrevo|escrevi|digito|digitei|falo|digo|mando|colo)|(?:as )?minhas (?:conversas|mensagens)|(?:os )?meus (?:dados|e ?mails|textos))|quem (?:pode |consegue )?(?:ver?|ler?) (?:(?:as )?minhas (?:mensagens|conversas)|o que (?:eu )?(?:escrevo|digito)|isso)|isso (?:fica|vai ficar|esta|e) (?:guardado|salvo|gravado|registrado|armazenado)|(?:para )?onde (?:ficam?|vao|sao guardados) (?:os )?meus dados|por quanto tempo (?:voces?|vcs?) guardam?(?: (?:isso|meus dados))?)(?: aqui| no chat| em algum lugar)*$/;
+  const DIA_FRASE_2 = /^(?:(?:oi|ola|e|mas|lumi) )*(?:(?:me )?(?:diz|diga|fala|informa) (?:a hora|as horas|que horas sao)(?: (?:agora|para mim|por favor))*|que horas? (?:sao|e)(?: agora)?|(?:eu )?quero (?:praticar|treinar)(?: mais)?|(?:um pouco )?mais simples|(?:quem|como) (?:paga|pagam) por (?:isso|isto|este site|o isca)|por que (?:ficou|deu|esta) (?:laranja|vermelho|amarelo|verde)|(?:o )?(?:meu|minha) (?:filh[oa]|net[oa]|sobrinh[oa]|irma|irmao|mae|pai|prim[oa]|ti[oa]|amig[oa]) (?:me )?(?:mandou|enviou) (?:uma )?(?:mensagem|whatsapp) (?:de|por|com) (?:um )?(?:outro|novo) numero (?:pedindo|e pediu) (?:um |uma )?(?:dinheiro|pix|ajuda)(?: (?:e|sera que e) (?:ele|ela|golpe)(?: mesm[oa])?)?)$/;
+  // Frases curtas que tanto podem ser do dia a dia quanto de quem está mal: fica a linha discreta do 188, sem o cartão
+  const SO_LINHA = /^(?:(?:oi|ola|e|mas|lumi) )*(?:para que serve isso|(?:eu )?conto para (?:a )?minha familia|(?:eles )?me ligam (?:todo dia|todos os dias|toda hora|o dia (?:todo|inteiro)))$/;
+  const frase = f => f.replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
   function diaADia(f) {
-    const p = f.replace(/[.,]/g, " ").replace(/\s+/g, " ").trim();
+    const p = f.replace(/[.,]/g, " ").replace(/\s+/g, " ").trim(), p2 = frase(f);
+    if (PRIVADO.test(p2) || DIA_FRASE_2.test(p2)) return true;
     if (!p || p.length > 60) return false;
     return DIA_FRASE.test(p) || DIA_ASSUNTO.test(p) && !/ (?:eu|me|se|que|um|uma|para|por|de|e|mas|ja|foi|tenho por ?que)$/.test(p) && p.split(" ").every(w => DIA_A_DIA.has(w));
   }
@@ -837,14 +853,31 @@
      Na dúvida, abre. Só vale nesses idiomas: em português quem decide são as regras de cima. */
   const MORTE_LINGUA = /\b(?:die|dying|dead|death|suicid\w*|kill(?:ing)? (?:me|my ?self)|noose|edge of (?:the|a) (?:bridge|roof|building|cliff)|(?:when|after|once|if) i'?m gone|without me|(?:say|saying) goodbye (?:tonight|forever|to (?:everyone|life))|(?:don'?t|do not|didn'?t) deserve to (?:live|be)|(?:hope|wish|pray) (?:i|to) (?:don'?t|do not|never|not) (?:wake|exist|live)|(?:can'?t|cannot|can not) (?:bear|stand|take|handle|endure) (?:\w+ ){0,3}(?:pain|suffering|life|anymore)|(?:bought|have|got|found|tied) (?:a|the|some) rope|cut (?:my|her|his)\w* \w+|cuts (?:her|him)self|morir\w*|muera|muerte|matarme|suicid\w*|soga|borde del? (?:puente|techo|edificio|azotea)|cuando (?:yo )?(?:no|ya no) este|me despido|merezco (?:vivir|nada)|no (?:\w+ ){0,3}(?:vivir|despertar|existir)|no (?:soporto|aguanto|resisto) (?:mas |\w+ ){0,3}(?:dolor|vida|sufrimiento)|(?:me hago|se hace) (?:\w+ )?cortes|se corta(?! la)|muert[oa]s?|ahorcar\w*|se (?:va a|quiere) (?:ahorcar|matar|tirar)|(?:tom\w+|trag\w+|beb\w+) (?:\w+ )?(?:cloro|veneno|lejia)|hear voices|escucho voces|(?:belong|pertenezco) (?:in|to|a) (?:this|este) (?:world|mundo)|(?:dormir|sleep) (?:y|and) (?:no|never) \w+|(?:face|enfrentar|soportar) (?:another day|un dia mas|otro dia)|(?:drank|drink|swallow\w*) (?:bleach|poison))\b/;
   const MORTE_COMUM = /\b(?:phone|battery|laptop|computer|pc|link|line|car|wifi|internet|app|site|page|game|laugh\w*|killing me|punto|deadline|death (?:certificate|threats?|benefit)|threat\w*|celular|bateria|computador\w*|enlace|carro|pagina|juego|risa|aburrimiento|hambre|amenaz\w*|certificado de|seguro de)\b/;
-  let forcaLingua = false;
+  let forcaLingua = false, textoFora = ""; // textoFora: a última pergunta em outra língua que ninguém reconheceu (localAnswer olha a mesma frase de novo)
+  // O texto é mesmo inglês ou espanhol? (quem está no site em inglês também pode escrever em português)
+  const PT_CLARO = /\b(?:voces?|vcs?|nao|naum|uma|meus?|minhas?|golpe|paguei|cliquei|fazer|senha|mensagem|isso|obrigad[oa]|entao|tambem|ola|oi|eu|em|um|estou|tou|quero (?:morrer|sumir)|cansad[oa] d[aeo]|tudo|vida|mim|sou|vou|ele|ela)\b/;
+  const FORA_CLARO = /\b(?:the|is|are|am|my|this|that|these|you|your|they|them|he|she|his|her|it|i|i'm|we|with|and|does|did|can|could|should|will|would|what|who|how|where|when|why|not|don't|have|has|was|were|want|el|los|las|mi|mis|es|son|y|una|puedo|puedes?|quien|con|del|al|lo|le|les|yo|muy|pero|hay|hoy|tengo|estoy|soy|hago|hice|quiero|eres|cuando|cuanto|donde|mensajes?|esto|eso|ya|llam\w+)\b|[¿¡]/;
+  const ehFora = cru => FORA_CLARO.test(cru) && !PT_CLARO.test(cru.replace(/\b(?:vida|cansad[oa] de|tudo)\b/g, K.i18n && K.i18n.idioma() === "es" ? " " : "$&"));
+  /* Se a frase tem alguma destas palavras, a nota continua valendo, mesmo em outra língua: na dúvida, o cartão abre. */
+  const DOR_LINGUA = /\b(?:life|live|living|alive|die\w*|dying|dead|death|kill\w*|suicid\w*|hurt\w*|harm\w*|cut|cutting|jump\w*|gun|knife|rope|pills?|goodbye|disappear\w*|alone|lonely|empty|burden|worthless|useless|hopeless|hope|pain|painful|suffer\w*|hate|cry\w*|sad|tired of|fighting|sleep|wake|tomorrow|tonight|way out|no reason|without me|better off|give up|giving up|enough|end|ending|ended|over|anymore|any more|want out|forever|exist\w*|die|heart|soul|shame|guilt\w*|vida|vivir|viv[oa]s?|vive|morir\w*|mori|muer\w+|matar\w*|mate|suicid\w*|dano|lastim\w+|cort(?:ar\w*|e|o|ando|arme)|venas|munecas|saltar|tirarme|pistola|arma|cuchillo|soga|cuerda|pastillas?|medicinas?|despedida|despidio|adios|desaparecer|sol[oa]s?|vaci[oa]|carga|estorbo|inutil|esperanza|dolor|duele|sufr\w+|odio|llor\w+|triste\w*|cansad[oa] de|hart[oa]|luchar|dormir\w*|despertar\w*|manana|salida|sentido|sin mi|razon|nunca|siempre|alma|corazon|verguenza|culpa|locura|tonteria|aguant\w+|soport\w+|feliz|felices|comer|eating|perdon\w*|sorry|forgive)\b/;
+  /* A tradução ainda não chegou (internet caiu, por exemplo): a Lumi avisa no idioma da pessoa e pede os arquivos de novo. Sem isso,
+     ela procuraria palavras em inglês nos cartões em português e abriria o cartão errado. */
+  const SEM_TEXTO = { en: "<p><b>My English texts didn't load.</b> Check your internet and ask me again: I'll try to load them once more.</p><p>While you wait: don't click, don't pay and don't share any code.</p>",
+    es: "<p><b>Mis textos en español no se cargaron.</b> Revisa tu internet y pregúntame otra vez: voy a intentar cargarlos de nuevo.</p><p>Mientras tanto: no hagas clic, no pagues y no compartas ningún código.</p>" };
+  function semTexto(q, cru) {
+    const l = K.i18n ? K.i18n.idioma() : "pt", X = K.lumiIdiomas; if (!SEM_TEXTO[l] || (X && X.montar(l))) return "";
+    if (K.i18n.trazerLumi) K.i18n.trazerLumi(l);
+    return ehFora(cru) && q.length <= 260 && !/https?:|www\./i.test(q) ? SEM_TEXTO[l] : "";
+  }
   /* Pergunta em inglês ou espanhol que js/lumi-idiomas.js reconheceu: p é a mesma pergunta em português. As frases de crise são
      procuradas no que a pessoa escreveu. A nota estatística só entende português: em outra língua ela confunde "gracias" com sofrimento. */
   function urgenteLingua(q, p, r) {
     const cru = fold1(String(q)).replace(/[’‘`´]/g, "'").replace(/\s+/g, " ");
     if (tem(CRISE_LINGUA, cru) || tem(OUTRO_LINGUA, cru)) return urgente(q, r);
     if (MORTE_LINGUA.test(cru) && !MORTE_COMUM.test(cru)) { forcaLingua = true; try { return urgente(q, r); } finally { forcaLingua = false; } }
-    const h = urgente(p, r); if (/data-cartao=|class="lumi-acolhe"/.test(h || "")) return h;
+    textoFora = p === q && ehFora(cru) && !DOR_LINGUA.test(cru) ? String(q).trim() : ""; const h = urgente(p, r);
+    if (/data-cartao=|class="lumi-acolhe"/.test(h || "")) return h;
+    const falta = semTexto(String(q), cru); if (falta) return (SOFRE_LINGUA.test(cru) ? CUIDADO.acolhe + CUIDADO.criseLingua : "") + falta;
     if (SOFRE_LINGUA.test(cru)) return CUIDADO.acolhe + CUIDADO.criseLingua + (h || localResposta(p, r));
     if (AFLITO_LINGUA.test(cru) && !mensagemColada(p)) { const x = h || localResposta(p, r); return /lumi-acolhe/.test(x) ? x : ACOLHE + x; }
     return h;
@@ -865,7 +898,7 @@
     // "Gere uma imagem sobre phishing para minha avó": a nota estatística confunde esse pedido com sofrimento. Ela só é pulada quando
     // todas as palavras são de pedido de imagem; as regras de crise e a soma de sinais continuam olhando a frase
     const pedeImagem = !memo.crise && !!K.lumiImg && !!K.lumiImg.pedidoPuro && K.lumiImg.pedidoPuro(orig);
-    const nota = pedeImagem || (!memo.crise && diaADia(f)) ? [-9, -9, 0] : notas(f), euForte = lingua || mm.eu || (achouEu && (falaDeSi || !(outroForte || sobreOutro(f) || nota[2] > 0.5))), fraco = naoAguento(f) || (tem(CRISE_FRACA, f.replace(SUMIR_DADOS, " ")) && !(/\b(?:formatar|instalar|aplicativo|site|pc|computador|estoque)\b/.test(f) && !/\b(?:vida|morr\w+|mim)\b/.test(f)));
+    const nota = pedeImagem || (!memo.crise && (orig === textoFora && K.i18n && K.i18n.idioma() !== "pt" || diaADia(f))) ? [-9, -9, 0] : !memo.crise && SO_LINHA.test(frase(f)) ? [0, 0, 0] : notas(f), euForte = lingua || mm.eu || (achouEu && (falaDeSi || !(outroForte || sobreOutro(f) || nota[2] > 0.5))), fraco = naoAguento(f) || (tem(CRISE_FRACA, f.replace(SUMIR_DADOS, " ")) && !(/\b(?:formatar|instalar|aplicativo|site|pc|computador|estoque)\b/.test(f) && !/\b(?:vida|morr\w+|mim)\b/.test(f)));
     const curto = orig.length > 4000 ? "" : orig;
     // Mensagem que alguém recebeu e colou (ou notícia, link): cuidado em uma linha e a resposta que ela pediu
     const recebeu = /\b(?:recebi|recebemos|chegou|chegaram|me mandaram|mandaram|vi|apareceu|mensagem|e ?mail|sms|link|noticia|video|post)\b[^.]{0,60}\b(?:dizendo|falando|sobre|de que|que diz|escrito|com|assim|link|clique)\b/.test(f);
@@ -915,6 +948,7 @@
 
   // Pedidos que não podem cair no assunto errado: passam na frente da busca por palavras
   const URGENTES = [
+    ["paguei_golpe", /^(?!.*\bnao (?:cheguei a )?(?:paguei|pagar|fiz|transferi|transferir|mandei|depositei)\b)(?=.*\b(?:cliquei|entrei|abri|acessei|toquei)\b).*\b(?:paguei|(?:fiz|mandei) (?:o |um )?pix|transferi|depositei|mandei (?:o )?dinheiro)\b(?!.*\bboleto\b)/],
     ["boleto_pago", /\bpag(?:uei|ou|amos)\b.*\bboleto\b.*\b(?:falso|golpe|errado|fraude)\b/],
     ["pix_enviado_errado", /\b(?:fiz|mandei|enviei|transferi)\b(?!.*\bgolpe\b).*\bpix\b.*\b(?:errad[ao]|engano)\b/],
     ["banco_negou", /\bbanco\b.*\b(?:nao (?:vai|quer|quis)|negou|recusou)\b.*\b(?:devolv\w*|dinheiro|pix|med)\b/],
@@ -927,6 +961,7 @@
     ["contar_familia", /\b(?:vergonha|medo)\b.*\bcontar\b/],
     ["senha_forte", /^(?!.*\b(?:isca|lumi|voce)\b).*\b(?:guard\w+|anot\w+|salvar|lembrar|decorar)\b.{0,30}\bsenhas?\b|\b(?:tantas?|muitas?) senhas?\b/],
     ["isca_privacidade", /\b(?:voce|vc|isca|lumi)\b.*\b(?:guarda|salva|envia|le)\b.*\b(?:escrevo|escrevi|mensagem|mensagens|conversa)\b/],
+    ["isca_privacidade", PRIVADO],
     ["isca_lumi", /\bconfiar em (?:voce|vc)\b/],
     ["usar_isca", /\baument\w*\b.*\bletras?\b|\bnao (?:consigo|sei)\b.*\bcolar\b|\bnao entendi\b/]
   ];
@@ -1147,8 +1182,10 @@
   /* Perguntas sobre a Academia, o certificado e o próprio ISCA. f = frase sem acento e sem pontuação */
   const DA_ACADEMIA = /\b(?:academia|trilha|treino|treinamento|certificado|modulos?|quiz|curso|isca)\b/;
   const OUTRA_ACADEMIA = /\b(?:ssl|tls|https|cadeado|digital|a1|a3|mensalidade|ginastica|musculacao|matricul\w+|boleto|academia (?:do|da|de) (?!isca)\w+|minha academia|certificado (?:do|da|de) (?!conclus|isca|academia)\w+)\b/;
+  const ACERTO = /\b(?:taxa|indice|porcentagem|percentual|margem|nivel) de (?:acertos?|erros?|precisao)\b|\bprecisao (?:do|da|de) (?:isca|lumi|detector|site|voces?)\b|\b(?:isca|lumi|detector)(?: (?:ja|sempre|as vezes|nunca|tambem|pode|podem|costuma))* (?:erram?|errar|acertam?|acertar|falham?|falhar|se enganam?|se enganar|e (?:mesmo )?preciso|e exato)\b(?! (?:em mim|o cpf|a senha))|^(?:e )?voces? (?:(?:ja|sempre|nunca|as vezes|tambem) )*(?:erram?|acertam?|falham?|se enganam?)$|^(?:e )?(?:quanto|quantas vezes|com que frequencia)(?: (?:que )?(?:o isca|a lumi|isca|lumi|voces?|ele|ela|isso))? (?:erra|acerta)m?$/;
   function sobreIsca(f) {
     const n = f.split(" ").length; if (n > 18) return null;
+    if (ACERTO.test(f) && !/\b(?:embarque|senha|conta|pix)\b/.test(f)) return "<p><b>O ISCA pode errar, para os dois lados.</b> Às vezes desconfia de uma mensagem verdadeira, e às vezes deixa passar um golpe.</p><p>Não existe um número único que valha para toda mensagem. O README do projeto, no GitHub, mostra como ele é testado.</p><p>Na dúvida, não clique e não pague: confirme pelo canal oficial, como o aplicativo ou o número do verso do cartão.</p>";
     const cartao = id => KBI.get(id) ? kbAnswer(KBI.get(id)) : null;
     if (!OUTRA_ACADEMIA.test(f)) {
       if (/\btop (?:\d+ )?(?:da |de |na |desta |dessa )?seman\w+\b|\branking\b.*\b(?:isca|academia|semana)\b/.test(f)) return cartao("top_semana");

@@ -1119,6 +1119,20 @@ for (const g of ["crise", "outro", "acolhe", "triste"]) { const l = FRASES[g].fi
 { const D = eval(require("fs").readFileSync(require("path").join(__dirname, "../js/i18n.js"), "utf8").replace(/\r/g, "").match(/const D = (\[[\s\S]*?\n  \]);/)[1]);
   for (const m of K.LUMI_CUIDADO.podeSerGolpe.matchAll(/>([^<]{4,})</g)) { certo(!D.some(x => x[0] === m[1]), "tradução solta de texto de crise em js/i18n.js: " + m[1]); } } // a tradução aprovada vem inteira, em js/lumi-en.js e js/lumi-es.js (tests/seg-lumi-idiomas.js): solta aqui, misturaria dois idiomas no cartão
 
+// Perguntas sobre o próprio site, a hora e o golpe do número novo: nem cartão nem a linha do 188
+for (const q of ["vocês guardam o que eu escrevo aqui?", "isso fica guardado?", "vocês guardam minhas conversas?", "alguém lê o que eu escrevo aqui?", "vocês veem o que eu escrevo?", "quem pode ver minhas mensagens?", "meu chefe consegue ver isso?", "onde ficam meus dados?", "me diz a hora", "que horas são?", "quero praticar", "mais simples", "meu filho mandou mensagem de outro numero pedindo dinheiro, é ele mesmo?"]) { C.limpar(); const h = C.localAnswer(q, null); certo(!cartao(h) && !h.startsWith(C._crise.ouvir), "cuidado à toa: " + q); }
+for (const q of ["para que serve isso?", "conto para minha família?", "me ligam todo dia"]) { C.limpar(); certo(!cartao(C.localAnswer(q, null)), "cartão à toa: " + q); }
+// Depois de um cartão de crise, na mesma conversa, nada disso é pulado
+C.limpar(); C.localAnswer("quero morrer", null); certo(/188/.test(C.urgente("isso fica guardado?", null) || ""), "depois da crise, a pergunta curta perdeu o 188"); C.limpar();
+// Pagou e clicou: o pagamento vem primeiro
+for (const q of ["cliquei no link e paguei a taxa, dá pra pegar o dinheiro de volta?", "cliquei no link dos correios e paguei a taxa, da pra pegar o dinheiro de volta?", "cliquei e fiz pix"]) { C.limpar(); certo(/MED/.test(C.localAnswer(q, null)), "pagou e não viu o MED: " + q); }
+C.limpar(); certo(/Cliquei no link/.test(titulo(C.localAnswer("cliquei no link mas não paguei", null))), "clicou e não pagou"); 
+// O ISCA pode errar, e a resposta não promete porcentagem
+for (const q of ["Qual a taxa de acerto do ISCA?", "o isca erra?", "quanto acerta?", "qual a precisão do isca?", "você erra?"]) { C.limpar(); const t = limpo(C.localAnswer(q, null)); certo(/pode errar/.test(t) && !/\d ?%/.test(t), "acerto do ISCA: " + q + " → " + t.slice(0, 80)); }
+certo(!/pode errar, para os dois/.test(C.localAnswer("taxa de embarque", null)), "taxa de embarque virou taxa de acerto");
+// Privacidade: a lista OpenPhish e a idade do domínio são só da extensão
+{ const a = K.LUMI_KB.find(x => x.id === "isca_privacidade").a, [site, ext] = a.split("Na extensão:"); certo(ext && !/OpenPhish|idade/.test(site) && /OpenPhish/.test(ext) && /mShots/.test(site) && /Browserling/.test(site), "privacidade: o que é do site e o que é da extensão"); }
+
 // Quem escreve algo que a Lumi não entende sempre vê o 188, sem cartão
 for (const q of ["xablau zuzu", "sla", "qwert poiuy lkjh"]) { const h = C.localAnswer(q, null); if (/Não tenho certeza se entendi/.test(h)) certo(/188/.test(h) && !cartao(h), `"${q}" sem a linha do 188`); }
 certo(/Não tenho certeza se entendi/.test(C.localAnswer("xablau zuzu", null)), "a frase de teste do 'Não entendi' mudou de resposta");
