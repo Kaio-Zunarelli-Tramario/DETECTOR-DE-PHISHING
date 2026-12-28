@@ -84,7 +84,7 @@ const MARCAS = {
   "js/chat.js": "41ed4157e039d1da",
   "js/corpus-br.js": "90776bad4a43e411",
   "js/datasets.js": "474d6f84a5f6aa00",
-  "js/engine.js": "e924a7ea96d8f55f",
+  "js/engine.js": "bf919a12e46ccb42",
   "js/feedback.js": "8ec0a2e5a4e57677",
   "js/i18n.js": "1e32166db4a3cc94",
   "js/idiomas-academia.js": "ab56ac018f8a4d14",
