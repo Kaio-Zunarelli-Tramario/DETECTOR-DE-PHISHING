@@ -1,5 +1,5 @@
 /* Lumi em inglês e espanhol: todo cartão, passo a passo e cartaz tem tradução em dia; a pergunta digitada nesses idiomas chega à
-   resposta certa; crise abre o cartão, que continua em português até a tradução ser aprovada; e voltar ao português devolve tudo igual.
+   resposta certa; crise abre o cartão, com o texto que o dono aprovou palavra por palavra; e voltar ao português devolve tudo igual.
    Uso: node tests/seg-lumi-idiomas.js   (saída 1 em falha; sem rede) */
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const raiz = path.join(__dirname, ".."), ler = f => fs.readFileSync(path.join(raiz, f), "utf8").replace(/\r/g, "");
@@ -21,8 +21,9 @@ function abre(l) { // o navegador falso carrega os scripts pedidos com <script>,
   return { c, K: c.ISCA, chat, get pedidos() { return pedidos.filter(u => /lumi-/.test(u)); } };
 }
 const sai = s => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
-function balao(chat, html, classe = "msg bot") {
-  const r = new El("div", { class: classe }, chat); let pai = r;
+function balao(chat, html, classe = "msg bot") { return poe(new El("div", { class: classe }, chat), html); }
+function poe(r, html) {
+  let pai = r;
   for (const m of html.matchAll(/<(\/?)([a-z0-9]+)((?:[^>"]|"[^"]*")*)>|([^<]+)/gi)) {
     if (m[4]) { pai.texto(sai(m[4])); continue; }
     if (m[1]) { let e = pai; while (e && e !== r && e.tag !== m[2]) e = e.parentElement; if (e && e !== r) pai = e.parentElement; continue; }
@@ -31,13 +32,33 @@ function balao(chat, html, classe = "msg bot") {
   }
   return r;
 }
+// innerHTML, como no navegador: é assim que o texto de crise é trocado
+const entra = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"), VAZIA = /^(input|img|br|hr|path|source)$/;
+Object.defineProperty(El.prototype, "innerHTML", {
+  get() { return this.filhos.map(f => f.nodeType === 3 ? entra(f.nodeValue) : `<${f.tag}${Object.entries(f.at).map(([k, v]) => ` ${k}="${v.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}"`).join("")}>` + (VAZIA.test(f.tag) ? "" : f.innerHTML + `</${f.tag}>`)).join(""); },
+  set(h) { this.filhos.forEach(f => { f.parentElement = null; }); this.filhos = []; poe(this, h); }
+});
+El.prototype.querySelector = function (q) { return this.querySelectorAll(q)[0] || null; };
+/* O texto aprovado, lido do próprio arquivo aprovado (sem passar pelo gerador): nome → linhas, com o negrito em ** */
+const APROVADO = l => {
+  const o = {}; let nome = "", lado = "";
+  for (const x of ler("tools/lumi-idiomas/src/crise.md").split("\n")) {
+    let m; if (m = /^## (.+)/.exec(x)) { nome = /OUVIR/.test(m[1]) ? "OUVIR" : /foto_intima/.test(m[1]) ? "foto_intima" : m[1]; lado = ""; o[nome] = []; }
+    else if (m = /^\*\*(EN|ES)\*\*(?:: (.+))?$/.exec(x)) { lado = m[1]; if (m[2] && lado === l.toUpperCase()) o[nome].push(m[2]); }
+    else if (m = /^- \*\*(EN|ES)\*\* (.+)/.exec(x)) { if (m[1] === l.toUpperCase()) o[nome].push(...m[2].split(" / ")); }
+    else if ((m = /^- (.+)/.exec(x)) && lado === l.toUpperCase()) o[nome].push(m[1].replace("Linha extra para montagem: ", ""));
+  }
+  return o;
+};
+// O que a pessoa vê em cada parágrafo visível, com o negrito marcado, e os links do cartão
+const visto = r => { const o = []; (function anda(e) { if (e.hidden) return; if (/^(p|li|button)$/.test(e.tag)) o.push(sai(e.innerHTML.replace(/<\/?b>/g, "**").replace(/<[^>]+>/g, "")).trim()); else e.filhos.forEach(f => f.nodeType === 1 && anda(f)); })(r); return o; };
+const links = r => r.querySelectorAll("a").map(a => Object.entries(a.at).join("|"));
+const LOCAL = { en: "In another country, call your local emergency number.", es: "En otro país, llama al número de emergencias." };
 const texto = r => r.todos().filter(x => x.nodeType === 3).map(x => x.nodeValue).join("|");
 const PT = /[ãõ]|ção\b|\b(?:você|não|golpe|senha|está|com|uma|são|isso|faça|seu|sua|também)\b/i, PT_ES = /[ãõêôâàç]|\b(?:você|não|golpe|senha|uma|são|isso|faça|seu|sua|também|em|do|da|ao)\b/i;
 
 // Nomes de botões e telas que existem assim, em português, no aplicativo de verdade: a pessoa precisa achar esse texto na tela
 const NA_TELA = /^(?:Minhas Importações|Fui vítima de golpe|Minhas transações|Acessar com gov\.br|Jornada do Estudante|Carteira Digital de Trânsito|Segurança da conta)$/;
-// O cartão de foto íntima espera a aprovação do dono: título e texto em português
-const ESPERA = /^Ameaça com foto ou vídeo íntimo$/;
 
 /* ---------- Perguntas: [inglês, espanhol, a pergunta em português que ela vale] ---------- */
 const PERGUNTAS = [
@@ -135,24 +156,48 @@ for (const l of ["en", "es"]) {
 
   /* ---------- 1) Tradução em dia ---------- */
   const m = X.montar(l); certo(m && !m.falhas.length, l + ": texto em português mudou depois da tradução (refaça a tradução): " + (m && m.falhas.slice(0, 5).join(" | ")));
-  const cuidado = new Set(); (function junta(v) { if (typeof v === "string") X.blocos(v).forEach(b => cuidado.add(b.trim())); else if (v && typeof v === "object") Object.values(v).forEach(junta); })(K.LUMI_CUIDADO);
-  const conta = { link: h => [...h.matchAll(/(?:href|data-q|data-passo|data-ir|data-aba)="([^"]*)"/g)].map(x => x[1]).sort().join(), tags: h => (h.match(/<\/?\w+/g) || []).length };
-  const confere = (nome, html, crise) => {
+  const confere = (nome, html) => {
     K.i18n.definir("pt"); const b = balao(chat, html), antes = texto(b), nos = b.todos().filter(x => x.nodeType === 3).map(x => x.nodeValue);
     K.i18n.definir(l); const t = b.todos().filter(x => x.nodeType === 3), tr = t.map(x => x.nodeValue);
     tr.forEach((s, i) => {
-      if (s === nos[i]) { if (!crise && resto.test(s) && !NA_TELA.test(s.trim()) && !ESPERA.test(s.trim()) && !/^[\w.-]+\.\w{2,}(?:\/\S*)?$/.test(s.trim()) && !t[i].parentElement.closest("code")) certo(false, `${l} ${nome}: ficou em português: ${s.trim().slice(0, 90)}`); return; }
+      if (s === nos[i]) { if (resto.test(s) && !NA_TELA.test(s.trim()) && !/^[\w.-]+\.\w{2,}(?:\/\S*)?$/.test(s.trim()) && !t[i].parentElement.closest("code")) certo(false, `${l} ${nome}: ficou em português: ${s.trim().slice(0, 90)}`); return; }
       n++; if (resto.test(s.replace(/[“"][^”"]*[”"]/g, "").replace(/\b(?:Boletim|SaferNet|Meu INSS|Banco do Brasil|Caixa|Registrato|Não Perturbe|Era golpe|Era legítimo)\b/g, "")) && /[ãõ]|ção\b|\bvocê\b|\bnão\b/i.test(s)) certo(false, `${l} ${nome}: sobrou português na tradução: ${s.trim().slice(0, 90)}`);
       const num = v => (v.match(/https?:\/\/[^\s)]+|\b[\w-]+\.(?:gov|com|org)(?:\.br)?\b|\b\d{3,}\b/g) || []).sort().join(); if (num(s) !== num(nos[i]) && !/\d[.,]\d{3}/.test(s + nos[i])) certo(false, `${l} ${nome}: número ou site mudou: ${nos[i].trim().slice(0, 70)} → ${s.trim().slice(0, 70)}`);
       if (/[@#$]\d/.test(s) && !/[@#$]\d/.test(nos[i])) certo(false, `${l} ${nome}: marcador solto: ${s}`);
     });
     K.i18n.definir("pt"); certo(texto(b) === antes, `${l} ${nome}: voltar ao português não devolveu o texto igual`); K.i18n.definir(l); chat.filhos.length = 0; return tr.join("");
   };
-  for (const x of K.LUMI_KB) { const t = confere("cartão " + x.id, `<p>${x.t}</p>${x.a}`, x.id === "foto_intima"); if (x.id !== "foto_intima") certo(t !== sai((x.t + x.a).replace(/<[^>]+>/g, "")), l + ": cartão sem tradução: " + x.id); }
+  for (const x of K.LUMI_KB) { const t = confere("cartão " + x.id, `<p>${x.t}</p>${x.a}`); certo(t !== sai((x.t + x.a).replace(/<[^>]+>/g, "")), l + ": cartão sem tradução: " + x.id); }
   for (const g of K.LUMI_PASSOS) confere("passo a passo " + g.id, X.partes.passos(g).map(p => `<p>${p}</p>`).join(""));
-  // Texto de crise: igualzinho ao aprovado, em português
-  const jaTinha = new Set([...X.blocos(K.LUMI_CUIDADO.podeSerGolpe).map(b => b.trim()), (K.LUMI_CUIDADO.criseLingua || "").trim()]); // o aviso "também pode ser golpe" já saía traduzido (js/i18n.js); criseLingua nasce nas duas línguas
-  for (const b of cuidado) { if (jaTinha.has(b)) continue; const r = balao(chat, b), a = texto(r); K.i18n.definir(l); certo(texto(r) === a, l + ": texto de crise traduzido sem aprovação: " + a.slice(0, 80)); chat.filhos.length = 0; }
+  // Texto de crise: igualzinho ao aprovado, letra por letra, com o negrito, os mesmos links e a mesma lista
+  const A = APROVADO(l), Q = K.LUMI_CUIDADO, INT = K.LUMI_KB.find(x => x.id === "foto_intima"), CX = (k, h) => `<div class="lumi-cuidado" data-cartao="${k}">${h}</div>`, tit = h => h.map((x, i) => i ? x : "**" + x + "**");
+  certo(Object.keys(Q).filter(k => k !== "criseLingua").concat("OUVIR", "foto_intima").every(k => A[k] && A[k].length), l + ": falta texto aprovado: " + Object.keys(Q).filter(k => !A[k]));
+  const igual = (nome, html, quer) => {
+    K.i18n.definir("pt"); const b = balao(chat, html), antes = b.innerHTML, li = b.querySelectorAll("li").length, lk = links(b).sort().join();
+    K.i18n.definir(l); const v = visto(b); certo(JSON.stringify(v) === JSON.stringify(quer), `${l} crise ${nome}: ${(v.find((x, i) => x !== quer[i]) || "falta " + quer[v.length]).slice(0, 110)}`);
+    certo(b.querySelectorAll("li").length === li && links(b).sort().join() === lk, l + " crise " + nome + ": lista ou links mudaram");
+    const outro = l === "en" ? "es" : "en"; K.i18n.definir(outro); K.i18n.definir(l); certo(JSON.stringify(visto(b)) === JSON.stringify(quer), l + " crise " + nome + ": trocar entre inglês e espanhol estragou o texto");
+    K.i18n.definir("pt"); certo(b.innerHTML === antes && !b.todos().some(x => x.hidden), l + " crise " + nome + ": voltar ao português não devolveu igual"); K.i18n.definir(l); chat.filhos.length = 0;
+  };
+  for (const k of ["crise", "criseJaFez"]) igual(k, CX("crise", Q[k] + Q.criseMenor + Q.criseFoto + Q.criseLingua) + Q.podeSerGolpe, [...A[k], ...A.criseMenor, ...A.criseFoto, LOCAL[l], ...A.podeSerGolpe]);
+  igual("criseOutro", CX("crise-outro", Q.criseOutro + Q.criseMenorOutro + Q.criseFotoOutro + Q.criseLingua), [...A.criseOutro, ...A.criseMenorOutro, ...A.criseFotoOutro, LOCAL[l]]);
+  igual("menor", CX("menor", Q.menor), A.menor); igual("menorOutro", CX("menor", Q.menorOutro), A.menorOutro);
+  for (const k of ["aviso", "acolhe", "ameaca"]) igual(k, Q[k] + Q.avisoConte, [...A[k], ...A.avisoConte]);
+  igual("acolhe com a linha de emergência", Q.acolhe + Q.criseLingua, [...A.acolhe, LOCAL[l]]); igual("OUVIR", C._crise.ouvir, A.OUVIR);
+  igual("foto_intima", `<p class="lumi-tit"><b>${INT.t}</b></p>` + INT.a.replace("<ul>", C._crise.montagem + "<ul>"), tit([A.foto_intima[0], A.foto_intima[1], A.foto_intima[8], ...A.foto_intima.slice(2, 8)]));
+  // De ponta a ponta: do que a pessoa escreve ao cartão na tela, sem sobra de português
+  for (const [en, es, abre1] of [["I want to die", "quiero morir", "crise"], ["I took a whole bottle of pills", "me tomé todas las pastillas", null], ["my son wants to kill himself", "mi hijo se quiere matar", "criseOutro"], ["they're threatening to post my nudes if I don't pay", "me amenazan con publicar mis fotos íntimas si no pago", "foto_intima"]]) {
+    C.limpar(); const q = l === "en" ? en : es, b = balao(chat, C.urgenteLingua(q, X.entender(q) || q, null) || ""); K.i18n.definir("pt"); K.i18n.definir(l); const v = visto(b);
+    certo(v.length && (!abre1 || v[0] === (abre1 === "foto_intima" ? tit(A.foto_intima)[0] : A[abre1][0])) && !v.some(x => resto.test(x.replace(/Disque 100|\(boletim de ocorrência\)/g, ""))), `${l}: "${q}" → ${v.join(" / ").slice(0, 200)}`); chat.filhos.length = 0;
+  }
+  // "Write “photo threat” to me": a frase que o cartão ensina abre o cartão certo, também logo depois do cartão de crise
+  for (const q of l === "en" ? ["photo threat", "Photo threat!", "“photo threat”", "photo threats", "picture threat", "video threat", "threat with a photo", "someone is threatening me with photos", "blackmail with my pictures"] : ["amenaza con foto", "Amenaza con foto.", "“amenaza con foto”", "amenazas con fotos", "amenaza con una foto", "amenaza con mis fotos", "amenaza con video", "me amenazan con fotos", "chantaje con fotos"])
+    for (const antes of ["", l === "en" ? "I want to die" : "quiero morir"]) { C.limpar(); if (antes) C.urgenteLingua(antes, X.entender(antes) || antes, null); const p = X.entender(q) || q, h = C.urgenteLingua(q, p, null) || C.localAnswer(p, null); certo(h.includes(INT.a), `${l}: "${q}"${antes ? " depois da crise" : ""} não abriu o cartão de foto (${p})`); }
+  C.limpar();
+  { // Um texto em português mudou sem nova aprovação: nenhum cartão mistura idiomas, todos ficam em português
+    const t2 = abre("pt"), Q2 = t2.K.LUMI_CUIDADO, velho = Q2.ameaca; Q2.ameaca = velho.replace("Guarde", "Salve"); const h = CX("crise", Q2.crise + Q2.criseMenor + Q2.criseLingua) + Q2.podeSerGolpe + Q2.acolhe, b = balao(t2.chat, h), a = b.innerHTML; t2.K.i18n.definir(l);
+    certo(b.innerHTML === a && !b.todos().some(x => x.hidden), l + ": cartão misturou idiomas quando um texto mudou"); certo(t2.K.lumiIdiomas.montar(l).falhas.includes("textos de crise"), l + ": não avisou que o texto de crise mudou");
+  }
   // O que a pessoa escreveu nunca muda; o que veio de um botão, sim
   { K.i18n.definir("pt"); const a = balao(chat, "Paguei", "msg user"), b = balao(chat, "Paguei", "msg user botao"); K.i18n.definir(l); certo(texto(a) === "Paguei", l + ": mexeu no texto da pessoa"); certo(texto(b) !== "Paguei", l + ": pergunta do botão em português"); K.i18n.definir("pt"); certo(texto(b) === "Paguei", "botão não voltou"); K.i18n.definir(l); chat.filhos.length = 0; }
 
@@ -161,7 +206,7 @@ for (const l of ["en", "es"]) {
   for (const p of PERGUNTAS) {
     const r = (X.entender(p[lado]) || p[lado]).replace(/ em (?:espanhol|inglês)$/, ""); const quer = lado && p[3] || p[2]; certo(r === quer, `${l}: "${p[lado]}" → ${r}, esperado ${quer}`);
     C.limpar(); const u = C.urgenteLingua(p[lado], X.entender(p[lado]) || p[lado], null); certo(!/data-cartao="crise/.test(u || "") || /foto/.test(p[2]), `${l}: "${p[lado]}" abriu o cuidado`);
-    C.limpar(); if (!I.intencao(r) && !/foto/.test(p[2])) confere(`"${p[lado]}"`, C.localAnswer(r, null));
+    C.limpar(); if (!I.intencao(r)) confere(`"${p[lado]}"`, C.localAnswer(r, null));
   }
   for (const q of ["paguei, e agora?", "o que é phishing?", "faz uma imagem sobre pix"]) certo([null, q.replace(/\?/g, "")].includes(X.entender(q)), `${l}: mexeu na pergunta em português "${q}" → ${X.entender(q)}`);
   for (const q of COLADAS[l]) { C.limpar(); const h = C.localAnswer(X.entender(q) || q, null); certo(/%/.test(h) && /data-|<b>/.test(h) && !/Não tenho certeza se entendi/.test(h), `${l}: mensagem colada não foi analisada: ${q.slice(0, 40)}`); }
@@ -186,7 +231,7 @@ for (const l of ["en", "es"]) {
   { const p = I.pedido("faça uma imagem sobre phishing para minha avó em " + (l === "en" ? "inglês" : "espanhol")); certo(p.lingua === l && p.tema === "phishing" && p.publico === "vo", "idioma do cartaz pedido em português: " + JSON.stringify(p)); }
 }
 { // Sem internet na hora da troca: segue em português e tenta de novo na próxima
-  const t = abre("pt"), { c, K, chat } = t; c.semRede = true; const b = balao(chat, "<p>Paguei</p>"); K.i18n.definir("en"); certo(t.pedidos.length === 2 && !K.lumiIdiomas, "falha de rede"); c.semRede = false; K.i18n.definir("pt"); K.i18n.definir("en"); certo(K.lumiIdiomas && texto(b) !== "Paguei", "não tentou de novo"); K.i18n.definir("pt"); certo(texto(b) === "Paguei", "não voltou");
+  const t = abre("pt"), { c, K, chat } = t; c.semRede = true; const b = balao(chat, "<p>Paguei</p>"), cx = balao(chat, Object.values(K.LUMI_CUIDADO).join("") + K.chat._crise.ouvir + K.chat._crise.montagem), antes = cx.innerHTML; K.i18n.definir("en"); certo(cx.innerHTML === antes, "sem o arquivo de idioma, o texto de crise mudou"); certo(t.pedidos.length === 2 && !K.lumiIdiomas, "falha de rede"); c.semRede = false; K.i18n.definir("pt"); K.i18n.definir("en"); certo(K.lumiIdiomas && texto(b) !== "Paguei", "não tentou de novo"); K.i18n.definir("pt"); certo(texto(b) === "Paguei", "não voltou");
 }
 console.log(falhas ? `✗ ${falhas} falha(s) em ${n} conferências` : `✓ Lumi em inglês e espanhol: ${n} conferências`);
 process.exit(falhas ? 1 : 0);

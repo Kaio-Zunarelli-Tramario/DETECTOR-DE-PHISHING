@@ -1,6 +1,7 @@
 module.exports={
 en:{
  cartaz:{"para":{"":["Do you know this scam?","Send it to people you care about."],"vo":["Read it calmly","If in doubt, call the family first."],"mae":["Mom, take a look","If in doubt, call me first."],"pai":["Dad, take a look","If in doubt, call me first."],"familia":["Notice for the family","If in doubt, ask the group first."],"trabalho":["Notice for the team","If in doubt, tell the IT team."],"filhos":["Stay sharp!","If in doubt, show an adult."],"amigos":["Check this out!","Tell one more friend."],"vizinhos":["Notice for the neighbors","Tell the older neighbors too."]},"vo":{"f":"Grandma, read it calmly","m":"Grandpa, read it calmly","n":"Read it calmly"},"dica":"Safety tip","nome":"For ","pare":"STOP","feito":"Made with ISCA · ","alt":["Poster “","”. "," Signs: ",". What to do: ",". "]},
+ ameacaFoto:"\\b(?:photos?|pics?|pictures?|images?|videos?) (?:threat\\w*|blackmail\\w*)\\b|\\b(?:threat\\w*|blackmail\\w*)\\b(?: \\w+){0,3} (?:with|using|over|about|to (?:post|share|send|leak|publish))(?: \\w+){0,2} (?:photos?|pics?|pictures?|videos?)\\b",
  intima:"\\b(?:nudes?|naked|intimate|sexual|private|explicit)\\b.*\\b(?:photos?|pic\\w*|videos?|images?|leak\\w*|post\\w*|threat\\w*|blackmail\\w*|shar\\w+|money|pay|send)\\b|\\b(?:threat\\w*|blackmail\\w*|leak\\w*|post)\\b.*\\b(?:nudes?|naked|intimate|my (?:photos?|pics?|pictures|videos?))\\b",
  idade:"\\b(?:i'?m|i am|turned|only) (\\d\\d)\\b(?!\\s*(?:minutes|days|dollars|%))",
  filhos:"\\bmy (?:\\w+ )?(?:daughter|son|kid|child|niece|nephew|little (?:sister|brother)|student|granddaughter|grandson)\\b",
@@ -33,6 +34,7 @@ en:{
 },
 es:{
  cartaz:{"para":{"":["¿Conoces esta estafa?","Mándalo a quien quieres."],"vo":["Léelo con calma","Si dudas, llama antes a la familia."],"mae":["Mamá, mira esto","Si dudas, llámame antes."],"pai":["Papá, mira esto","Si dudas, llámame antes."],"familia":["Aviso para la familia","Si dudas, pregunta antes en el grupo."],"trabalho":["Aviso para el equipo","Si dudas, avisa a tecnología."],"filhos":["¡Ponte listo!","Si dudas, muéstralo a un adulto."],"amigos":["¡Ojo con esto!","Avisa a un amigo más."],"vizinhos":["Aviso para los vecinos","Avisa también a los mayores."]},"vo":{"f":"Abuela, léelo con calma","m":"Abuelo, léelo con calma","n":"Léelo con calma"},"dica":"Consejo de seguridad","nome":"Para ","pare":"PARE","feito":"Hecho con ISCA · ","alt":["Cartel “","”. "," Señales: ",". Qué hacer: ",". "]},
+ ameacaFoto:"\\b(?:amenaz\\w*|chantaj\\w*)\\b(?: \\w+){0,2} (?:con|por|de|sobre)(?: \\w+){0,3} (?:fotos?|videos?)\\b|\\b(?:fotos?|videos?) (?:de |con |por )?(?:amenaz\\w*|chantaj\\w*)\\b",
  intima:"\\b(?:nudes?|desnud[oa]s?|intim[oa]s?|sexual(?:es)?|privad[oa]s?)\\b.*\\b(?:fotos?|videos?|imagen(?:es)?|public\\w*|difund\\w*|amenaz\\w*|chantaj\\w*|dinero|plata|pagar?)\\b|\\b(?:amenaz\\w*|chantaj\\w*|public\\w*|difund\\w*|filtr\\w*)\\b.*\\b(?:nudes?|desnud[oa]s?|intim[oa]s?|mis (?:fotos?|videos?))\\b|\\b(?:fotos?|videos?)\\b.*\\b(?:intim[oa]s?|desnud[oa]s?)\\b",
  idade:"\\btengo (\\d\\d) anos\\b",
  filhos:"\\bmi (?:\\w+ )?(?:hij[oa]|sobrin[oa]|herman(?:ito|ita)|niet[oa]|alumn[oa])\\b",

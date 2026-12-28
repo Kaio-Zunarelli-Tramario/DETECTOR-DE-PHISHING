@@ -24,6 +24,39 @@
     tema: t => [t.titulo, t.oq, ...t.sinais, ...t.fazer],
     passos: g => [g.t, ...g.passos.map((p, i) => "<b>" + (i + 1) + ".</b> " + p.txt), ...blocos(g.fim)], // os nomes das telinhas ficam em "txt"
   };
+  /* Textos de crise e de ameaça: [nome, blocos em português], sempre na mesma ordem. A tradução foi aprovada palavra por palavra e
+     entra inteira: se um só bloco em português mudou, todos os cartões ficam em português. Um cartão nunca mistura idiomas. */
+  const crise = () => {
+    const c = K.LUMI_CUIDADO || {}, f = (K.LUMI_KB || []).find(x => x.id === "foto_intima"), extra = K.chat && K.chat._crise || {};
+    const so = h => blocos(h).filter(b => b.trim() !== "<hr>");
+    return [...Object.keys(c).map(k => [k, so(c[k])]), ["OUVIR", so(extra.ouvir || "")], ["foto_intima", f ? [f.t, ...so(f.a), ...so(extra.montagem || "")] : []]];
+  };
+  const marcaCrise = () => marca(crise().map(x => x[0] + S + x[1].join(S)).join(S));
+  const LOCAL = { en: "In another country, call your local emergency number.", es: "En otro país, llama al número de emergencias." };
+  const CRISE = {};
+  function criseEm(l) { // bloco em português → [{ titulo, tr }]; o mesmo bloco pode ter tradução diferente em cada cartão
+    if (CRISE[l] !== undefined) return CRISE[l];
+    const t = DADOS[l] && DADOS[l].crise, m = new Map(); if (!t) return null;
+    if (t[0] !== marcaCrise()) return CRISE[l] = null;
+    let i = 1; const poe = (pt, tr, titulo) => { if (!m.has(pt)) m.set(pt, []); m.get(pt).push({ titulo, tr }); };
+    for (const [k, bs] of crise()) {
+      // A linha de emergência já vem nos dois idiomas. Com o site em um deles, fica só o que o cartão ainda não disse
+      if (k === "criseLingua") { bs.forEach((b, j) => poe(b, (j ? "es" : "en") === l && b.endsWith(LOCAL[l]) ? LOCAL[l] : "", "")); continue; }
+      bs.forEach((b, j) => { poe(b, t[i], bs[0]); if (k === "foto_intima" && !j) poe("<b>" + b + "</b>", "<b>" + t[i] + "</b>", bs[0]); i++; });
+    }
+    return CRISE[l] = i === t.length ? m : null;
+  }
+  const NO_BLOCO = new WeakMap();
+  /* Troca um bloco de crise inteiro, com o negrito e os links. true: é bloco de crise e já está no idioma certo */
+  function blocoCrise(b, l) {
+    const g = NO_BLOCO.get(b), pt = g ? g.pt : b.innerHTML; if (g && g.l === l) return true;
+    const lista = l !== "pt" && criseEm(l) && criseEm(l).get(pt.trim());
+    if (!lista) { if (g) { NO_BLOCO.delete(b); b.hidden = false; b.innerHTML = g.pt; } return false; }
+    const caixa = b.closest(".lumi-cuidado"), tit = caixa && caixa.querySelector(".lumi-tit"), do1 = tit && (NO_BLOCO.get(tit) || { pt: tit.innerHTML }).pt;
+    const { tr } = lista.find(x => x.titulo === do1) || lista[0];
+    NO_BLOCO.set(b, { pt, l }); if (tr) b.innerHTML = tr; b.hidden = !tr; // sem texto: some, mas guarda o português para a volta
+    return true;
+  }
   const FONTE = { kb: () => K.LUMI_KB || [], passos: () => K.LUMI_PASSOS || [], temas: () => K.lumiImg ? K.lumiImg.TEMAS : [] };
 
   function montar(l) {
@@ -45,6 +78,8 @@
       if (tipo === "temas") for (const f of [y => y.replace(/[“”]/g, ""), y => y.toLowerCase().replace(/[“”?¿]/g, "")]) guarda(f(pt[0]), f(t[1]), "título"); // como o título aparece no meio de uma frase
     }
     (d.txt || []).forEach(x => guarda(x[0], x[1], "txt"));
+    const cr = d.crise && criseEm(l); if (d.crise && !cr) falhas.push("textos de crise");
+    if (cr) { const f = K.LUMI_KB.find(x => x.id === "foto_intima"); guarda(f.t, cr.get(f.t)[0].tr, "foto_intima"); } // o título também é botão e pergunta
     return PRONTO[l] = { exato, modelos, volta, falhas };
   }
 
@@ -127,7 +162,7 @@
   }
   // Foto íntima e menor de idade: o caminho é outro (o cartão certo depende de a idade chegar em português)
   function intima(d, t) {
-    if (!rx(d.intima).test(t)) return "";
+    if (!rx(d.intima).test(t) && !rx(d.ameacaFoto).test(t)) return "";
     const i = rx(d.idade).exec(t), n = i && +i[1];
     if (n && n < 18) return "tenho " + n + " anos e estão ameaçando postar minha foto íntima";
     if (rx(d.filhos).test(t)) return "minha filha mandou foto íntima e estão ameaçando ela";
@@ -168,5 +203,5 @@
     if (msg) return cola(cru);
     const b = assunto(d, t, false); return b ? alvo("@" + b[0]) : null;
   }
-  K.lumiIdiomas = { cartaz, bloco, peca, entender, blocos, pecas, marca, partes, montar, chaveQ };
+  K.lumiIdiomas = { crise, marcaCrise, blocoCrise, cartaz, bloco, peca, entender, blocos, pecas, marca, partes, montar, chaveQ };
 })(window.ISCA = window.ISCA || {});

@@ -389,7 +389,7 @@ ISCA.ATTACK_TYPES = [
     indicators: ["Pedido de troca de conta do salário por e-mail", "Remetente com Gmail ou outro endereço pessoal", "Pressa: \"antes do fechamento da folha\"", "Não quer falar por telefone"],
     prevention: ["RH confirma por telefone ou pessoalmente, com o número do cadastro", "Troca de conta só pelo portal do colaborador, com login"],
     sources: [] },
-  { id: "simulacao", name: "Simulação de conscientização", channel: "E-mail",
+  { id: "simulacao", oculto: true, name: "Simulação de conscientização", channel: "E-mail",
     desc: "A própria empresa manda um phishing de mentira para treinar a equipe. Ele imita golpe de verdade (por isso o ISCA continua marcando alto), mas o clique vai para um aviso de treinamento, não para um ladrão.",
     indicators: ["Cabeçalho do e-mail com a marca de uma ferramenta de treinamento", "Isca clássica: fatura, senha expirando, entrega", "Chega a muita gente da empresa ao mesmo tempo"],
     prevention: ["Trate como golpe de verdade: não clique e use o botão de reportar da empresa", "Se a empresa avisou que fará testes, confirme com a TI antes de achar que é simulação"],

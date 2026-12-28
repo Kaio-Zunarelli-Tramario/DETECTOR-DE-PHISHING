@@ -24,7 +24,7 @@ module.exports = [
 ["Ainda não vi a mensagem. <b>Cole o texto dela aqui</b> ou mande o print pelo botão da imagem, ao lado do campo de escrever. Aí eu digo se parece golpe. Enquanto isso, não clique e não pague.","I haven't seen the message yet. <b>Paste its text here</b> or send the screenshot with the image button, next to the writing field. Then I'll tell you if it looks like a scam. Meanwhile, don't click and don't pay.","Todavía no vi el mensaje. <b>Pega su texto aquí</b> o manda la captura con el botón de la imagen, al lado del campo para escribir. Ahí te digo si parece estafa. Mientras tanto, no hagas clic y no pagues."],
 ["Telinhas desenhadas pelo ISCA, não são prints do app. Os nomes dos menus podem mudar um pouco entre versões e entre Android e iPhone.","Small screens drawn by ISCA; they aren't screenshots of the app. Menu names may change a little between versions and between Android and iPhone.","Pantallitas dibujadas por ISCA; no son capturas de la app. Los nombres de los menús pueden cambiar un poco entre versiones y entre Android y iPhone."],
 ["Voltar","Back","Atrás"],["Avançar","Next","Siguiente"],["#1 de #2","#1 of #2","#1 de #2"],
-["Ameaça com foto ou vídeo íntimo","Threat with an intimate photo or video","Amenaza con foto o video íntimo"],
+
 // --- análise de mensagem e link
 ["Analisei a mensagem que você colou: <b>#1%</b> de chance de phishing (@2).","I analyzed the message you pasted: <b>#1%</b> chance of phishing (@2).","Analicé el mensaje que pegaste: <b>#1%</b> de probabilidad de phishing (@2)."],
 ["Analisei o texto que você colou: <b>#1%</b> de chance de phishing (@2).","I analyzed the text you pasted: <b>#1%</b> chance of phishing (@2).","Analicé el texto que pegaste: <b>#1%</b> de probabilidad de phishing (@2)."],
