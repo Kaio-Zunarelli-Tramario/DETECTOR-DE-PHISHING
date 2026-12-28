@@ -360,15 +360,17 @@
     });
     /* Quase invisível (letra de 3px, cinza-clarinho no branco, caixa de 3px, recorte, texto empurrado para fora): é dúvida, não certeza.
        No fim o texto é lido com e sem esses trechos, e vale o que der a pior nota: assim esta regra nunca esconde um golpe. */
-    const duvidosos = [], some = css => {
-      const v = p => valorCss(css, p).toLowerCase(), num = x => /^\s*\+?(?:\d+(?:\.\d+)?|\.\d+)(?:px|pt)?\s*(?:!|$)/.test(x) ? parseFloat(x) : NaN, fecha = /^\s*(?:hidden|clip)/.test(v("overflow"));
+    const duvidosos = [], some = (css, r) => {
+      // Como no navegador, vale o último valor escrito
+      const v = p => (r[p] || valorCss(css.split(";").reverse().join(";"), p)).toLowerCase(), num = x => /^\s*\+?(?:\d+(?:\.\d+)?|\.\d+)(?:px|pt)?\s*(?:!|$)/.test(x) ? parseFloat(x) : NaN, fecha = /^\s*(?:hidden|clip)/.test(v("overflow"));
       const op = v("opacity"), opac = parseFloat(op) / (/%/.test(op) ? 100 : 1);
       return opac < 0.2 || (fecha && [v("height"), v("max-height"), v("width"), v("max-width")].some(x => num(x) <= 4)) || /scale[xy]?\(\s*0?(?:\.0\d*)?\s*[,)]/.test(v("transform"))
         || /inset\(\s*(?:[5-9]\d|\d{3,})(?:\.\d+)?%|circle\(\s*0/.test(v("clip-path")) || /rect\(\s*0(?:px)?[\s,]+0(?:px)?[\s,]+0(?:px)?[\s,]+0(?:px)?\s*\)/.test(v("clip")) || /opacity\(\s*(?:0?\.[01]\d*|0|1?\d(?:\.\d+)?%)\s*\)/.test(v("filter")) || FORA_DA_TELA.test(css);
     };
-    cada(comEstilo, ({ n, css, fonte }) => {
+    cada(comEstilo, ({ n, css, r }) => {
+      const fonte = /^\+?[\d.]+(?:px|pt)$/.test(r["font-size"] || "") ? parseFloat(r["font-size"]) : NaN;
       if (duvidosos.length > 2000 || !ler(n, "isConnected")) return;
-      if (some(css) || fonte < 6 && !filhoNormal.has(n)) { duvidosos.push(n); return; }
+      if (some(css, r) || fonte < 6 && !filhoNormal.has(n)) { duvidosos.push(n); return; }
       const cor = lerCor(valorCss(css, "color")); if (!cor) return;
       const fundo = fundoDe(n, folha), claro = Math.min(...cor) >= 235;
       if (fundo ? cor.every((c, i) => Math.abs(c - fundo[i]) <= 40) : claro && !/background-color|background\s*:\s*#/i.test(css)) duvidosos.push(n);

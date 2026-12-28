@@ -2321,7 +2321,7 @@
     const F = r.feat, t = r.body;
     if (!F.useML || r.percent >= 50 || t.length < 200 || F.trustKind || F.verificado || F.perfilOk || F.boletim || F.loja || F.conscientizacao || F.conselho || F.relato || F.respostaHonesta) return null;
     const IA = input._ai || AI; if (!IA.nota) return null;
-    const frs = t.split(/(?<=[.!?])\s+|\n+/).map(x => x.trim()).filter(x => /[a-zà-ÿ]\S* \S/i.test(x) && x.length < 900);
+    const frs = t.split(/(?<=[.!?])\s+|\n+/).map(x => x.trim()).filter(x => x.length < 900 && /\s/.test(x) && /[a-zà-ÿ]/i.test(x));
     if (frs.length < 3) return null;
     const notas = new Map(), nota = (i, j) => { const k = i * 1e5 + j; let v = notas.get(k); if (v === undefined) { v = IA.nota(frs.slice(i, j + 1).join(" ")); notas.set(k, v); } return v; };
     const palavras = (i, j) => { let n = 0; for (; i <= j; i++) n += frs[i].split(/\s+/).length; return n; };
