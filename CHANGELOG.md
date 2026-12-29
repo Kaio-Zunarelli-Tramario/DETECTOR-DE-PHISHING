@@ -1,5 +1,29 @@
 # Mudanças do ISCA
 
+## 29/12/2026 — Extensão: menos alarme falso, anúncios do Gmail e painel mais limpo
+
+**Notas (extensão e site)**
+
+- E-mail comum de empresa, como pedido enviado, propaganda, aviso de conta e novidade de rede social, costuma ficar em risco baixo quando nada é pedido e os links são de quem enviou, do serviço que ele usa para mandar e-mail, de rede social ou de site oficial.
+- O selo azul do Gmail baixa mais a nota quando o e-mail não pede nada. Se pedir senha, código ou pagamento, ou levar para site desconhecido, o selo ajuda bem menos.
+- “Limited” só é ameaça quando fala da conta ou do acesso. Link quebrado, sem site nenhum, não conta mais como perigoso.
+- Endereços curtos oficiais, como `c.gle`, são reconhecidos.
+- Desconto em curso não é mais lido como taxa adiantada.
+- O endereço de clique que a própria empresa usa para contar visitas não é mais lido como destino trocado, e o convite para o aplicativo oficial não conta como pedido de instalar programa.
+- Sobem mais: mensagem que manda responder com o código ou passá-lo para um atendente, propaganda com nome de marca que pede login em outro site, e pedido para instalar AnyDesk ou TeamViewer.
+- Mais golpes percebidos: cópia de “novo login” com link de fora, “nossa conta de Pix mudou” e, em espanhol, taxa de entrega, bolsa e cartão-presente.
+
+**Extensão**
+
+- Anúncio aberto na aba Promoções do Gmail agora é conferido, com o nome do anunciante.
+- O botão mostra “Lendo” enquanto o e-mail carrega, e a nota sai também em janela separada, conversa e troca rápida.
+- Painel reorganizado: resposta primeiro, três motivos à vista, links por site e “Ensinar o ISCA” separado. O resto fica em “Mais opções”.
+- Novo: “Para onde os links levam” e “Não fala em senha, código nem pagamento”.
+- “Conferir link” começa pelos links de maior risco e avisa quantos ficaram de fora. Ao abrir um deles, “Voltar aos links” volta para a lista.
+- Corrigido (extensão e site): ao colar uma mensagem inteira em “Conferir link”, o ISCA agora acha todos os links e mostra o de maior risco. Antes podia dar nota baixa para uma mensagem com link de golpe. Texto sem link avisa “Isto não é um link”.
+- “Desfazer” depois de “Era golpe” ou “Era legítimo”: o treino volta a ser o que era.
+- E-mail que não carregou aparece como não conferido, sem porcentagem.
+
 ## 28/12/2026 — Lumi e Academia em inglês e espanhol, propaganda de loja, trilha que não se perde
 
 **Resultado**

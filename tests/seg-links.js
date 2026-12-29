@@ -58,5 +58,12 @@ dev.legitimos.forEach(u => { const r = conf(u); ver("legítimo: " + u, r.score >
 });
 for (const v of ["meu banco", "12345", "mãe", "oi, tudo bem?", "itau", "clara@empresa.example", "ligue 11 3003-7704 hoje"]) ver("não é link, o campo explica: " + v, !L.pareceLink(v), "aceitou");
 for (const v of ["nubank.com.br", "http://10.0.0.1/a", "10.0.0.1/a", "veja https://entrega.example/x agora", "câmara.leg.br", "javascript:alert(1)", "intent://x#Intent;end", "www.site.example", "hxxps://golpe[.]example/x", "data:text/html,oi", "https://itau.com.br@golpe.example", "clara@empresa.example/pagina", "itau-token.top"]) ver("é link: " + v, L.pareceLink(v), "recusou");
+/* 5. Texto colado: todos os links dele são conferidos e vale o de maior risco */
+for (const [v, site] of [["Olha isso https://itau-seguranca.example/login", "itau-seguranca.example"], ["Seu pacote foi retido, pague em correios-taxa.example/pagar", "correios-taxa.example"], ["acesse correios-taxa.example.", "correios-taxa.example"], ["veja https://loja.com.br e depois https://itau-seguranca.example/x", "itau-seguranca.example"], ["itau.com.br@golpe.example/login", "golpe.example"], ["hxxps://itau-seguranca[.]example/x", "itau-seguranca.example"]]) {
+  const r = L.conferirColado(v); ver("texto colado: " + v, !r.error && r.u.host === site && r.score >= 50, r.error || r.u.host + " " + r.score);
+}
+ver("texto colado com dois links: diz que são dois", /tem 2 links/.test(L.fraseColado(L.conferirColado("a https://loja.com.br b https://itau-seguranca.example/x").colado)));
+for (const v of ["oi, tudo bem?", "compre na loja.Depois volte", "clara@empresa.example", "arquivo.pdf", "R$ 1.234,56 e 10.30", "meu banco", ""]) ver("texto sem link: diz que não é um link: " + v, L.conferirColado(v).naoLink === true);
+for (const p of ["a.b/", "a-1.example ", "@.", "a.", "https://a.example/x ", "a@a."]) { const t = Date.now(); L.conferirColado(p.repeat(Math.ceil(2e5 / p.length))); ver("200 mil letras coladas: " + p, Date.now() - t <= 3500, Date.now() - t + " ms"); }
 console.log(falhas ? `\n${falhas} falha(s) nos links.` : "Links: tudo certo.");
 process.exit(falhas ? 1 : 0);

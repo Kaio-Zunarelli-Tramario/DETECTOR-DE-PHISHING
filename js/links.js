@@ -668,6 +668,7 @@
           <div style="min-width:0">
             <span class="lv-badge" style="--lv:${c}"><span class="dot"></span>${esc(res.level.label)}</span>
             <div class="ld-verdict" tabindex="-1" style="--lv:${c}">${esc(E.veredictoLink(res.level.id, res.u && res.u.reescrito))}</div>
+            ${fraseColado(res.colado) ? `<p class="faint" id="ld-colado">${esc(fraseColado(res.colado))}</p>` : ""}
             ${anatomia(res.u)}
             ${destaque(res, c)}
             <div class="ld-desarmado"><span class="ld-desarmado-rot">Link desarmado (seguro para colar)</span><span class="mono" id="ld-txt">${esc(res.u.defanged)}</span></div>
@@ -711,6 +712,52 @@
     return E.extractUrls(t).length > 0 || /^\S+[./\\。．]\S+$/.test(t);
   }
 
+  // Texto colado: tira de dentro dele TODOS os links, com ou sem "https://". Usado pelo site e pela extensão.
+  // Nunca completa com o endereço da página aberta: texto sem link devolve lista vazia, e quem chama diz que não é um link.
+  const ARQUIVO = /\.(?:pdf|docx?|xlsx?|pptx?|txt|csv|jpe?g|png|gif|webp|mp[34]|exe|apk|rar|html?)$/i;
+  const MAX_COLADOS = 150;
+  function linksColados(txt) {
+    const t = E.lerEntidades(String(txt || "").slice(0, 20000), true).trim();
+    if (!t) return [];
+    if (/^intent:/i.test(t)) return [t];
+    const l = E.linksPerigosos(t).map(p => p.url).concat(E.extractUrls(t));
+    const limpo = t.replace(/[\u200b-\u200f\u2060\ufeff]/g, ""), tem = l.join("\n").toLowerCase(), so = !/\s/.test(limpo);
+    for (let p of limpo.split(/[\s<>"'“”‘’|]+/).slice(0, 4000)) {
+      p = p.replace(/^[([{*_:,;-]+/, "").replace(/[)\]}*_.,;:!?…]+$/, "");
+      if (p.length < 4 || p.length > 4000 || /^[a-z][a-z0-9+.-]*:(?!\d)/i.test(p) && !/^h(?:tt|xx)ps?:/i.test(p)) continue;
+      const m = /^(?:[^\s@/?#]+@)?((?:[\p{L}\p{N}](?:[\p{L}\p{N}\u2010-\u2015\u2212-]{0,62})[.。．])+(\p{L}{2,24}|xn--[a-z0-9-]+))\.?(?::\d{1,5})?([/?#]\S*)?$/u.exec(p);
+      const ip = /^\d{1,3}(?:\.\d{1,3}){3}(?::\d{1,5})?(?:[/?#]\S*)?$/.test(p) && (so || /\//.test(p) && !/^[\d.]+\/\d{1,2}$/.test(p));
+      if (!m && !ip) continue;
+      if (m) {
+        const cam = m[3] || "";
+        if (/@/.test(p.split(/[/?#]/)[0]) && !cam) continue; // e-mail, não link
+        // No meio de uma frase, "loja.Depois" é ponto sem espaço: sem "/", só vale com cara de endereço
+        if (!cam && (ARQUIVO.test(m[1]) || !so && (m[2] !== m[2].toLowerCase() || !/[-\d]|\..*\./.test(m[1])))) continue;
+      }
+      if (tem.includes(p.toLowerCase())) continue;
+      l.push(p);
+    }
+    const dono = l.filter(u => u.includes("@")); // "itau.com.br@golpe.example" é um link só: o do golpe
+    return [...new Set(l.filter(u => !dono.some(d => d !== u && d.startsWith(u + "@"))).filter(u => !(ARQUIVO.test(u) && /^[^/:?#@]+$/.test(u))).map(u => /^[a-z][a-z0-9+.-]*:(?!\d)/i.test(u) ? u : "https://" + u))];
+  }
+  // Confere cada link do texto e devolve o de maior risco, com "colado" = quantos havia e quantos deu tempo de conferir
+  function conferirColado(txt, ctx, nota) {
+    const l = linksColados(txt);
+    if (!l.length) return { error: "Isto não é um link. Cole o endereço inteiro, como https://exemplo.com", naoLink: true };
+    let pior = null, erro = null, n = 0; const ini = Date.now();
+    for (const u of l.slice(0, MAX_COLADOS)) {
+      if (n && Date.now() - ini > 2500) break;
+      const r = (nota || analyzeLink)(u, ctx); n++;
+      if (!r || r.error) erro = erro || r; else if (!pior || r.score > pior.score) pior = r;
+    }
+    if (!pior) return erro || { error: "Não consegui ler esse endereço. Confira se copiou o link inteiro." };
+    // Sobrou link sem conferir e nenhum dos lidos é arriscado: nota baixa seria palpite, porque o golpe pode estar no resto
+    if (n < l.length && pior.score < 25) return { error: "O texto tem links demais e não deu para conferir todos. Cole só o link que você quer conferir." };
+    pior.colado = { total: l.length, conferidos: n };
+    return pior;
+  }
+  const fraseColado = c => !c || c.total < 2 ? "" : c.conferidos < c.total ? `O texto tem ${c.total} links. Conferi ${c.conferidos}, e este é o de maior risco entre eles.` : `O texto tem ${c.total} links. Este é o de maior risco.`;
+
   function init() {
     if (!$("ld-form")) return;
     $("ld-presets").innerHTML = PRESETS.map((p, i) => `<button class="chip" type="button" data-i="${i}">${esc(p[0])}</button>`).join("");
@@ -719,7 +766,7 @@
       e.preventDefault(); const v = $("ld-url").value, ruim = !!v.trim() && !pareceLink(v);
       if (!v.trim()) { render(null); $("ld-vazio").classList.remove("hidden"); $("ld-erro").classList.add("hidden"); $("ld-url").focus(); return; }
       $("ld-erro").classList.toggle("hidden", !ruim); $("ld-url").setAttribute("aria-invalid", String(ruim));
-      render(ruim ? null : analyzeLink(v));
+      render(ruim ? null : conferirColado(v));
     });
     $("ld-url").addEventListener("input", () => { $("ld-vazio").classList.add("hidden"); $("ld-erro").classList.add("hidden"); $("ld-url").removeAttribute("aria-invalid"); });
     $("ld-out").addEventListener("click", e => {
@@ -741,15 +788,15 @@
       let v = h[1]; try { v = decodeURIComponent(v); } catch { /* usa como veio */ }
       history.replaceState(null, "", location.pathname + location.search);
       const bt = document.querySelector('[data-view="links"]'); if (bt) bt.click();
-      $("ld-url").value = v; render(analyzeLink(v));
+      $("ld-url").value = v; render(conferirColado(v));
     }
   }
   // Usado pela Análise: abre a aba do Detector de links já com o link conferido
   function abrir(url) {
     const bt = document.querySelector('[data-view="links"]'); if (bt) bt.click();
-    $("ld-url").value = url; render(analyzeLink(url));
+    $("ld-url").value = url; render(conferirColado(url));
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
-  K.links = { analyzeLink, pareceLink, limparPrevia, abrirZoom, abrir };
+  K.links = { analyzeLink, linksColados, conferirColado, fraseColado, pareceLink, limparPrevia, abrirZoom, abrir };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();

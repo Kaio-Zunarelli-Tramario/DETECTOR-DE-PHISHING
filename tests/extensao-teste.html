@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="UTF-8"><title>Teste da extensão (simula Gmail)</title></head>
 <body style="font-family:Arial;background:#fff">
-  <!-- Página só para testar extensao/content.js fora do Gmail: abra com ?gmail -->
+  <!-- Página só para testar extensao/content.js fora do Gmail: abra com ?gmail
+       Outras telas (tudo inventado): ?gmail&tela=anuncio, quadro, lento, atrasado, conversa, imagem, imita, trocas -->
   <div class="gs adn">
     <h2 class="hP">Seus pontos expiram hoje</h2>
     <span class="gD" email="resgate@livelo-pontos.shop" name="Livelo">Livelo</span>
@@ -10,6 +11,33 @@
       <p><a href="https://www.google.com/url?q=https://livelo-pontos.shop/resgate&amp;sa=D">Resgatar em livelo.com.br</a></p>
     </div>
   </div>
+  <script>
+    (() => {
+      const tela = new URLSearchParams(location.search).get("tela"), W = ms => new Promise(r => setTimeout(r, ms));
+      if (!tela) return;
+      const abre = Element.prototype.attachShadow; // só aqui: deixa o painel visível para conferir a página de teste
+      Element.prototype.attachShadow = function () { return abre.call(this, { mode: "open" }); };
+      const foto = (w, h, c) => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="${c}"/></svg>`);
+      const item = (n, p) => `<td style="padding:12px;width:180px"><a href="https://cafe-novo.example/${n}"><img width="150" height="150" src="${foto(150, 150, "#c8a27a")}"></a><p>Café ${n}</p><b>R$ ${p}</b><br><a href="https://cafe-novo.example/${n}?utm_source=anuncio">Comprar agora</a></td>`;
+      const grade = `<div><table><tr>${item("Vertente", "32,00")}${item("Lungo", "29,00")}${item("Suave", "31,00")}</tr></table><a href="http://?lid=abc&utm_medium=email">.</a></div>`;
+      const barra = `<div style="padding:8px"><div role="button" aria-label="Voltar" style="display:inline-block">←</div> <div role="button" style="display:inline-block">Excluir</div> <div role="button" style="display:inline-block"><span>Salvar na caixa de entrada</span></div></div>`;
+      const anuncio = c => `${barra}<div role="main"><div><div style="display:flex;gap:10px"><img width="40" height="40" src="${foto(40, 40, "#333")}"><div><div><b>Café Novo</b></div><div><span>https://www.cafe-novo.example/br/pt</span></div></div><div role="button" aria-label="Mais">⋮</div></div>${c}</div></div>`;
+      const msg = (nome, de, c) => `<div class="adn"><span class="gD" email="${de}" name="${nome}">${nome}</span>${c}</div>`, corpo = c => `<div class="a3s">${c}</div>`;
+      const mail = (t, ...m) => `<h2 class="hP">${t}</h2>${m.join("")}`, oi = msg("Ana", "ana@loja-ana.example", corpo("<p>Oi, tudo certo por aqui, até amanhã.</p>"));
+      const golpe = msg("Itau", "aviso@itau-seguranca.example", corpo("<p>Sua conta será bloqueada hoje. Digite a senha e o token.</p><a href='https://itau-seguranca.example/login'>Acessar</a>"));
+      const quadro = '<iframe sandbox srcdoc="<p>texto que não dá para ler</p>" width="600" height="400"></iframe>';
+      const caixa = document.createElement("div"), por = h => { caixa.innerHTML = h; };
+      document.querySelector(".gs").remove(); document.body.prepend(caixa);
+      if (tela === "anuncio") por(anuncio(grade));
+      if (tela === "quadro") por(anuncio(quadro));
+      if (tela === "lento") { por(anuncio("")); W(3000).then(() => por(anuncio(grade))); }
+      if (tela === "atrasado") { por(mail("Oi", msg("Ana", "ana@loja-ana.example", ""))); W(3000).then(() => por(mail("Oi", oi))); }
+      if (tela === "conversa") por(mail("Conta", golpe, oi));
+      if (tela === "imagem") por(mail("Oferta", msg("Ana", "ana@loja-ana.example", corpo(`<a href="https://loja-ana.example/x"><img width="600" height="500" src="${foto(600, 500, "#c66")}"></a>`))));
+      if (tela === "imita") por(mail("Oferta", msg("Loja", "x@golpe-novo.example", corpo(anuncio(grade) + "<p>Digite sua senha e o token do banco agora.</p>"))));
+      if (tela === "trocas") (async () => { for (let i = 0; i < 6; i++) { por(i % 2 ? anuncio(grade) : mail("Oi " + i, i === 4 ? golpe : oi)); await W(150); } por(mail("Conta", golpe)); })();
+    })();
+  </script>
   <script src="../extensao/isca/knowledge.js"></script>
   <script src="../extensao/isca/datasets.js"></script>
   <script src="../extensao/isca/corpus-br.js"></script>

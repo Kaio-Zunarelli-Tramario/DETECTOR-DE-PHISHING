@@ -43,12 +43,14 @@ Por segurança, nenhum navegador deixa um site instalar extensões sozinho; por 
 - **Outlook:** quem envia escolhe o próprio nome, e ele pode imitar um endereço. Se aparecem dois endereços diferentes perto do nome, o ISCA não confia em nenhum e avisa. Se o Outlook mostrar só o nome falso, sem o endereço verdadeiro em lugar nenhum, a extensão não tem como perceber: passe o mouse no nome e confira.
 - Anexos não são abertos nem lidos; o painel avisa quando há um.
 - Conversa com várias mensagens abertas: o ISCA lê até 5 e mostra a pior nota, dizendo de quem é a mensagem.
-- Se algo der errado, o botão mostra **Não deu para analisar**, sem número. Trate como suspeito.
+- Se algo der errado, ou se o texto não carregar, o botão mostra **Não deu para analisar**, sem número. Trate como suspeito.
 - Clique no botão (ou `Alt+Shift+I`) para ver o resumo, os sinais, o destino real dos links e o que a instituição diz oficialmente. Para fechar, use o **×** ou a tecla **Esc**.
+- **Anúncio do Gmail** (aba Promoções): o painel mostra “Anúncio do Gmail”, quem anuncia e o site, e dá a nota. Se o Gmail não deixar ler o conteúdo, aparece **Não deu para conferir**, sem nota tranquila.
+- **Selo azul** do Gmail: aparece como “Remetente verificado” e baixa a nota quando o e-mail não pede senha, código nem pagamento. Se pedir algo assim, ou levar para site desconhecido, o selo ajuda bem menos: conta verdadeira também pode ser invadida.
 - Se o seu provedor mudar o layout e o e-mail não for encontrado, **selecione o texto do e-mail** e clique em “Analisar texto selecionado”.
 - **Conferir link:** no painel, aba **Conferir link**.
-  - Os links do e-mail aberto aparecem listados, com o texto do botão e o destino real; é só clicar. Também dá para colar qualquer link. O **×** apaga o link, e ao abrir outro e-mail ele é apagado sozinho.
-  - Mostra a % de risco e os itens separados em **Alertas**, **Notas** e **Verificações aprovadas**, sem abrir o link.
+  - Os links do e-mail aberto aparecem listados, com o texto do botão e o site para onde vão: até 8, os de maior risco primeiro. É só clicar; **Voltar aos links** volta para a lista. Também dá para colar um link ou a mensagem inteira: o ISCA acha os links e mostra o de maior risco. O **×** apaga o link, e ao abrir outro e-mail ele é apagado sozinho.
+  - Mostra a % de risco e os itens separados em **Alertas**, **Não deu para confirmar** e **Verificações aprovadas**, sem abrir o link.
   - Compara o link com:
     - o remetente;
     - o texto do botão;
@@ -56,8 +58,8 @@ Por segurança, nenhum navegador deixa um site instalar extensões sozinho; por 
     - a lista pública de golpes.
   - Também detecta links escondidos e links `javascript:`/`data:`.
   - Quando o link repassa para outro endereço, mostra o **Destino final**.
-- **% ao passar o mouse (opcional):** marque “Mostrar a % de cada link quando eu passar o mouse” na aba Conferir link. Cada link do e-mail mostra a % em cima dele, na cor do risco; os arriscados dizem o motivo. Fica desligado até você ligar.
-- **Treino pessoal:** no painel do e-mail, “Era golpe” bloqueia o remetente e os links com sinal forte de golpe (nunca sites conhecidos); “Era legítimo” põe o remetente na lista de confiança. Fica guardado neste navegador. **Exportar/Importar** usa o mesmo arquivo do site (até 1 MB, 500 exemplos e 500 endereços por lista).
+- **% ao passar o mouse (opcional):** marque “Mostrar a nota de cada link quando eu passar o mouse” na aba Conferir link. Cada link do e-mail mostra a % em cima dele, na cor do risco; os arriscados dizem o motivo. Fica desligado até você ligar.
+- **Treino pessoal:** no painel do e-mail, “Era golpe” bloqueia o remetente e os links com sinal forte de golpe (nunca sites conhecidos); “Era legítimo” põe o remetente na lista de confiança, a não ser que ele imite uma marca. **Desfazer** volta o treino como estava. Fica guardado neste navegador. Em **Mais opções**: **Exportar/Importar** usa o mesmo arquivo do site (até 1 MB, 500 exemplos e 500 endereços por lista).
 - A extensão desembrulha os links reescritos pelo Gmail (`google.com/url?q=`), pelo Outlook (SafeLinks) e por outros filtros de e-mail (Proofpoint, Barracuda, Sophos, Cisco, Facebook, LinkedIn), então o veredito (inclusive ao passar o mouse) é o do destino real. A nota explicando o desembrulho aparece só na aba Conferir link, ao colar um link embrulhado. Mimecast, `t.co` e `lnkd.in` não dá para desembrulhar sem abrir o link: o veredito diz "destino não verificável", nunca "parece seguro".
 - **Selo de teste de conscientização: hoje não aparece na extensão.** A extensão não consegue ler o cabeçalho técnico (o Gmail e o Outlook não o entregam às extensões), e o selo depende dele. No site, com o cabeçalho colado, o selo aparece quando há a marca de uma ferramenta de teste e o remetente passou na autenticação. Mesmo com o selo, trate como golpe: não clique e denuncie pelo botão de phishing.
 - **Golpes de 2026 (mesmo motor, v146):** falsa central (Pix de segurança), taxa falsa de programa do governo, ClickFix (Windows+R e colar comando), ordens escondidas para a IA que resume e-mails e cura milagrosa com médico ou famoso.
